@@ -175,11 +175,11 @@ const TALENT_TREES = {
     ],
     talents: [
       { key: 'doubleTip', name: 'Pointe double', icon: 'doubleTip', max: 2, req: null, rarity: 0,
-        desc: (e, rk) => `Chaque tir lance ${1 + rk} lances. Dégâts par lance : −${15 * rk} % (${fnum(18 * (1 - 0.15 * rk))} dégâts de base).` },
+        desc: (e, rk) => `Chaque tir lance ${1 + rk} lances. Dégâts par lance : −${15 * rk} % (${fnum(14 * (1 - 0.15 * rk))} dégâts de base).` },
       { key: 'crystalReturn', name: 'Retour du cristal', icon: 'crystalReturn', max: 1, req: 'doubleTip', rarity: 1,
         desc: () => `Les lances reviennent vers vous en boomerang après 0,55 s et infligent 60 % des dégâts au retour.` },
       { key: 'perforation', name: 'Perforation', icon: 'perforation', max: 2, req: null, rarity: 0,
-        desc: (e, rk) => `La lance traverse ${1 + rk} ennemi(s) de plus, soit ${2 + rk} au total.` },
+        desc: (e, rk) => `La lance traverse ${rk} ennemi(s) de plus, soit ${2 + rk} au total.` },
       { key: 'shards', name: 'Éclats noirs', icon: 'shards', max: 3, req: 'perforation', rarity: 2,
         desc: (e, rk) => `À l’impact, la lance projette ${3 + rk} fragments en éventail. Chaque fragment inflige 40 % des dégâts de la lance.` },
       { key: 'ricochet', name: 'Ricochet runique', icon: 'ricochet', max: 2, req: 'shards', rarity: 2,
@@ -197,15 +197,15 @@ const TALENT_TREES = {
     ],
     talents: [
       { key: 'voracious', name: 'Spores voraces', icon: 'voracious', max: 3, req: null, rarity: 0,
-        desc: (e, rk) => `Brume : ${fnum(5 * (1 + 0.4 * rk))} dégâts/s au lieu de 5. Poison : +${40 * rk} % de dégâts (×${fnum(1 + 0.4 * rk, 2)}).` },
+        desc: (e, rk) => `Brume : ${fnum(9 * (1 + 0.4 * rk))} dégâts/s au lieu de 9. Poison : +${40 * rk} % de dégâts (×${fnum(1 + 0.4 * rk, 2)}).` },
       { key: 'contagion', name: 'Contagion', icon: 'contagion', max: 1, req: 'voracious', rarity: 1,
         desc: () => `Quand un ennemi empoisonné meurt, son poison (jusqu’à 3 piles) se propage aux ennemis à moins de 4,5 m.` },
       { key: 'vampiric', name: 'Sève vampirique', icon: 'vampiric', max: 2, req: 'contagion', rarity: 2,
         desc: (e, rk) => `Vous récupérez ${8 * rk} % des dégâts de poison infligés. Soin plafonné à ${Math.round(healCapOf(e))} PV/s.` },
       { key: 'thickMist', name: 'Brume épaisse', icon: 'thickMist', max: 2, req: null, rarity: 0,
-        desc: (e, rk) => `Brume : rayon ${fnum(3.6 * (1 + 0.35 * rk))} m (+${35 * rk} %) et durée ${4 + 2 * rk} s (+${2 * rk} s).` },
+        desc: (e, rk) => `Brume : rayon ${fnum(3.9 * (1 + 0.35 * rk))} m (+${35 * rk} %) et durée ${4 + 2 * rk} s (+${2 * rk} s).` },
       { key: 'mushrooms', name: 'Champignons explosifs', icon: 'mushrooms', max: 2, req: 'thickMist', rarity: 2,
-        desc: (e, rk) => `Des champignons poussent dans vos brumes (max ${2 + rk} par brume). Au passage d’un ennemi : ${10 + 6 * rk} dégâts (rayon ${fnum(2.3 + 0.3 * rk)} m) et 2 piles de poison.` },
+        desc: (e, rk) => `Des champignons poussent dans vos brumes (max ${2 + rk} par brume). Au passage d’un ennemi : ${10 + 6 * rk} dégâts de base (rayon ${fnum(2.3 + 0.3 * rk)} m) et 2 piles de poison.` },
       { key: 'toxicVeil', name: 'Voile toxique', icon: 'toxicVeil', max: 1, req: null, rarity: 1,
         desc: () => `Les ennemis empoisonnés infligent 15 % de dégâts en moins.` }
     ],
@@ -219,17 +219,17 @@ const TALENT_TREES = {
     ],
     talents: [
       { key: 'deepWell', name: 'Puits profond', icon: 'deepWell', max: 2, req: null, rarity: 0,
-        desc: (e, rk) => `Rayon de l’orbe (attraction et implosion) : ${fnum(4.4 * (1 + 0.4 * rk))} m, soit +${40 * rk} %.` },
+        desc: (e, rk) => `Rayon de l’orbe (attraction et implosion) : ${fnum(4.6 * (1 + 0.4 * rk))} m, soit +${40 * rk} %.` },
       { key: 'reverseGravity', name: 'Gravité inversée', icon: 'reverseGravity', max: 1, req: 'deepWell', rarity: 2,
         desc: () => `L’implosion repousse violemment les ennemis (6,5 m). Dégâts +35 % s’ils sont près d’un bord ou d’un mur.` },
       { key: 'twinOrb', name: 'Double orbe', icon: 'twinOrb', max: 1, req: null, rarity: 0,
-        desc: () => `Lance 2 orbes au lieu d’un. Dégâts d’implosion par orbe : −20 % (17,6 au lieu de 22).` },
+        desc: () => `Lance 2 orbes au lieu d’un. Dégâts d’implosion par orbe : −20 % (${fnum(38 * 0.8)} au lieu de 38).` },
       { key: 'satellites', name: 'Satellites', icon: 'satellites', max: 2, req: 'twinOrb', rarity: 1,
-        desc: (e, rk) => `${1 + rk} orbes satellites tournent autour de vous et infligent 9 dégâts de contact (toutes les 0,7 s par ennemi).` },
+        desc: (e, rk) => `${1 + rk} orbes satellites tournent autour de vous et infligent 9 dégâts de base au contact (toutes les 0,7 s par ennemi).` },
       { key: 'soulMagnet', name: 'Aimant d’âmes', icon: 'soulMagnet', max: 2, req: null, rarity: 1,
         desc: (e, rk) => `Vos orbes attirent les cristaux dans un rayon de ${6 + 3 * rk} m.${rk >= 2 ? ' Chaque élimination vous rend 5 % de vos PV max.' : ' Rang 2 : chaque élimination rend 5 % de vos PV max.'}` },
       { key: 'critMass', name: 'Masse critique', icon: 'critMass', max: 3, req: null, rarity: 1,
-        desc: (e, rk) => `Dégâts d’implosion +${15 * rk} % (${fnum(22 * (1 + 0.15 * rk))} au lieu de 22).` }
+        desc: (e, rk) => `Dégâts d’implosion +${15 * rk} % (${fnum(38 * (1 + 0.15 * rk))} au lieu de 38).` }
     ],
     ultimates: ['aetherHole', 'gravNova']
   }
@@ -2049,7 +2049,17 @@ function findCrystalPoint(alt) {
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (!pointBlockedForPickup(alt, x, z)) return { x, z };
   }
-  return { x: Math.cos(rand(TAU)) * ((lo + hi) / 2), z: Math.sin(rand(TAU)) * ((lo + hi) / 2) };
+  const fa = Math.random() * TAU;
+  return findSafeDropPoint(alt, Math.cos(fa) * ((lo + hi) / 2), Math.sin(fa) * ((lo + hi) / 2));
+}
+/* Point de dépôt sûr : ni dans un obstacle, une rampe, un portail ou un piège, ni collé au bord. */
+function findSafeDropPoint(alt, x, z) {
+  for (let i = 0; i < 20; i++) {
+    const a = i === 0 ? 0 : Math.random() * TAU, r = i === 0 ? 0 : rand(0.7, 2.8);
+    const pt = clampToWalkablePoint(alt, x + Math.cos(a) * r, z + Math.sin(a) * r, 0.5);
+    if (!pointBlockedForPickup(alt, pt.x, pt.z, 0.2)) return pt;
+  }
+  return clampToWalkablePoint(alt, x, z, 0.5);
 }
 function spawnPickup(alt, x, z, baseXp, opts = {}) {
   const size = opts.size || rand(0.85, 1.2);
@@ -2140,6 +2150,7 @@ function startGame(spellKey) {
   selectedSpell = spellKey; profile.selectedSpell = spellKey; saveProfile();
   resetSession();
   state = 'playing';
+  camState.ignoreUnlockUntil = performance.now() + 300;
   camState.yaw = Math.PI; camState.pitch = -0.03; camState.recoil = 0; camState.recoilVel = 0; camState.bobT = 0; camState.lookId = null;
   player = createPlayerEntity(spellKey);
   combatants.push(player);
@@ -2253,8 +2264,8 @@ function gainXp(e, amount) {
 
 /* ---------- Talents : arbre par sort, cartes, ultimes, arbre en pause ---------- */
 function frDecimals(s) { return s.replace(/(\d)\.(\d)/g, '$1,$2'); }
-function snapshotTalentState(p) { return { upCount: { ...p.upCount }, up: { ...p.up }, b: { ...p.b }, bonusStacks: { ...p.bonusStacks }, dashCharges: p.dashCharges, dashCdMax: p.dashCdMax, secondWind: p.secondWind }; }
-function restoreTalentState(p, s) { p.upCount = s.upCount; p.up = s.up; p.b = s.b; p.bonusStacks = s.bonusStacks; p.dashCharges = s.dashCharges; p.dashCdMax = s.dashCdMax; p.secondWind = s.secondWind; }
+function snapshotTalentState(p) { return { upCount: { ...p.upCount }, up: { ...p.up }, b: { ...p.b }, bonusStacks: { ...p.bonusStacks }, dashCharges: p.dashCharges, dashCdMax: p.dashCdMax, secondWind: p.secondWind, shield: p.shield, shieldRecharge: p.shieldRecharge, noDamageT: p.noDamageT }; }
+function restoreTalentState(p, s) { p.upCount = s.upCount; p.up = s.up; p.b = s.b; p.bonusStacks = s.bonusStacks; p.dashCharges = s.dashCharges; p.dashCdMax = s.dashCdMax; p.secondWind = s.secondWind; p.shield = s.shield; p.shieldRecharge = s.shieldRecharge; p.noDamageT = s.noDamageT; }
 
 function canTakeTalent(e, def) { return (e.upCount[def.key] || 0) < def.max && (!def.req || (e.upCount[def.req] || 0) >= 1); }
 
@@ -2759,6 +2770,7 @@ function endGame(victory, cause) {
   sfx(victory ? 'victory' : 'defeat');
   if (tut.active) { tut.active = false; updateTutorialUI(); }
   clearInput(); camState.lookId = null;
+  camState.ignoreUnlockUntil = performance.now() + 450;
   exitPointerLock();
   dom.btnFire.classList.remove('pressed');
   dom.reticle.classList.remove('active', 'enemy');
@@ -2978,6 +2990,19 @@ function fallToLower(e) {
 
 function moveEntity(e, dx, dz, dt) {
   if (!e.alive) return;
+  const dist = Math.hypot(dx, dz);
+  if (dist <= 0.45) { moveEntityStep(e, dx, dz, dt); return; }
+  // Déplacement long (dash, recul, attraction) : on le découpe en petits pas pour ne pas traverser murs et rampes.
+  const steps = Math.min(24, Math.ceil(dist / 0.45));
+  const startAlt = e.alt;
+  for (let i = 0; i < steps && e.alive; i++) {
+    moveEntityStep(e, dx / steps, dz / steps, dt);
+    if (e.alt !== startAlt) break; // rampe franchie ou chute : le reste du déplacement est abandonné
+  }
+}
+
+function moveEntityStep(e, dx, dz, dt) {
+  if (!e.alive) return;
   // 1) Déjà sur une rampe : suivre la pente, borné latéralement
   if (e.onRamp) {
     const r = e.onRamp;
@@ -3107,10 +3132,11 @@ function hitWithEffects(caster, target, baseAmount, opts = {}) {
 
 function applyDamage(target, rawAmount, source, opts = {}) {
   if (!target.alive || rawAmount <= 0) return 0;
+  if (target.invuln > 0) return 0; // invulnérabilité réelle : dash, second souffle, arrivée sur un étage, chute
   let amount = rawAmount;
-  // Voile toxique : un ennemi empoisonné inflige moins de dégâts.
+  // Voile toxique : un ennemi empoisonné par le porteur du talent inflige moins de dégâts.
   if (source && source.poisonStacks > 0) {
-    const w = (source.isPlayer ? source.up.weakenPct : (source.poisonSrc && source.poisonSrc.isPlayer ? source.poisonSrc.up.weakenPct : source.up.weakenPct)) || 0;
+    const w = (source.poisonSrc && source.poisonSrc.up.weakenPct) || 0;
     if (w > 0) amount *= 1 - w;
   }
   if (source && !source.isPlayer) amount *= target.isPlayer ? BOT_TO_PLAYER : BOT_VS_BOT;
@@ -3146,7 +3172,7 @@ function spawnKillCrystals(target, extra = 0) {
   const n = 2 + (target.level >= 6 ? 1 : 0) + extra;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU, off = rand(0.9, 2.4);
-    const pt = clampToWalkablePoint(target.alt, target.x + Math.cos(a) * off, target.z + Math.sin(a) * off, 0);
+    const pt = findSafeDropPoint(target.alt, target.x + Math.cos(a) * off, target.z + Math.sin(a) * off);
     spawnPickup(target.alt, pt.x, pt.z, 5 + target.level * 0.8, { temp: true });
   }
 }
@@ -3475,6 +3501,12 @@ function projOutOfBounds(alt, x, z) {
   if (alt === 1) return rr > LEVEL_R[1] + 1.5 || rr < LEVEL_INNER[1] - 0.6;
   return rr > LEVEL_R[2] + 1.5;
 }
+/* Point le plus proche d'un segment 2D : évite qu'un projectile rapide traverse une cible entre deux images. */
+function closestOnSegment2d(ax, az, bx, bz, cx, cz) {
+  const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+  const t = l2 > 1e-6 ? clamp(((cx - ax) * dx + (cz - az) * dz) / l2, 0, 1) : 0;
+  return { t, d: Math.hypot(cx - (ax + dx * t), cz - (az + dz * t)) };
+}
 function updateProjectiles(dt) {
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const pr = projectiles[i];
@@ -3508,6 +3540,7 @@ function updateProjectiles(dt) {
         pr.vx = (dx / d) * pr.speed; pr.vy = (dy / d) * pr.speed; pr.vz = (dz / d) * pr.speed;
       }
     }
+    const px0 = pr.x, py0 = pr.y, pz0 = pr.z;
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
     if (pr.life <= 0) { removeProjectileAt(i); continue; }
     // 1) Murs de l'arène (bords, trou central), 2) sol de l'étage : aucun tir ne traverse un sol ou un mur.
@@ -3517,13 +3550,18 @@ function updateProjectiles(dt) {
       dead = true;
       if (!pr.returning && !isShard && pr.shardsRank > 0) spawnShardFan(owner, pr, pr.x, pr.z, Math.atan2(pr.vx, pr.vz), gy + 0.35);
     }
-    // 3) Obstacles (troncs, colonnes, rochers, ruines) : bloquent selon leur hauteur.
+    // 3) Obstacles (troncs, colonnes, rochers, ruines) : bloquent selon leur hauteur (segment balayé).
     if (!dead) {
       for (const o of OBSTACLES[pr.alt]) {
-        if (dist2d(pr.x, pr.z, o.x, o.z) < o.r + 0.18) {
+        const hitO = closestOnSegment2d(px0, pz0, pr.x, pr.z, o.x, o.z);
+        if (hitO.d < o.r + 0.18) {
           const oy = surfaceY(pr.alt, o.x, o.z);
-          if (pr.y <= oy + obstacleHeight(o) && pr.y >= oy - 0.3) {
-            if (!pr.returning && !isShard && pr.shardsRank > 0) spawnShardFan(owner, pr, pr.x, pr.z, Math.atan2(pr.vx, pr.vz), Math.max(gy + 0.4, Math.min(pr.y, gy + 2.0)));
+          const hy = py0 + (pr.y - py0) * hitO.t;
+          if (hy <= oy + obstacleHeight(o) && hy >= oy - 0.3) {
+            if (!pr.returning && !isShard && pr.shardsRank > 0) {
+              const ix = px0 + (pr.x - px0) * hitO.t, iz = pz0 + (pr.z - pz0) * hitO.t;
+              spawnShardFan(owner, pr, ix, iz, Math.atan2(pr.vx, pr.vz), Math.max(gy + 0.4, Math.min(hy, gy + 2.0)));
+            }
             dead = true; break;
           }
         }
@@ -3533,13 +3571,16 @@ function updateProjectiles(dt) {
     if (!dead) {
       for (const target of combatants) {
         if (!target.alive || target === owner || target.alt !== pr.alt || pr.hitSet.has(target.id)) continue;
-        if (dist2d(pr.x, pr.z, target.x, target.z) > pr.radius + target.radius) continue;
+        const hitT = closestOnSegment2d(px0, pz0, pr.x, pr.z, target.x, target.z);
+        if (hitT.d > pr.radius + target.radius) continue;
         const ty = target.y || 0;
-        if (pr.y < ty - 0.3 || pr.y > ty + 3.15) continue;
+        const hy = py0 + (pr.y - py0) * hitT.t;
+        if (hy < ty - 0.3 || hy > ty + 3.15) continue;
         pr.hitSet.add(target.id);
+        const ix = px0 + (pr.x - px0) * hitT.t, iz = pz0 + (pr.z - pz0) * hitT.t;
         const dmgDealt = hitWithEffects(owner, target, pr.damage, { kind: isShard ? 'shard' : 'lance' });
-        if (dmgDealt > 0) spawnRing(target.x, Math.min(pr.y, ty + 1.5), target.z, pr.isPlayer ? (isShard ? 0xd9b8ff : 0xa9f5ff) : 0xff9aa8, 0.25, 1.15, 0.22, { opacity: 0.8, additive: true });
-        if (!pr.returning && !isShard && pr.shardsRank > 0) spawnShardFan(owner, pr, target.x, target.z, Math.atan2(pr.vx, pr.vz), Math.max(ty + 0.8, pr.y));
+        if (dmgDealt > 0) spawnRing(target.x, Math.min(hy, ty + 1.5), target.z, pr.isPlayer ? (isShard ? 0xd9b8ff : 0xa9f5ff) : 0xff9aa8, 0.25, 1.15, 0.22, { opacity: 0.8, additive: true });
+        if (!pr.returning && !isShard && pr.shardsRank > 0) spawnShardFan(owner, pr, ix, iz, Math.atan2(pr.vx, pr.vz), Math.max(ty + 0.8, hy));
         if (state !== 'playing') break;
         if (isShard) { dead = true; break; }
         if (pr.returning) continue;
@@ -3859,7 +3900,7 @@ function updateOrbs(dt) {
       moveEntity(t, (dx / d) * strength * dt, (dz / d) * strength * dt, dt);
       if (state !== 'playing') return;
     }
-    if (o.magnet > 0 && o.owner && o.owner.isPlayer && o.owner.alive) {
+    if (o.magnet > 0 && o.owner && o.owner.alive) {
       const mr = o.magnet;
       for (const p of pickups) {
         if (p.alt !== o.alt) continue;
@@ -3999,13 +4040,13 @@ function castObsidianRain(e) {
   spawnRing(pt.x, gy + 0.15, pt.z, color, RAIN_SPREAD + 0.5, 0.8, 1.25, { opacity: 0.45 });
   spawnRing(pt.x, gy + 0.15, pt.z, color, 1.0, RAIN_SPREAD + 0.2, 1.2, { opacity: 0.35 });
   const dmgBase = RAIN_DMG_BASE * powerScale(e) * (1 + (e.up.sharpPct || 0));
-  const castId = ++rainCastSeq;
+  const castId = ++rainCastSeq, alt = e.alt;
   for (let i = 0; i < RAIN_COUNT; i++) {
     const delay = 0.12 + i * 0.04 + rand(0.02);
     const a = rand(TAU), rr = Math.sqrt(Math.random()) * RAIN_SPREAD;
-    const lp = clampToWalkablePoint(e.alt, pt.x + Math.cos(a) * rr, pt.z + Math.sin(a) * rr, 0.2);
-    spawnTelegraph(lp.x, lp.z, e.alt, RAIN_RADIUS, delay + 0.18, color, e);
-    scheduleUlt(delay, () => spawnFallingLance(e, lp.x, lp.z, e.alt, dmgBase, RAIN_RADIUS, color, castId));
+    const lp = clampToWalkablePoint(alt, pt.x + Math.cos(a) * rr, pt.z + Math.sin(a) * rr, 0.2);
+    spawnTelegraph(lp.x, lp.z, alt, RAIN_RADIUS, delay + 0.18, color, e);
+    scheduleUlt(delay, () => spawnFallingLance(e, lp.x, lp.z, alt, dmgBase, RAIN_RADIUS, color, castId));
   }
   if (e.isPlayer) { flashScreen('violet'); cameraShake = Math.min(1, cameraShake + 0.25); }
 }
@@ -4140,13 +4181,14 @@ function castAetherHole(e) {
 function castGravNova(e) {
   const foes = enemiesOf(e, 12).sort((a, b) => a.d - b.d);
   if (!foes.length) return 0;
+  const alt = e.alt;
   const used = new Set([foes[0].t.id]);
   const centers = [{ x: foes[0].t.x, z: foes[0].t.z }];
   let last = foes[0].t;
   while (centers.length < 3) {
     let next = null, bestD = 11;
     for (const t of combatants) {
-      if (!t.alive || t === e || t.alt !== e.alt || used.has(t.id)) continue;
+      if (!t.alive || t === e || t.alt !== alt || used.has(t.id)) continue;
       const d = dist2d(last.x, last.z, t.x, t.z);
       if (d < bestD) { bestD = d; next = t; }
     }
@@ -4162,11 +4204,11 @@ function castGravNova(e) {
   centers.forEach((c, idx) => {
     scheduleUlt(0.06 + idx * 0.24, () => {
       if (!e.alive) return;
-      const gy = surfaceY(e.alt, c.x, c.z);
+      const gy = surfaceY(alt, c.x, c.z);
       spawnRing(c.x, gy + 0.2, c.z, color, 0.5, 4.7, 0.42, { opacity: 0.9 });
       spawnRing(c.x, gy + 0.2, c.z, 0xb08cff, 3.8, 0.5, 0.36, { opacity: 0.7, additive: true });
       for (const t of combatants) {
-        if (!t.alive || t === e || t.alt !== e.alt) continue;
+        if (!t.alive || t === e || t.alt !== alt) continue;
         if (dist2d(c.x, c.z, t.x, t.z) > 4.7 + t.radius * 0.45) continue;
         hitWithEffects(e, t, dmg, { kind: 'nova' });
         if (state !== 'playing') return;
@@ -4271,6 +4313,8 @@ function collectPickup(i, collector) {
   let val = p.value;
   // Moins d'XP des cristaux du niveau 0 après le niveau 5 : il faut monter ou éliminer.
   if (p.alt === 0 && collector.level >= 6) val *= 0.55;
+  // Chance du pillard : bonus d'XP sur les cristaux ramassés.
+  if (collector.b.lootPct > 0) val *= 1 + collector.b.lootPct;
   if (collector.isPlayer) tutComplete('crystal');
   gainXp(collector, val);
 }
@@ -4289,7 +4333,7 @@ function updatePickups(dt) {
       if (p.alt !== c.alt) continue;
       const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz);
       if (d > pr) continue;
-      if (d < 1.02) { collectPickup(i, c); if (state !== 'playing') return; }
+      if (d < 1.02) { collectPickup(i, c); if (state !== 'playing') { syncPickupInstances(); return; } }
       else {
         const step = Math.min(d - 0.85, 15 * dt);
         p.x += (dx / d) * step; p.z += (dz / d) * step;
@@ -4619,6 +4663,8 @@ function botThink(b, ai) {
   if (ai.lastTargetId !== ai.targetId) {
     ai.lastTargetId = ai.targetId;
     if (ai.targetId) {
+      const nt = getEntityById(ai.targetId);
+      ai.trackX = nt ? nt.x : null; ai.trackZ = nt ? nt.z : null;
       const reactBase = b.tier === 'novice' ? 1.0 : b.tier === 'adepte' ? 0.75 : b.tier === 'champion' ? 0.55 : 0.4;
       ai.reactT = (reactBase + rand(0.18)) * per.reactMul;
     }
@@ -4627,6 +4673,8 @@ function botThink(b, ai) {
   const threatD = threat ? dist2d(b.x, b.z, threat.x, threat.z) : 99;
   const strongFoe = target && target.isPlayer && targetVisible && target.level >= b.level + 3;
   const panicking = strongFoe && threatD < 12 && hpFrac < 0.72;
+  // Un bot qui n'est plus blessé doit reprendre un objectif : sinon il resterait en fuite pour toujours.
+  if (ai.goal === 'flee') ai.goal = 'crystal';
 
   // 1) Fuite (seuil selon la personnalité) ou joueur beaucoup plus fort : on s'éloigne, à couvert si possible.
   if (hpFrac < per.fleeAt || panicking) {
@@ -4840,9 +4888,17 @@ function botMoveAndCast(b, dt) {
       vx = dx / d; vz = dz / d;
     }
     // Évitement des obstacles, des pièges et des portails non désirés
+    // Contournement : en plus de repousser, on glisse sur le côté de l'obstacle qui mène vers l'objectif.
+    const steerMag = Math.hypot(vx, vz), steerX = steerMag > 0.05 ? vx / steerMag : 0, steerZ = steerMag > 0.05 ? vz / steerMag : 0;
     for (const o of OBSTACLES[b.alt]) {
       const ox = b.x - o.x, oz = b.z - o.z, od = Math.hypot(ox, oz), edge = o.r + b.radius + 2.1;
-      if (od < edge && od > 0.001) { const w = ((edge - od) / 2.1) * 1.7; vx += (ox / od) * w; vz += (oz / od) * w; }
+      if (od < edge && od > 0.001) {
+        const w = ((edge - od) / 2.1) * 1.7; vx += (ox / od) * w; vz += (oz / od) * w;
+        if (steerMag > 0.05) {
+          const side = (ox * steerZ - oz * steerX) >= 0 ? 1 : -1, tw = w * 0.9;
+          vx += (-oz / od) * tw * side; vz += (ox / od) * tw * side;
+        }
+      }
     }
     if (b.alt === 1) {
       for (const t of TRAPS) {
