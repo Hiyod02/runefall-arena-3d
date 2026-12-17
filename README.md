@@ -16,8 +16,18 @@ Puis ouvrir http://localhost:8000/ (ou `index.html`).
 
 - `index.html` — page et interface
 - `style.css` — styles
-- `script.js` — logique et rendu du jeu (v140)
+- `script.js` — logique et rendu du jeu (v143)
 - `vendor/three.module.min.js` — Three.js r160
+
+## Didacticiel
+
+Au premier lancement (ou via le bouton « Didacticiel » du menu) : 11 étapes guidées, une par une, avec une flèche vers l'objectif.
+
+- Se déplacer, regarder/viser, lancer un sort, toucher un mannequin, esquiver.
+- Ramasser un cristal, atteindre le niveau 2 et choisir un talent.
+- Monter à l'altitude 1 puis 2, ouvrir le coffre d'Aether, puis briefing final.
+
+Pendant le didacticiel, les bots sont figés (mannequins d'entraînement), la brume et les pulses sont en pause et le joueur ne peut pas mourir. À la fin (ou avec « Passer » / K), une partie neuve démarre.
 
 ## Commandes
 
