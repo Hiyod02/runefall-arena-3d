@@ -16,10 +16,10 @@ Puis ouvrir http://localhost:8000/ (ou `index.html`).
 
 - `index.html` — page et interface
 - `style.css` — styles
-- `script.js` — logique et rendu du jeu (v139)
+- `script.js` — logique et rendu du jeu (v140)
 - `vendor/three.module.min.js` — Three.js r160
 
 ## Commandes
 
-- PC : ZQSD / WASD pour se déplacer, souris pour viser, clic pour tirer, Maj pour le dash, Espace pour sauter, Échap pour la pause, K pour passer le didacticiel.
+- PC : ZQSD / WASD pour se déplacer, souris pour viser, clic (ou clic maintenu) pour tirer, Maj pour le dash, Espace pour sauter, Échap pour la pause, K pour passer le didacticiel.
 - Téléphone : joystick virtuel, glisser sur l'écran pour viser, boutons TIR / DASH / SAUT.
