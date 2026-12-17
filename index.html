@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07131f" />
+  <title>Runefall Arena 3D — FPS</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css?v=120" />
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Arène 3D Runefall Arena en vue première personne"></canvas>
+
+  <!-- Effets plein écran -->
+  <div id="mist-edge" aria-hidden="true"></div>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="pulse-alert" aria-hidden="true"><span>⚠ Pulse de brume imminente</span></div>
+  <div id="dmg-arcs" aria-hidden="true"></div>
+  <div id="hitmarker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div id="screen-flash" aria-hidden="true"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="nameplates" aria-hidden="true"></div>
+  <div id="reticle" aria-hidden="true"></div>
+  <div id="lock-hint" class="hidden">Cliquez dans l'arène pour capturer la souris et tirer</div>
+
+  <!-- HUD de partie -->
+  <div id="hud" class="hidden" aria-label="Interface de combat">
+    <section class="hud-player glass">
+      <div class="level-badge"><span class="level-label">NIV</span><strong id="hud-level">1</strong></div>
+      <div class="vitals">
+        <div class="vital-row">
+          <span class="vital-name">Vie</span>
+          <span id="hud-hp-text">100 / 100</span>
+        </div>
+        <div class="bar hp-bar"><i id="hud-hp-fill"></i><b id="hud-shield-fill"></b></div>
+        <div class="vital-row xp-row">
+          <span class="vital-name">XP</span>
+          <span id="hud-xp-text">0 / 100</span>
+        </div>
+        <div class="bar xp-bar"><i id="hud-xp-fill"></i></div>
+        <div class="ult-line locked" id="ult-line"><span class="ult-ico" id="ult-ico">✦</span><span id="ult-name">Ultime au niveau 9</span><span id="ult-status">Niv. 1/9</span></div>
+      </div>
+    </section>
+
+    <section class="hud-top glass">
+      <canvas id="compass" width="480" height="46" aria-label="Boussole"></canvas>
+      <div class="zone-line"><strong id="hud-zone">Jardins brisés</strong><span id="hud-alt-tag">Altitude 0</span></div>
+      <div class="hud-stats">
+        <div class="stat"><span class="stat-label">Temps</span><strong id="hud-time">00:00</strong></div>
+        <div class="stat"><span class="stat-label">Vivants</span><strong id="hud-alive">20</strong></div>
+        <div class="stat elim"><span class="stat-label">Élims</span><strong id="hud-kills">0</strong></div>
+      </div>
+      <div class="mist-line"><span class="mist-dot"></span><span id="hud-mist">Brume dans 0:45</span><span id="hud-mist-radius">Rayon 58</span></div>
+    </section>
+
+    <section class="hud-minimap glass">
+      <div class="minimap-head"><span>Île d'Ether</span><span id="hud-spell-mini">Lance</span></div>
+      <canvas id="minimap" width="164" height="164"></canvas>
+      <div class="altimeter" aria-label="Altitude actuelle">
+        <span class="alt-title">ALT</span>
+        <button class="alt-chip" data-alt="0" type="button">0</button>
+        <button class="alt-chip" data-alt="1" type="button">1</button>
+        <button class="alt-chip" data-alt="2" type="button">2</button>
+      </div>
+    </section>
+
+    <div id="killfeed" aria-live="polite"></div>
+
+    <!-- Didacticiel en jeu : une consigne à la fois, validée par l'action -->
+    <div id="tuto-box" class="tuto-box glass hidden" aria-live="polite">
+      <div class="tuto-head"><span class="tuto-kicker">DIDACTICIEL</span><span id="tuto-step">1/8</span><button id="btn-tuto-skip" class="tuto-skip" type="button">Passer</button></div>
+      <p id="tuto-text"></p>
+      <div id="tuto-dots" class="tuto-dots"></div>
+    </div>
+
+    <div id="dash-indicator" class="dash-indicator glass">
+      <div class="dash-ring"><i id="dash-ring-fill"></i><span id="dash-glyph">➤</span></div>
+      <div class="dash-copy"><strong>Dash</strong><span id="dash-text">Prêt</span></div>
+    </div>
+
+    <!-- Contrôles tactiles -->
+    <div id="joystick" class="joystick" aria-label="Joystick de déplacement">
+      <div class="joystick-base"><div id="joystick-knob" class="joystick-knob"></div></div>
+    </div>
+    <div id="touch-actions">
+      <button id="btn-jump" class="touch-btn jump-btn" type="button" aria-label="Sauter"><span class="touch-icon">⤒</span><small>SAUT</small></button>
+      <button id="btn-dash" class="touch-btn dash-btn" type="button" aria-label="Dash"><span class="touch-icon">➤</span><small>DASH</small><i id="touch-dash-cd"></i></button>
+      <button id="btn-fire" class="touch-btn fire-btn" type="button" aria-label="Tirer"><span class="touch-icon">✦</span><small>TIR</small></button>
+    </div>
+
+    <button id="btn-pause" class="icon-btn glass" type="button" aria-label="Pause et arbre de talents">⏸</button>
+  </div>
+
+  <!-- Menu principal (paysage) -->
+  <div id="menu" class="overlay menu-overlay">
+    <div class="menu-inner fps-menu">
+      <header class="menu-head">
+        <div class="eyebrow"><span></span>FPS MAGIQUE · 20 MAGES · 3 ALTITUDES · 3 SORTS<span></span></div>
+        <h1 class="game-title"><span class="title-rune">Runefall</span><span class="title-arena">Arena <em>3D</em> · Première personne</span></h1>
+      </header>
+
+      <div class="menu-grid">
+        <section class="menu-hero glass-panel" aria-label="Personnage équipé">
+          <div class="hero-stage" id="menu-hero-stage"></div>
+          <div class="hero-info">
+            <strong id="menu-char-name">Pip l'Apprenti</strong>
+            <span id="menu-char-passive">+6 % d'XP gagnée.</span>
+          </div>
+          <div class="menu-wallet">
+            <span class="shard-dot">◆</span><strong id="menu-shards">0</strong> éclats
+            <span class="wallet-sep">·</span> Record : <b id="menu-record">—</b>
+          </div>
+          <div class="hero-gear" id="menu-gear-summary"></div>
+        </section>
+
+        <section class="menu-mid">
+          <div class="section-label"><span>Choisissez votre sort de départ</span></div>
+          <div class="spell-grid" id="spell-grid">
+            <button class="spell-card" data-spell="lance" type="button" aria-pressed="true">
+              <span class="spell-rune rune-lance">➤</span>
+              <span class="spell-copy">
+                <strong class="spell-name">Lance d'Obsidienne</strong>
+                <span class="spell-tag">Projectile rapide</span>
+                <span class="spell-desc">14 dégâts, tir rapide depuis le centre de l'écran. Traverse une cible.</span>
+                <span class="spell-stats">14 DMG · 0,45 S · PERCE 1</span>
+              </span>
+              <span class="spell-check">✓</span>
+            </button>
+            <button class="spell-card" data-spell="spores" type="button" aria-pressed="false">
+              <span class="spell-rune rune-spores">☁</span>
+              <span class="spell-copy">
+                <strong class="spell-name">Brume de Spores</strong>
+                <span class="spell-tag">Zone toxique</span>
+                <span class="spell-desc">Nuage lancé au sol visé : 9 dégâts/s, poison empilable ×5, ralentit.</span>
+                <span class="spell-stats">9 DMG/S · 4 S · POISON ×5</span>
+              </span>
+              <span class="spell-check">✓</span>
+            </button>
+            <button class="spell-card" data-spell="gravity" type="button" aria-pressed="false">
+              <span class="spell-rune rune-gravity">◉</span>
+              <span class="spell-copy">
+                <strong class="spell-name">Orbe de Gravité</strong>
+                <span class="spell-tag">Contrôle de zone</span>
+                <span class="spell-desc">Orbe lancée en cloche : attire 2 s puis implose pour 38 dégâts.</span>
+                <span class="spell-stats">38 DMG · ATTRACTION 2 S</span>
+              </span>
+              <span class="spell-check">✓</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="menu-side">
+          <button id="btn-combat" class="combat-btn" type="button">
+            <span class="combat-glow"></span>
+            <span class="combat-label">COMBAT</span>
+            <span class="combat-sub">Entrer dans l'arène</span>
+          </button>
+          <div class="menu-nav">
+            <button id="btn-collection" class="nav-btn" type="button"><span>Collection</span><small id="menu-collection-count">1/6</small></button>
+            <button id="btn-inventory" class="nav-btn" type="button"><span>Inventaire</span><small id="menu-inventory-count">3 objets</small></button>
+            <button id="btn-settings" class="nav-btn" type="button"><span>Paramètres</span><small>Contrôles</small></button>
+            <button id="btn-tutorial" class="nav-btn" type="button"><span>Didacticiel</span><small>Rejouer l'aide</small></button>
+          </div>
+        </section>
+      </div>
+
+      <p class="controls-line">
+        <span class="desktop-help"><b>ZQSD / WASD / Flèches</b> bouger · <b>Souris</b> regarder · <b>Clic</b> capturer et tirer · <b>Maj</b> dash · <b>Espace</b> saut · <b>Échap</b> pause et arbre · <b>1 / 2 / 3</b> talents</span>
+        <span class="mobile-help"><b>Joystick gauche</b> bouger · <b>Moitié droite</b> regarder · <b>TIR</b> maintenir · <b>DASH</b> · <b>SAUT</b> · aide à la visée réglable</span>
+      </p>
+    </div>
+  </div>
+
+  <!-- Pause : arbre de talents du sort choisi -->
+  <div id="pause" class="overlay pause-overlay hidden" role="dialog" aria-label="Arbre de talents">
+    <div class="tree-panel glass" data-spell="lance">
+      <header class="tree-head">
+        <div class="tree-head-copy">
+          <div class="modal-kicker">COMBAT EN SUSPENS · <span id="tree-level">Niveau 1</span></div>
+          <h2>Arbre de <span id="tree-spell-name">Lance d’Obsidienne</span></h2>
+        </div>
+        <div class="tree-actions">
+          <button id="btn-resume" class="btn-primary" type="button">Reprendre</button>
+          <button id="btn-quit" class="btn-ghost" type="button">Quitter</button>
+        </div>
+      </header>
+      <div class="tree-body">
+        <div class="tree-main">
+          <div id="tree-branches" class="tree-branches"></div>
+          <div id="tree-ultimates" class="tree-ultimates"></div>
+        </div>
+        <aside class="tree-side">
+          <h3 class="tree-side-title">Bonus communs pris</h3>
+          <div id="tree-bonuses" class="tree-bonuses"></div>
+        </aside>
+      </div>
+      <div class="tree-legend"><span class="lg taken"></span>Pris<span class="lg avail"></span>Disponible<span class="lg locked"></span>Verrouillé (prérequis écrit)<span class="tree-legend-hint">Échap ou clic pour reprendre</span></div>
+    </div>
+  </div>
+
+  <!-- Choix de talent -->
+  <div id="levelup" class="overlay talent-overlay hidden">
+    <div class="talent-inner">
+      <div class="talent-head">
+        <div class="modal-kicker">NIVEAU <span id="talent-level">2</span> ATTEINT</div>
+        <h2 id="talent-title">Choisissez votre pouvoir</h2>
+        <p id="talent-sub">Le temps est figé. Cliquez sur une carte ou appuyez sur <b>1</b>, <b>2</b> ou <b>3</b>.</p>
+      </div>
+      <div id="talent-cards" class="talent-cards"></div>
+      <div id="talent-queue" class="talent-queue"></div>
+    </div>
+  </div>
+
+  <!-- Collection -->
+  <div id="collection" class="overlay panel-overlay hidden" role="dialog" aria-label="Collection des personnages">
+    <div class="panel-shell glass">
+      <header class="panel-head">
+        <div><div class="modal-kicker">COLLECTION</div><h2>Personnages & tenues</h2></div>
+        <div class="panel-head-right"><span class="shards-pill">◆ <strong id="collection-shards">0</strong> éclats</span><button id="btn-collection-close" class="btn-ghost small" type="button">Retour</button></div>
+      </header>
+      <div class="collection-body">
+        <section class="collection-hero">
+          <div class="hero-stage" id="collection-stage"></div>
+          <div class="collection-hero-info">
+            <strong id="collection-char-name">—</strong>
+            <span id="collection-char-rarity" class="rarity-tag">—</span>
+            <p id="collection-char-passive"></p>
+            <p id="collection-char-gear" class="hero-gear"></p>
+          </div>
+        </section>
+        <section class="collection-grid" id="collection-grid"></section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inventaire -->
+  <div id="inventory" class="overlay panel-overlay hidden" role="dialog" aria-label="Inventaire et équipement">
+    <div class="panel-shell glass">
+      <header class="panel-head">
+        <div><div class="modal-kicker">INVENTAIRE</div><h2>Équipement du mage</h2></div>
+        <div class="panel-head-right"><span class="shards-pill">◆ <strong id="inventory-shards">0</strong> éclats</span><button id="btn-inventory-close" class="btn-ghost small" type="button">Retour</button></div>
+      </header>
+      <div class="inv-body">
+        <aside class="inv-equipped" id="inv-equipped"></aside>
+        <section class="inv-list-wrap">
+          <div class="inv-tabs" id="inv-tabs">
+            <button class="inv-tab active" data-slot="all" type="button">Tout</button>
+            <button class="inv-tab" data-slot="weapon" type="button">Arme</button>
+            <button class="inv-tab" data-slot="armor" type="button">Armure</button>
+            <button class="inv-tab" data-slot="hat" type="button">Chapeau</button>
+          </div>
+          <div class="inv-list" id="inv-list"></div>
+        </section>
+        <aside class="inv-compare" id="inv-compare"></aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paramètres -->
+  <div id="settings" class="overlay panel-overlay hidden" role="dialog" aria-label="Paramètres">
+    <div class="panel-shell glass settings-shell">
+      <header class="panel-head">
+        <div><div class="modal-kicker">PARAMÈTRES</div><h2>Contrôles & confort</h2></div>
+        <div class="panel-head-right"><button id="btn-settings-close" class="btn-ghost small" type="button">Retour</button></div>
+      </header>
+      <div class="settings-grid">
+        <label class="set-row"><span>Sensibilité souris / tactile <b id="val-sens">1,0</b></span><input id="set-sens" type="range" min="0.3" max="2.5" step="0.05" value="1" /></label>
+        <label class="set-row"><span>Champ de vision <b id="val-fov">78°</b></span><input id="set-fov" type="range" min="70" max="90" step="1" value="78" /></label>
+        <label class="set-row"><span>Aide à la visée (tactile) <b id="val-assist">35 %</b></span><input id="set-assist" type="range" min="0" max="1" step="0.05" value="0.35" /></label>
+        <label class="set-row"><span>Volume des sons <b id="val-volume">60 %</b></span><input id="set-volume" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
+        <div class="set-toggles">
+          <label class="set-toggle"><input id="set-mute" type="checkbox" /><span>Sons coupés (muet)</span></label>
+          <label class="set-toggle"><input id="set-invert" type="checkbox" /><span>Inverser l'axe Y</span></label>
+          <label class="set-toggle"><input id="set-shake" type="checkbox" checked /><span>Secousses d'écran</span></label>
+          <label class="set-toggle"><input id="set-bob" type="checkbox" checked /><span>Balancement de caméra</span></label>
+        </div>
+        <label class="set-row set-quality-row"><span>Qualité graphique</span>
+          <select id="set-quality-select"><option value="auto">Automatique (selon l'appareil)</option><option value="high">Haute</option><option value="low">Basse (mobile)</option></select>
+        </label>
+        <div class="set-actions"><button id="btn-reset-save" class="btn-danger" type="button">Réinitialiser la sauvegarde</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation (recyclage Épique+, réinitialisation) -->
+  <div id="confirm-modal" class="overlay compact-overlay hidden" role="alertdialog" aria-label="Confirmation">
+    <div class="modal glass-modal confirm-box">
+      <div class="modal-kicker" id="confirm-kicker">CONFIRMATION</div>
+      <h2 id="confirm-title">Confirmer ?</h2>
+      <p id="confirm-text" class="modal-text"></p>
+      <div class="modal-actions">
+        <button id="confirm-yes" class="btn-danger" type="button">Confirmer</button>
+        <button id="confirm-no" class="btn-ghost" type="button">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victoire / Défaite -->
+  <div id="result" class="overlay compact-overlay hidden">
+    <div class="modal result-modal glass-modal">
+      <div id="result-crest" class="result-crest">♛</div>
+      <div id="result-kicker" class="modal-kicker">FIN DE LA PARTIE</div>
+      <h2 id="result-title">Victoire !</h2>
+      <p id="result-subtitle" class="modal-text"></p>
+      <div class="result-extras">
+        <div class="result-rank"><span>Classement</span><strong id="result-rank">1er / 20</strong></div>
+        <div class="result-reward"><span>Éclats gagnés</span><strong id="result-shards">+0 ◆</strong></div>
+      </div>
+      <div class="result-shards-detail" id="result-shards-detail"></div>
+      <div class="result-stats">
+        <div><span>Éliminations</span><strong id="result-kills">0</strong></div>
+        <div><span>Niveau atteint</span><strong id="result-level">1</strong></div>
+        <div><span>Temps survécu</span><strong id="result-time">00:00</strong></div>
+      </div>
+      <div class="result-loot-line"><span>Butin</span><strong id="result-loot">Aucun</strong></div>
+      <div class="result-build" id="result-build"></div>
+      <div class="modal-actions">
+        <button id="btn-replay" class="btn-primary" type="button">Rejouer</button>
+        <button id="btn-menu" class="btn-ghost" type="button">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Téléphone en portrait : le jeu se met en pause et affiche cet écran -->
+  <div id="rotate-device" role="alert">
+    <div class="rotate-icon" aria-hidden="true">
+      <svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="30" y="14" width="34" height="62" rx="7" />
+        <circle cx="47" cy="67" r="2.4" fill="currentColor" stroke="none" />
+        <path d="M19 30c-5 9-5 24 2 35" />
+        <path d="M15 28l5 3 4-4" />
+        <path d="M77 66c5-9 5-24-2-35" />
+        <path d="M81 68l-5-3-4 4" />
+        <path d="M41 36l11 0M41 43l7 0" opacity="0.65" />
+      </svg>
+    </div>
+    <strong>Tourne ton téléphone</strong>
+    <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
+  </div>
+
+  <script type="module" src="script.js?v=139"></script>
+</body>
+</html>
