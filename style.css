@@ -1534,16 +1534,31 @@ body.touch-ui #hud #touch-actions { display: flex; }
 #tuto-step { font-size: 10px; font-weight: 800; color: #9fc3cf; }
 .tuto-skip { margin-left: auto; pointer-events: auto; cursor: pointer; padding: 3px 9px; border-radius: 8px; border: 1px solid rgba(140, 200, 215, 0.3); background: rgba(14, 38, 52, 0.85); color: #cfe6ee; font-size: 10px; font-weight: 800; }
 .tuto-skip:hover { border-color: rgba(255, 207, 112, 0.6); color: #ffe0a3; }
-#tuto-text { margin: 0; font-size: 13px; line-height: 1.35; color: #eef7fa; font-weight: 600; }
-.tuto-dots { display: flex; gap: 4px; margin-top: 8px; }
+.tuto-title { font-size: 14px; font-weight: 900; color: #ffe0a3; margin: 1px 0 4px; letter-spacing: 0.01em; }
+#tuto-text { margin: 0; font-size: 12.5px; line-height: 1.38; color: #eef7fa; font-weight: 600; }
+.tuto-guide { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 5px 8px; border-radius: 9px; background: rgba(255, 207, 112, 0.12); border: 1px solid rgba(255, 207, 112, 0.3); color: #ffe8b6; font-size: 11.5px; font-weight: 800; line-height: 1.2; }
+.tuto-guide.hidden, .tuto-next.hidden { display: none; }
+.tuto-guide-arrow { flex: 0 0 auto; width: 21px; height: 21px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(255, 207, 112, 0.22); color: #ffd67d; font-size: 12px; line-height: 1; transition: transform 0.12s linear; }
+.tuto-next { margin-top: 10px; width: 100%; pointer-events: auto; cursor: pointer; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255, 207, 112, 0.65); background: linear-gradient(180deg, #ffd67d, #f0a93e); color: #1a2430; font-size: 12.5px; font-weight: 900; }
+.tuto-next:hover { filter: brightness(1.06); }
+.tuto-dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .tuto-dots i { width: 14px; height: 4px; border-radius: 3px; background: rgba(140, 190, 205, 0.25); }
 .tuto-dots i.done { background: #7fe0b0; }
 .tuto-dots i.cur { background: var(--gold); box-shadow: 0 0 8px rgba(255, 207, 112, 0.7); }
+.tuto-glow { animation: tutoGlow 0.8s ease-in-out infinite alternate !important; }
+@keyframes tutoGlow {
+  from { box-shadow: 0 0 0 0 rgba(255, 207, 112, 0.2); }
+  to { box-shadow: 0 0 0 5px rgba(255, 207, 112, 0.8), 0 0 20px rgba(255, 207, 112, 0.6); }
+}
 .result-shards-detail { text-align: center; font-size: 10.5px; color: #9fb8c2; margin-top: 5px; letter-spacing: 0.02em; }
 @media (max-height: 480px) {
-  .tuto-box { top: calc(92px + var(--safe-top)); left: calc(8px + var(--safe-left)); width: 232px; padding: 7px 9px 8px; border-radius: 11px; }
-  #tuto-text { font-size: 11px; }
+  .tuto-box { top: calc(92px + var(--safe-top)); left: calc(8px + var(--safe-left)); width: 268px; padding: 7px 9px 8px; border-radius: 11px; }
+  .tuto-title { font-size: 12px; margin-bottom: 2px; }
+  #tuto-text { font-size: 10.5px; line-height: 1.32; }
+  .tuto-guide { font-size: 10px; margin-top: 5px; padding: 4px 6px; gap: 5px; }
+  .tuto-guide-arrow { width: 17px; height: 17px; font-size: 10px; }
+  .tuto-next { padding: 6px 8px; font-size: 11px; margin-top: 6px; }
   .tuto-dots { display: none; }
-  .tuto-head { margin-bottom: 3px; }
+  .tuto-head { margin-bottom: 2px; }
 }
 body.touch-ui .tuto-box { top: calc(52px + var(--safe-top)); }

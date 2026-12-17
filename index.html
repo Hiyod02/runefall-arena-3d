@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#07131f" />
   <title>Runefall Arena 3D — FPS</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=120" />
+  <link rel="stylesheet" href="style.css?v=121" />
 </head>
 <body>
   <canvas id="game-canvas" aria-label="Arène 3D Runefall Arena en vue première personne"></canvas>
@@ -68,9 +68,12 @@
 
     <!-- Didacticiel en jeu : une consigne à la fois, validée par l'action -->
     <div id="tuto-box" class="tuto-box glass hidden" aria-live="polite">
-      <div class="tuto-head"><span class="tuto-kicker">DIDACTICIEL</span><span id="tuto-step">1/8</span><button id="btn-tuto-skip" class="tuto-skip" type="button">Passer</button></div>
+      <div class="tuto-head"><span class="tuto-kicker">DIDACTICIEL</span><span id="tuto-step">Étape 1 / 11</span><button id="btn-tuto-skip" class="tuto-skip" type="button">Passer</button></div>
+      <div id="tuto-title" class="tuto-title"></div>
       <p id="tuto-text"></p>
+      <div id="tuto-guide" class="tuto-guide hidden"><span id="tuto-guide-arrow" class="tuto-guide-arrow">▲</span><span id="tuto-guide-text"></span></div>
       <div id="tuto-dots" class="tuto-dots"></div>
+      <button id="btn-tuto-next" class="tuto-next hidden" type="button">J'ai compris — Jouer</button>
     </div>
 
     <div id="dash-indicator" class="dash-indicator glass">
@@ -338,6 +341,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=140"></script>
+  <script type="module" src="script.js?v=143"></script>
 </body>
 </html>

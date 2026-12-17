@@ -596,7 +596,8 @@ const dom = {
   resultShards: $('result-shards'), resultLoot: $('result-loot'),
   compass: $('compass'), hitmarker: $('hitmarker'), dmgArcs: $('dmg-arcs'), killfeed: $('killfeed'), lockHint: $('lock-hint'), rotateDevice: $('rotate-device'),
   btnJump: $('btn-jump'), btnCollection: $('btn-collection'), btnInventory: $('btn-inventory'), btnSettings: $('btn-settings'), btnTutorial: $('btn-tutorial'),
-  tutoBox: $('tuto-box'), tutoText: $('tuto-text'), tutoStep: $('tuto-step'), tutoDots: $('tuto-dots'), btnTutoSkip: $('btn-tuto-skip'),
+  tutoBox: $('tuto-box'), tutoTitle: $('tuto-title'), tutoText: $('tuto-text'), tutoStep: $('tuto-step'), tutoDots: $('tuto-dots'), btnTutoSkip: $('btn-tuto-skip'),
+  tutoGuide: $('tuto-guide'), tutoGuideArrow: $('tuto-guide-arrow'), tutoGuideText: $('tuto-guide-text'), btnTutoNext: $('btn-tuto-next'),
   setVolume: $('set-volume'), setMute: $('set-mute'), valVolume: $('val-volume'), resultShardsDetail: $('result-shards-detail'),
   btnCollectionClose: $('btn-collection-close'), btnInventoryClose: $('btn-inventory-close'), btnSettingsClose: $('btn-settings-close'),
   menuHeroStage: $('menu-hero-stage'), menuCharName: $('menu-char-name'), menuCharPassive: $('menu-char-passive'), menuShards: $('menu-shards'), menuRecord: $('menu-record'), menuGearSummary: $('menu-gear-summary'), menuCollectionCount: $('menu-collection-count'), menuInventoryCount: $('menu-inventory-count'),
@@ -712,52 +713,187 @@ function sfxAt(name, x, z, alt, baseVol = 0.6) {
    DIDACTICIEL EN JEU (première partie ou rejoué depuis le menu)
    ===================================================================== */
 const TUTORIAL_STEPS = [
-  { id: 'move', pc: 'Déplacez-vous avec ZQSD (ou WASD / flèches).', touch: 'Déplacez-vous avec le joystick à gauche.' },
-  { id: 'look', pc: 'Regardez autour de vous avec la souris.', touch: 'Glissez sur la moitié droite de l\'écran pour regarder.' },
-  { id: 'fire', pc: 'Maintenez le clic gauche pour tirer.', touch: 'Maintenez le bouton TIR pour lancer votre sort.' },
-  { id: 'dash', pc: 'Dash avec Maj ou sautez avec Espace.', touch: 'Appuyez sur DASH ou SAUT.' },
-  { id: 'crystal', pc: 'Ramassez un cristal brillant en passant dessus.', touch: 'Ramassez un cristal brillant en passant dessus.' },
-  { id: 'talent', pc: 'Au niveau 2, choisissez un talent (clic ou 1 / 2 / 3).', touch: 'Au niveau 2, touchez une carte de talent.' },
-  { id: 'climb', pc: 'Montez d\'altitude par un portail ou une rampe (faisceaux lumineux).', touch: 'Montez d\'altitude par un portail ou une rampe (faisceaux lumineux).' },
-  { id: 'chest', pc: 'Au sommet, ouvrez le coffre d\'Aether au centre.', touch: 'Au sommet, ouvrez le coffre d\'Aether au centre.' }
+  { id: 'move', title: 'Se déplacer',
+    pc: 'Déplacez-vous avec ZQSD, WASD ou les flèches. Avancez de quelques pas.',
+    touch: 'Poussez le joystick à gauche pour marcher. Avancez de quelques pas.' },
+  { id: 'look', title: 'Regarder et viser',
+    pc: 'Bougez la souris pour regarder autour de vous. Si la souris n\'est pas capturée, cliquez une fois dans l\'arène.',
+    touch: 'Glissez un doigt sur la moitié droite de l\'écran pour regarder autour de vous.' },
+  { id: 'fire', title: 'Lancer votre sort',
+    pc: 'Suivez la flèche et visez un mannequin d\'entraînement. Maintenez le clic gauche pour tirer : un clic bref suffit aussi.',
+    touch: 'Suivez la flèche et visez un mannequin d\'entraînement. Maintenez le bouton TIR : un appui bref suffit aussi.' },
+  { id: 'hit', title: 'Toucher une cible',
+    pc: 'Touchez un mannequin avec votre sort. Ils ne bougent pas et ne vous attaquent pas : prenez le temps de viser.',
+    touch: 'Glissez pour viser un mannequin, puis appuyez sur TIR. Ils ne bougent pas et ne vous attaquent pas.' },
+  { id: 'dash', title: 'Esquiver',
+    pc: 'Appuyez sur Maj pour faire un dash rapide. Vous pouvez aussi sauter avec Espace.',
+    touch: 'Appuyez sur DASH pour esquiver, ou sur SAUT pour sauter.' },
+  { id: 'crystal', title: 'Ramasser un cristal',
+    pc: 'Les cristaux bleus donnent de l\'expérience (XP). Passez sur un cristal devant vous pour le ramasser.',
+    touch: 'Les cristaux bleus donnent de l\'expérience (XP). Passez sur un cristal devant vous pour le ramasser.' },
+  { id: 'talent', title: 'Monter de niveau',
+    pc: 'Ramassez un 2e cristal pour atteindre le niveau 2 (100 XP). Choisissez ensuite une carte de talent : clic ou touche 1, 2 ou 3.',
+    touch: 'Ramassez un 2e cristal pour atteindre le niveau 2 (100 XP). Choisissez ensuite une carte de talent en la touchant.' },
+  { id: 'climb', title: 'Monter à l\'altitude 1',
+    pc: 'L\'arène a 3 altitudes (0, 1 et 2). Suivez la flèche : montez sur la rampe lumineuse devant vous jusqu\'en haut. Les portails bleus et les rampes mènent à l\'altitude supérieure.',
+    touch: 'L\'arène a 3 altitudes (0, 1 et 2). Suivez la flèche : avancez sur la rampe lumineuse devant vous jusqu\'en haut. Les portails bleus et les rampes mènent à l\'altitude supérieure.' },
+  { id: 'climb2', title: 'Monter à l\'altitude 2',
+    pc: 'Suivez la flèche jusqu\'à la rampe ou au portail qui mène à l\'altitude 2 (Sommet d\'Aether). Évitez les cercles rouges au sol : ce sont des pièges.',
+    touch: 'Suivez la flèche jusqu\'à la rampe ou au portail qui mène à l\'altitude 2 (Sommet d\'Aether). Évitez les cercles rouges au sol : ce sont des pièges.' },
+  { id: 'chest', title: 'Ouvrir le coffre d\'Aether',
+    pc: 'Suivez la flèche jusqu\'au coffre, au centre du Sommet. Approchez-vous pour l\'ouvrir : il donne un niveau, de la vie et un objet rare.',
+    touch: 'Suivez la flèche jusqu\'au coffre, au centre du Sommet. Approchez-vous pour l\'ouvrir : il donne un niveau, de la vie et un objet rare.' },
+  { id: 'briefing', title: 'Prêt à jouer !',
+    pc: 'Le but : rester le dernier survivant. La brume violette se referme : restez dans le cercle clair. À partir de maintenant, les autres mages vous attaquent. Ramassez des cristaux, choisissez des talents et ouvrez le coffre pour gagner. Bonne chance !',
+    touch: 'Le but : rester le dernier survivant. La brume violette se referme : restez dans le cercle clair. À partir de maintenant, les autres mages vous attaquent. Ramassez des cristaux, choisissez des talents et ouvrez le coffre pour gagner. Bonne chance !' }
 ];
-const tut = { active: false, step: 0, flags: {}, x0: 0, z0: 0, lookAcc: 0, force: false };
+const TUT_CLIMB_STEP = TUTORIAL_STEPS.findIndex((s) => s.id === 'climb');
+const tut = { active: false, step: 0, flags: {}, x0: 0, z0: 0, lookAcc: 0, force: false, crystalsSpawned: false, casts: 0, hitArmedCast: 0 };
+const _tutGuide = { key: '' };
+const tutorialBlocksClimb = () => tut.active && tut.step < TUT_CLIMB_STEP;
 function startTutorial(force) {
   tut.active = !!force || !profile.tutorialDone;
-  tut.step = 0; tut.flags = {}; tut.lookAcc = 0; tut.force = false;
+  tut.step = 0; tut.flags = {}; tut.lookAcc = 0; tut.force = false; tut.crystalsSpawned = false; tut.casts = 0; tut.hitArmedCast = 0;
   if (player) { tut.x0 = player.x; tut.z0 = player.z; }
   updateTutorialUI();
 }
+function enterTutorialStep(id) {
+  if (!tut.active) return;
+  if (id === 'hit') tut.hitArmedCast = tut.casts;
+  if (id === 'crystal' && !tut.crystalsSpawned) { tut.crystalsSpawned = true; spawnTutorialCrystals(); }
+  if (id === 'briefing') {
+    // Le bouton final se clique à la souris : on libère la capture sans mettre en pause.
+    camState.ignoreUnlockUntil = performance.now() + 450;
+    exitPointerLock();
+  }
+}
 function tutComplete(id) {
   if (!tut.active) return;
+  const cur = TUTORIAL_STEPS[tut.step];
+  if (!cur || cur.id !== id) return; // une seule consigne à la fois : on suit l'ordre des étapes
   tut.flags[id] = true;
-  while (tut.step < TUTORIAL_STEPS.length && tut.flags[TUTORIAL_STEPS[tut.step].id]) tut.step++;
+  tut.step++;
   if (tut.step >= TUTORIAL_STEPS.length) { finishTutorial(false); return; }
+  enterTutorialStep(TUTORIAL_STEPS[tut.step].id);
   updateTutorialUI();
 }
 function finishTutorial(skipped) {
   if (!tut.active) return;
-  tut.active = false;
+  tut.active = false; tut.force = false;
   if (!profile.tutorialDone) { profile.tutorialDone = true; saveProfile(); }
   updateTutorialUI();
-  if (state === 'playing') showToast(skipped ? 'Didacticiel passé : à vous de jouer !' : 'Didacticiel terminé ! Bonne chance dans l\'arène.', 'good');
+  // Le didacticiel se termine sur une vraie partie neuve : mannequins, brume et bots repartent à zéro.
+  if (state === 'playing' || state === 'paused' || state === 'levelup') {
+    startGame(selectedSpell);
+    showToast(skipped ? 'Didacticiel passé : à vous de jouer !' : 'Didacticiel terminé ! Bonne chance dans l\'arène.', skipped ? '' : 'good');
+  } else updateTutorialUI();
 }
 function updateTutorialUI() {
   if (!dom.tutoBox) return;
   const show = tut.active && state === 'playing';
   dom.tutoBox.classList.toggle('hidden', !show);
-  if (!show) return;
+  const stepId = show ? ((TUTORIAL_STEPS[Math.min(tut.step, TUTORIAL_STEPS.length - 1)] || {}).id) : '';
+  if (dom.btnFire) dom.btnFire.classList.toggle('tuto-glow', stepId === 'fire' || stepId === 'hit');
+  if (dom.joystick) dom.joystick.classList.toggle('tuto-glow', stepId === 'move');
+  if (dom.btnDash) dom.btnDash.classList.toggle('tuto-glow', stepId === 'dash');
+  if (dom.btnJump) dom.btnJump.classList.toggle('tuto-glow', stepId === 'dash');
+  if (!show) {
+    if (dom.tutoGuide) dom.tutoGuide.classList.add('hidden');
+    if (dom.btnTutoNext) dom.btnTutoNext.classList.add('hidden');
+    _tutGuide.key = '';
+    return;
+  }
   const step = TUTORIAL_STEPS[Math.min(tut.step, TUTORIAL_STEPS.length - 1)];
   const touch = isTouchUi();
+  if (dom.tutoTitle) dom.tutoTitle.textContent = step.title || '';
   dom.tutoText.textContent = touch ? step.touch : step.pc;
-  dom.tutoStep.textContent = `${tut.step + 1}/${TUTORIAL_STEPS.length}`;
+  dom.tutoStep.textContent = `Étape ${tut.step + 1} / ${TUTORIAL_STEPS.length}`;
   dom.btnTutoSkip.textContent = touch ? 'Passer' : 'Passer · K';
+  if (dom.btnTutoNext) {
+    dom.btnTutoNext.classList.toggle('hidden', step.id !== 'briefing');
+    dom.btnTutoNext.textContent = touch ? 'J\'ai compris — Jouer' : 'J\'ai compris — Jouer (Entrée)';
+  }
   dom.tutoDots.innerHTML = '';
   for (let i = 0; i < TUTORIAL_STEPS.length; i++) {
     const d = document.createElement('i');
     if (i < tut.step) d.className = 'done'; else if (i === tut.step) d.className = 'cur';
     dom.tutoDots.appendChild(d);
   }
+  updateTutorialGuide(true);
+}
+function nearestUpRoute(alt, x, z) {
+  let best = null, bestD = Infinity;
+  for (const p of PORTALS) {
+    if (p.alt !== alt) continue;
+    const d = dist2d(x, z, p.x, p.z);
+    if (d < bestD) { bestD = d; best = { x: p.x, z: p.z, label: `Portail → altitude ${p.toAlt}` }; }
+  }
+  for (const r of RAMPS) {
+    if (r.from !== alt) continue;
+    const d = dist2d(x, z, r.bx, r.bz);
+    if (d < bestD) { bestD = d; best = { x: r.bx, z: r.bz, label: `Rampe → altitude ${r.to}` }; }
+  }
+  return best;
+}
+function updateTutorialGuide(force = false) {
+  if (!dom.tutoGuide) return;
+  if (!tut.active || state !== 'playing' || !player) { dom.tutoGuide.classList.add('hidden'); _tutGuide.key = ''; return; }
+  const step = TUTORIAL_STEPS[Math.min(tut.step, TUTORIAL_STEPS.length - 1)];
+  let target = null, label = '';
+  if (step.id === 'fire' || step.id === 'hit') {
+    let bd = Infinity;
+    for (const b of bots) {
+      if (!b.alive || !b._dummy || b.alt !== player.alt) continue;
+      const d = dist2d(player.x, player.z, b.x, b.z);
+      if (d < bd) { bd = d; target = b; label = `Mannequin · ${Math.max(1, Math.round(d))} m`; }
+    }
+  } else if (step.id === 'crystal' || step.id === 'talent') {
+    if (step.id === 'crystal' || player.level < 2) {
+      let best = null, bestScore = Infinity, bestD = 0;
+      for (const p of pickups) {
+        if (p.alt !== player.alt) continue;
+        const d = dist2d(player.x, player.z, p.x, p.z);
+        const score = d - (p._tutorial ? 100 : 0);
+        if (score < bestScore) { bestScore = score; best = p; bestD = d; }
+      }
+      if (best) { target = best; label = `Cristal · ${Math.max(1, Math.round(bestD))} m`; }
+    }
+  } else if (step.id === 'climb' || step.id === 'climb2' || step.id === 'chest') {
+    if (player.alt >= 2) {
+      target = { x: CHEST.x, z: CHEST.z };
+      label = `Coffre d'Aether · ${Math.max(1, Math.round(dist2d(player.x, player.z, CHEST.x, CHEST.z)))} m`;
+    } else {
+      target = nearestUpRoute(player.alt, player.x, player.z);
+      if (target) label = `${target.label} · ${Math.max(1, Math.round(dist2d(player.x, player.z, target.x, target.z)))} m`;
+    }
+  }
+  if (!target) { dom.tutoGuide.classList.add('hidden'); _tutGuide.key = ''; return; }
+  const dx = target.x - player.x, dz = target.z - player.z;
+  const cy = Math.cos(camState.yaw), sy = Math.sin(camState.yaw);
+  const fwd = dx * sy + dz * cy;
+  const right = -dx * cy + dz * sy;
+  dom.tutoGuideArrow.style.transform = `rotate(${(Math.atan2(right, fwd) * 180 / Math.PI).toFixed(0)}deg)`;
+  if (force || _tutGuide.key !== label) { _tutGuide.key = label; dom.tutoGuideText.textContent = label; }
+  dom.tutoGuide.classList.remove('hidden');
+}
+function spawnTutorialCrystals() {
+  if (!player) return;
+  const offsets = [[-0.35, 4.6], [0.35, 4.6], [0, 4.1], [-0.7, 5.2], [0.7, 5.2], [0, -3.6], [-0.9, -4.2], [0.9, -4.2], [0, 6.2]];
+  const spots = [];
+  for (const [off, dist] of offsets) {
+    if (spots.length >= 3) break;
+    const a = camState.yaw + off;
+    const x = player.x + Math.sin(a) * dist, z = player.z + Math.cos(a) * dist;
+    const pt = clampToWalkablePoint(player.alt, x, z, 0.4);
+    if (pointBlockedForPickup(player.alt, pt.x, pt.z, 0)) continue;
+    if (bots.some((b) => b._dummy && b.alive && b.alt === player.alt && dist2d(b.x, b.z, pt.x, pt.z) < 2.6)) continue;
+    spots.push(pushOutObstacles(player.alt, pt.x, pt.z, 1.0));
+  }
+  while (spots.length < 3) spots.push({ x: player.x, z: player.z });
+  for (const s of spots) { const pk = spawnPickup(player.alt, s.x, s.z, 55, { size: 1.18 }); pk._tutorial = true; }
+  syncPickupInstances();
+  spawnRing(player.x, player.y + 0.15, player.z, 0x8ff5ff, 0.6, 4.2, 0.6, { opacity: 0.6, additive: true });
+  showToast('De nouveaux cristaux apparaissent autour de vous !', 'good');
 }
 
 // Mode tactile : détecté par l'appareil ou forcé par ?touch=1 (tests au format téléphone).
@@ -1968,6 +2104,37 @@ function resetSession() {
   if (fogWall) { fogWall.scale.set(mist.current, 1, mist.current); fogPoints.scale.set(mist.current, 1, mist.current); }
 }
 
+function setupTutorialScene() {
+  if (!tut.active || !player) return;
+  // Quatre mannequins d'entraînement immobiles, de chaque côté de la rampe devant le joueur.
+  const spots = [[-5.2, 43.2], [5.2, 43.2], [-9.2, 37.8], [9.2, 37.8]];
+  let n = 0;
+  for (const b of bots) {
+    if (n >= spots.length) break;
+    if (b.alt !== 0) continue;
+    const [sx, sz] = spots[n++];
+    const pt = clampToWalkablePoint(0, sx, sz, 0.6);
+    const safe = pushOutObstacles(0, pt.x, pt.z, b.radius + 0.6);
+    b.x = safe.x; b.z = safe.z; b.y = LEVEL_Y[0]; b.alt = 0; b.onRamp = null; b.dashT = 0;
+    b.mesh.position.set(b.x, b.y, b.z);
+    b._dummy = true; b.hp = b.maxHp; b.shield = 0;
+    if (b.ai) { b.ai.targetId = null; b.ai.think = 999; b.ai.goal = 'wander'; b.ai.goalX = b.x; b.ai.goalZ = b.z; }
+    b.fireTimer = 999; b.portalCd = 999;
+    if (b.np) {
+      b.np.lvl.textContent = 'Cible';
+      const nameEl = b.np.root.querySelector('.np-name');
+      if (nameEl) {
+        const per = nameEl.querySelector('.np-persona'); if (per) per.remove();
+        for (const node of [...nameEl.childNodes]) if (node.nodeType === 3) nameEl.removeChild(node);
+        nameEl.appendChild(document.createTextNode('Mannequin'));
+        nameEl.style.color = '#ffd67d';
+      }
+    }
+  }
+  updateHud(true);
+  updateTutorialUI();
+}
+
 function startGame(spellKey) {
   if (!SPELLS[spellKey]) spellKey = 'lance';
   selectedSpell = spellKey; profile.selectedSpell = spellKey; saveProfile();
@@ -1993,9 +2160,14 @@ function startGame(spellKey) {
   lastFrame = performance.now(); lastHudSeconds = -1; uiAccum = 0; minimapAccum = 0;
   updateHud(true);
   applyFov();
-  showToast('Jardins brisés — Niveau 0 · Cristaux abondants', 'good');
   const forceTut = tut.force; tut.force = false;
   startTutorial(forceTut);
+  if (tut.active) {
+    setupTutorialScene();
+    showToast('Didacticiel : suivez les étapes pour apprendre à jouer.', 'good');
+  } else {
+    showToast('Jardins brisés — Niveau 0 · Cristaux abondants', 'good');
+  }
 }
 
 function showMenu() {
@@ -2213,6 +2385,12 @@ function presentTalentOffer() {
     ? 'Une seule carte ultime pour toute la partie. Cliquez ou appuyez sur <b>1</b> ou <b>2</b>.'
     : 'Le temps est figé. Cliquez sur une carte ou appuyez sur <b>1</b>, <b>2</b> ou <b>3</b>.';
   dom.talentQueue.textContent = pendingLevelUps > 1 ? `Encore ${pendingLevelUps - 1} choix de talent après celui-ci` : '';
+  if (tut.active && !ultMode && ((TUTORIAL_STEPS[tut.step] || {}).id === 'talent')) {
+    dom.talentTitle.textContent = 'Choisissez votre premier talent';
+    dom.talentSub.innerHTML = isTouchUi()
+      ? 'Touchez une carte : elle renforce votre sort pour toute la partie.'
+      : 'Choisissez une carte : elle renforce votre sort pour toute la partie. <b>Cliquez</b> ou appuyez sur <b>1</b>, <b>2</b> ou <b>3</b>.';
+  }
   renderTalentOffer();
   armTalentGuard();
 }
@@ -2278,9 +2456,13 @@ function resolveTalentChoice(index, force = false) {
     dom.talentCards.classList.remove('arming');
     state = 'playing';
     lastFrame = performance.now();
-    if (!isTouchUi() && !rotatingNow()) requestPointerLock();
+    if (tut.active && ((TUTORIAL_STEPS[tut.step] || {}).id === 'briefing')) {
+      // Didacticiel : le bouton final se clique à la souris, on garde la souris libre.
+      camState.ignoreUnlockUntil = performance.now() + 450;
+    } else if (!isTouchUi() && !rotatingNow()) requestPointerLock();
   }
   tutComplete('talent');
+  if (tut.active) updateTutorialUI();
   updateHud(true);
   return true;
 }
@@ -2575,7 +2757,7 @@ function endGame(victory, cause) {
   if (state === 'victory' || state === 'defeat') return;
   state = victory ? 'victory' : 'defeat';
   sfx(victory ? 'victory' : 'defeat');
-  if (tut.active) { if (tut.step >= 6) profile.tutorialDone = true; tut.active = false; updateTutorialUI(); }
+  if (tut.active) { tut.active = false; updateTutorialUI(); }
   clearInput(); camState.lookId = null;
   exitPointerLock();
   dom.btnFire.classList.remove('pressed');
@@ -2646,9 +2828,15 @@ function updateHud(force = false) {
   if (force || hudCache.alt !== p.alt) { hudCache.alt = p.alt; for (const chip of dom.altChips) chip.classList.toggle('active', Number(chip.dataset.alt) === p.alt); }
   const left = Math.max(0, mist.nextShrinkAt - gameTime);
   const lastPhase = mist.phase >= MIST_SEQ.length - 1;
-  hudText('mist', dom.hudMist, lastPhase ? 'Brume finale' : `Brume dans ${fmtTime(left)}`, force);
-  hudText('mistR', dom.hudMistRadius, `Rayon ${Math.round(mist.current)}`, force);
-  hudClass('mistWarn', dom.mistLine, 'warn', left <= 10 || dist2d(p.x, p.z, 0, 0) > mist.current, force);
+  if (tut.active) {
+    hudText('mist', dom.hudMist, 'Brume en pause', force);
+    hudText('mistR', dom.hudMistRadius, 'Didacticiel', force);
+    hudClass('mistWarn', dom.mistLine, 'warn', false, force);
+  } else {
+    hudText('mist', dom.hudMist, lastPhase ? 'Brume finale' : `Brume dans ${fmtTime(left)}`, force);
+    hudText('mistR', dom.hudMistRadius, `Rayon ${Math.round(mist.current)}`, force);
+    hudClass('mistWarn', dom.mistLine, 'warn', left <= 10 || dist2d(p.x, p.z, 0, 0) > mist.current, force);
+  }
   const maxCharges = p.b.dashMaxCharges || 1;
   const dashAvail = (p.dashCharges || 0) > 0;
   const dashFrac = p.dashCd > 0 ? clamp(1 - p.dashCd / p.dashCdMax, 0, 1) : 1;
@@ -2674,10 +2862,10 @@ function updateHud(force = false) {
     hudText('ultStatus', dom.ultStatus, `Niv. ${Math.min(9, p.level)}/9`, force);
     if (force || hudCache.ultCls !== 'locked') { hudCache.ultCls = 'locked'; dom.ultLine.classList.add('locked'); dom.ultLine.classList.remove('active', 'ready'); }
   }
-  const outside = p.alive && dist2d(p.x, p.z, 0, 0) > mist.current;
+  const outside = !tut.active && p.alive && dist2d(p.x, p.z, 0, 0) > mist.current;
   hudClass('outside', dom.mistEdge, 'outside', outside, force);
   hudClass('vignette', dom.vignette, 'low', p.alive && p.hp / p.maxHp < 0.3, force);
-  hudClass('pulse', dom.pulseAlert, 'show', p.alive && p.alt === 2 && pulse.warn, force);
+  hudClass('pulse', dom.pulseAlert, 'show', !tut.active && p.alive && p.alt === 2 && pulse.warn, force);
 }
 
 /* =====================================================================
@@ -2747,7 +2935,10 @@ function pointNearBoundary(alt, e, d = 1.9) {
 function onAltitudeChanged(e, fell = false) {
   e.y = LEVEL_Y[e.alt];
   if (e.isPlayer) e.maxAltReached = Math.max(e.maxAltReached || 0, e.alt);
-  if (e.isPlayer && !fell) tutComplete('climb');
+  if (e.isPlayer && !fell) {
+    if (e.alt === 1) tutComplete('climb');
+    else if (e.alt >= 2) tutComplete('climb2');
+  }
   recalcMaxHp(e, 0);
   if (e.isPlayer) {
     if (!fell) {
@@ -2814,9 +3005,13 @@ function moveEntity(e, dx, dz, dt) {
     const c = rampCoords(r, nx, nz);
     if (c.lat > r.w / 2 - 0.38) continue;
     if (r.from === e.alt && c.s > 0 && c.s <= RAMP_ATTACH_BOTTOM) {
-      const s = clamp(c.s, 0, 1); const lat = clamp(c.latSigned, -(r.w / 2 - 0.38), r.w / 2 - 0.38);
-      e.onRamp = r; e.x = r.bx + r.hx * (s * r.len) + r.hz * lat; e.z = r.bz + r.hz * (s * r.len) - r.hx * lat; e.y = lerp(r.y0, r.y1, s);
-      return;
+      if (e.isPlayer && tutorialBlocksClimb()) {
+        // La rampe s'ouvre seulement à l'étape « Monter à l'altitude 1 ».
+      } else {
+        const s = clamp(c.s, 0, 1); const lat = clamp(c.latSigned, -(r.w / 2 - 0.38), r.w / 2 - 0.38);
+        e.onRamp = r; e.x = r.bx + r.hx * (s * r.len) + r.hz * lat; e.z = r.bz + r.hz * (s * r.len) - r.hx * lat; e.y = lerp(r.y0, r.y1, s);
+        return;
+      }
     }
     // Les bots n'accrochent une rampe que par le bas : ils ne redescendent jamais par erreur.
     if (r.to === e.alt && !e.ai && c.s >= RAMP_ATTACH_TOP && c.s <= 1.05) {
@@ -2937,6 +3132,12 @@ function applyDamage(target, rawAmount, source, opts = {}) {
     if (amount > 0.3 && source) showDamageArc(source.x, source.z);
     if (target.b.shieldCap > 0 && target.shield < target.b.shieldCap) target.shieldRecharge = target.b.shieldRechargeTime;
   }
+  if (tut.active) {
+    // Didacticiel : le joueur ne peut pas mourir et les mannequins restent debout pour l'entraînement.
+    if (target.isPlayer && target.hp < 1) { target.hp = 1; if (target.shield < 0) target.shield = 0; }
+    else if (!target.isPlayer && target.hp < target.maxHp * 0.25) target.hp = target.maxHp * 0.25;
+  }
+  if (tut.active && source && source.isPlayer && !target.isPlayer && amount > 0 && tut.casts > tut.hitArmedCast) tutComplete('hit');
   if (target.hp <= 0) { target.hp = 0; killEntity(target, source, opts); }
   return amount;
 }
@@ -3093,6 +3294,7 @@ function castSpell(caster, tx, tz, aimDir = null) {
   if (caster.isPlayer) {
     // ---- Joueur : tout part du centre de l'écran (direction caméra + aide tactile éventuelle) ----
     sfx(caster.spell, { minGap: 55 });
+    tut.casts++;
     tutComplete('fire');
     const yaw = camState.yaw;
     let dir = aimDir || dirFromYawPitch(yaw, camState.pitch);
@@ -3684,6 +3886,7 @@ function updateSatellites(dt) {
       const x = e.x + Math.cos(a) * 2.35, z = e.z + Math.sin(a) * 2.35, y = e.y + 1.25 + Math.sin(gameTime * 3 + s.idx * 1.7) * 0.24;
       g.position.set(x, y, z);
       g.userData.core.rotation.y += dt * 4; g.userData.halo.rotation.z += dt * 2.4;
+      if (tut.active && !e.isPlayer) continue;
       for (const t of combatants) {
         if (!t.alive || t === e || t.alt !== e.alt) continue;
         if (dist2d(x, z, t.x, t.z) > 1.15) continue;
@@ -3977,6 +4180,7 @@ function castGravNova(e) {
 function updateUltimates(dt) {
   for (const e of combatants) {
     if (!e.alive) continue;
+    if (!e.isPlayer && tut.active) continue;
     if (e.ultActiveT > 0) e.ultActiveT = Math.max(0, e.ultActiveT - dt);
     if (e.ultCd > 0) e.ultCd = Math.max(0, e.ultCd - dt);
     if (!e.ult || e.ultCd > 0) continue;
@@ -4078,6 +4282,7 @@ function updatePickups(dt) {
   }
   for (const c of combatants) {
     if (!c.alive) continue;
+    if (tut.active && !c.isPlayer) continue; // didacticiel : les mannequins ne ramassent pas les cristaux
     const pr = pickupRadiusOf(c);
     for (let i = pickups.length - 1; i >= 0; i--) {
       const p = pickups[i];
@@ -4164,6 +4369,7 @@ function requestDash() {
 
 function checkPortals(e) {
   if (e.portalCd > 0) return false;
+  if (e.isPlayer && tutorialBlocksClimb()) return false;
   for (const p of PORTALS) {
     if (p.alt !== e.alt) continue;
     if (dist2d(e.x, e.z, p.x, p.z) > 1.38) continue;
@@ -4179,7 +4385,7 @@ function checkPortals(e) {
 }
 
 function checkTraps(e) {
-  if (e.alt !== 1 || e.trapCd > 0) return;
+  if (tut.active || e.alt !== 1 || e.trapCd > 0) return;
   for (const t of TRAPS) {
     if (dist2d(e.x, e.z, t.x, t.z) > t.r) continue;
     e.trapCd = 0.8;
@@ -4258,6 +4464,11 @@ function updatePlayer(dt) {
   if (state !== 'playing') return;
   handleEntityInteractions(p);
   if (state !== 'playing') return;
+  if (tut.active) {
+    const sid = (TUTORIAL_STEPS[tut.step] || {}).id;
+    if (sid === 'climb' && p.alt >= 1) tutComplete('climb');
+    else if (sid === 'climb2' && p.alt >= 2) tutComplete('climb2');
+  }
   // Tir : maintenir pour enchaîner les sorts ; un clic/tap bref est mis en file (firePending)
   // pour partir à l'image suivante même si le bouton a été relâché entre deux images.
   if ((input.fire || input.autoFire || input.firePending) && p.fireTimer <= 0) {
@@ -4268,6 +4479,7 @@ function updatePlayer(dt) {
 }
 
 function updateMist(dt) {
+  if (tut.active) return;
   if (gameTime >= mist.nextShrinkAt && mist.phase < MIST_SEQ.length - 1) {
     mist.from = mist.current; mist.phase++;
     mist.to = MIST_SEQ[mist.phase]; mist.t = 0; mist.dur = 8; mist.nextShrinkAt += MIST_INTERVAL;
@@ -4309,6 +4521,7 @@ function doPulse() {
 }
 
 function updatePulse(dt) {
+  if (tut.active) return;
   pulse.timer -= dt;
   if (!pulse.warn && pulse.timer <= 1.5 && pulse.timer > 0) {
     pulse.warn = true;
@@ -4708,6 +4921,11 @@ function botMoveAndCast(b, dt) {
 function updateBots(dt) {
   for (const b of bots) {
     if (!b.alive) continue;
+    if (tut.active) {
+      // Didacticiel : les bots ne font rien. Les mannequins regardent simplement le joueur.
+      if (b._dummy && player && player.alive) { b.aimX = player.x; b.aimZ = player.z; }
+      continue;
+    }
     botMoveAndCast(b, dt);
     if (state !== 'playing') return;
   }
@@ -5082,6 +5300,7 @@ function frame(now) {
       a = performance.now(); updateNameplates(); perfAdd('nameplates', performance.now() - a);
       a = performance.now(); updateReticle(); perfAdd('reticle', performance.now() - a);
       a = performance.now(); drawCompass(); perfAdd('compass', performance.now() - a);
+      if (tut.active) { a = performance.now(); updateTutorialGuide(); perfAdd('tutoGuide', performance.now() - a); }
     }
     minimapAccum += dt;
     if (minimapAccum >= 1 / 15) {
@@ -5264,6 +5483,7 @@ function bindEvents() {
       return;
     }
     if (state !== 'playing') return;
+    if (tut.active && !e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter') && ((TUTORIAL_STEPS[tut.step] || {}).id === 'briefing')) { e.preventDefault(); finishTutorial(false); return; }
     if (e.code === 'KeyK' && tut.active && !e.repeat) { e.preventDefault(); finishTutorial(true); return; }
     if (MOVE_KEYS.has(e.code) || e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') e.preventDefault();
     if (MOVE_KEYS.has(e.code)) { input.keys.add(e.code); return; }
@@ -5336,6 +5556,7 @@ function bindEvents() {
   dom.btnSettings.addEventListener('click', () => { if (state === 'menu') openPanel('settings'); });
   dom.btnTutorial.addEventListener('click', () => { if (state !== 'menu') return; tut.force = true; startGame(selectedSpell); });
   dom.btnTutoSkip.addEventListener('click', (e) => { e.stopPropagation(); finishTutorial(true); });
+  if (dom.btnTutoNext) dom.btnTutoNext.addEventListener('click', (e) => { e.stopPropagation(); if (tut.active && ((TUTORIAL_STEPS[tut.step] || {}).id === 'briefing')) finishTutorial(false); });
   dom.btnCollectionClose.addEventListener('click', () => { collectionSelected = null; closePanel(); });
   dom.btnInventoryClose.addEventListener('click', () => { invSelected = null; closePanel(); });
   dom.btnSettingsClose.addEventListener('click', closePanel);
@@ -5403,7 +5624,7 @@ window.__runefall = {
   get settings() { return profile.settings; }, get profile() { return profile; }, get selectedSpell() { return selectedSpell; }, get telegraphs() { return telegraphs; },
   get dmgTotals() { return dmgTotals; }, get cam() { return { yaw: camState.yaw, pitch: camState.pitch, locked: input.locked, fov: camera.fov, rotating: rotatingNow(), touch: isTouchUi() }; },
   get xpTable() { return XP_TABLE; }, get altXpMult() { return ALT_XP_MULT; }, get botGateT() { return BOT_LEVEL_GATE_T; },
-  get tutorial() { return { active: tut.active, step: tut.step, done: !!profile.tutorialDone, flags: { ...tut.flags }, steps: TUTORIAL_STEPS.length }; },
+  get tutorial() { return { active: tut.active, step: tut.step, id: (TUTORIAL_STEPS[tut.step] || {}).id || null, guide: _tutGuide.key, done: !!profile.tutorialDone, flags: { ...tut.flags }, steps: TUTORIAL_STEPS.length }; },
   get audio() { return { unlocked: Sfx.isUnlocked(), volume: profile.settings.volume, mute: !!profile.settings.mute }; },
   skipTutorial() { finishTutorial(true); return tut.active; },
   resetDmgTotals() { for (const k of Object.keys(dmgTotals)) delete dmgTotals[k]; },
