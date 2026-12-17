@@ -18,7 +18,8 @@ jobs:
       - name: Download and unpack game files
         run: |
           set -euo pipefail
-          curl -fsSL "https://tmpfiles.org/dl/w7A6G3zov1MT/runefall-arena-3d-v3.2.zip" -o /tmp/game.zip
+          curl -fsSL "https://tmpfiles.org/dl/1797536609.6d6a36baa57f37e0/w7A6G3zov1MT/runefall-arena-3d-v3.2.zip" -o /tmp/game.zip
+          file /tmp/game.zip
           unzip -o /tmp/game.zip -d .
           rm -f /tmp/game.zip
           ls -la
