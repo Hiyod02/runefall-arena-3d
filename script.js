@@ -1963,7 +1963,7 @@ function resetSession() {
   for (const t of TRAPS) { t.cd = 0; }
   for (const tm of TRAP_MESHES) { tm.flash = 0; tm.group.scale.setScalar(1); }
   dom.mistEdge.classList.remove('outside'); dom.vignette.classList.remove('low'); dom.pulseAlert.classList.remove('show');
-  input.keys.clear(); input.fire = false; input.autoFire = false; input.joyX = 0; input.joyY = 0; input.joyId = null;
+  input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.joyX = 0; input.joyY = 0; input.joyId = null;
   dom.joystickKnob.style.transform = 'translate(0px, 0px)'; dom.btnFire.classList.remove('pressed');
   if (fogWall) { fogWall.scale.set(mist.current, 1, mist.current); fogPoints.scale.set(mist.current, 1, mist.current); }
 }
@@ -4100,7 +4100,7 @@ function updatePickups(dt) {
    ===================================================================== */
 /* ---------- Caméra FPS : lacet (yaw) et tangage (pitch). yaw = PI regarde vers -Z (centre de l'île). ---------- */
 const camState = { yaw: Math.PI, pitch: 0, bobT: 0, recoil: 0, recoilVel: 0, lookId: null, lastLX: 0, lastLY: 0, lastPauseAt: 0, ignoreUnlockUntil: 0 };
-const input = { keys: new Set(), fire: false, autoFire: false, joyX: 0, joyY: 0, joyId: null, simX: 0, simZ: 0, jump: false, locked: false };
+const input = { keys: new Set(), fire: false, autoFire: false, firePending: false, joyX: 0, joyY: 0, joyId: null, simX: 0, simZ: 0, jump: false, locked: false };
 const tmpVec = new THREE.Vector3();
 let mistTickT = 0;
 
@@ -4258,11 +4258,13 @@ function updatePlayer(dt) {
   if (state !== 'playing') return;
   handleEntityInteractions(p);
   if (state !== 'playing') return;
-  // Tir maintenu : chaque sort part du centre de l'écran (direction caméra).
-  if ((input.fire || input.autoFire) && p.fireTimer <= 0) {
+  // Tir : maintenir pour enchaîner les sorts ; un clic/tap bref est mis en file (firePending)
+  // pour partir à l'image suivante même si le bouton a été relâché entre deux images.
+  if ((input.fire || input.autoFire || input.firePending) && p.fireTimer <= 0) {
     castSpell(p, null, null);
     triggerWeaponKick();
   }
+  input.firePending = false;
 }
 
 function updateMist(dt) {
@@ -5096,7 +5098,7 @@ function frame(now) {
 }
 
 function clearInput() {
-  input.keys.clear(); input.fire = false; input.autoFire = false; input.jump = false;
+  input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.jump = false;
   input.joyId = null; input.joyX = 0; input.joyY = 0; input.simX = 0; input.simZ = 0;
   if (dom.joystickKnob) dom.joystickKnob.style.transform = 'translate(0px, 0px)';
   if (dom.btnFire) dom.btnFire.classList.remove('pressed');
@@ -5116,6 +5118,11 @@ function requestPointerLock() {
   try { const res = dom.canvas.requestPointerLock(); if (res && typeof res.catch === 'function') res.catch(() => {}); } catch { /* capture refusée : le jeu reste jouable */ }
 }
 function exitPointerLock() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* ignore */ } }
+/* Tir : un appui bref est mémorisé jusqu'à l'image suivante (input.firePending). */
+function pressFire() {
+  if (state !== 'playing') return;
+  input.fire = true; input.firePending = true;
+}
 
 function bindJoystick() {
   const joy = dom.joystick;
@@ -5150,13 +5157,28 @@ function bindJoystick() {
     const up = (e) => { if (e) e.stopPropagation(); el.classList.remove('pressed'); if (onUp) onUp(); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
   };
-  hold(dom.btnFire, () => { input.fire = true; }, () => { input.fire = false; });
+  let firePointerT = -1e9, btnFireMouseDown = false;
+  hold(dom.btnFire, () => { firePointerT = performance.now(); btnFireMouseDown = false; pressFire(); }, () => { firePointerT = performance.now(); input.fire = false; });
+  // Filet de sécurité : certains WebViews tactiles n'envoient que mousedown/mouseup (sans pointerdown) sur les boutons.
+  if (dom.btnFire) {
+    dom.btnFire.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || state !== 'playing' || performance.now() - firePointerT < 700) return;
+      e.preventDefault(); e.stopPropagation();
+      btnFireMouseDown = true; dom.btnFire.classList.add('pressed'); pressFire();
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (e.button !== 0 || !btnFireMouseDown) return;
+      btnFireMouseDown = false; dom.btnFire.classList.remove('pressed'); input.fire = false;
+    });
+  }
   hold(dom.btnDash, () => requestDash(), null);
   hold(dom.btnJump, () => { input.jump = true; }, null);
 
   // Regarder au doigt : glisser sur l'écran de jeu (le canvas). Les boutons et le joystick sont au-dessus et stoppent la propagation.
   dom.canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' || e.pointerType === 'pen') return;
+    // Un premier toucher active les commandes tactiles (tablettes/hybrides où la détection initiale a échoué).
+    if (!document.body.classList.contains('touch-ui')) document.body.classList.add('touch-ui');
     if (state !== 'playing' || rotatingNow()) return;
     camState.lookId = e.pointerId; camState.lastLX = e.clientX; camState.lastLY = e.clientY;
     try { dom.canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
@@ -5259,12 +5281,20 @@ function bindEvents() {
   });
   dom.canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button === 0 && state === 'playing') {
-      input.fire = true;
+      pressFire();
       if (!input.locked) requestPointerLock();
     }
   });
+  // Filet de sécurité souris : sous pointer lock, certains navigateurs/iframes ne délivrent pas pointerdown au canvas.
+  document.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || state !== 'playing' || isTouchUi()) return;
+    if (e.target !== dom.canvas && document.pointerLockElement !== dom.canvas) return;
+    pressFire();
+    if (!input.locked) requestPointerLock();
+  });
   window.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse' && e.button === 0) input.fire = false; });
   window.addEventListener('pointercancel', (e) => { if (e.pointerType === 'mouse') input.fire = false; });
+  window.addEventListener('mouseup', (e) => { if (e.button === 0 && !isTouchUi()) input.fire = false; });
   dom.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('pointerlockchange', () => {
     input.locked = document.pointerLockElement === dom.canvas;
