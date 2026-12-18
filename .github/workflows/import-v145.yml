@@ -1,0 +1,34 @@
+name: Import v145 files
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and copy v145 files
+        run: |
+          set -euo pipefail
+          curl -fsSL -m 120 -o /tmp/transfer-v145.zip "https://tmpfiles.org/dl/1797577967.5e69c640a5d62bb4/wbArGNqyZCtA/transfer-v145.zip"
+          echo "ec8699817fdd1f19e72f75394cfdbbb1d9167d75c8cde75e0f21188ea1c63408  /tmp/transfer-v145.zip" | sha256sum -c -
+          rm -rf /tmp/v145 && mkdir -p /tmp/v145
+          unzip -q /tmp/transfer-v145.zip -d /tmp/v145
+          cp /tmp/v145/README.md README.md
+          cp /tmp/v145/index.html index.html
+          cp /tmp/v145/style.css style.css
+          cp /tmp/v145/script.js script.js
+          mkdir -p vendor
+          cp /tmp/v145/vendor/three.module.min.js vendor/three.module.min.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md index.html style.css script.js vendor/three.module.min.js
+          git commit -m "Publish v145: fix pointer lock pause on capture and after victory; update README"
+          git push origin HEAD:main
