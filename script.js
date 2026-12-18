@@ -763,7 +763,6 @@ function enterTutorialStep(id) {
   if (id === 'crystal' && !tut.crystalsSpawned) { tut.crystalsSpawned = true; spawnTutorialCrystals(); }
   if (id === 'briefing') {
     // Le bouton final se clique à la souris : on libère la capture sans mettre en pause.
-    camState.ignoreUnlockUntil = performance.now() + 450;
     exitPointerLock();
   }
 }
@@ -2150,7 +2149,6 @@ function startGame(spellKey) {
   selectedSpell = spellKey; profile.selectedSpell = spellKey; saveProfile();
   resetSession();
   state = 'playing';
-  camState.ignoreUnlockUntil = performance.now() + 300;
   camState.yaw = Math.PI; camState.pitch = -0.03; camState.recoil = 0; camState.recoilVel = 0; camState.bobT = 0; camState.lookId = null;
   player = createPlayerEntity(spellKey);
   combatants.push(player);
@@ -2183,7 +2181,6 @@ function startGame(spellKey) {
 
 function showMenu() {
   if (state === 'playing' || state === 'paused' || state === 'levelup') { /* abandon propre */ }
-  camState.ignoreUnlockUntil = performance.now() + 200;
   exitPointerLock();
   clearInput();
   resetSession();
@@ -2209,7 +2206,7 @@ function togglePause(force) {
     if (force === false) return;
     state = 'paused'; renderTreeScreen(); dom.pause.classList.remove('hidden'); dom.btnPause.textContent = '▶'; updateTutorialUI();
     clearInput(); camState.lookId = null;
-    camState.lastPauseAt = performance.now(); camState.ignoreUnlockUntil = performance.now() + 260;
+    camState.lastPauseAt = performance.now();
     exitPointerLock();
   } else if (state === 'paused') {
     if (force === true) return;
@@ -2467,10 +2464,7 @@ function resolveTalentChoice(index, force = false) {
     dom.talentCards.classList.remove('arming');
     state = 'playing';
     lastFrame = performance.now();
-    if (tut.active && ((TUTORIAL_STEPS[tut.step] || {}).id === 'briefing')) {
-      // Didacticiel : le bouton final se clique à la souris, on garde la souris libre.
-      camState.ignoreUnlockUntil = performance.now() + 450;
-    } else if (!isTouchUi() && !rotatingNow()) requestPointerLock();
+    if (wantsPointerLock()) requestPointerLock();
   }
   tutComplete('talent');
   if (tut.active) updateTutorialUI();
@@ -2770,7 +2764,6 @@ function endGame(victory, cause) {
   sfx(victory ? 'victory' : 'defeat');
   if (tut.active) { tut.active = false; updateTutorialUI(); }
   clearInput(); camState.lookId = null;
-  camState.ignoreUnlockUntil = performance.now() + 450;
   exitPointerLock();
   dom.btnFire.classList.remove('pressed');
   dom.reticle.classList.remove('active', 'enemy');
@@ -4348,7 +4341,7 @@ function updatePickups(dt) {
    13. ENTRÉES, JOUEUR, DASH, PORTAILS, PIÈGES, COFFRE, BRUME, PULSES
    ===================================================================== */
 /* ---------- Caméra FPS : lacet (yaw) et tangage (pitch). yaw = PI regarde vers -Z (centre de l'île). ---------- */
-const camState = { yaw: Math.PI, pitch: 0, bobT: 0, recoil: 0, recoilVel: 0, lookId: null, lastLX: 0, lastLY: 0, lastPauseAt: 0, ignoreUnlockUntil: 0 };
+const camState = { yaw: Math.PI, pitch: 0, bobT: 0, recoil: 0, recoilVel: 0, lookId: null, lastLX: 0, lastLY: 0, lastPauseAt: 0, pendingUnlock: false };
 const input = { keys: new Set(), fire: false, autoFire: false, firePending: false, joyX: 0, joyY: 0, joyId: null, simX: 0, simZ: 0, jump: false, locked: false };
 const tmpVec = new THREE.Vector3();
 let mistTickT = 0;
@@ -5388,11 +5381,23 @@ function applyLookDelta(dx, dy, scale) {
   camState.pitch = clamp(camState.pitch - dy * s * inv, -1.42, 1.42);
   if (tut.active && !tut.flags.look) { tut.lookAcc += Math.abs(dx) + Math.abs(dy); if (tut.lookAcc > 240) tutComplete('look'); }
 }
+function wantsPointerLock() {
+  if (state !== 'playing' || isTouchUi() || rotatingNow()) return false;
+  // Didacticiel : le bouton final se clique à la souris, on garde la souris libre.
+  return !(tut.active && ((TUTORIAL_STEPS[tut.step] || {}).id === 'briefing'));
+}
 function requestPointerLock() {
-  if (isTouchUi() || !dom.canvas.requestPointerLock) return;
+  if (!wantsPointerLock() || !dom.canvas.requestPointerLock) return;
   try { const res = dom.canvas.requestPointerLock(); if (res && typeof res.catch === 'function') res.catch(() => {}); } catch { /* capture refusée : le jeu reste jouable */ }
 }
-function exitPointerLock() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* ignore */ } }
+function exitPointerLock() {
+  try {
+    if (document.pointerLockElement) {
+      camState.pendingUnlock = true; // la prochaine levée de capture vient du jeu, pas du joueur
+      document.exitPointerLock();
+    }
+  } catch { /* ignore */ }
+}
 /* Tir : un appui bref est mémorisé jusqu'à l'image suivante (input.firePending). */
 function pressFire() {
   if (state !== 'playing') return;
@@ -5573,11 +5578,17 @@ function bindEvents() {
   window.addEventListener('mouseup', (e) => { if (e.button === 0 && !isTouchUi()) input.fire = false; });
   dom.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('pointerlockchange', () => {
-    input.locked = document.pointerLockElement === dom.canvas;
-    if (!input.locked && state === 'playing' && performance.now() > camState.ignoreUnlockUntil && !rotatingNow()) {
-      camState.ignoreUnlockUntil = performance.now() + 200;
-      togglePause(true);
+    const nowLocked = document.pointerLockElement === dom.canvas;
+    const wasLocked = input.locked;
+    input.locked = nowLocked;
+    if (nowLocked) {
+      // Une capture obtenue alors que le jeu ne la veut plus (fin de partie, pause, choix, briefing) est relâchée.
+      if (!wantsPointerLock()) exitPointerLock();
+      return;
     }
+    if (camState.pendingUnlock) { camState.pendingUnlock = false; return; }
+    // On ne met en pause que si le joueur perd une capture réellement active.
+    if (wasLocked && state === 'playing' && !rotatingNow()) togglePause(true);
   });
   document.addEventListener('pointerlockerror', () => { input.locked = false; });
 

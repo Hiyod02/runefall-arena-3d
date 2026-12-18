@@ -1,6 +1,6 @@
 # Runefall Arena 3D — V3.2
 
-FPS battle royale magique en HTML5 / Three.js (PC et téléphone). Version du jeu : **v144**.
+FPS battle royale magique en HTML5 / Three.js (PC et téléphone). Version du jeu : **v145**.
 
 ## Lancer le jeu
 
@@ -16,7 +16,7 @@ Puis ouvrir http://localhost:8000/ (ou `index.html`).
 
 - `index.html` — page et interface
 - `style.css` — styles
-- `script.js` — logique et rendu du jeu (v144)
+- `script.js` — logique et rendu du jeu (v145)
 - `vendor/three.module.min.js` — Three.js r160
 
 Le dépôt contient directement les fichiers du jeu, sans archive zip.
@@ -35,6 +35,10 @@ Pendant le didacticiel, les bots sont figés (mannequins d'entraînement), la br
 
 - PC : ZQSD / WASD pour se déplacer, souris pour viser, clic (ou clic maintenu) pour tirer, Maj pour le dash, Espace pour sauter, Échap pour la pause, K pour passer le didacticiel.
 - Téléphone : joystick virtuel, glisser sur l'écran pour viser, boutons TIR / DASH / SAUT.
+
+## Corrections de la v145
+
+- Pause souris : le jeu ne se met plus en pause quand on clique pour capturer la souris ou quand on clique sur « Rejouer » juste après une victoire. Seule la perte d'une capture réellement tenue par le joueur déclenche la pause ; les libérations demandées par le jeu sont ignorées, même si l'événement du navigateur arrive en retard. Une capture obtenue hors jeu (victoire, défaite, pause, choix de talent, briefing) est relâchée automatiquement.
 
 ## Corrections de la v144
 
