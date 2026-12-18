@@ -4,21 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#07131f" />
-  <title>Runefall Arena 3D — FPS</title>
+  <title>Runefall Arena 3D — FPS magique</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=121" />
+  <link rel="stylesheet" href="style.css?v=146" />
 </head>
 <body>
-  <canvas id="game-canvas" aria-label="Arène 3D Runefall Arena en vue première personne"></canvas>
+  <canvas id="game-canvas" aria-label="Arène de Runefall Arena 3D en vue première personne"></canvas>
 
   <!-- Effets plein écran -->
   <div id="mist-edge" aria-hidden="true"></div>
   <div id="vignette" aria-hidden="true"></div>
   <div id="pulse-alert" aria-hidden="true"><span>⚠ Pulse de brume imminente</span></div>
+  <div id="mist-alert" aria-hidden="true"><span id="mist-alert-text">⚠ La brume se referme — repliez-vous vers le centre</span></div>
+  <div id="damage-flash" aria-hidden="true"></div>
   <div id="dmg-arcs" aria-hidden="true"></div>
+  <div id="dmg-numbers" aria-hidden="true"></div>
   <div id="hitmarker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div id="screen-flash" aria-hidden="true"></div>
   <div id="toasts" aria-live="polite"></div>
+  <div id="zone-toast" class="hidden" aria-live="polite"></div>
   <div id="nameplates" aria-hidden="true"></div>
   <div id="reticle" aria-hidden="true"></div>
   <div id="lock-hint" class="hidden">Cliquez dans l'arène pour capturer la souris et tirer</div>
@@ -40,7 +44,15 @@
         <div class="bar xp-bar"><i id="hud-xp-fill"></i></div>
         <div class="ult-line locked" id="ult-line"><span class="ult-ico" id="ult-ico">✦</span><span id="ult-name">Ultime au niveau 9</span><span id="ult-status">Niv. 1/9</span></div>
       </div>
+      <div id="hud-last-dmg" class="hud-last-dmg hidden" aria-live="polite"></div>
     </section>
+
+    <div id="crystal-marker" class="hud-marker crystal-marker hidden" aria-hidden="true">
+      <span id="crystal-marker-arrow" class="marker-arrow">▲</span><span id="crystal-marker-text">Cristaux · 18 m</span>
+    </div>
+    <div id="safe-marker" class="hud-marker safe-marker hidden" aria-hidden="true">
+      <span id="safe-marker-arrow" class="marker-arrow">▲</span><span id="safe-marker-text">Zone sûre · 12 m</span>
+    </div>
 
     <section class="hud-top glass">
       <canvas id="compass" width="480" height="46" aria-label="Boussole"></canvas>
@@ -92,6 +104,7 @@
     </div>
 
     <button id="btn-pause" class="icon-btn glass" type="button" aria-label="Pause et arbre de talents">⏸</button>
+    <button id="btn-fullscreen" class="icon-btn glass icon-btn-fs" type="button" aria-label="Passer en plein écran" title="Plein écran">⛶</button>
   </div>
 
   <!-- Menu principal (paysage) -->
@@ -163,13 +176,14 @@
             <button id="btn-inventory" class="nav-btn" type="button"><span>Inventaire</span><small id="menu-inventory-count">3 objets</small></button>
             <button id="btn-settings" class="nav-btn" type="button"><span>Paramètres</span><small>Contrôles</small></button>
             <button id="btn-tutorial" class="nav-btn" type="button"><span>Didacticiel</span><small>Rejouer l'aide</small></button>
+            <button id="btn-menu-fullscreen" class="nav-btn" type="button"><span>Plein écran</span><small id="menu-fullscreen-label">Activer</small></button>
           </div>
         </section>
       </div>
 
       <p class="controls-line">
         <span class="desktop-help"><b>ZQSD / WASD / Flèches</b> bouger · <b>Souris</b> regarder · <b>Clic</b> capturer et tirer · <b>Maj</b> dash · <b>Espace</b> saut · <b>Échap</b> pause et arbre · <b>1 / 2 / 3</b> talents</span>
-        <span class="mobile-help"><b>Joystick gauche</b> bouger · <b>Moitié droite</b> regarder · <b>TIR</b> maintenir · <b>DASH</b> · <b>SAUT</b> · aide à la visée réglable</span>
+        <span class="mobile-help"><b>Joystick gauche</b> bouger · <b>Glisser à droite</b> regarder · <b>Boutons</b> TIR / DASH / SAUT</span>
       </p>
     </div>
   </div>
@@ -267,6 +281,11 @@
         <div class="panel-head-right"><button id="btn-settings-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
       <div class="settings-grid">
+        <div class="set-help" aria-label="Aide des contrôles">
+          <strong>Commandes</strong>
+          <span class="desktop-help">PC : <b>ZQSD / WASD</b> bouger · <b>Souris</b> regarder · <b>Clic</b> capturer et tirer · <b>Maj</b> dash · <b>Espace</b> saut · <b>Échap</b> pause</span>
+          <span class="mobile-help">Téléphone : <b>Joystick</b> bouger · <b>Glisser</b> regarder · <b>Boutons</b> TIR / DASH / SAUT</span>
+        </div>
         <label class="set-row"><span>Sensibilité souris / tactile <b id="val-sens">1,0</b></span><input id="set-sens" type="range" min="0.3" max="2.5" step="0.05" value="1" /></label>
         <label class="set-row"><span>Champ de vision <b id="val-fov">78°</b></span><input id="set-fov" type="range" min="70" max="90" step="1" value="78" /></label>
         <label class="set-row"><span>Aide à la visée (tactile) <b id="val-assist">35 %</b></span><input id="set-assist" type="range" min="0" max="1" step="0.05" value="0.35" /></label>
@@ -341,6 +360,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=145"></script>
+  <script type="module" src="script.js?v=146"></script>
 </body>
 </html>
