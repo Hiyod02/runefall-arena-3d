@@ -1,6 +1,6 @@
 # Runefall Arena 3D — V3.2
 
-FPS battle royale magique en HTML5 / Three.js (PC et téléphone). Version du jeu : **v148**.
+FPS battle royale magique en HTML5 / Three.js (PC et téléphone). Version du jeu : **v149**.
 
 ## Lancer le jeu
 
@@ -14,9 +14,10 @@ Puis ouvrir http://localhost:8000/ (ou `index.html`).
 
 ## Fichiers du jeu
 
-- `index.html` — page et interface
-- `style.css` — styles
-- `script.js` — logique et rendu du jeu (v148)
+- `index.html` — page et interface (écran de chargement inclus)
+- `style.css` — styles (v149)
+- `script.js` — logique et rendu du jeu (v149)
+- `chargement.webp` — illustration de l'écran de chargement (2048×1152, image d'origine)
 - `vendor/three.module.min.js` — Three.js r160
 
 Le dépôt contient directement les fichiers du jeu, sans archive zip.
@@ -38,6 +39,12 @@ Au premier lancement (ou via le bouton « Didacticiel » du menu) : 11 étapes g
 - Monter à l'altitude 1 puis 2, ouvrir le coffre d'Aether, puis briefing final.
 
 Pendant le didacticiel, les bots sont figés (mannequins d'entraînement), la brume et les pulses sont en pause et le joueur ne peut pas mourir. Les mannequins tombent en 2 tirs de Lance (1 orbe de Gravité) et réapparaissent 2,2 s plus tard au même endroit, sans compter comme élimination. À la fin, une partie neuve démarre. « Passer » ou K ouvre une confirmation avant de lancer une vraie partie.
+
+## Écran de chargement (v149)
+
+- Au démarrage, un écran plein écran affiche l'illustration d'origine `chargement.webp` (2048×1152, WebP, 778 Ko, fichier « Couverture Runefall Arena 3D.webp »), avec le texte « Chargement de l'arène… » et une barre animée.
+- Il s'affiche dès l'ouverture de la page, avant le chargement du jeu, puis s'efface en fondu (0,45 s) après la première image rendue. En portrait, l'écran « Tourne ton téléphone » le recouvre.
+- Vérifié dans le navigateur (1280×720) : image chargée en 2048×1152, écran retiré après le chargement, menu affiché, aucune erreur console. Capture : `captures/v149-ecran-chargement.png`.
 
 ## Corrections de la v148 (jeu rapide + viseur téléphone)
 

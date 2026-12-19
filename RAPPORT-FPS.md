@@ -510,3 +510,13 @@ Build final : `script.js` sha1 `c6a1b3c031d46a9127dfc38791465532aa0708ba`, `inde
 
 ### Preuve
 - `captures/v148-viseur-tactile.png` — téléphone 844×390 (`?touch=1`), viseur jaune constant au centre de l'écran, HUD et boutons tactiles visibles.
+
+## 16. Écran de chargement — v149 (19 décembre 2026)
+
+Build : `index.html` sha1 `a475b71e259efe10042d8f97e2381be9d3ed3423`, `style.css` sha1 `b2928917f6d1f64ad04aa8b9af1e21d0143b496d`, `script.js` sha1 `133269c4eb8c1d66e6e3b0463a7f533322ad3156`, `chargement.webp` sha1 `739699592e2dc236c27e95a299f3eff6ca3bd564`. `node --check script.js` OK.
+
+- **Changement** : écran de chargement plein écran `#loading-screen` (z-index 150, sous `#rotate-device` à 200) affiché dès l'ouverture de la page avec l'image d'origine `chargement.webp` (2048×1152, WebP, 778 386 octets ; copie exacte du fichier « Couverture Runefall Arena 3D.webp » du dossier Drive partagé), le texte « Chargement de l'arène… » et une barre animée (fixe si `prefers-reduced-motion`). L'image est préchargée (`<link rel="preload" as="image" fetchpriority="high">`) et affichée en `object-fit: cover`.
+- **Retrait** : dans `script.js`, `hideLoadingScreen()` est appelée après le premier `renderer.render(scene, camera)` de `frame()` ; l'écran passe en fondu (0,45 s, `opacity` + `visibility`) puis est retiré du DOM après 700 ms.
+- **Versions** : `style.css?v=149`, `script.js?v=149` et `chargement.webp?v=149` dans `index.html`. Aucun changement de gameplay, d'équilibrage, de sort ou d'ennemi : `script.js` ne reçoit que le retrait de l'écran de chargement. Les 1 152 parties de la v148 n'ont pas été rejouées (changement visuel).
+- **Vérification navigateur (1280×720)** : avant l'exécution de `script.js`, `#loading-screen` est visible, l'image est chargée (`naturalWidth` 2048, `naturalHeight` 1152) et le pied « Chargement de l'arène… » est centré en bas ; après exécution, `window.__runefall` est présent, `#loading-screen` est retiré du DOM et le menu est visible, sans erreur console. Capture : `captures/v149-ecran-chargement.png`.
+- **Publication** : dépôt GitHub `Hiyod02/runefall-arena-3d` (branche `main`) mis à jour avec les fichiers du jeu (dont `chargement.webp`) et le zip `runefall-arena-3d-v3.2.zip` régénéré (6 fichiers, README et chargement.webp inclus).
