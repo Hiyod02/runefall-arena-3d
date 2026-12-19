@@ -7,7 +7,7 @@
   <title>Runefall Arena 3D — FPS magique</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
-  <link rel="stylesheet" href="style.css?v=149" />
+  <link rel="stylesheet" href="style.css?v=229" />
 </head>
 <body>
   <!-- Écran de chargement -->
@@ -27,6 +27,7 @@
   <div id="pulse-alert" aria-hidden="true"><span>⚠ Pulse de brume imminente</span></div>
   <div id="mist-alert" aria-hidden="true"><span id="mist-alert-text">⚠ La brume se referme — repliez-vous vers le centre</span></div>
   <div id="damage-flash" aria-hidden="true"></div>
+  <div id="steam-overlay" aria-hidden="true"></div>
   <div id="dmg-arcs" aria-hidden="true"></div>
   <div id="dmg-numbers" aria-hidden="true"></div>
   <div id="hitmarker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -37,14 +38,14 @@
   <div id="reticle" aria-hidden="true"></div>
   <div id="lock-hint" class="hidden">Cliquez dans l'arène pour capturer la souris et tirer</div>
 
-  <!-- HUD de partie -->
+  <!-- HUD de partie allégé (v150) : vie, XP et niveau, vivants, temps, brume, altitude, dash, éléments + recharge, objectif + distance -->
   <div id="hud" class="hidden" aria-label="Interface de combat">
     <section class="hud-player glass">
       <div class="level-badge"><span class="level-label">NIV</span><strong id="hud-level">1</strong></div>
       <div class="vitals">
         <div class="vital-row">
           <span class="vital-name">Vie</span>
-          <span id="hud-hp-text">100 / 100</span>
+          <span id="hud-hp-text">130 / 130</span>
         </div>
         <div class="bar hp-bar"><i id="hud-hp-fill"></i><b id="hud-shield-fill"></b></div>
         <div class="vital-row xp-row">
@@ -52,32 +53,15 @@
           <span id="hud-xp-text">0 / 100</span>
         </div>
         <div class="bar xp-bar"><i id="hud-xp-fill"></i></div>
-        <div class="ult-line locked" id="ult-line"><span class="ult-ico" id="ult-ico">✦</span><span id="ult-name">Ultime au niveau 9</span><span id="ult-status">Niv. 1/9</span></div>
       </div>
-      <div id="hud-last-dmg" class="hud-last-dmg hidden" aria-live="polite"></div>
     </section>
-
-    <div id="crystal-marker" class="hud-marker crystal-marker hidden" aria-hidden="true">
-      <span id="crystal-marker-alt" class="marker-alt hidden"></span><span id="crystal-marker-arrow" class="marker-arrow">▲</span><span id="crystal-marker-text">Cristaux · 18 m</span>
-    </div>
-    <div id="safe-marker" class="hud-marker safe-marker hidden" aria-hidden="true">
-      <span id="safe-marker-arrow" class="marker-arrow">▲</span><span id="safe-marker-text">Zone sûre · 12 m</span>
-    </div>
 
     <section class="hud-top glass">
-      <canvas id="compass" width="480" height="46" aria-label="Boussole"></canvas>
-      <div class="zone-line"><strong id="hud-zone">Jardins brisés</strong><span id="hud-alt-tag">Altitude 0</span></div>
       <div class="hud-stats">
-        <div class="stat"><span class="stat-label">Temps</span><strong id="hud-time">00:00</strong></div>
         <div class="stat"><span class="stat-label">Vivants</span><strong id="hud-alive">20</strong></div>
-        <div class="stat elim"><span class="stat-label">Élims</span><strong id="hud-kills">0</strong></div>
+        <div class="stat"><span class="stat-label">Temps</span><strong id="hud-time">00:00</strong></div>
       </div>
-      <div class="mist-line"><span class="mist-dot"></span><span id="hud-mist">Brume dans 0:45</span><span id="hud-mist-radius">Rayon 58</span></div>
-    </section>
-
-    <section class="hud-minimap glass">
-      <div class="minimap-head"><span>Île d'Ether</span><span id="hud-spell-mini">Lance</span></div>
-      <canvas id="minimap" width="164" height="164"></canvas>
+      <div class="mist-line"><span class="mist-dot"></span><span id="hud-mist">Brume dans 0:45</span><span id="hud-mist-radius">Rayon 58 m</span></div>
       <div class="altimeter" aria-label="Altitude actuelle">
         <span class="alt-title">ALT</span>
         <button class="alt-chip" data-alt="0" type="button">0</button>
@@ -86,21 +70,43 @@
       </div>
     </section>
 
-    <div id="killfeed" aria-live="polite"></div>
-
-    <!-- Didacticiel en jeu : une consigne à la fois, validée par l'action -->
-    <div id="tuto-box" class="tuto-box glass hidden" aria-live="polite">
-      <div class="tuto-head"><span class="tuto-kicker">DIDACTICIEL</span><span id="tuto-step">Étape 1 / 11</span><button id="btn-tuto-skip" class="tuto-skip" type="button">Passer</button></div>
-      <div id="tuto-title" class="tuto-title"></div>
-      <p id="tuto-text"></p>
-      <div id="tuto-guide" class="tuto-guide hidden"><span id="tuto-guide-arrow" class="tuto-guide-arrow">▲</span><span id="tuto-guide-text"></span></div>
-      <div id="tuto-dots" class="tuto-dots"></div>
-      <button id="btn-tuto-next" class="tuto-next hidden" type="button">J'ai compris — Jouer</button>
+    <!-- Objectif actuel avec distance (un seul marqueur) -->
+    <div id="objective-marker" class="hud-marker hidden" aria-hidden="true">
+      <span id="objective-arrow" class="marker-arrow">▲</span><span id="objective-alt" class="marker-alt hidden"></span><span id="objective-text">Cristaux · 12 m</span>
     </div>
 
     <div id="dash-indicator" class="dash-indicator glass">
       <div class="dash-ring"><i id="dash-ring-fill"></i><span id="dash-glyph">➤</span></div>
       <div class="dash-copy"><strong>Dash</strong><span id="dash-text">Prêt</span></div>
+    </div>
+
+    <!-- Éléments équipés (3 emplacements : le 3e se débloque au niveau 5 ou via le coffre), combinaison et recharge -->
+    <section id="elements-hud" class="elements-hud glass" aria-label="Éléments équipés">
+      <div class="elem-slots">
+        <button id="slot-elem-1" class="elem-slot" type="button" aria-label="Changer le premier élément"><span class="elem-glyph" id="elem-glyph-1"></span><small id="elem-name-1">Feu</small><kbd>R</kbd></button>
+        <span class="elem-link">+</span>
+        <button id="slot-elem-2" class="elem-slot" type="button" aria-label="Changer le second élément"><span class="elem-glyph" id="elem-glyph-2"></span><small id="elem-name-2">Feu</small><kbd>F</kbd></button>
+        <span class="elem-link">+</span>
+        <button id="slot-elem-3" class="elem-slot locked" type="button" aria-label="Troisième élément (niveau 5 ou coffre du sommet)"><span class="elem-glyph" id="elem-glyph-3">🔒</span><small id="elem-name-3">Niv. 5</small><kbd>G</kbd></button>
+      </div>
+      <div class="combo-info">
+        <span class="combo-glyph" id="combo-glyph"></span>
+        <div class="combo-copy">
+          <strong id="combo-name">Boule explosive</strong>
+          <div class="combo-cd"><i id="combo-cd-fill"></i></div>
+        </div>
+      </div>
+    </section>
+    <button id="btn-power" class="power-btn glass locked" type="button" aria-label="Pouvoir majeur (E)"><span id="power-glyph">✦</span><span class="power-copy"><strong>Surcharge</strong><small id="power-text">Niv. 5</small></span><kbd>E</kbd></button>
+
+    <!-- Didacticiel en jeu : une consigne à la fois, validée par l'action -->
+    <div id="tuto-box" class="tuto-box glass hidden" aria-live="polite">
+      <div class="tuto-head"><span class="tuto-kicker">DIDACTICIEL</span><span id="tuto-step">Étape 1 / 8</span><button id="btn-tuto-skip" class="tuto-skip" type="button">Passer</button></div>
+      <div id="tuto-title" class="tuto-title"></div>
+      <p id="tuto-text"></p>
+      <div id="tuto-guide" class="tuto-guide hidden"><span id="tuto-guide-arrow" class="tuto-guide-arrow">▲</span><span id="tuto-guide-text"></span></div>
+      <div id="tuto-dots" class="tuto-dots"></div>
+      <button id="btn-tuto-next" class="tuto-next hidden" type="button">J'ai compris — Jouer</button>
     </div>
 
     <!-- Contrôles tactiles -->
@@ -113,7 +119,13 @@
       <button id="btn-fire" class="touch-btn fire-btn" type="button" aria-label="Tirer"><span class="touch-icon">✦</span><small>TIR</small></button>
     </div>
 
-    <button id="btn-pause" class="icon-btn glass" type="button" aria-label="Pause et arbre de talents">⏸</button>
+    <!-- Cartes de niveau : au bas de l'écran, le combat continue -->
+    <div id="level-cards" class="level-cards hidden" role="group" aria-label="Choix de niveau">
+      <div class="lc-head"><span class="lc-kicker"><span id="talent-kicker">NIVEAU</span> <b id="talent-level">2</b></span><span id="talent-queue" class="lc-queue"></span><span class="lc-hint">Clic, tap ou 1 · 2 · 3</span></div>
+      <div id="talent-cards" class="talent-cards"></div>
+    </div>
+
+    <button id="btn-pause" class="icon-btn glass" type="button" aria-label="Pause">⏸</button>
     <button id="btn-fullscreen" class="icon-btn glass icon-btn-fs" type="button" aria-label="Passer en plein écran" title="Plein écran">⛶</button>
   </div>
 
@@ -121,7 +133,7 @@
   <div id="menu" class="overlay menu-overlay">
     <div class="menu-inner fps-menu">
       <header class="menu-head">
-        <div class="eyebrow"><span></span>FPS MAGIQUE · 20 MAGES · 3 ALTITUDES · 3 SORTS<span></span></div>
+        <div class="eyebrow"><span></span>FPS MAGIQUE · 20 MAGES · 3 ALTITUDES · 3 ÉLÉMENTS · 16 COMBINAISONS · COFFRE DU SOMMET<span></span></div>
         <h1 class="game-title"><span class="title-rune">Runefall</span><span class="title-arena">Arena <em>3D</em> · Première personne</span></h1>
       </header>
 
@@ -140,39 +152,21 @@
         </section>
 
         <section class="menu-mid">
-          <div class="section-label"><span>Choisissez votre sort de départ</span></div>
-          <div class="spell-grid" id="spell-grid">
-            <button class="spell-card" data-spell="lance" type="button" aria-pressed="true">
-              <span class="spell-rune rune-lance">➤</span>
-              <span class="spell-copy">
-                <strong class="spell-name">Lance d'Obsidienne</strong>
-                <span class="spell-tag">Projectile rapide</span>
-                <span class="spell-desc">14 dégâts, tir rapide depuis le centre de l'écran. Traverse une cible.</span>
-                <span class="spell-stats">14 DMG · 0,45 S · PERCE 1</span>
-              </span>
-              <span class="spell-check">✓</span>
-            </button>
-            <button class="spell-card" data-spell="spores" type="button" aria-pressed="false">
-              <span class="spell-rune rune-spores">☁</span>
-              <span class="spell-copy">
-                <strong class="spell-name">Brume de Spores</strong>
-                <span class="spell-tag">Zone toxique</span>
-                <span class="spell-desc">Nuage lancé au sol visé : 9 dégâts/s, poison empilable ×5, ralentit.</span>
-                <span class="spell-stats">9 DMG/S · 4 S · POISON ×5</span>
-              </span>
-              <span class="spell-check">✓</span>
-            </button>
-            <button class="spell-card" data-spell="gravity" type="button" aria-pressed="false">
-              <span class="spell-rune rune-gravity">◉</span>
-              <span class="spell-copy">
-                <strong class="spell-name">Orbe de Gravité</strong>
-                <span class="spell-tag">Contrôle de zone</span>
-                <span class="spell-desc">Orbe toutes les 1,25 s : attire 1,6 s, puis implose pour 42 dégâts et ralentit de 35 %.</span>
-                <span class="spell-stats">42 DMG · 1,25 S · RALENTIT 35 %</span>
-              </span>
-              <span class="spell-check">✓</span>
-            </button>
+          <div class="section-label"><span>Trois éléments, trois emplacements, seize combinaisons</span></div>
+          <div class="elem-menu" id="elem-menu">
+            <article class="elem-card elem-feu"><span class="elem-card-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c2.2 3.1 5.4 5.3 5.4 9.4A5.4 5.4 0 0 1 12 17a5.4 5.4 0 0 1-5.4-5.6C6.6 9 5.4 7.6 6.8 5c.2 1.4 1 2.3 2 2.8C8.9 5.9 10.3 4 12 2z" fill="currentColor"/><path d="M12 13.2c1.3 1.5 2 2.3 2 3.6a2 2 0 0 1-4 0c0-1.3.7-2.1 2-3.6z" fill="#fff3c4"/></svg></span><strong>Feu</strong><small>Zone, explosion, brûlure</small></article>
+            <article class="elem-card elem-eau"><span class="elem-card-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6C8.8 6.6 5.8 9.8 5.8 13.6a6.2 6.2 0 0 0 12.4 0c0-3.8-3-7-6.2-11z" fill="currentColor"/><path d="M9.2 13.8c.2 1.8 1.2 2.9 2.8 3.2" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/></svg></span><strong>Eau</strong><small>Repousse, ralentit, gèle</small></article>
+            <article class="elem-card elem-vent"><span class="elem-card-glyph"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M3 8h10.2a2.6 2.6 0 1 0-2.5-3.3"/><path d="M3 12.4h15.2a2.8 2.8 0 1 1-2.7 3.5"/><path d="M3 16.8h8.4a2.2 2.2 0 1 1-2.1 2.8"/></svg></span><strong>Vent</strong><small>Rapide, précis, perforant</small></article>
           </div>
+          <div class="combo-menu" id="combo-menu">
+            <span><b>Feu + Feu</b> Boule explosive</span>
+            <span><b>Eau + Eau</b> Jet torrentiel</span>
+            <span><b>Vent + Vent</b> Lame de vent</span>
+            <span><b>Feu + Eau</b> Vapeur brûlante</span>
+            <span><b>Feu + Vent</b> Tornade de feu</span>
+            <span><b>Eau + Vent</b> Éclats de glace</span>
+          </div>
+          <p class="menu-tip">En jeu : <b>R</b> change l'élément 1, <b>F</b> l'élément 2, <b>G</b> active puis change le 3e emplacement (débloqué au niveau 5 ou par le coffre du sommet) — ou touchez les emplacements. <b>C</b> (ou un tap sur l'objectif) vise le coffre du sommet. Chaque niveau propose 3 cartes au bas de l'écran, sans arrêter le combat. <b>E</b> lance la Surcharge une fois débloquée.</p>
         </section>
 
         <section class="menu-side">
@@ -183,6 +177,7 @@
           </button>
           <div class="menu-nav">
             <button id="btn-collection" class="nav-btn" type="button"><span>Collection</span><small id="menu-collection-count">1/6</small></button>
+            <button id="btn-combos" class="nav-btn" type="button"><span>Combinaisons</span><small id="menu-combos-count">0/10</small></button>
             <button id="btn-inventory" class="nav-btn" type="button"><span>Inventaire</span><small id="menu-inventory-count">3 objets</small></button>
             <button id="btn-settings" class="nav-btn" type="button"><span>Paramètres</span><small>Contrôles</small></button>
             <button id="btn-tutorial" class="nav-btn" type="button"><span>Didacticiel</span><small>Rejouer l'aide</small></button>
@@ -192,19 +187,19 @@
       </div>
 
       <p class="controls-line">
-        <span class="desktop-help"><b>ZQSD / WASD / Flèches</b> bouger · <b>Souris</b> regarder · <b>Clic</b> capturer et tirer · <b>Maj</b> dash · <b>Espace</b> saut · <b>Échap</b> pause et arbre · <b>1 / 2 / 3</b> talents</span>
-        <span class="mobile-help"><b>Joystick gauche</b> bouger · <b>Glisser à droite</b> regarder · <b>Boutons</b> TIR / DASH / SAUT</span>
+        <span class="desktop-help"><b>ZQSD / WASD / Flèches</b> bouger · <b>Souris</b> regarder · <b>Clic</b> tirer · <b>R / F / G</b> éléments · <b>C</b> objectif coffre · <b>E</b> Surcharge · <b>Maj</b> dash · <b>Espace</b> saut · <b>1 / 2 / 3</b> cartes · <b>Échap</b> pause</span>
+        <span class="mobile-help"><b>Joystick gauche</b> bouger · <b>Glisser à droite</b> regarder · <b>Boutons</b> TIR / DASH / SAUT · <b>Emplacements</b> éléments</span>
       </p>
     </div>
   </div>
 
-  <!-- Pause : arbre de talents du sort choisi -->
-  <div id="pause" class="overlay pause-overlay hidden" role="dialog" aria-label="Arbre de talents">
+  <!-- Pause : résumé des pouvoirs de la partie -->
+  <div id="pause" class="overlay pause-overlay hidden" role="dialog" aria-label="Pause">
     <div class="tree-panel glass" data-spell="lance">
       <header class="tree-head">
         <div class="tree-head-copy">
           <div class="modal-kicker">COMBAT EN SUSPENS · <span id="tree-level">Niveau 1</span></div>
-          <h2>Arbre de <span id="tree-spell-name">Lance d’Obsidienne</span></h2>
+          <h2>Pause</h2>
         </div>
         <div class="tree-actions">
           <button id="btn-resume" class="btn-primary" type="button">Reprendre</button>
@@ -212,29 +207,23 @@
         </div>
       </header>
       <div class="tree-body">
-        <div class="tree-main">
-          <div id="tree-branches" class="tree-branches"></div>
-          <div id="tree-ultimates" class="tree-ultimates"></div>
-        </div>
-        <aside class="tree-side">
-          <h3 class="tree-side-title">Bonus communs pris</h3>
+        <aside class="tree-side" style="grid-column: 1 / -1">
+          <h3 class="tree-side-title">Combinaison et pouvoirs de la partie</h3>
           <div id="tree-bonuses" class="tree-bonuses"></div>
         </aside>
       </div>
-      <div class="tree-legend"><span class="lg taken"></span>Pris<span class="lg avail"></span>Disponible<span class="lg locked"></span>Verrouillé (prérequis écrit)<span class="tree-legend-hint">Échap ou clic pour reprendre</span></div>
+      <div class="tree-legend"><span class="tree-legend-hint">Échap ou clic pour reprendre</span></div>
     </div>
   </div>
 
-  <!-- Choix de talent -->
-  <div id="levelup" class="overlay talent-overlay hidden">
-    <div class="talent-inner">
-      <div class="talent-head">
-        <div class="modal-kicker">NIVEAU <span id="talent-level">2</span> ATTEINT</div>
-        <h2 id="talent-title">Choisissez votre pouvoir</h2>
-        <p id="talent-sub">Le temps est figé. Cliquez sur une carte ou appuyez sur <b>1</b>, <b>2</b> ou <b>3</b>.</p>
-      </div>
-      <div id="talent-cards" class="talent-cards"></div>
-      <div id="talent-queue" class="talent-queue"></div>
+  <!-- Combinaisons découvertes (écran simple du menu) -->
+  <div id="combos" class="overlay panel-overlay hidden" role="dialog" aria-label="Combinaisons découvertes">
+    <div class="panel-shell glass combos-shell">
+      <header class="panel-head">
+        <div><div class="modal-kicker">COMBINAISONS DÉCOUVERTES</div><h2>Combinaisons à 3 éléments : <span id="combos-count">0 / 10</span></h2></div>
+        <div class="panel-head-right"><button id="btn-combos-close" class="btn-ghost small" type="button">Retour</button></div>
+      </header>
+      <div id="combos-grid" class="combos-grid"></div>
     </div>
   </div>
 
@@ -370,6 +359,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=149"></script>
+  <script type="module" src="script.js?v=229"></script>
 </body>
 </html>

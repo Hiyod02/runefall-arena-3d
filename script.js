@@ -33,35 +33,33 @@ function mulberry32(seed) {
 
 const ALT_MULT = [1, 1.35, 1.8];
 /* XP : clair bonus en hauteur et sur les éliminations (les PV et dégâts gardent ALT_MULT). */
-const ALT_XP_MULT = [1, 1.45, 2.0];
+// Refonte session 2 : XP des étages relevée (terrasses ×1,7 ; sommet ×2,4) pour que le niveau 5 arrive vers 2 min–2 min 30
+// sans falaise après la première montée, et que le sommet reste la zone la plus rentable.
+const ALT_XP_MULT = [1, 1.7, 2.4];
 const LEVEL_Y = [0, 7.5, 15.5];
-const LEVEL_R = [58, 34, 20];
-const LEVEL_INNER = [34.6, 20.6, 0];
+/* Refonte map v151 (+24 %) : l'altitude 0 est une pleine assiette (le dessous de la montagne est ouvert de part en part),
+   l'anneau des terrasses va de r 25 à r 42, le sommet est un disque de r 25 porté par de grands poteaux. */
+const LEVEL_R = [72, 42, 25];
+const LEVEL_INNER = [0, 25, 0];
 /* Niveau 12 maximum. Courbe de plus en plus raide après le niveau 5. */
 const MAX_LEVEL = 12;
 /* Ajustement v146 : seuils 1→2 et 2→3 relevés (100→115, 150→175) pour viser ~50 s au niveau 3 ; les paliers suivants sont inchangés.
    Les bots utilisent la même table via gainXp (gain ×0,62) : leurs niveaux 2 et 3 sont donc eux aussi retardés. */
 const XP_TABLE = [0, 115, 175, 165, 250, 420, 560, 660, 760, 900, 1000, 1100];
 const xpNeed = (level) => XP_TABLE[Math.min(Math.max(1, level), MAX_LEVEL - 1)];
-/* v147 : seul le seuil 1→2 du joueur est abaissé (premier talent avant 1 min en jouant activement).
-   Les bots gardent toute la table XP_TABLE : leurs seuils et leur cadence ne changent pas. */
-const XP_PLAYER_L2 = 90;
-const XP_PLAYER_L3 = 200;
-/* Rééquilibrage : le joueur Gravité demande 560 XP (au lieu de 760) pour passer du niveau 8 au niveau 9,
-   pour atteindre le niveau 9 aussi souvent que la Lance et Spores. Les bots gardent toute la table XP_TABLE. */
-const XP_PLAYER_GRAVITY_L9 = 560;
-/* Sixième ajustement : le joueur Lance demande 785 XP (au lieu de 760) pour passer du niveau 8 au niveau 9,
-   pour réduire l'écart de victoires avec Spores sur les deux jeux de graines fixes. Les bots gardent 760 XP. */
-const XP_PLAYER_LANCE_L9 = 785;
-/* Septième ajustement : le joueur Spores demande 85 XP pour le niveau 2 (au lieu de 90) et 805 XP pour passer du niveau 8 au niveau 9 (au lieu de 760),
-   pour rendre le niveau 9 homogène entre les sorts sur les deux jeux de graines fixes. Les bots gardent toute la table XP_TABLE. */
-const XP_PLAYER_SPORES_L2 = 85;
-const XP_PLAYER_SPORES_L9 = 805;
-const xpNeedFor = (e, level) => (e && e.isPlayer ? (level === 1 ? (e.spell === 'spores' ? XP_PLAYER_SPORES_L2 : XP_PLAYER_L2) : level === 2 ? XP_PLAYER_L3 : (e.spell === 'gravity' && level === 8 ? XP_PLAYER_GRAVITY_L9 : e.spell === 'spores' && level === 8 ? XP_PLAYER_SPORES_L9 : e.spell === 'lance' && level === 8 ? XP_PLAYER_LANCE_L9 : xpNeed(level))) : xpNeed(level));
-/* Bords intérieurs réels des falaises (rayon extérieur de la roche + marge de sécurité du joueur). */
-const CLIFF_RMIN = [35.4 + 0.9, 21.5 + 0.9, 0];
+/* Refonte session 1 : courbe du joueur régulière (palier ~tous les 30 à 45 s en jouant activement).
+   XP_PLAYER_MULT ajuste l'XP reçue par le joueur ; paliers réglés par simulation (tests/sim.js, graines fixes). */
+const XP_PLAYER_MULT = 1.0;
+// Refonte session 2 : paliers 2 à 5 adoucis (195 / 270 / 380 / 360) pour retrouver niveau 2 ≈ 30 s, un niveau toutes les 30–45 s
+// et un 3e emplacement (niveau 5) accessible vers 2 min–2 min 30 dans une partie normale.
+const XP_PLAYER_TABLE = [0, 195, 270, 380, 360, 450, 480, 510, 540, 570, 600, 630];
+const xpNeedFor = (e, level) => (e && e.isPlayer ? XP_PLAYER_TABLE[Math.min(Math.max(1, level), MAX_LEVEL - 1)] : xpNeed(level));
+/* Bords intérieurs bloquants par altitude : aucun à l'alt. 0 (dessous ouvert), garde-corps de la terrasse à l'alt. 1
+   (r 25,4 + marge de sécurité), aucun à l'alt. 2 (le bord du sommet fait tomber sur les terrasses). */
+const CLIFF_RMIN = [0, 25.4 + 0.8, 0];
 const MIST_INTERVAL = 45;
-const MIST_SEQ = [58, 50, 43, 37, 32, 28, 23, 17, 11, 6, 2.5, 0];
+/* Rayons de brume agrandis dans la même proportion que l'arène (×1,24). */
+const MIST_SEQ = [72, 62, 53, 46, 40, 35, 29, 21, 14, 7.5, 3, 0];
 
 const ZONES = [
   { name: 'Jardins brisés', tag: 'Altitude 0 · Facile', color: '#6fe3a1', desc: 'Cristaux abondants, arbres, ruines et rochers pour se couvrir.' },
@@ -90,6 +88,131 @@ const SPELLS = {
   }
 };
 
+/* =====================================================================
+   1b. REFONTE SESSION 1 — ÉLÉMENTS FEU / EAU / VENT, 6 COMBINAISONS, CARTES
+   ===================================================================== */
+const ELEM_ORDER = ['feu', 'eau', 'vent'];
+const ELEMENTS = {
+  feu: { key: 'feu', name: 'Feu', css: '#ff9a52', hex: 0xff7a2e },
+  eau: { key: 'eau', name: 'Eau', css: '#6fc9ff', hex: 0x3fa9ff },
+  vent: { key: 'vent', name: 'Vent', css: '#a9f5d0', hex: 0x8ff0c4 }
+};
+/* Paires canoniques (l'ordre des deux emplacements ne change pas la combinaison : 3 mêmes + 3 mixtes = 6). */
+const COMBO_BY_PAIR = { 'feu+feu': 'ff', 'eau+eau': 'ee', 'vent+vent': 'vv', 'feu+eau': 'fe', 'feu+vent': 'fv', 'eau+vent': 'ev' };
+const COMBOS = {
+  ff: { key: 'ff', pair: ['feu', 'feu'], name: 'Boule explosive', tag: 'Feu + Feu', icon: 'cbFf', color: 0xff7a2e, css: '#ffb066', snd: 'feu', cd: 0.85, range: 16, zoneR: 3.2, dmg: 20,
+    desc: 'Bombe incendiaire : télégraphe 0,8 s au sol, puis explosion de zone (3,2 m).' },
+  ee: { key: 'ee', pair: ['eau', 'eau'], name: 'Jet torrentiel', tag: 'Eau + Eau', icon: 'cbEe', color: 0x3fa9ff, css: '#8fd8ff', snd: 'eau', cd: 0.85, range: 9.5, dmg: 8, push: 3.4, slow: 0.32, slowT: 1.2,
+    desc: 'Jet d’eau court (9,5 m) : repousse de 3,4 m et ralentit de 32 % pendant 1,2 s.' },
+  vv: { key: 'vv', pair: ['vent', 'vent'], name: 'Lame de vent', tag: 'Vent + Vent', icon: 'cbVv', color: 0x8ff0c4, css: '#c4ffe4', snd: 'vent', cd: 0.34, range: 24, dmg: 11, // v229 : stats d'origine restaurées. Nerfs essayés en v218–v228 (19/20 → 18, 16, 15, 14, 8/20 en combo imposé) mais chacun cassait la rotation : A 9/36 à 10,5 dégâts/s (v227), A 11/36 et B moyen 1/12 à 16 dégâts/s (v228). Cause : vv est la seule paire Vent, utilisée par 3 bots (Nina, Oscar, Yuna) ; il faut découpler les bots Vent de vv avant de la baisser.
+    desc: 'Trait rapide et précis (24 m) qui traverse une cible ; chance de critique renforcée.' },
+  fe: { key: 'fe', pair: ['feu', 'eau'], name: 'Vapeur brûlante', tag: 'Feu + Eau', icon: 'cbFe', color: 0xe8f1f6, css: '#f1f7fa', snd: 'vapeur', cd: 1.15, range: 13, zoneR: 3.0, dmg: 5.5, blind: 1.5, zoneT: 2.2,
+    desc: 'Nuage de vapeur (3 m, 2,2 s) : brûle, ralentit et aveugle 1,5 s.' },
+  fv: { key: 'fv', pair: ['feu', 'vent'], name: 'Tornade de feu', tag: 'Feu + Vent', icon: 'cbFv', color: 0xff9b3d, css: '#ffc27a', snd: 'tornade', cd: 1.55, range: 13, zoneR: 2.0, dmg: 13, zoneT: 2.6, speed: 7.2,
+    desc: 'Tornade qui avance (2,6 s) et brûle tous les ennemis sur son passage.' },
+  ev: { key: 'ev', pair: ['eau', 'vent'], name: 'Éclats de glace', tag: 'Eau + Vent', icon: 'cbEv', color: 0x7fe6ff, css: '#b6f2ff', snd: 'glace', cd: 1.1, range: 22, dmg: 6.5, freeze: 0.8,
+    desc: 'Éventail de 3 éclats qui gèlent brièvement (0,8 s).' }
+};
+const ELEM_COMBO_LIST = ['ff', 'ee', 'vv', 'fe', 'fv', 'ev'];
+/* Refonte session 2 : 10 combinaisons à 3 éléments. L'ordre de saisie ne change pas le sort (clé triée). */
+// Clés triées selon ELEM_ORDER (feu < eau < vent) : l'ordre de saisie des 3 éléments n'a aucun effet.
+const COMBO_BY_TRIPLE = {
+  'feu+feu+feu': 'fff', 'eau+eau+eau': 'eee', 'vent+vent+vent': 'vvv', 'feu+feu+eau': 'ffe', 'feu+feu+vent': 'ffv',
+  'feu+eau+eau': 'eef', 'eau+eau+vent': 'eev', 'feu+vent+vent': 'vvf', 'eau+vent+vent': 'vve', 'feu+eau+vent': 'fev'
+};
+const TRIPLE_COMBO_LIST = ['fff', 'eee', 'vvv', 'ffe', 'ffv', 'eef', 'eev', 'vvf', 'vve', 'fev'];
+/* Les 10 combinaisons à 3 éléments : recharges (cd) toutes plus longues que celles des 6 combinaisons à 2 éléments (max 1,55 s). */
+const TRIPLE_COMBOS = {
+  fff: { key: 'fff', triple: ['feu', 'feu', 'feu'], name: 'Cœur de Fournaise', tag: 'Feu + Feu + Feu', icon: 'cbFf', color: 0xff4a1f, css: '#ff7a45', snd: 'fournaise', cd: 4.6, range: 18, zoneR: 5.2, dmg: 40, three: true,
+    desc: 'Grosse explosion de zone (5,2 m) : dégâts élevés, longue recharge.' },
+  eee: { key: 'eee', triple: ['eau', 'eau', 'eau'], name: 'Lame de Marée', tag: 'Eau + Eau + Eau', icon: 'cbEe', color: 0x2f8bff, css: '#7cc4ff', snd: 'maree', cd: 3.6, range: 17, zoneR: 4.4, dmg: 17, push: 9, slow: 0.55, slowT: 2.2, three: true,
+    desc: 'Vague large qui repousse loin (9 m) et ralentit 2,2 s.' },
+  vvv: { key: 'vvv', triple: ['vent', 'vent', 'vent'], name: 'Pas de Tempête', tag: 'Vent + Vent + Vent', icon: 'cbVv', color: 0xaef7e2, css: '#d6fff0', snd: 'tempete', cd: 2.6, range: 13, dmg: 22, three: true,
+    desc: 'Dash offensif traversant : blesse sur le trajet et sert aussi à fuir.' },
+  ffe: { key: 'ffe', triple: ['feu', 'feu', 'eau'], name: 'Nuage de Braise', tag: 'Feu + Feu + Eau', icon: 'cbFe', color: 0xff8a3a, css: '#ffb27a', snd: 'braise', cd: 3.4, range: 14, zoneR: 4.2, dmg: 7, zoneT: 4.2, three: true,
+    desc: 'Vapeur brûlante (4,2 m) qui reste 4,2 s ; brûlure dans le temps non cumulable.' },
+  ffv: { key: 'ffv', triple: ['feu', 'feu', 'vent'], name: 'Serpent de Flamme', tag: 'Feu + Feu + Vent', icon: 'cbFv', color: 0xff6a1f, css: '#ffa64d', snd: 'serpent', cd: 3.8, range: 15, zoneR: 2.3, dmg: 12, zoneT: 4.2, speed: 6.0, three: true,
+    desc: 'Tornade de feu qui avance en serpentant et attire légèrement.' },
+  eef: { key: 'eef', triple: ['eau', 'eau', 'feu'], name: 'Source Bouillante', tag: 'Eau + Eau + Feu', icon: 'cbEe', color: 0x54e0ff, css: '#9ceaff', snd: 'source', cd: 3.6, range: 15, zoneR: 3.6, dmg: 20, three: true,
+    desc: 'Geyser qui projette les ennemis en l’air : parfait pour déloger le sommet.' },
+  eev: { key: 'eev', triple: ['eau', 'eau', 'vent'], name: 'Pluie de Givre', tag: 'Eau + Eau + Vent', icon: 'cbEv', color: 0x8fe9ff, css: '#c2f4ff', snd: 'givre', cd: 2.2, range: 20, dmg: 8, freeze: 0.9, three: true,
+    desc: 'Éventail de 5 éclats de glace qui gèlent brièvement (0,9 s).' },
+  vvf: { key: 'vvf', triple: ['vent', 'vent', 'feu'], name: 'Aile Incendiaire', tag: 'Vent + Vent + Feu', icon: 'cbFv', color: 0xffb347, css: '#ffd08a', snd: 'aile', cd: 2.8, range: 17, dmg: 6, three: true, // v223 : rafale 30 dégâts (5 × 6) toutes les 2,8 s, portée 17 m au lieu de 50 dégâts / 2,4 s / 22 m (vvf gagnait 15/20)
+    desc: 'Rafale rapide de 5 lames de vent enflammées, précises.' },
+  vve: { key: 'vve', triple: ['vent', 'vent', 'eau'], name: 'Brume Tourbillonnante', tag: 'Vent + Vent + Eau', icon: 'cbFe', color: 0x9fd9ff, css: '#c8ecff', snd: 'brume', cd: 3.2, range: 12, zoneR: 4.0, dmg: 3.5, zoneT: 3.6, three: true,
+    desc: 'Nuage tourbillonnant qui aveugle et ralentit les ennemis dedans ; idéal pour s’échapper.' },
+  fev: { key: 'fev', triple: ['feu', 'eau', 'vent'], name: 'Équilibre d’Éther', tag: 'Feu + Eau + Vent', icon: 'cbFe', color: 0xd9a8ff, css: '#e6c8ff', snd: 'ether', cd: 3.4, range: 16, zoneR: 3.8, dmg: 26, push: 6.5, three: true,
+    desc: 'Orbe lente qui explose en repoussant (6,5 m) et vous soigne si elle touche.' }
+};
+Object.assign(COMBOS, TRIPLE_COMBOS);
+/* Refonte session 3 : élément dominant de chaque bot (couleur de robe, bâton, icône au-dessus de la tête). */
+const COMBO_DOM = { ff: 'feu', ee: 'eau', vv: 'vent', fe: 'eau', fv: 'feu', ev: 'eau', fff: 'feu', eee: 'eau', vvv: 'vent', ffe: 'eau', ffv: 'feu', eef: 'feu', eev: 'eau', vvf: 'vent', vve: 'eau', fev: 'vent' };
+const ELEMENT_ICON_SVG = {
+  feu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2c1.4 3.4 5 5.6 5 10a5 5 0 0 1-10 0c0-1.7.7-3 1.7-4.2.4 1.2 1 1.8 1.7 2.2-.1-2.6.2-5.2 1.6-8z"/></svg>',
+  eau: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5S5.5 9.6 5.5 14.6a6.5 6.5 0 0 0 13 0C18.5 9.6 12 2.5 12 2.5z"/></svg>',
+  vent: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M3 8.5h10.5a2.8 2.8 0 1 0-2.6-3.8M3 12.5h15.5a2.9 2.9 0 1 1-2.7 3.9M3 16.5h8.5a2.4 2.4 0 1 1-2.3 3.2"/></svg>'
+};
+function dominantElemOf(e) {
+  if (!e) return 'feu';
+  if (e.isPlayer) return COMBO_DOM[comboOf(e).key] || 'feu';
+  return COMBO_DOM[e.comboKey] || COMBO_DOM[comboOf(e).key] || 'feu';
+}
+function comboKeyFromPair(a, b) {
+  const pair = [ELEMENTS[a] ? a : 'feu', ELEMENTS[b] ? b : 'feu'].sort((m, n) => ELEM_ORDER.indexOf(m) - ELEM_ORDER.indexOf(n)).join('+');
+  return COMBO_BY_PAIR[pair] || 'ff';
+}
+function comboKeyFromTriple(a, b, c) {
+  const triple = [ELEMENTS[a] ? a : 'feu', ELEMENTS[b] ? b : 'feu', ELEMENTS[c] ? c : 'feu'].sort((m, n) => ELEM_ORDER.indexOf(m) - ELEM_ORDER.indexOf(n)).join('+');
+  return COMBO_BY_TRIPLE[triple] || 'fff';
+}
+function comboKeyOfLoadout(loadout, useThird) {
+  if (!loadout) return 'ff';
+  if (useThird && loadout.length >= 3) return comboKeyFromTriple(loadout[0], loadout[1], loadout[2]);
+  return comboKeyFromPair(loadout[0], loadout[1]);
+}
+function comboOf(e) {
+  if (!e) return COMBOS.ff;
+  if (e.isPlayer) return COMBOS[comboKeyOfLoadout(e.loadout, e.selectedSlot3 && e.slot3Unlocked)];
+  return COMBOS[e.comboKey] || COMBOS.ff;
+}
+const TELEGRAPH_T = 0.8;      // télégraphe visible au sol avant toute zone de dégâts
+const SPAWN_GRACE = 15;       // aucune agression des bots sur le joueur
+const POWER_CD = 18;          // recharge de la Surcharge élémentaire (pouvoir majeur)
+/* Dégâts des bots au joueur selon LEUR altitude : alt. 0 ≈ ancien 1,35 ÷ 3 ; la difficulté monte avec l'altitude. */
+const BOT_DMG_ALT = [0.42, 0.80, 1.55];
+/* Cartes de niveau : pouvoirs élémentaires et bonus qui changent la façon de jouer. */
+const POWER_DEFS = {
+  braise: { name: 'Braise rampante', icon: 'vampiric', rarity: 1, max: 1, catLabel: 'Élément · Feu', weight: 10, element: true,
+    desc: () => 'Vos attaques de Feu embrasent : 5 dégâts/s pendant 2,5 s. La brûlure ne se cumule jamais et faiblit vite.' },
+  geyser: { name: 'Geyser', icon: 'elEau', rarity: 1, max: 1, catLabel: 'Élément · Eau', weight: 10, element: true,
+    desc: () => 'Le Jet torrentiel repousse 40 % plus loin et vous rend 6 PV par ennemi touché.' },
+  rafale: { name: 'Rafale', icon: 'elVent', rarity: 1, max: 1, catLabel: 'Élément · Vent', weight: 10, element: true,
+    desc: () => 'La Lame de vent traverse 2 ennemis de plus et les Éclats de glace lancent 1 éclat de plus.' },
+  brouillard: { name: 'Brouillard aveuglant', icon: 'thickMist', rarity: 1, max: 1, catLabel: 'Élément · Vapeur', weight: 9, element: true,
+    desc: () => 'La Vapeur brûlante dure 1 s de plus, aveugle 0,6 s de plus et ralentit de 25 % les ennemis dedans.' },
+  tourbillon: { name: 'Grand tourbillon', icon: 'cbFv', rarity: 2, max: 1, catLabel: 'Élément · Feu + Vent', weight: 9, element: true,
+    desc: () => 'La Tornade de feu est 30 % plus large, avance 25 % plus vite et dure 0,8 s de plus.' },
+  givre: { name: 'Givre profond', icon: 'cbEv', rarity: 1, max: 1, catLabel: 'Élément · Glace', weight: 9, element: true,
+    desc: () => 'Les Éclats de glace gèlent 0,5 s de plus ; un ennemi gelé subit 25 % de dégâts en plus.' },
+  echo: { name: 'Écho élémentaire', icon: 'twinOrb', rarity: 2, max: 1, catLabel: 'Élément · Tous', weight: 8, element: true,
+    desc: () => '1 tir sur 4 est lancé deux fois, sans recharge supplémentaire.' },
+  cadence: { name: 'Flux maîtrisé', icon: 'focus', rarity: 0, max: 2, catLabel: 'Recharge', weight: 9,
+    desc: (p) => `Recharge de toutes les combinaisons −15 % (rang ${(p.pw.cadence || 0) + 1}/2).` },
+  dashElem: { name: 'Dash élémentaire', icon: 'spectral', rarity: 2, max: 2, catLabel: 'Dash', weight: 8,
+    desc: (p) => `Votre dash libère une onde de 2,8 m : Feu embrase, Eau repousse et ralentit, Vent rend 35 % de la recharge. Rang ${(p.pw.dashElem || 0) + 1}/2 (dégâts et rayon accrus).` },
+  bouclier: { name: 'Bouclier d’écume', icon: 'shield', rarity: 1, max: 2, catLabel: 'Bouclier', weight: 9,
+    desc: (p) => `Absorbe ${(p.pw.bouclier || 0) === 0 ? 25 : 45} PV. Se recharge après 8 s sans subir de dégâts.` },
+  regen: { name: 'Source vive', icon: 'regen', rarity: 1, max: 2, catLabel: 'Soin', weight: 9,
+    desc: (p) => `Régénère ${(p.pw.regen || 0) === 0 ? '0,9' : '1,6'} PV/s en permanence.` },
+  vitesse: { name: 'Bottes de rafale', icon: 'boots', rarity: 0, max: 2, catLabel: 'Vitesse', weight: 9,
+    desc: (p) => `Vitesse de déplacement ${(p.pw.vitesse || 0) === 0 ? '+10 %' : '+18 %'} et dash 10 % plus rapide.` },
+  surcharge: { name: 'Surcharge élémentaire', icon: 'surcharge', rarity: 3, max: 1, catLabel: 'Pouvoir majeur', weight: 0,
+    desc: () => 'Débloque l’ultime (touche E ou bouton Surcharge) : une version dévastatrice de votre combinaison actuelle, toutes les 18 s.' },
+  secondWind: { name: 'Second souffle', icon: 'phoenix', rarity: 3, max: 1, catLabel: 'Défense', weight: 5,
+    desc: () => 'Une seule fois par partie : au lieu de mourir, vous revenez avec 35 % de vos PV max et 2 s d’invulnérabilité.' }
+};
+const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
+
 const TIERS = {
   novice: { label: 'Novice', color: '#59d98f', hex: 0x4fd487, css: '#6fe3a1', inaccuracy: 0.62, aggression: 0.4, speed: 8.3, dashChance: 0.35 },
   adepte: { label: 'Adepte', color: '#58b7ff', hex: 0x4aa9f5, css: '#74c4ff', inaccuracy: 0.42, aggression: 0.62, speed: 8.8, dashChance: 0.5 },
@@ -98,67 +221,77 @@ const TIERS = {
 };
 
 /* Personnalités des bots : prudents, agressifs ou pillards (cristaux et coffre). */
+/* Refonte session 3 : tous les bots fuient sous 25 % de vie (le prudent anticipe un peu, à 30 %). */
 const BOT_PERSONAS = {
-  prudent: { label: 'Prudent', prefAdd: 1.4, aggroMul: 0.88, fleeAt: 0.32, reactMul: 1.1, trackMul: 0.9, strafeMul: 0.92, chestAt: 0.55 },
-  agressif: { label: 'Agressif', prefAdd: -0.6, aggroMul: 1.14, fleeAt: 0.2, reactMul: 0.86, trackMul: 1.1, strafeMul: 1.18, chestAt: 0.5 },
+  prudent: { label: 'Prudent', prefAdd: 1.4, aggroMul: 0.88, fleeAt: 0.3, reactMul: 1.1, trackMul: 0.9, strafeMul: 0.92, chestAt: 0.55 },
+  agressif: { label: 'Agressif', prefAdd: -0.6, aggroMul: 1.14, fleeAt: 0.22, reactMul: 0.86, trackMul: 1.1, strafeMul: 1.18, chestAt: 0.5 },
   pillard: { label: 'Pillard', prefAdd: 0.6, aggroMul: 0.92, fleeAt: 0.25, reactMul: 1.0, trackMul: 0.96, strafeMul: 1.0, chestAt: 0.3 }
 };
+const BOT_HEAL_FRAC = 0.4;   // un bot blessé à l'altitude 1 va se soigner à la relique des terrasses
+const RELIC_BOT_RESPAWN = 26;
 const BOT_PERSONA_ORDER = ['prudent', 'agressif', 'pillard'];
 
 /* Niveaux de départ abaissés : aucun bot ne peut atteindre le niveau 9 avant 3 minutes (règle d'équilibrage). */
+/* Refonte session 1 : chaque bot utilise une combinaison d'éléments (les 6 sont représentées à chaque altitude). */
 const BOT_ROSTER = [
-  { name: 'Milo Brindepousse', tier: 'novice', spell: 'spores', level: 1, alt: 0 },
-  { name: 'Nina Clairvent', tier: 'novice', spell: 'lance', level: 1, alt: 0 },
-  { name: 'Tao Mousseleine', tier: 'novice', spell: 'gravity', level: 1, alt: 0 },
-  { name: 'Lila Petiteflamme', tier: 'novice', spell: 'lance', level: 2, alt: 0 },
-  { name: 'Gaspard Rosée-d’Aube', tier: 'novice', spell: 'spores', level: 2, alt: 0 },
-  { name: 'Zélie Brins-de-Lune', tier: 'novice', spell: 'gravity', level: 2, alt: 0 },
-  { name: 'Oscar Moussegris', tier: 'novice', spell: 'lance', level: 3, alt: 0 },
-  { name: 'Bastien Œil-de-Comète', tier: 'adepte', spell: 'gravity', level: 3, alt: 1 },
-  { name: 'Maëlle Rune-d’Argent', tier: 'adepte', spell: 'lance', level: 4, alt: 1 },
-  { name: 'Sacha Vif-Silex', tier: 'adepte', spell: 'spores', level: 4, alt: 1 },
-  { name: 'Inès Brumebleue', tier: 'adepte', spell: 'spores', level: 5, alt: 1 },
-  { name: 'Raphaël Cœur-d’Ébène', tier: 'adepte', spell: 'gravity', level: 5, alt: 1 },
-  { name: 'Yuna Poussière-d’Étoile', tier: 'adepte', spell: 'lance', level: 6, alt: 1 },
-  { name: 'Théa Lame-d’Aurore', tier: 'champion', spell: 'lance', level: 6, alt: 2 },
-  { name: 'Kael Orage-de-Jade', tier: 'champion', spell: 'gravity', level: 7, alt: 2 },
-  { name: 'Noor Voile-d’Ambre', tier: 'champion', spell: 'spores', level: 7, alt: 2 },
-  { name: 'Loup Rouge-Griffe', tier: 'champion', spell: 'lance', level: 8, alt: 2 },
-  { name: 'Séléna Éclat-de-Givre', tier: 'champion', spell: 'gravity', level: 8, alt: 2 },
-  { name: 'Vesper Couronne-des-Cimes', tier: 'legende', spell: 'spores', level: 8, alt: 2 }
+  { name: 'Milo Brindepousse', tier: 'novice', combo: 'ff', level: 1, alt: 0 },
+  { name: 'Nina Clairvent', tier: 'novice', combo: 'vv', level: 1, alt: 0 },
+  { name: 'Tao Mousseleine', tier: 'novice', combo: 'ee', level: 1, alt: 0 },
+  { name: 'Lila Petiteflamme', tier: 'novice', combo: 'fv', level: 2, alt: 0 },
+  { name: 'Gaspard Rosée-d’Aube', tier: 'novice', combo: 'fe', level: 2, alt: 0 },
+  { name: 'Zélie Brins-de-Lune', tier: 'novice', combo: 'ev', level: 2, alt: 0 },
+  { name: 'Oscar Moussegris', tier: 'novice', combo: 'vv', level: 3, alt: 0 },
+  { name: 'Bastien Œil-de-Comète', tier: 'adepte', combo: 'ee', level: 3, alt: 1 },
+  { name: 'Maëlle Rune-d’Argent', tier: 'adepte', combo: 'fv', level: 4, alt: 1 },
+  { name: 'Sacha Vif-Silex', tier: 'adepte', combo: 'fe', level: 4, alt: 1 },
+  { name: 'Inès Brumebleue', tier: 'adepte', combo: 'ev', level: 5, alt: 1 },
+  { name: 'Raphaël Cœur-d’Ébène', tier: 'adepte', combo: 'ff', level: 5, alt: 1 },
+  { name: 'Yuna Poussière-d’Étoile', tier: 'adepte', combo: 'vv', level: 6, alt: 1 },
+  { name: 'Théa Lame-d’Aurore', tier: 'champion', combo: 'ffv', level: 6, alt: 2 },
+  { name: 'Kael Orage-de-Jade', tier: 'champion', combo: 'fff', level: 7, alt: 2 },
+  { name: 'Noor Voile-d’Ambre', tier: 'champion', combo: 'ffe', level: 7, alt: 2 },
+  { name: 'Loup Rouge-Griffe', tier: 'champion', combo: 'eee', level: 8, alt: 2 },
+  { name: 'Séléna Éclat-de-Givre', tier: 'champion', combo: 'eev', level: 8, alt: 2 },
+  { name: 'Vesper Couronne-des-Cimes', tier: 'legende', combo: 'fev', level: 8, alt: 2 }
 ];
 /* Niveau de départ de chaque bot (sert au classement et aux tests « aucun niveau 9 avant 3 min »). */
 const BOT_LEVEL_GATE_T = 180;
 
 /* Rampes : bas -> haut. Les bots utilisent les portails, le joueur peut utiliser les deux. */
 const RAMPS = [
-  { id: 'r01s', from: 0, to: 1, bx: 0, bz: 44, tx: 0, tz: 30, w: 6.2, label: 'Rampes des jardins (sud)' },
-  { id: 'r01w', from: 0, to: 1, bx: -44, bz: 0, tx: -30, tz: 0, w: 6.2, label: 'Rampes des jardins (ouest)' },
-  { id: 'r12n', from: 1, to: 2, bx: 0, bz: -29, tx: 0, tz: -15, w: 5.6, label: 'Rampes des terrasses (nord)' },
-  { id: 'r12e', from: 1, to: 2, bx: 29, bz: 0, tx: 15, tz: 0, w: 5.6, label: 'Rampes des terrasses (est)' }
+  // v151 : le sommet de chaque rampe arrive pile au bord de la dalle (r 42 pour les terrasses, r 25 pour le sommet) :
+  // la rampe ne traverse plus aucune falaise, aucune dalle et aucun garde-corps.
+  { id: 'r01s', from: 0, to: 1, bx: 0, bz: 56, tx: 0, tz: 42, w: 6.6, label: 'Rampes des jardins (sud)' },
+  { id: 'r01w', from: 0, to: 1, bx: -56, bz: 0, tx: -42, tz: 0, w: 6.6, label: 'Rampes des jardins (ouest)' },
+  { id: 'r12n', from: 1, to: 2, bx: 0, bz: -39, tx: 0, tz: -25, w: 6.0, label: 'Rampes des terrasses (nord)' },
+  { id: 'r12e', from: 1, to: 2, bx: 39, bz: 0, tx: 25, tz: 0, w: 6.0, label: 'Rampes des terrasses (est)' }
 ].map((r) => {
   const dx = r.tx - r.bx, dz = r.tz - r.bz, len = Math.hypot(dx, dz);
   return { ...r, dx, dz, len, hx: dx / len, hz: dz / len, y0: LEVEL_Y[r.from], y1: LEVEL_Y[r.to] };
 });
 
 const PORTALS = [
-  { id: 'p0a', alt: 0, x: 36, z: 28, toAlt: 1, tx: 20, tz: 14, color: 0x62e8ff },
-  { id: 'p0b', alt: 0, x: -36, z: -28, toAlt: 1, tx: -20, tz: -14, color: 0x62e8ff },
-  { id: 'p1a', alt: 1, x: 25, z: -17, toAlt: 2, tx: 7, tz: -7, color: 0xffcf78 },
-  { id: 'p1b', alt: 1, x: -24, z: 17, toAlt: 2, tx: -7, tz: 7, color: 0xffcf78 }
+  { id: 'p0a', alt: 0, x: 44, z: 35, toAlt: 1, tx: 24, tz: 17, color: 0x62e8ff },
+  { id: 'p0b', alt: 0, x: -44, z: -35, toAlt: 1, tx: -24, tz: -17, color: 0x62e8ff },
+  { id: 'p1a', alt: 1, x: 31, z: -21, toAlt: 2, tx: 13, tz: -6, color: 0xffcf78 },
+  { id: 'p1b', alt: 1, x: -31, z: 21, toAlt: 2, tx: -13, tz: 6, color: 0xffcf78 }
 ];
 const PORTAL_RADIUS = 1.45;
 const PORTAL_COOLDOWN = 6.5;
 
 const TRAPS = [
-  { x: 12, z: 23 }, { x: -12, z: 23 }, { x: 22, z: 8 }, { x: -22, z: -8 },
-  { x: 9, z: -23 }, { x: -9, z: -23 }, { x: 16, z: 27 }, { x: -16, z: 27 }
+  { x: 15, z: 28.5 }, { x: -15, z: 28.5 }, { x: 27, z: 10 }, { x: -27, z: -10 },
+  { x: 11, z: -28.5 }, { x: -11, z: -28.5 }, { x: 20, z: 33.5 }, { x: -20, z: 33.5 }
 ].map((t, i) => ({ ...t, id: i, r: 2.05, alt: 1, cd: 0 }));
 
-const CHEST = { x: 0, z: 0, alt: 2, r: 1.65, opened: false, by: null, openT: 0 };
+const CHEST = { x: 0, z: 0, alt: 2, r: 1.65, opened: false, by: null, openT: 0, prog: 0, holdT: 5, ringR: 4.2, byName: null, paused: false, announcedBy: null, startedBy: null, owner: null, emptyT: 0 };
+/* Refonte session 2 : objectifs par altitude — relique temporaire des terrasses et pluie de cristaux (un seul événement). */
+const RELIC = { alt: 1, x: 27, z: -7, r: 1.8, active: true, cooldown: 0, respawn: 45, buffT: 20, buffDmg: 0.2, buffSpeed: 0.12 };
+const CRYSTAL_RAIN = { at: 120, dur: 32, active: false, done: false, alt: 1, x: 0, z: 34, t: 0, spawnT: 0, count: 0 };
+const SUMMIT_GRACE = 15;
 const PULSE_PERIOD = 7.5;
-/* Départ à 12 m du bord et à 4 m sous le premier rayon de brume (50 m) : jamais collé au bord. */
-const PLAYER_START = { x: 0, z: 46 };
+/* Départ à 14 m du bord (r 72) et à 4 m sous le premier rétrécissement de brume (62 m) : jamais collé au bord. */
+const PLAYER_START = { x: 0, z: 58 };
 
 /* =====================================================================
    2. TALENTS — arbres par sort, ultime niveau 9, bonus communs, soins
@@ -371,6 +504,20 @@ function talentIcon(key) {
   const body = ICON_PATHS[key] || '<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>';
   return `<svg class="ticon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 }
+/* Icônes originales des éléments, des combinaisons et du pouvoir majeur (SVG inline, aucun asset externe). */
+Object.assign(ICON_PATHS, {
+  elFeu: '<path d="M12 2c2.2 3.1 5.4 5.3 5.4 9.4A5.4 5.4 0 0 1 12 17a5.4 5.4 0 0 1-5.4-5.6C6.6 9 5.4 7.6 6.8 5c.2 1.4 1 2.3 2 2.8C8.9 5.9 10.3 4 12 2z"/><path d="M12 13.2c1.3 1.5 2 2.3 2 3.6a2 2 0 0 1-4 0c0-1.3.7-2.1 2-3.6z"/>',
+  elEau: '<path d="M12 2.6C8.8 6.6 5.8 9.8 5.8 13.6a6.2 6.2 0 0 0 12.4 0c0-3.8-3-7-6.2-11z"/><path d="M9.2 13.8c.2 1.8 1.2 2.9 2.8 3.2"/>',
+  elVent: '<path d="M3 8h10.2a2.6 2.6 0 1 0-2.5-3.3M3 12.4h15.2a2.8 2.8 0 1 1-2.7 3.5M3 16.8h8.4a2.2 2.2 0 1 1-2.1 2.8"/>',
+  cbFf: '<path d="M12 2l1.8 5.4L19 5l-2.2 5 5.2 2-5.2 2L19 19l-5.2-2.4L12 22l-1.8-5.4L5 19l2.2-5L2 12l5.2-2L5 5l5.2 2.4z"/>',
+  cbEe: '<path d="M2 8c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 3.5-1.6 5 0M2 13c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 3.5-1.6 5 0M2 18c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 3.5-1.6 5 0"/>',
+  cbVv: '<path d="M3 20C7 9 13 4 21 3c-1 8-6 14-17 18zM6 18c4-6 8-9 12-11"/>',
+  cbFe: '<path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.2 9.2 3.9 3.9 0 0 1 17 18zM8 6c1-1.2 1-2.2 0-3.4M13 6c1-1.2 1-2.2 0-3.4M18 6c1-1.2 1-2.2 0-3.4"/>',
+  cbFv: '<path d="M4 4h16c-1 2-4 3-8 3s-4 .5-5 1.5M6 9h12c-1 2-3.5 2.6-7 2.6-2.4 0-3.2.6-3.8 1.4M9 14h7c-.8 1.8-2.4 2.4-4.4 2.4-1.2 0-2 .7-2.2 1.6M11 19.5c0 1-.8 1.8-2 2"/>',
+  cbEv: '<path d="M12 2v20M4 6.5l16 11M20 6.5L4 17.5M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/>',
+  surcharge: '<path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4zM12 6.5v9M7.5 11h9"/>'
+});
+const ELEM_ICON = { feu: 'elFeu', eau: 'elEau', vent: 'elVent' };
 
 /* =====================================================================
    3. PROFIL, COLLECTION, ÉQUIPEMENT & RÉGLAGES (sauvegarde locale)
@@ -431,6 +578,7 @@ const DEFAULT_PROFILE = {
   version: 2, tutorialDone: false, selectedSpell: 'lance', selectedCharacter: 'pip', shards: 0, characters: ['pip'],
   inventory: [], equipped: { weapon: null, armor: null, hat: null },
   records: { games: 0, wins: 0, kills: 0, bestLevel: 1, bestTime: 0, bestRank: 20 },
+  combosFound: [],
   settings: { ...DEFAULT_SETTINGS }
 };
 function defaultProfile() {
@@ -467,6 +615,7 @@ function loadProfile() {
     p.records.bestRank = clamp(Math.floor(Number(p.records.bestRank) || 20), 1, 20);
     p.records.bestTime = Math.max(0, Number(p.records.bestTime) || 0);
     p.shards = Math.max(0, Math.floor(Number(p.shards) || 0));
+    p.combosFound = Array.isArray(parsed.combosFound) ? parsed.combosFound.filter((k) => typeof k === 'string' && COMBOS[k]) : [];
     p.characters = Array.isArray(parsed.characters) ? parsed.characters.filter((k) => CHAR_MAP[k]) : ['pip'];
     if (!p.characters.includes('pip')) p.characters.unshift('pip');
     if (!p.characters.includes(p.selectedCharacter)) p.selectedCharacter = 'pip';
@@ -503,8 +652,8 @@ function itemStatLines(it) {
   const st = itemStats(it), out = [];
   const fam = GEAR_FAMILIES[it.family];
   if (it.slot === 'weapon') {
-    out.push({ key: 'dmg:' + fam.spell, label: `Dégâts ${fam.label}`, text: '+' + fmtPct(st.dmg) });
-    out.push({ key: 'focus', label: 'Recharge des sorts', text: '−' + fmtPct(st.focus) });
+    out.push({ key: 'dmg:' + fam.spell, label: 'Dégâts élémentaires', text: '+' + fmtPct(st.dmg) });
+    out.push({ key: 'focus', label: 'Recharge des combinaisons', text: '−' + fmtPct(st.focus) });
   } else if (it.slot === 'armor') {
     out.push({ key: 'armor', label: 'Réduction des dégâts', text: '+' + fmtPct(st.armor) });
     out.push({ key: 'hp', label: 'PV max', text: '+' + fmtPct(st.hp) });
@@ -517,18 +666,20 @@ function itemStatLines(it) {
 function isEquipped(it) { return profile.equipped[it.slot] === it.id; }
 function equippedItems() { return ITEM_SLOTS.map((s) => itemById(profile.equipped[s])); }
 function computeGearBonuses() {
-  const gb = { dmgBySpell: { lance: 0, spores: 0, gravity: 0 }, focusPct: 0, armorPct: 0, hpPct: 0, xpPct: 0, critPct: 0, shieldCap: 0, mythicWeapon: false, setFamily: null, setPieces: 0 };
+  const gb = { dmgBySpell: { lance: 0, spores: 0, gravity: 0 }, elemDmg: 0, focusPct: 0, armorPct: 0, hpPct: 0, xpPct: 0, critPct: 0, shieldCap: 0, mythicWeapon: false, setFamily: null, setPieces: 0 };
   const famCount = {};
+  let elemRaw = 0;
   for (const it of equippedItems()) {
     if (!it) continue;
     const st = itemStats(it), fam = GEAR_FAMILIES[it.family];
     famCount[it.family] = (famCount[it.family] || 0) + 1;
-    if (it.slot === 'weapon') { gb.dmgBySpell[fam.spell] += st.dmg; gb.focusPct += st.focus; if (it.rarity === 4) gb.mythicWeapon = true; }
+    if (it.slot === 'weapon') { gb.dmgBySpell[fam.spell] += st.dmg; elemRaw += st.dmg; gb.focusPct += st.focus; if (it.rarity === 4) gb.mythicWeapon = true; }
     else if (it.slot === 'armor') { gb.armorPct += st.armor; gb.hpPct += st.hp; if (it.rarity === 4) gb.shieldCap = 20; }
     else { gb.xpPct += st.xp; gb.critPct += st.crit; }
   }
-  for (const famKey in famCount) if (famCount[famKey] >= 2) { gb.setFamily = famKey; gb.setPieces = famCount[famKey]; gb.dmgBySpell[GEAR_FAMILIES[famKey].spell] += 4; gb.armorPct += 2; }
+  for (const famKey in famCount) if (famCount[famKey] >= 2) { gb.setFamily = famKey; gb.setPieces = famCount[famKey]; gb.dmgBySpell[GEAR_FAMILIES[famKey].spell] += 4; elemRaw += 4; gb.armorPct += 2; }
   for (const k in gb.dmgBySpell) gb.dmgBySpell[k] = Math.min(0.30, gb.dmgBySpell[k] / 100);
+  gb.elemDmg = Math.min(0.30, elemRaw / 100);
   gb.focusPct = Math.min(0.20, gb.focusPct / 100); gb.armorPct = Math.min(0.20, gb.armorPct / 100); gb.hpPct = Math.min(0.20, gb.hpPct / 100);
   gb.xpPct = Math.min(0.25, gb.xpPct / 100); gb.critPct = Math.min(0.20, gb.critPct / 100);
   return gb;
@@ -573,19 +724,20 @@ function playerFocusOf(e) { return e.isPlayer ? clamp(e.b.focusPct + (e.gearDef?
 function playerArmorOf(e) { return e.isPlayer ? clamp(e.b.armor + (e.gearDef?.armorPct || 0) + (e.charKey === 'goran' ? 0.08 : 0), 0, ARMOR_CAP) : clamp(e.b.armor, 0, ARMOR_CAP); }
 function playerCritOf(e) { return e.isPlayer ? clamp(e.b.crit + (e.gearDef?.critPct || 0), 0, CRIT_CHANCE_CAP) : clamp(e.b.crit, 0, CRIT_CHANCE_CAP); }
 function playerRegenOf(e) { return e.b.regen + (e.isPlayer ? (e.charKey === 'mira' ? 0.6 : 0) : 0); }
-const ULT_KINDS = new Set(['rain', 'voidbeam', 'ultimate', 'nova', 'aether', 'epidemic', 'toxiccloud']);
-const POISON_KINDS = new Set(['cloud', 'poison', 'mushroom', 'epidemic', 'toxiccloud']);
+const ULT_KINDS = new Set(['power', 'feu', 'vapeur', 'tornade', 'glace', 'vent', 'eau', 'explosion']);
+const POISON_KINDS = new Set(['burn', 'vapeur', 'tornade', 'feu', 'explosion']);
 function damageMultFor(caster, kind) {
   if (!caster) return 1;
   let m = 1;
   if (caster.isPlayer) {
     const g = caster.gearDef;
     if (g) {
-      m += g.dmgBySpell[caster.spell] || 0;
+      m += g.elemDmg || 0;
       if (g.mythicWeapon && caster._lastHitDist != null && caster._lastHitDist < 8) m += 0.10;
     }
     if (caster.charKey === 'seveNoire' && POISON_KINDS.has(kind)) m += 0.12;
     if (caster.charKey === 'reine' && ULT_KINDS.has(kind)) m += 0.15;
+    if (caster.relicT > 0) m += RELIC.buffDmg; // relique temporaire des terrasses
   }
   return m;
 }
@@ -609,7 +761,11 @@ const dom = {
   dashIndicator: $('dash-indicator'), dashRingFill: $('dash-ring-fill'), dashText: $('dash-text'),
   joystick: $('joystick'), joystickKnob: $('joystick-knob'), btnFire: $('btn-fire'), btnDash: $('btn-dash'), touchDashCd: $('touch-dash-cd'),
   reticle: $('reticle'), nameplates: $('nameplates'), toasts: $('toasts'), vignette: $('vignette'), mistEdge: $('mist-edge'), pulseAlert: $('pulse-alert'),
-  talentLevel: $('talent-level'), talentCards: $('talent-cards'), talentQueue: $('talent-queue'), talentTitle: $('talent-title'), talentSub: $('talent-sub'),
+  talentLevel: $('talent-level'), talentCards: $('talent-cards'), talentQueue: $('talent-queue'), levelCards: $('level-cards'),
+  elemGlyph1: $('elem-glyph-1'), elemGlyph2: $('elem-glyph-2'), elemGlyph3: $('elem-glyph-3'), elemName1: $('elem-name-1'), elemName2: $('elem-name-2'), elemName3: $('elem-name-3'), slotElem1: $('slot-elem-1'), slotElem2: $('slot-elem-2'), slotElem3: $('slot-elem-3'),
+  talentKicker: $('talent-kicker'), menuCombosCount: $('menu-combos-count'), btnCombos: $('btn-combos'), combos: $('combos'), combosGrid: $('combos-grid'), combosCount: $('combos-count'), btnCombosClose: $('btn-combos-close'),
+  comboGlyph: $('combo-glyph'), comboName: $('combo-name'), comboCdFill: $('combo-cd-fill'), btnPower: $('btn-power'), powerGlyph: $('power-glyph'), powerText: $('power-text'),
+  objectiveMarker: $('objective-marker'), objectiveArrow: $('objective-arrow'), objectiveText: $('objective-text'), objectiveAlt: $('objective-alt'), steamOverlay: $('steam-overlay'),
   ultLine: $('ult-line'), ultIco: $('ult-ico'), ultName: $('ult-name'), ultStatus: $('ult-status'), screenFlash: $('screen-flash'),
   treePanel: document.querySelector('.tree-panel'), treeSpellName: $('tree-spell-name'), treeLevel: $('tree-level'), treeBranches: $('tree-branches'), treeUltimates: $('tree-ultimates'), treeBonuses: $('tree-bonuses'),
   resultKicker: $('result-kicker'), resultTitle: $('result-title'), resultSubtitle: $('result-subtitle'), resultRank: $('result-rank'), resultKills: $('result-kills'), resultLevel: $('result-level'), resultTime: $('result-time'), resultBuild: $('result-build'), resultCrest: $('result-crest'), resultModal: document.querySelector('.result-modal'),
@@ -704,7 +860,28 @@ const Sfx = (() => {
     defeat: () => { [392, 330, 262, 196].forEach((f, i) => tone(f, 0.4, { type: 'sine', vol: 0.18, delay: i * 0.14 })); },
     dash: () => { noise(0.14, { freq: 1800, to: 500, vol: 0.12 }); },
     jump: () => { tone(300, 0.12, { type: 'sine', to: 520, vol: 0.1 }); },
-    hurt: () => { tone(160, 0.12, { type: 'square', to: 90, vol: 0.12 }); }
+    hurt: () => { tone(160, 0.12, { type: 'square', to: 90, vol: 0.12 }); },
+    // Refonte session 1 : sons des éléments et des combinaisons.
+    feu: () => { noise(0.22, { freq: 900, to: 250, vol: 0.2 }); tone(240, 0.2, { type: 'sawtooth', to: 90, vol: 0.14 }); },
+    eau: () => { noise(0.2, { freq: 1400, to: 600, vol: 0.16, q: 1.2 }); tone(420, 0.16, { type: 'sine', to: 180, vol: 0.12 }); },
+    vent: () => { tone(1200, 0.09, { type: 'sawtooth', to: 420, vol: 0.1 }); noise(0.07, { freq: 3600, to: 1400, vol: 0.08 }); },
+    vapeur: () => { noise(0.42, { freq: 2600, to: 900, vol: 0.16, q: 0.6 }); tone(320, 0.3, { type: 'sine', to: 520, vol: 0.08 }); },
+    tornade: () => { noise(0.5, { freq: 300, to: 1400, vol: 0.2, q: 0.7 }); tone(120, 0.45, { type: 'sawtooth', to: 300, vol: 0.1 }); },
+    glace: () => { tone(1700, 0.08, { type: 'triangle', to: 900, vol: 0.14 }); tone(2300, 0.1, { type: 'sine', vol: 0.08, delay: 0.03 }); },
+    explosion: () => { noise(0.34, { freq: 520, to: 90, vol: 0.3 }); tone(110, 0.32, { type: 'sine', to: 48, vol: 0.24 }); },
+    card: () => { tone(880, 0.08, { type: 'triangle', vol: 0.12 }); tone(1175, 0.1, { type: 'sine', vol: 0.1, delay: 0.05 }); },
+    power: () => { tone(200, 0.4, { type: 'sawtooth', to: 900, vol: 0.2 }); noise(0.4, { freq: 600, to: 3600, vol: 0.16 }); tone(1320, 0.25, { type: 'triangle', vol: 0.1, delay: 0.16 }); },
+    // Refonte session 2 : sons propres aux 10 combinaisons à 3 éléments (timbres et hauteurs distincts).
+    fournaise: () => { noise(0.65, { freq: 260, to: 70, vol: 0.34 }); tone(82, 0.6, { type: 'sawtooth', to: 38, vol: 0.26 }); tone(196, 0.3, { type: 'triangle', vol: 0.14, delay: 0.05 }); },
+    maree: () => { noise(0.7, { freq: 700, to: 300, vol: 0.2, q: 0.5 }); tone(294, 0.35, { type: 'sine', to: 147, vol: 0.16 }); noise(0.5, { freq: 1800, to: 500, vol: 0.12, delay: 0.18 }); },
+    tempete: () => { noise(0.16, { freq: 1200, to: 4200, vol: 0.18 }); tone(1320, 0.12, { type: 'sawtooth', to: 520, vol: 0.14 }); tone(660, 0.18, { type: 'triangle', vol: 0.1, delay: 0.06 }); },
+    braise: () => { noise(0.9, { freq: 3200, to: 800, vol: 0.15, q: 0.5 }); tone(392, 0.45, { type: 'sine', to: 196, vol: 0.1 }); },
+    serpent: () => { tone(320, 0.55, { type: 'sawtooth', to: 180, vol: 0.16 }); tone(420, 0.5, { type: 'sawtooth', to: 240, vol: 0.12, delay: 0.14 }); noise(0.5, { freq: 500, to: 1600, vol: 0.14, delay: 0.05 }); },
+    source: () => { noise(0.5, { freq: 500, to: 2400, vol: 0.22, q: 0.8 }); tone(233, 0.4, { type: 'sine', to: 932, vol: 0.16 }); tone(1175, 0.2, { type: 'triangle', vol: 0.08, delay: 0.2 }); },
+    givre: () => { [2093, 2637, 3136].forEach((f, i) => tone(f, 0.1, { type: 'triangle', vol: 0.1, delay: i * 0.05 })); noise(0.2, { freq: 4200, to: 2200, vol: 0.1 }); },
+    aile: () => { [660, 880, 1100, 1320, 1540].forEach((f, i) => tone(f, 0.07, { type: 'sawtooth', vol: 0.08, delay: i * 0.05 })); noise(0.3, { freq: 1600, to: 3800, vol: 0.14 }); },
+    brume: () => { noise(0.8, { freq: 900, to: 450, vol: 0.18, q: 0.4 }); tone(523, 0.5, { type: 'sine', to: 392, vol: 0.1 }); tone(784, 0.4, { type: 'sine', to: 587, vol: 0.06, delay: 0.12 }); },
+    ether: () => { tone(523, 0.5, { type: 'sine', to: 784, vol: 0.14 }); tone(784, 0.5, { type: 'triangle', to: 1047, vol: 0.1, delay: 0.12 }); tone(1047, 0.4, { type: 'sine', vol: 0.08, delay: 0.24 }); }
   };
   function play(name, opts = {}) {
     const v = vol(); if (v <= 0.001) return;
@@ -736,40 +913,32 @@ function sfxAt(name, x, z, alt, baseVol = 0.6) {
 /* =====================================================================
    DIDACTICIEL EN JEU (première partie ou rejoué depuis le menu)
    ===================================================================== */
+/* Refonte session 3 : didacticiel en 8 étapes courtes (< 60 s), une action par étape. */
 const TUTORIAL_STEPS = [
   { id: 'move', title: 'Se déplacer',
     pc: 'Déplacez-vous avec ZQSD, WASD ou les flèches. Avancez de quelques pas.',
     touch: 'Poussez le joystick à gauche pour marcher. Avancez de quelques pas.' },
-  { id: 'look', title: 'Regarder et viser',
-    pc: 'Bougez la souris pour regarder autour de vous. Si la souris n\'est pas capturée, cliquez une fois dans l\'arène.',
-    touch: 'Glissez un doigt sur la moitié droite de l\'écran pour regarder autour de vous.' },
-  { id: 'fire', title: 'Lancer votre sort',
-    pc: 'Suivez la flèche et visez un mannequin d\'entraînement. Maintenez le clic gauche pour tirer : un clic bref suffit aussi.',
-    touch: 'Suivez la flèche et visez un mannequin d\'entraînement. Maintenez le bouton TIR : un appui bref suffit aussi.' },
-  { id: 'hit', title: 'Toucher une cible',
-    pc: 'Touchez un mannequin avec votre sort. Ils ne bougent pas et ne vous attaquent pas : prenez le temps de viser.',
-    touch: 'Glissez pour viser un mannequin, puis appuyez sur TIR. Ils ne bougent pas et ne vous attaquent pas.' },
-  { id: 'dash', title: 'Esquiver',
-    pc: 'Appuyez sur Maj pour faire un dash rapide. Vous pouvez aussi sauter avec Espace.',
-    touch: 'Appuyez sur DASH pour esquiver, ou sur SAUT pour sauter.' },
-  { id: 'crystal', title: 'Ramasser un cristal',
-    pc: 'Les cristaux bleus donnent de l\'expérience (XP). Passez sur un cristal devant vous pour le ramasser.',
-    touch: 'Les cristaux bleus donnent de l\'expérience (XP). Passez sur un cristal devant vous pour le ramasser.' },
-  { id: 'talent', title: 'Monter de niveau',
-    pc: 'Ramassez un 2e cristal pour atteindre le niveau 2 (100 XP). Choisissez ensuite une carte de talent : clic ou touche 1, 2 ou 3.',
-    touch: 'Ramassez un 2e cristal pour atteindre le niveau 2 (100 XP). Choisissez ensuite une carte de talent en la touchant.' },
-  { id: 'climb', title: 'Monter à l\'altitude 1',
-    pc: 'L\'arène a 3 altitudes (0, 1 et 2). Suivez la flèche : montez sur la rampe lumineuse devant vous jusqu\'en haut. Les portails bleus et les rampes mènent à l\'altitude supérieure.',
-    touch: 'L\'arène a 3 altitudes (0, 1 et 2). Suivez la flèche : avancez sur la rampe lumineuse devant vous jusqu\'en haut. Les portails bleus et les rampes mènent à l\'altitude supérieure.' },
-  { id: 'climb2', title: 'Monter à l\'altitude 2',
-    pc: 'Suivez la flèche jusqu\'à la rampe ou au portail qui mène à l\'altitude 2 (Sommet d\'Aether). Évitez les cercles rouges au sol : ce sont des pièges.',
-    touch: 'Suivez la flèche jusqu\'à la rampe ou au portail qui mène à l\'altitude 2 (Sommet d\'Aether). Évitez les cercles rouges au sol : ce sont des pièges.' },
-  { id: 'chest', title: 'Ouvrir le coffre d\'Aether',
-    pc: 'Suivez la flèche jusqu\'au coffre, au centre du Sommet. Approchez-vous pour l\'ouvrir : il donne un niveau, de la vie et un objet rare.',
-    touch: 'Suivez la flèche jusqu\'au coffre, au centre du Sommet. Approchez-vous pour l\'ouvrir : il donne un niveau, de la vie et un objet rare.' },
-  { id: 'briefing', title: 'Prêt à jouer !',
-    pc: 'Le but : rester le dernier survivant. La brume violette se referme : restez dans le cercle clair. À partir de maintenant, les autres mages vous attaquent. Ramassez des cristaux, choisissez des talents et ouvrez le coffre pour gagner. Bonne chance !',
-    touch: 'Le but : rester le dernier survivant. La brume violette se referme : restez dans le cercle clair. À partir de maintenant, les autres mages vous attaquent. Ramassez des cristaux, choisissez des talents et ouvrez le coffre pour gagner. Bonne chance !' }
+  { id: 'combine', title: 'Combiner deux éléments',
+    pc: 'Changez d’élément : R modifie l’emplacement 1, F l’emplacement 2. Choisissez autre chose que Feu + Feu (Eau, Vent ou un mélange).',
+    touch: 'Touchez un emplacement d’élément en bas à gauche pour changer de combinaison. Choisissez autre chose que Feu + Feu.' },
+  { id: 'fire', title: 'Tirer',
+    pc: 'Visez le mannequin doré (flèche) et maintenez le clic gauche pour tirer votre nouvelle combinaison.',
+    touch: 'Visez le mannequin doré (flèche) et maintenez TIR pour tirer votre nouvelle combinaison.' },
+  { id: 'hit', title: 'Toucher la cible',
+    pc: 'Touchez le mannequin : il ne bouge pas et ne riposte pas. Chaque combinaison a son effet (explosion, gel, tornade…).',
+    touch: 'Touchez le mannequin : il ne bouge pas et ne riposte pas. Chaque combinaison a son effet (explosion, gel, tornade…).' },
+  { id: 'talent', title: 'Choisir une carte sans s’arrêter',
+    pc: 'Ramassez les cristaux bleus autour de vous pour monter au niveau 2. Les 3 cartes s’affichent en bas SANS arrêter le jeu : cliquez-en une ou tapez 1, 2 ou 3.',
+    touch: 'Ramassez les cristaux bleus autour de vous pour monter au niveau 2. Les 3 cartes s’affichent en bas sans arrêter le jeu : touchez celle que vous voulez.' },
+  { id: 'climb', title: 'Monter d’altitude',
+    pc: 'L’arène a 3 altitudes. Suivez la flèche : montez à l’altitude 1 par la rampe lumineuse ou le portail.',
+    touch: 'L’arène a 3 altitudes. Suivez la flèche : montez à l’altitude 1 par la rampe lumineuse ou le portail.' },
+  { id: 'beam', title: 'Voir le faisceau du coffre',
+    pc: 'Le faisceau doré qui monte au-dessus du sommet montre le coffre. Tournez la caméra vers le faisceau pour le repérer.',
+    touch: 'Le faisceau doré qui monte au-dessus du sommet montre le coffre. Glissez le doigt pour tourner la caméra vers le faisceau.' },
+  { id: 'under', title: 'Fuir par le dessous',
+    pc: 'La brume se referme : pour fuir, descendez des terrasses (bord extérieur) et mettez-vous à l’abri sous la montagne. Suivez la flèche.',
+    touch: 'La brume se referme : pour fuir, descendez des terrasses (bord extérieur) et mettez-vous à l’abri sous la montagne. Suivez la flèche.' },
 ];
 const TUT_CLIMB_STEP = TUTORIAL_STEPS.findIndex((s) => s.id === 'climb');
 const tut = { active: false, step: 0, flags: {}, x0: 0, z0: 0, lookAcc: 0, force: false, crystalsSpawned: false, casts: 0, hitArmedCast: 0 };
@@ -778,13 +947,14 @@ const tutorialBlocksClimb = () => tut.active && tut.step < TUT_CLIMB_STEP;
 function startTutorial(force) {
   tut.active = !!force || !profile.tutorialDone;
   tut.step = 0; tut.flags = {}; tut.lookAcc = 0; tut.force = false; tut.crystalsSpawned = false; tut.casts = 0; tut.hitArmedCast = 0;
-  if (player) { tut.x0 = player.x; tut.z0 = player.z; }
+  if (player) { tut.x0 = player.x; tut.z0 = player.z; tut.px = player.x; tut.pz = player.z; }
+  tut.travel = 0;
   updateTutorialUI();
 }
 function enterTutorialStep(id) {
   if (!tut.active) return;
   if (id === 'hit') tut.hitArmedCast = tut.casts;
-  if (id === 'crystal' && !tut.crystalsSpawned) { tut.crystalsSpawned = true; spawnTutorialCrystals(); }
+  if (id === 'talent' && !tut.crystalsSpawned) { tut.crystalsSpawned = true; spawnTutorialCrystals(); }
   if (id === 'briefing') {
     // Le bouton final se clique à la souris : on libère la capture sans mettre en pause.
     exitPointerLock();
@@ -807,7 +977,7 @@ function finishTutorial(skipped) {
   updateTutorialUI();
   // Le didacticiel se termine sur une vraie partie neuve : mannequins, brume et bots repartent à zéro.
   if (state === 'playing' || state === 'paused' || state === 'levelup') {
-    startGame(selectedSpell);
+    startGame();
     showToast(skipped ? 'Didacticiel passé : à vous de jouer !' : 'Didacticiel terminé ! Bonne chance dans l\'arène.', skipped ? '' : 'good');
   } else updateTutorialUI();
 }
@@ -863,15 +1033,15 @@ function updateTutorialGuide(force = false) {
   if (!tut.active || state !== 'playing' || !player) { dom.tutoGuide.classList.add('hidden'); _tutGuide.key = ''; return; }
   const step = TUTORIAL_STEPS[Math.min(tut.step, TUTORIAL_STEPS.length - 1)];
   let target = null, label = '';
-  if (step.id === 'fire' || step.id === 'hit') {
+  if (step.id === 'fire' || step.id === 'hit' || step.id === 'combine') {
     let bd = Infinity;
     for (const b of bots) {
       if (!b.alive || !b._dummy || b.alt !== player.alt) continue;
       const d = dist2d(player.x, player.z, b.x, b.z);
       if (d < bd) { bd = d; target = b; label = `Mannequin · ${Math.max(1, Math.round(d))} m`; }
     }
-  } else if (step.id === 'crystal' || step.id === 'talent') {
-    if (step.id === 'crystal' || player.level < 2) {
+  } else if (step.id === 'talent') {
+    if (player.level < 2) {
       let best = null, bestScore = Infinity, bestD = 0;
       for (const p of pickups) {
         if (p.alt !== player.alt) continue;
@@ -881,13 +1051,37 @@ function updateTutorialGuide(force = false) {
       }
       if (best) { target = best; label = `Cristal · ${Math.max(1, Math.round(bestD))} m`; }
     }
-  } else if (step.id === 'climb' || step.id === 'climb2' || step.id === 'chest') {
-    if (player.alt >= 2) {
-      target = { x: CHEST.x, z: CHEST.z };
-      label = `Coffre d'Aether · ${Math.max(1, Math.round(dist2d(player.x, player.z, CHEST.x, CHEST.z)))} m`;
-    } else {
+  } else if (step.id === 'climb') {
+    if (player.alt < 1) {
       target = nearestUpRoute(player.alt, player.x, player.z);
       if (target) label = `${target.label} · ${Math.max(1, Math.round(dist2d(player.x, player.z, target.x, target.z)))} m`;
+    }
+  } else if (step.id === 'beam') {
+    target = { x: CHEST.x, z: CHEST.z };
+    label = `Faisceau du coffre · ${Math.max(1, Math.round(dist2d(player.x, player.z, CHEST.x, CHEST.z)))} m`;
+  } else if (step.id === 'under') {
+    const a0 = Math.atan2(player.z, player.x), rr0 = Math.hypot(player.x, player.z);
+    if (player.alt > 0 || rr0 >= 38) {
+      // Refonte session 3 : cible stable (angle fixe sûr le plus proche de l'angle du joueur) ; sa ligne radiale ne traverse aucune rampe
+      // (sinon la flèche renvoyait droit dans une rampe et faisait remonter à l'étage du dessus).
+      let ca = null, bestD = Infinity;
+      for (let k = 0; k < 16; k++) {
+        const c = (k / 16) * TAU, cx = Math.cos(c), cz = Math.sin(c);
+        if (rampBlocked(0, cx * 49, cz * 49) || rampBlocked(0, cx * 40, cz * 40) || rampBlocked(0, cx * 32, cz * 32)) continue;
+        if (pointBlockedForPickup(0, cx * 33, cz * 33, 0.2)) continue;
+        let dd = Math.abs(c - a0); if (dd > Math.PI) dd = TAU - dd;
+        if (dd < bestD) { bestD = dd; ca = c; }
+      }
+      if (ca === null) ca = a0;
+      if (player.alt > 0) {
+        const rr = LEVEL_R[player.alt] + 1.4;
+        target = { x: Math.cos(ca) * rr, z: Math.sin(ca) * rr };
+        label = `Descendre : bord extérieur des terrasses · ${Math.max(1, Math.round(Math.max(0, rr - rr0)))} m`;
+      } else {
+        const rr = 32;
+        target = { x: Math.cos(ca) * rr, z: Math.sin(ca) * rr };
+        label = `Abri sous la montagne · ${Math.max(1, Math.round(Math.max(0, rr0 - rr)))} m`;
+      }
     }
   }
   if (!target) { dom.tutoGuide.classList.add('hidden'); _tutGuide.key = ''; return; }
@@ -904,7 +1098,7 @@ function spawnTutorialCrystals() {
   const offsets = [[-0.35, 4.6], [0.35, 4.6], [0, 4.1], [-0.7, 5.2], [0.7, 5.2], [0, -3.6], [-0.9, -4.2], [0.9, -4.2], [0, 6.2]];
   const spots = [];
   for (const [off, dist] of offsets) {
-    if (spots.length >= 3) break;
+    if (spots.length >= 4) break;
     const a = camState.yaw + off;
     const x = player.x + Math.sin(a) * dist, z = player.z + Math.cos(a) * dist;
     const pt = clampToWalkablePoint(player.alt, x, z, 0.4);
@@ -912,8 +1106,9 @@ function spawnTutorialCrystals() {
     if (bots.some((b) => b._dummy && b.alive && b.alt === player.alt && dist2d(b.x, b.z, pt.x, pt.z) < 2.6)) continue;
     spots.push(pushOutObstacles(player.alt, pt.x, pt.z, 1.0));
   }
-  while (spots.length < 3) spots.push({ x: player.x, z: player.z });
-  for (const s of spots) { const pk = spawnPickup(player.alt, s.x, s.z, 55, { size: 1.18 }); pk._tutorial = true; }
+  while (spots.length < 4) spots.push({ x: player.x, z: player.z });
+  // 4 cristaux à 70 XP : le niveau 2 (195 XP) est atteint en quelques secondes.
+  for (const s of spots) { const pk = spawnPickup(player.alt, s.x, s.z, 70, { size: 1.18 }); pk._tutorial = true; }
   syncPickupInstances();
   spawnRing(player.x, player.y + 0.15, player.z, 0x8ff5ff, 0.6, 4.2, 0.6, { opacity: 0.6, additive: true });
   showToast('De nouveaux cristaux apparaissent autour de vous !', 'good');
@@ -1005,8 +1200,8 @@ scene.add(sun, sun.target);
 // Ombres configurées même en basse qualité pour pouvoir basculer la qualité sans recharger la page.
 sun.castShadow = !MOBILE_Q;
 sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -68; sun.shadow.camera.right = 68; sun.shadow.camera.top = 68; sun.shadow.camera.bottom = -68;
-sun.shadow.camera.near = 1; sun.shadow.camera.far = 150;
+sun.shadow.camera.left = -86; sun.shadow.camera.right = 86; sun.shadow.camera.top = 86; sun.shadow.camera.bottom = -86;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 176;
 sun.shadow.bias = -0.0008;
 const rimLight = new THREE.DirectionalLight(0x7b9cff, 0.75);
 rimLight.position.set(-42, 26, -36);
@@ -1023,7 +1218,8 @@ const orbsGroup = new THREE.Group();
 const fxGroup = new THREE.Group();
 const mushroomsGroup = new THREE.Group();
 const satellitesGroup = new THREE.Group();
-scene.add(envGroup, pickupsGroup, actorsGroup, projectilesGroup, cloudsGroup, orbsGroup, fxGroup, mushroomsGroup, satellitesGroup);
+const zonesGroup = new THREE.Group();
+scene.add(envGroup, pickupsGroup, actorsGroup, projectilesGroup, zonesGroup, cloudsGroup, orbsGroup, fxGroup, mushroomsGroup, satellitesGroup);
 
 // Textures procédurales
 function makeGlowTexture(inner = 'rgba(255,255,255,1)', outer = 'rgba(255,255,255,0)') {
@@ -1074,6 +1270,7 @@ const TRAP_MESHES = [];
 const portalMeshes = [];
 const beaconMeshes = []; // faisceaux de lumière verticaux : portails et rampes visibles de loin
 let chestGroup = null, chestLid = null, chestBeam = null, chestGlow = null;
+let chestRingGroup = null, chestProgressRing = null, chestCircleRing = null, chestFillDisc = null, pendingChestOffer = false;
 let fogWall = null, fogPoints = null;
 const floaters = [];
 
@@ -1093,37 +1290,55 @@ function addMesh(parent, geo, material, x, y, z, sx = 1, sy = 1, sz = 1) {
 
 function buildIslandTiers() {
   const rockDeep = mat(0x272b42), rock = mat(0x3d4160), rockLight = mat(0x565b7e);
-  // Niveau 0 — anneau extérieur herbeux
-  const base0 = addMesh(staticEnvGroup, new THREE.CylinderGeometry(58, 43, 5, 20, 1), rock, 0, -2.5, 0);
+  /* ---- Niveau 0 (v151) : assiette pleine de rayon 72. Jardins herbeux au-delà de r 42 ; sol de pierre froide sous la structure. ---- */
+  const base0 = addMesh(staticEnvGroup, new THREE.CylinderGeometry(72, 58, 5, 28, 1), rock, 0, -2.5, 0);
   base0.receiveShadow = true;
-  addMesh(staticEnvGroup, new THREE.ConeGeometry(43, 22, 14, 1), rockDeep, 0, -16, 0).rotation.x = Math.PI;
-  const ring0 = addMesh(staticEnvGroup, new THREE.RingGeometry(LEVEL_INNER[0], 58, 56, 1), mat(0x2f906d), 0, 0.02, 0);
-  ring0.rotation.x = -Math.PI / 2;
-  const rim0 = addMesh(staticEnvGroup, new THREE.TorusGeometry(57.55, 0.55, 5, 56), mat(0x4c8d73), 0, 0.12, 0); rim0.rotation.x = Math.PI / 2;
-  // Falaises & terrasse Niveau 1 — Terrasses runiques (violet)
-  addMesh(staticEnvGroup, new THREE.CylinderGeometry(34, 35.4, 7.5, 22, 1, true), mat(0x473f72), 0, 3.75, 0);
-  const ring1 = addMesh(staticEnvGroup, new THREE.RingGeometry(LEVEL_INNER[1], 34, 44, 1), mat(0x5c4c95), 0, 7.52, 0); ring1.rotation.x = -Math.PI / 2;
-  const rim1 = addMesh(staticEnvGroup, new THREE.TorusGeometry(33.82, 0.42, 5, 44), mat(0xa88fe8), 0, 7.62, 0); rim1.rotation.x = Math.PI / 2;
-  const rim1b = addMesh(staticEnvGroup, new THREE.TorusGeometry(20.7, 0.34, 5, 36), mat(0xc7b3ff), 0, 7.64, 0); rim1b.rotation.x = Math.PI / 2;
-  // Falaises & plateau Niveau 2 — Sommet d'Aether (doré)
-  addMesh(staticEnvGroup, new THREE.CylinderGeometry(20, 21.5, 8, 20, 1, true), mat(0x7a5a2a), 0, 11.5, 0);
-  const top2 = addMesh(staticEnvGroup, new THREE.CircleGeometry(20, 40), mat(0xb5873d), 0, 15.52, 0); top2.rotation.x = -Math.PI / 2;
-  const rim2 = addMesh(staticEnvGroup, new THREE.TorusGeometry(19.82, 0.4, 5, 36), mat(0xffc66b), 0, 15.66, 0); rim2.rotation.x = Math.PI / 2;
+  addMesh(staticEnvGroup, new THREE.ConeGeometry(58, 24, 16, 1), rockDeep, 0, -17, 0).rotation.x = Math.PI;
+  const lawn0 = addMesh(staticEnvGroup, new THREE.RingGeometry(42.03, 72, 72, 1), mat(0x2f906d), 0, 0.02, 0);
+  lawn0.rotation.x = -Math.PI / 2;
+  const floor0 = addMesh(staticEnvGroup, new THREE.CircleGeometry(42.01, 64), mat(0x39465f), 0, 0.03, 0);
+  floor0.rotation.x = -Math.PI / 2;
+  const rim0 = addMesh(staticEnvGroup, new THREE.TorusGeometry(71.45, 0.55, 5, 72), mat(0x4c8d73), 0, 0.12, 0); rim0.rotation.x = Math.PI / 2;
+  const lip0 = addMesh(staticEnvGroup, new THREE.TorusGeometry(42.06, 0.2, 5, 64), mat(0x7d8cb0), 0, 0.09, 0); lip0.rotation.x = Math.PI / 2;
+
+  /* ---- Niveau 1 : terrasse en anneau (r 25..42) portée par la colonnade ; dessous ouvert, dalle à 6,9 m. ---- */
+  const T_DECK = 7.52, T_BOT = 6.9, T_TH = T_DECK - T_BOT;
+  const ring1 = addMesh(staticEnvGroup, new THREE.RingGeometry(25, 42, 72, 1), mat(0x5c4c95), 0, T_DECK, 0); ring1.rotation.x = -Math.PI / 2;
+  const under1 = addMesh(staticEnvGroup, new THREE.RingGeometry(25, 42, 72, 1), mat(0x463e73), 0, T_BOT, 0); under1.rotation.x = Math.PI / 2; under1.castShadow = false;
+  addMesh(staticEnvGroup, new THREE.CylinderGeometry(42, 42, T_TH, 72, 1, true), mat(0x473f72), 0, (T_DECK + T_BOT) / 2, 0);
+  addMesh(staticEnvGroup, new THREE.CylinderGeometry(25, 25, T_TH, 64, 1, true), mat(0x473f72), 0, (T_DECK + T_BOT) / 2, 0);
+  // Liseré lumineux à plat sur le bord extérieur : aucun relief, les rampes arrivent au ras de la dalle sans rien traverser.
+  const rim1 = addMesh(staticEnvGroup, new THREE.RingGeometry(41.25, 41.75, 72, 1), basic(0xa88fe8, { transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), 0, T_DECK + 0.012, 0); rim1.rotation.x = -Math.PI / 2; rim1.castShadow = false; rim1.receiveShadow = false;
+  // Garde-corps du bord intérieur (le puits central donne sur le dessous de la montagne).
+  const railM = mat(0x8b7bd0);
+  const railTop = addMesh(staticEnvGroup, new THREE.TorusGeometry(25.42, 0.11, 5, 72), mat(0xc7b3ff), 0, 8.42, 0); railTop.rotation.x = Math.PI / 2; railTop.castShadow = false;
+  const railMid = addMesh(staticEnvGroup, new THREE.TorusGeometry(25.42, 0.06, 5, 72), railM, 0, 8.02, 0); railMid.rotation.x = Math.PI / 2; railMid.castShadow = false;
+  for (let i = 0; i < 36; i++) { const a = (i / 36) * TAU; addMesh(staticEnvGroup, new THREE.CylinderGeometry(0.065, 0.065, 0.95, 5), railM, Math.cos(a) * 25.42, 7.98, Math.sin(a) * 25.42).castShadow = false; }
+
+  /* ---- Niveau 2 : sommet (disque r 25) porté par les grands poteaux ; dessous ouvert, dalle à 14,7 m. ---- */
+  const S_DECK = 15.52, S_BOT = 14.7, S_TH = S_DECK - S_BOT;
+  const top2 = addMesh(staticEnvGroup, new THREE.CircleGeometry(25, 64), mat(0xb5873d), 0, S_DECK, 0); top2.rotation.x = -Math.PI / 2;
+  const under2 = addMesh(staticEnvGroup, new THREE.CircleGeometry(25, 64), mat(0x4b3f66), 0, S_BOT, 0); under2.rotation.x = Math.PI / 2; under2.castShadow = false;
+  addMesh(staticEnvGroup, new THREE.CylinderGeometry(25, 25, S_TH, 64, 1, true), mat(0x7a5a2a), 0, (S_DECK + S_BOT) / 2, 0);
+  const rim2 = addMesh(staticEnvGroup, new THREE.RingGeometry(24.3, 24.78, 64, 1), basic(0xffc66b, { transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }), 0, S_DECK + 0.012, 0); rim2.rotation.x = -Math.PI / 2; rim2.castShadow = false; rim2.receiveShadow = false;
   addMesh(staticEnvGroup, new THREE.CylinderGeometry(3.3, 3.7, 0.25, 18), mat(0xd9ad5b), 0, 15.6, 0);
-  // Anneaux runiques lumineux au sol
+
+  // Anneaux runiques lumineux au sol (jardins, dessous de la montagne, terrasses, sommet)
   const runeMat0 = basic(0x7de6c6, { transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+  const runeMatU = basic(0x86f2ff, { transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
   const runeMat1 = basic(0xd6bdff, { transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide });
   const runeMat2 = basic(0xfff0c4, { transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
   const rr = (inner, outer, y, m) => { const r = addMesh(staticEnvGroup, new THREE.RingGeometry(inner, outer, 64, 1), m, 0, y, 0); r.rotation.x = -Math.PI / 2; r.castShadow = false; r.receiveShadow = false; return r; };
-  rr(51.9, 52.15, 0.04, runeMat0); rr(45.2, 45.36, 0.04, runeMat0); rr(38.2, 38.36, 0.04, runeMat0);
-  rr(28.7, 28.95, 7.545, runeMat1); rr(23.4, 23.58, 7.545, runeMat1);
-  rr(16.2, 16.5, 15.55, runeMat2); rr(9.8, 9.98, 15.55, runeMat2); rr(5.0, 5.14, 15.55, runeMat2);
-  // Petits blocs de roche décoratifs le long des falaises
+  rr(64.5, 64.75, 0.085, runeMat0); rr(58.5, 58.66, 0.085, runeMat0); rr(52.8, 52.96, 0.085, runeMat0);
+  rr(37.2, 37.52, 0.09, runeMatU); rr(30.0, 30.2, 0.09, runeMatU); // dessous : tracé cyan plus marqué
+  rr(33.4, 33.65, 7.545, runeMat1); rr(27.6, 27.78, 7.545, runeMat1);
+  rr(20.4, 20.7, 15.55, runeMat2); rr(12.3, 12.5, 15.55, runeMat2); rr(6.3, 6.44, 15.55, runeMat2);
+  // Petits blocs de roche décoratifs : bord de l'assiette, rive des dalles et rognons sous les dalles.
   const drng = mulberry32(4411);
-  for (let i = 0; i < 26; i++) {
-    const a = drng() * TAU, onL1 = i % 2 === 0;
-    const r = onL1 ? 34.3 + drng() * 0.8 : 57.4 + drng() * 1.2;
-    const y = onL1 ? 3.2 + drng() * 3.4 : -1.8 + drng() * 1.6;
+  for (let i = 0; i < 34; i++) {
+    const a = drng() * TAU, k = i % 3;
+    const r = k === 0 ? 71.2 + drng() * 0.9 : k === 1 ? 42.15 + drng() * 0.85 : 25.15 + drng() * 0.8;
+    const y = k === 0 ? -1.8 + drng() * 1.6 : k === 1 ? 6.25 + drng() * 0.55 : 14.05 + drng() * 0.55;
     const rockM = addMesh(staticEnvGroup, new THREE.DodecahedronGeometry(0.7 + drng() * 0.9, 0), i % 3 ? rock : rockLight, Math.cos(a) * r, y, Math.sin(a) * r, 1, 0.8 + drng() * 0.7, 1);
     rockM.rotation.set(drng() * 3, drng() * 3, drng() * 3);
     rockM.castShadow = false;
@@ -1237,11 +1452,29 @@ function buildChest() {
   chestGroup.add(chestLid);
   addBox(chestGroup, 0.42, 0.52, 0.16, gold, 0, 0.82, 0.8);
   addMesh(chestGroup, GEO.octa, basic(0x7df5ff), 0, 0.84, 0.9, 0.22, 0.34, 0.22).castShadow = false;
-  chestBeam = addMesh(chestGroup, new THREE.CylinderGeometry(0.85, 1.5, 13, 16, 1, true), basic(0xffd67d, { transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, 6.6, 0);
+  // Faisceau du coffre : colonne haute (26 m au-dessus du coffre) et large, double épaisseur (halo doré + cœur clair)
+  // pour rester lisible de l'altitude 0 et depuis le dessous de la montagne, à travers les ouvertures.
+  chestBeam = addMesh(chestGroup, new THREE.CylinderGeometry(0.75, 2.3, 30, 20, 1, true), basic(0xffd67d, { transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, 15, 0);
   chestBeam.castShadow = false; chestBeam.receiveShadow = false;
+  const chestBeamCore = addMesh(chestGroup, new THREE.CylinderGeometry(0.26, 0.62, 30, 12, 1, true), basic(0xfff3c4, { transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, 15, 0);
+  chestBeamCore.castShadow = false; chestBeamCore.receiveShadow = false;
+  // Descente du faisceau sous le sommet : depuis le dessous de la montagne, on voit la colonne de lumière du coffre passer par l'ouverture.
+  const chestBeamDown = addMesh(chestGroup, new THREE.CylinderGeometry(1.5, 2.4, 9.0, 20, 1, true), basic(0xffd67d, { transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, -4.55, 0);
+  chestBeamDown.castShadow = false; chestBeamDown.receiveShadow = false;
+  const chestBeamDownCore = addMesh(chestGroup, new THREE.CylinderGeometry(0.5, 0.9, 9.0, 12, 1, true), basic(0xfff3c4, { transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, -4.55, 0);
+  chestBeamDownCore.castShadow = false; chestBeamDownCore.receiveShadow = false;
   chestGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc866, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
   chestGlow.position.set(0, 1.2, 0); chestGlow.scale.set(5.2, 5.2, 1); chestGroup.add(chestGlow);
   envGroup.add(chestGroup);
+  // Refonte session 2 : cercle d'ouverture au sol (rayon 4,2 m) + anneau de progression visible.
+  chestRingGroup = new THREE.Group(); chestRingGroup.position.set(CHEST.x, LEVEL_Y[2] + 0.16, CHEST.z);
+  chestCircleRing = new THREE.Mesh(TELE_RING_GEO, basic(0xffd67d, { transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+  chestCircleRing.rotation.x = -Math.PI / 2; chestCircleRing.scale.setScalar(CHEST.ringR); chestCircleRing.castShadow = false; chestRingGroup.add(chestCircleRing);
+  chestFillDisc = new THREE.Mesh(TELE_CIRCLE_GEO, basic(0xffd67d, { transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }));
+  chestFillDisc.rotation.x = -Math.PI / 2; chestFillDisc.scale.setScalar(CHEST.ringR); chestFillDisc.castShadow = false; chestRingGroup.add(chestFillDisc);
+  chestProgressRing = new THREE.Mesh(GEO.ringUnit, basic(0xfff0b0, { transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  chestProgressRing.rotation.x = -Math.PI / 2; chestProgressRing.position.y = 0.06; chestProgressRing.scale.setScalar(0.6); chestProgressRing.visible = false; chestProgressRing.castShadow = false; chestRingGroup.add(chestProgressRing);
+  envGroup.add(chestRingGroup);
 }
 
 function buildFog() {
@@ -1300,6 +1533,22 @@ function buildObstacleVisual(o) {
     addBox(g, 1.85, 0.42, 1.85, mat(0xb4a6d4), 0, 4.2, 0);
     addMesh(g, new THREE.TorusGeometry(0.7, 0.055, 5, 18), basic(0xffd57d, { transparent: true, opacity: 0.85 }), 0, 2.9, 0).rotation.x = Math.PI / 2;
     addMesh(g, GEO.octa, basic(0xa9efff), 0, 4.85, 0, 0.36, 0.56, 0.36).castShadow = false;
+  } else if (o.type === 'support' || o.type === 'tall') {
+    // Poteaux porteurs du dessous de la montagne (v151) : socle, fût légèrement conique, chapiteau, bandes et gemmes lumineuses.
+    const H = o.h || (o.type === 'support' ? 6.9 : 14.7), bandC = o.band || 0x8fe8ee;
+    const shaftTop = H - 0.6, y0 = 0.5, sh = shaftTop - y0;
+    const rAt = (y) => lerp(1.34, 1.08, clamp((y - y0) / sh, 0, 1));
+    addMesh(g, new THREE.CylinderGeometry(1.75, 1.95, 0.5, 10), mat(0x4a5375), 0, 0.25, 0);
+    addMesh(g, new THREE.CylinderGeometry(1.08, 1.34, sh, 10), mat(0x737c9e), 0, y0 + sh / 2, 0);
+    addMesh(g, new THREE.CylinderGeometry(1.95, 1.25, 0.54, 10), mat(0x8f97b8), 0, H - 0.29, 0);
+    const bandM = basic(bandC, { transparent: true, opacity: 0.72 });
+    for (const yy of [1.5, y0 + sh * 0.5, H - 1.35]) {
+      addMesh(g, new THREE.TorusGeometry(rAt(yy) + 0.05, 0.07, 5, 18), bandM, 0, yy, 0).rotation.x = Math.PI / 2;
+    }
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2 + Math.PI / 4, gr = rAt(H - 1.0) + 0.13;
+      addMesh(g, GEO.octa, basic(bandC), Math.cos(a) * gr, H - 1.0, Math.sin(a) * gr, 0.26, 0.4, 0.26).castShadow = false;
+    }
   } else if (o.type === 'rock') {
     // Rocher bas-poly : couverture basse en FPS (on voit par-dessus, on se cache derrière).
     const R0 = Math.max(1.05, o.r * 1.02);
@@ -1345,39 +1594,47 @@ function buildEnvironment() {
   TRAPS.forEach(buildTrapMesh);
   buildChest();
 
-  // Chemins au sol de l'altitude 0 : départ → rampe sud → portail est ; rampe ouest → portail ouest.
-  addGroundPath(0, 55.5, 0, 45.5, 2.8); addGroundPath(0, 29, 16, 20.5, 2.4); addGroundPath(16, 20.5, 34, 26.5, 2.4);
-  addGroundPath(-44.5, 0, -47, -13, 2.4); addGroundPath(-47, -13, -37.5, -26.5, 2.4); addGroundPath(13, 52, 32, 42, 2.2);
+  // Chemins au sol de l'altitude 0 : départ → rampe sud → portail est ; rampe ouest → portail ouest ; traversée du dessous.
+  addGroundPath(0, 68.5, 0, 57.5, 2.8); addGroundPath(6.5, 41.5, 22, 33.5, 2.4); addGroundPath(22, 33.5, 42, 34.6, 2.4);
+  addGroundPath(-46, 4.5, -51, -12, 2.4); addGroundPath(-51, -12, -44.5, -32.5, 2.4); addGroundPath(14, 66, 40, 52, 2.2);
+  addGroundPath(-41, 5.6, 41, 5.6, 2.6); // allée centrale sous la montagne (décor, sans collision)
 
   const defs = [
-    // Niveau 0 — Jardins brisés
-    { x: 18, z: 48, alt: 0, type: 'tree', r: 1.15 }, { x: 28, z: 40, alt: 0, type: 'column', r: 1.2 }, { x: -18, z: 48, alt: 0, type: 'column', r: 1.15 },
-    { x: 48, z: 16, alt: 0, type: 'tree', r: 1.2 }, { x: 50, z: -8, alt: 0, type: 'obelisk', r: 1.1 }, { x: 28, z: -36, alt: 0, type: 'tree', r: 1.15 },
-    { x: 8, z: -52, alt: 0, type: 'column', r: 1.2 }, { x: -12, z: -50, alt: 0, type: 'tree', r: 1.15 }, { x: -48, z: -14, alt: 0, type: 'column', r: 1.15 },
-    { x: -50, z: 14, alt: 0, type: 'tree', r: 1.15 }, { x: 12, z: 36, alt: 0, type: 'obelisk', r: 1.05 },
+    // Niveau 0 — Jardins brisés (anneau r 42..72, positions ×1,24)
+    { x: 22.32, z: 59.52, alt: 0, type: 'tree', r: 1.15 }, { x: 34.72, z: 49.6, alt: 0, type: 'column', r: 1.2 }, { x: -22.32, z: 59.52, alt: 0, type: 'column', r: 1.15 },
+    { x: 59.52, z: 19.84, alt: 0, type: 'tree', r: 1.2 }, { x: 62, z: -9.92, alt: 0, type: 'obelisk', r: 1.1 }, { x: 34.72, z: -44.64, alt: 0, type: 'tree', r: 1.15 },
+    { x: 9.92, z: -64.48, alt: 0, type: 'column', r: 1.2 }, { x: -14.88, z: -62, alt: 0, type: 'tree', r: 1.15 }, { x: -59.52, z: -17.36, alt: 0, type: 'column', r: 1.15 },
+    { x: -62, z: 17.36, alt: 0, type: 'tree', r: 1.15 }, { x: 14.88, z: 44.64, alt: 0, type: 'obelisk', r: 1.05 },
     // Niveau 0 — décor enrichi : ruines, rochers, arbres, colonnes et obélisques (couvertures FPS)
-    { x: 10, z: 40, alt: 0, type: 'tree', r: 1.15 }, { x: 22, z: 48, alt: 0, type: 'rock', r: 1.5 }, { x: 33, z: 40, alt: 0, type: 'ruin', r: 1.7 },
-    { x: 42, z: 32, alt: 0, type: 'rock', r: 1.4 }, { x: 50, z: 22, alt: 0, type: 'obelisk', r: 1.05 }, { x: 12, z: 28, alt: 0, type: 'rock', r: 1.3 },
-    { x: 38, z: 12, alt: 0, type: 'tree', r: 1.15 }, { x: 44, z: 4, alt: 0, type: 'rock', r: 1.5 }, { x: 40, z: -14, alt: 0, type: 'tree', r: 1.2 },
-    { x: 36, z: -28, alt: 0, type: 'ruin', r: 1.7 }, { x: 44, z: -34, alt: 0, type: 'rock', r: 1.4 }, { x: 28, z: -46, alt: 0, type: 'column', r: 1.1 },
-    { x: 14, z: -42, alt: 0, type: 'rock', r: 1.4 }, { x: -8, z: -38, alt: 0, type: 'tree', r: 1.15 }, { x: -28, z: -36, alt: 0, type: 'ruin', r: 1.7 },
-    { x: -38, z: -40, alt: 0, type: 'tree', r: 1.2 }, { x: -34, z: -12, alt: 0, type: 'rock', r: 1.5 }, { x: -38, z: -4, alt: 0, type: 'rock', r: 1.3 },
-    { x: -28, z: 26, alt: 0, type: 'ruin', r: 1.7 }, { x: -10, z: 40, alt: 0, type: 'rock', r: 1.3 }, { x: -14, z: 28, alt: 0, type: 'rock', r: 1.35 },
-    { x: -36, z: 38, alt: 0, type: 'rock', r: 1.4 }, { x: -44, z: 34, alt: 0, type: 'tree', r: 1.2 }, { x: -22, z: 48, alt: 0, type: 'ruin', r: 1.7 },
-    { x: -52, z: 6, alt: 0, type: 'rock', r: 1.4 }, { x: 26, z: 18, alt: 0, type: 'rock', r: 1.3 },
-    // Niveau 1 — Terrasses runiques
-    { x: 19, z: 21, alt: 1, type: 'statue', r: 1.15 }, { x: -24, z: 6, alt: 1, type: 'column', r: 1.1 }, { x: 6, z: 24, alt: 1, type: 'obelisk', r: 1.0 },
-    { x: -18, z: -22, alt: 1, type: 'statue', r: 1.15 }, { x: 18, z: -26, alt: 1, type: 'column', r: 1.1 }, { x: -6, z: 24, alt: 1, type: 'pillarless', r: 1.0 },
-    { x: 27, z: 12, alt: 1, type: 'statue', r: 1.1 }, { x: -28, z: -14, alt: 1, type: 'column', r: 1.1 },
-    // Niveau 2 — Sommet d'Aether
+    { x: 12.4, z: 49.6, alt: 0, type: 'tree', r: 1.15 }, { x: 27.28, z: 59.52, alt: 0, type: 'rock', r: 1.5 }, { x: 40.92, z: 49.6, alt: 0, type: 'ruin', r: 1.7 },
+    { x: 52.08, z: 39.68, alt: 0, type: 'rock', r: 1.4 }, { x: 62, z: 27.28, alt: 0, type: 'obelisk', r: 1.05 }, { x: 14.88, z: 34.72, alt: 0, type: 'rock', r: 1.3 },
+    { x: 47.12, z: 14.88, alt: 0, type: 'tree', r: 1.15 }, { x: 54.56, z: 4.96, alt: 0, type: 'rock', r: 1.5 }, { x: 49.6, z: -17.36, alt: 0, type: 'tree', r: 1.2 },
+    { x: 44.64, z: -34.72, alt: 0, type: 'ruin', r: 1.7 }, { x: 54.56, z: -42.16, alt: 0, type: 'rock', r: 1.4 }, { x: 34.72, z: -57.04, alt: 0, type: 'column', r: 1.1 },
+    { x: 17.36, z: -52.08, alt: 0, type: 'rock', r: 1.4 }, { x: -9.92, z: -47.12, alt: 0, type: 'tree', r: 1.15 }, { x: -34.72, z: -44.64, alt: 0, type: 'ruin', r: 1.7 },
+    { x: -47.12, z: -49.6, alt: 0, type: 'tree', r: 1.2 }, { x: -42.16, z: -14.88, alt: 0, type: 'rock', r: 1.5 }, { x: -47.12, z: -4.96, alt: 0, type: 'rock', r: 1.3 },
+    { x: -34.72, z: 32.24, alt: 0, type: 'ruin', r: 1.7 }, { x: -12.4, z: 49.6, alt: 0, type: 'rock', r: 1.3 }, { x: -17.36, z: 34.72, alt: 0, type: 'rock', r: 1.35 },
+    { x: -44.64, z: 47.12, alt: 0, type: 'rock', r: 1.4 }, { x: -54.56, z: 42.16, alt: 0, type: 'tree', r: 1.2 }, { x: -27.28, z: 59.52, alt: 0, type: 'ruin', r: 1.7 },
+    { x: -64.48, z: 7.44, alt: 0, type: 'rock', r: 1.4 }, { x: 32.24, z: 22.32, alt: 0, type: 'rock', r: 1.3 },
+    // Niveau 0 — dessous de la montagne : quelques rochers bas pour se couvrir, rien d'autre (le reste est vide)
+    { x: 12.5, z: -21.5, alt: 0, type: 'rock', r: 1.4 }, { x: -23.5, z: 11.5, alt: 0, type: 'rock', r: 1.35 }, { x: -12, z: -24, alt: 0, type: 'rock', r: 1.3 },
+    { x: 25.5, z: 14.5, alt: 0, type: 'rock', r: 1.35 }, { x: 5.5, z: -38.5, alt: 0, type: 'rock', r: 1.3 },
+    // Niveau 1 — Terrasses runiques (anneau r 25..42)
+    { x: 23.6, z: 26, alt: 1, type: 'statue', r: 1.15 }, { x: -30.2, z: 7.6, alt: 1, type: 'column', r: 1.1 }, { x: 7.6, z: 30.2, alt: 1, type: 'obelisk', r: 1.0 },
+    { x: -22.4, z: -27.4, alt: 1, type: 'statue', r: 1.15 }, { x: 22.1, z: -31.9, alt: 1, type: 'column', r: 1.1 }, { x: -7.6, z: 30.2, alt: 1, type: 'column', r: 1.0 },
+    { x: 33.4, z: 14.8, alt: 1, type: 'statue', r: 1.1 }, { x: -34.4, z: -17.2, alt: 1, type: 'column', r: 1.1 },
+    // Niveau 2 — Sommet d'Aether (disque r 25)
     { x: 10, z: 10, alt: 2, type: 'pillar', r: 1.15 }, { x: 10, z: -10, alt: 2, type: 'pillar', r: 1.15 },
     { x: -10, z: 10, alt: 2, type: 'pillar', r: 1.15 }, { x: -10, z: -10, alt: 2, type: 'pillar', r: 1.15 },
     // Couvertures du Sommet : rochers bas et pans de ruine pour casser les lignes de vue.
-    { x: 15, z: 8, alt: 2, type: 'rock', r: 1.5 }, { x: -6, z: 14, alt: 2, type: 'rock', r: 1.4 },
-    { x: -15, z: -8, alt: 2, type: 'rock', r: 1.5 }, { x: 6, z: -14, alt: 2, type: 'rock', r: 1.4 },
-    { x: 15, z: -13, alt: 2, type: 'ruin', r: 1.6 }, { x: -15, z: 13, alt: 2, type: 'ruin', r: 1.6 },
+    { x: 17.5, z: 7.5, alt: 2, type: 'rock', r: 1.45 }, { x: -7.5, z: 17.5, alt: 2, type: 'rock', r: 1.45 },
+    { x: -17.5, z: -7.5, alt: 2, type: 'rock', r: 1.45 }, { x: 7.5, z: -17.5, alt: 2, type: 'rock', r: 1.45 },
+    { x: 15.2, z: -15.2, alt: 2, type: 'ruin', r: 1.6 }, { x: -15.2, z: 15.2, alt: 2, type: 'ruin', r: 1.6 },
     { x: CHEST.x, z: CHEST.z, alt: 2, type: 'chest', r: CHEST.r }
   ];
+  // Poteaux porteurs du dessous de la montagne (alt. 0 seulement) : colonnade des terrasses (r 33,5, 10 fûts)
+  // et grands poteaux du sommet (r 20,5, 8 fûts). Ce sont les obstacles principaux du dessous ; ils bloquent joueurs, bots, tirs et zones.
+  for (let i = 0; i < 10; i++) { const a = (18 + i * 36) * Math.PI / 180; defs.push({ x: Math.cos(a) * 33.5, z: Math.sin(a) * 33.5, alt: 0, type: 'support', r: 1.8, h: 6.9, band: 0x8fe8ee }); }
+  for (let i = 0; i < 8; i++) { const a = (22.5 + i * 45) * Math.PI / 180; defs.push({ x: Math.cos(a) * 20.5, z: Math.sin(a) * 20.5, alt: 0, type: 'tall', r: 1.8, h: 14.7, band: 0xffd98a }); }
   for (const o of defs) {
     if (o.type === 'pillarless') { o.type = 'column'; } // fallback lisible
     if (o.type === 'chest') { OBSTACLES[2].push(o); continue; }
@@ -1393,7 +1650,7 @@ function buildEnvironment() {
   const tcol = new THREE.Color();
   for (let i = 0; i < 130; i++) {
     let x, z, alt = i < 85 ? 0 : i < 118 ? 1 : 2, r;
-    if (alt === 0) r = randSeeded(drng, 36, 56.5); else if (alt === 1) r = randSeeded(drng, 21.5, 33); else r = randSeeded(drng, 4, 19);
+    if (alt === 0) r = randSeeded(drng, 44.5, 70.5); else if (alt === 1) r = randSeeded(drng, 27, 40.5); else r = randSeeded(drng, 5, 23.5);
     const a = drng() * TAU; x = Math.cos(a) * r; z = Math.sin(a) * r;
     dummy.position.set(x, LEVEL_Y[alt] + 0.3, z);
     dummy.rotation.set(0, drng() * TAU, (drng() - 0.5) * 0.3);
@@ -1408,16 +1665,16 @@ function buildEnvironment() {
   for (let i = 0; i < 26; i++) {
     const alt = i < 14 ? 0 : i < 22 ? 1 : 2;
     let r, a = drng() * TAU;
-    if (alt === 0) r = randSeeded(drng, 37, 56); else if (alt === 1) r = randSeeded(drng, 22, 32.5); else r = randSeeded(drng, 5, 18.5);
+    if (alt === 0) r = i < 4 ? randSeeded(drng, 10, 39) : randSeeded(drng, 44.5, 70.5); else if (alt === 1) r = randSeeded(drng, 27, 40.5); else r = randSeeded(drng, 5, 23.5);
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const cc = alt === 0 ? 0x64d8e8 : alt === 1 ? 0x7fa8ff : 0xffc46b;
+    const cc = alt === 0 ? (i < 4 ? 0x86f2ff : 0x64d8e8) : alt === 1 ? 0x7fa8ff : 0xffc46b;
     const m = addMesh(staticEnvGroup, cGeo, mat(cc, { emissive: cc, emissiveIntensity: 0.35 }), x, LEVEL_Y[alt] + 0.36, z, 0.75 + drng() * 0.6, 1.2 + drng() * 0.8, 0.75 + drng() * 0.6);
     m.rotation.y = drng() * TAU; m.rotation.z = (drng() - 0.5) * 0.4; m.castShadow = false;
   }
   // Fragments rocheux flottants autour de l'île
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * TAU + drng() * 0.4;
-    const rad = i % 2 ? 63 + drng() * 8 : 46 + drng() * 10;
+    const rad = i % 2 ? 79 + drng() * 8 : 57 + drng() * 10;
     const y = i % 2 ? -5 - drng() * 8 : -8 - drng() * 6;
     const g = new THREE.Group(); g.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad);
     addMesh(g, new THREE.ConeGeometry(1.2 + drng() * 1.4, 3 + drng() * 3, 5, 1), i % 3 ? mat(0x3a3f5a) : mat(0x4b5277), 0, 0, 0).rotation.x = Math.PI;
@@ -1428,15 +1685,28 @@ function buildEnvironment() {
   // Poussières lumineuses ambiantes
   const pPos = [], pCol = []; const pc1 = new THREE.Color(0x7fe8ff), pc2 = new THREE.Color(0xffd18a);
   for (let i = 0; i < 90; i++) {
-    const a = drng() * TAU, rr = Math.sqrt(drng()) * 60;
+    const a = drng() * TAU, rr = Math.sqrt(drng()) * 74;
     pPos.push(Math.cos(a) * rr, drng() * 21, Math.sin(a) * rr);
     const c = pc1.clone().lerp(pc2, drng()); pCol.push(c.r, c.g, c.b);
+  }
+  // Poussières du dessous : petites spores cyan dans le volume ouvert sous les dalles (ambiance distincte du dessus).
+  const pcU = new THREE.Color(0x9ff4ff);
+  for (let i = 0; i < 60; i++) {
+    const a = drng() * TAU, rr = Math.sqrt(drng()) * 40;
+    pPos.push(Math.cos(a) * rr, 0.7 + drng() * 6.4, Math.sin(a) * rr);
+    const c = pc1.clone().lerp(pcU, drng()); pCol.push(c.r, c.g, c.b);
   }
   const pGeo = new THREE.BufferGeometry();
   pGeo.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
   pGeo.setAttribute('color', new THREE.Float32BufferAttribute(pCol, 3));
   const motes = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.55, map: glowTex, vertexColors: true, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending }));
   envGroup.add(motes);
+
+  // Lumière du dessous (v151) : 3 lampes froides sous la terrasse + 1 grande lampe chaude sous le sommet.
+  // Sans ombre : on voit les poteaux, les bots et les sorties, avec une ambiance plus froide que le dessus ensoleillé.
+  for (const [lx, ly, lz, lc, li, ld] of [[-33.5, 5.6, 0, 0x9fdcff, 240, 34], [16.75, 5.6, 29, 0x9fdcff, 240, 34], [16.75, 5.6, -29, 0x9fdcff, 240, 34], [0, 11.2, 0, 0xffd9a2, 300, 46]]) {
+    const pl = new THREE.PointLight(lc, li, ld, 2); pl.position.set(lx, ly, lz); pl.castShadow = false; scene.add(pl);
+  }
 
   mergeStaticEnvironment();
   buildFog();
@@ -1513,7 +1783,7 @@ function buildWeaponView() {
   const eq = itemById(profile.equipped.weapon);
   const rar = eq ? GEAR_RARITIES[eq.rarity] : GEAR_RARITIES[0];
   const rarCol = new THREE.Color(rar.color).getHex();
-  const famCol = SPELLS[spell].accent;
+  const famCol = player ? comboOf(player).color : COMBOS.ff.color;
   const g = new THREE.Group();
   const shaftCol = new THREE.Color(rarCol).multiplyScalar(0.5).getHex();
   const shaftMat = mat(shaftCol);
@@ -1577,18 +1847,21 @@ function showHitmarker(crit) {
   const el = dom.hitmarker; if (!el) return;
   el.classList.remove('show', 'crit'); void el.offsetWidth; el.classList.add('show'); if (crit) el.classList.add('crit');
 }
-function showDamageArc(sx, sz) {
-  if (!dom.dmgArcs || !player) return;
-  // Direction à l'écran : même repère que la flèche du didacticiel (0° = devant, +90° = à droite).
+/* Refonte session 1 : flèche directionnelle franche quand le joueur reçoit des dégâts (0° = devant, +90° = à droite). */
+function showDamageArc(sx, sz, strength = 0) {
+  if (!dom.dmgArcs || !player || simQuiet) return;
   const dx = sx - player.x, dz = sz - player.z;
+  if (Math.hypot(dx, dz) < 0.2) return;
   const cy = Math.cos(camState.yaw), sy = Math.sin(camState.yaw);
   const fwd = dx * sy + dz * cy, right = -dx * cy + dz * sy;
   const ang = Math.atan2(right, fwd) * 180 / Math.PI;
-  const el = document.createElement('div'); el.className = 'dmg-arc';
+  const el = document.createElement('div');
+  el.className = 'dmg-arc' + (strength >= 9 ? ' big' : '');
   el.style.transform = `rotate(${ang.toFixed(1)}deg)`;
+  el.innerHTML = '<i></i>';
   dom.dmgArcs.appendChild(el);
-  while (dom.dmgArcs.children.length > 4) dom.dmgArcs.removeChild(dom.dmgArcs.firstChild);
-  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1200);
+  while (dom.dmgArcs.children.length > 5) dom.dmgArcs.removeChild(dom.dmgArcs.firstChild);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1250);
 }
 /* Source lisible d'un dégât reçu : bot (nom), brume, piège, chute, pulse, poison. */
 function damageSourceLabel(source, kind) {
@@ -1596,8 +1869,8 @@ function damageSourceLabel(source, kind) {
   if (kind === 'trap') return 'Piège';
   if (kind === 'pulse') return 'Pulse';
   if (kind === 'fall') return 'Chute';
-  if (kind === 'poison') { if (source && !source.isPlayer) return `Poison · ${source.name.split(' ')[0]} · ${SPELLS[source.spell]?.short || 'sort'}`; return 'Poison'; }
-  if (source && !source.isPlayer) return `Bot ${source.name.split(' ')[0]} · ${SPELLS[source.spell]?.short || 'sort'}`;
+  if (kind === 'burn') { if (source && !source.isPlayer) return `Brûlure · ${source.name.split(' ')[0]}`; return 'Brûlure'; }
+  if (source && !source.isPlayer) return `${source.name.split(' ')[0]} · ${comboOf(source).name}`;
   if (source && source.isPlayer) return 'Vous';
   return kind === 'test' ? 'Test' : 'Dégâts';
 }
@@ -1610,14 +1883,7 @@ function flashDamage() {
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   clearTimeout(_dmgFlashTimer); _dmgFlashTimer = setTimeout(() => el.classList.remove('show'), 430);
 }
-function showLastDamage(label, amount, kind) {
-  if (!dom.hudLastDmg) return;
-  const val = amount >= 10 ? Math.round(amount) : Math.round(amount * 10) / 10;
-  dom.hudLastDmg.textContent = `${label} · −${String(val).replace('.', ',')} PV`;
-  dom.hudLastDmg.className = 'hud-last-dmg ' + (kind || '');
-  dom.hudLastDmg.classList.remove('hidden');
-  clearTimeout(_lastDmgTimer); _lastDmgTimer = setTimeout(() => dom.hudLastDmg.classList.add('hidden'), 2800);
-}
+function showLastDamage() { /* retiré du HUD (refonte session 1) : la source est portée par la flèche et le chiffre flottant */ }
 function showDamageNumber(amount, style, label, wx, wz, wy) {
   if (!dom.dmgNumbers || !player) return;
   const val = amount >= 10 ? Math.round(amount) : Math.round(amount * 10) / 10;
@@ -1659,6 +1925,7 @@ function showEnemyDamageNumber(amount, crit, wx, wz, wy) {
   setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 850);
 }
 function addKillFeed(source, target, isPlayerKill, kind) {
+  return; // HUD allégé (refonte session 1) : plus de fil des éliminations
   if (!dom.killfeed) return;
   let text, cls = '';
   if (source) { text = `${source.name} ➜ ${target.name}`; if (isPlayerKill) cls = 'you'; }
@@ -1702,9 +1969,12 @@ function applyFov() {
    6. ÉTAT DE PARTIE, MAGES, CRISTAUX & APPARITIONS
    ===================================================================== */
 let state = 'menu';
-let selectedSpell = SPELLS[profile.selectedSpell] ? profile.selectedSpell : 'lance';
+/* Conservé pour la famille visuelle de l'équipement (bâton, portrait) ; le jeu utilise les éléments (e.loadout). */
+let selectedSpell = 'lance';
 let gameTime = 0, combatants = [], bots = [], player = null;
-let projectiles = [], clouds = [], orbs = [], pickups = [], mushrooms = [], effects = [];
+let projectiles = [], zones = [], clouds = [], orbs = [], pickups = [], mushrooms = [], effects = [];
+let simQuiet = false; // simulations (tests/sim.js) : pas de nœuds DOM à chaque dégât
+let freezeBots = false; // captures/tests : fige l'IA des bots (mannequins)
 let fallingLances = [], beams = [], ultTimers = [], telegraphs = [];
 let offerMode = 'normal', offerGuardUntil = 0, armTimer = 0, flashTimer = 0;
 let pendingLevelUps = 0, currentOffer = [], killCount = 0, aliveCount = 20, playerRank = 20;
@@ -1726,18 +1996,18 @@ const PLAYER_BASE_HP = 130;
 /* v148 : jeu rapide — ennemis bien moins résistants (520 → 80 PV de base) pour des éliminations en quelques tirs. */
 const BOT_BASE_HP = 80;
 /* PV des bots par tier : progression douce pour que même la Légende tombe vite avec les talents. */
-const BOT_TIER_HP = { novice: 1.0, adepte: 1.1, champion: 1.25, legende: 1.4 };
+const BOT_TIER_HP = { novice: 1.0, adepte: 1.1, champion: 1.35, legende: 1.55 }; // session 3 : sommet plus résistant, champion annoncé
 const BOT_CAST_MULT = { novice: 2.6, adepte: 2.5, champion: 2.35, legende: 2.05 };
 // Les duels entre bots restent moins létaux que contre le joueur, mais avec les PV réduits (v148)
 // les combats entre bots se terminent aussi plus vite.
-const BOT_VS_BOT = 0.02;
+const BOT_VS_BOT = 0.47; // bots↔bots : réglé par simulation (vivants ≈ 14 à 2 min, ≈ 8 à 4 min)
 // v148 : ennemis fragiles mais dangereux — les dégâts des bots sur le joueur remontent (0,28 → 1,35)
 // pour que la partie reste disputée sans redonner de PV aux ennemis.
 const BOT_TO_PLAYER = 1.35;
 // Les bots lancent leurs ultimes moins souvent que le joueur : leurs ultimes restent une menace
 // (dégâts et effets complets), mais l'ultime du joueur reste un avantage décisif.
 const BOT_ULT_CD_MULT = 1.6;
-const CRYSTAL_TARGET = [40, 26, 14];
+const CRYSTAL_TARGET = [40, 32, 18];
 const CRYSTAL_COLORS = [0x61f0dd, 0x7ca8ff, 0xffc45e];
 const CRYSTAL_MATS = CRYSTAL_COLORS.map((c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 1.05, flatShading: true }));
 /* v147 : cristaux plus gros et plus brillants (visibles de loin, faciles à repérer). */
@@ -1802,10 +2072,10 @@ const levelFactor = (e) => 1 + 0.12 * (e.level - 1);
 const powerScale = (e) => levelFactor(e) * (e.isPlayer ? 1 : ALT_MULT[e.alt]);
 // Ralentissement : slowMul est la vitesse résiduelle (0,65 = −35 % pour l'implosion de Gravité du joueur, 0,70 = −30 % pour ses brumes, 0,85 = −15 % sinon).
 function slowEntity(t, dur, mul) { if (dur >= t.slowTime || mul < t.slowMul) { t.slowTime = Math.max(t.slowTime, dur); t.slowMul = mul; } }
-const moveSpeedOf = (e) => ((e.isPlayer ? 10.2 : TIERS[e.tier].speed) * (1 + Math.min(SPEED_CAP, e.b.speedPct)) * (e.slowTime > 0 ? (e.slowMul || 0.85) : 1) * (e.onRamp ? 0.86 : 1));
-// Équilibrage : cadence de l'orbe de Gravité du joueur 1,25 s (SPELLS.gravity.cooldown) ; les orbes des bots gardent 1,35 s.
-const spellCooldownOf = (e) => (e.spell === 'gravity' && !e.isPlayer ? 1.35 : SPELLS[e.spell].cooldown);
-const getCastInterval = (e) => spellCooldownOf(e) * Math.max(0.32, 1 - playerFocusOf(e)) * (e.isPlayer ? 1 : BOT_CAST_MULT[e.tier]) / (e.frenzyTime > 0 ? 1 + clamp(e.b.frenzyPct, 0, FRENZY_CAP) : 1);
+const moveSpeedOf = (e) => (e.freeze > 0 ? 0 : (e.isPlayer ? 10.2 : TIERS[e.tier].speed) * (1 + Math.min(SPEED_CAP, e.b.speedPct) + (e.relicT > 0 ? RELIC.buffSpeed : 0)) * (e.slowTime > 0 ? (e.slowMul || 0.85) : 1) * (e.onRamp ? 0.86 : 1));
+/* Refonte session 1 : cadence = recharge de la combinaison équipée (réduite par la recharge, multipliée pour les bots). */
+const spellCooldownOf = (e) => comboOf(e).cd;
+const getCastInterval = (e) => spellCooldownOf(e) * Math.max(0.35, 1 - playerFocusOf(e)) * (e.isPlayer ? 1 : BOT_CAST_MULT[e.tier]) / (e.frenzyTime > 0 ? 1 + clamp(e.b.frenzyPct, 0, FRENZY_CAP) : 1);
 const getDashMax = (e) => Math.max(1.3, 3.6 * (1 - playerFocusOf(e)) * (1 - clamp(e.b.dashCdRed, 0, 0.5)));
 /* v147 : aimantation du joueur portée à 5,4 m (les cristaux visés par le marqueur à ~5 m sont attirés). */
 const pickupRadiusOf = (e) => (e.isPlayer ? 5.4 : 2.25) * (1 + (e.b.magnetPct || 0));
@@ -1941,10 +2211,15 @@ function createMageVisual(e) {
     if (isPlayer) { const it = itemById(profile.equipped[slot]); return it ? GEAR_RARITIES[it.rarity].color : fallback; }
     return e.gear ? GEAR_RARITIES[e.gear[slot].rarity].color : fallback;
   };
-  const primary = isPlayer ? (charLook ? charLook.robe : '#2c8f92') : tier.hex;
-  const accentCol = isPlayer && charLook ? new THREE.Color(charLook.accent).getHex() : SPELLS[e.spell].accent;
-  const darkCol = isPlayer ? (charLook ? new THREE.Color(charLook.robeDark).getHex() : 0x123b4b) : new THREE.Color(tier.hex).multiplyScalar(0.36).getHex();
-  const hatBase = isPlayer ? (charLook ? new THREE.Color(charLook.hat).getHex() : 0x17636f) : new THREE.Color(tier.hex).multiplyScalar(0.58).getHex();
+  // Refonte session 3 : la robe et le chapeau d'un bot prennent la couleur de son élément dominant (lisible de loin),
+  // teintée par son rang ; le bâton et l'anneau au sol portent aussi l'élément.
+  const domKey = isPlayer ? null : dominantElemOf(e);
+  const domHex = domKey ? ELEMENTS[domKey].hex : 0xff7a2e;
+  const botPrimary = new THREE.Color(tier.hex).lerp(new THREE.Color(domHex), 0.68).getHex();
+  const primary = isPlayer ? (charLook ? charLook.robe : '#2c8f92') : botPrimary;
+  const accentCol = isPlayer && charLook ? new THREE.Color(charLook.accent).getHex() : comboOf(e).color;
+  const darkCol = isPlayer ? (charLook ? new THREE.Color(charLook.robeDark).getHex() : 0x123b4b) : new THREE.Color(botPrimary).multiplyScalar(0.36).getHex();
+  const hatBase = isPlayer ? (charLook ? new THREE.Color(charLook.hat).getHex() : 0x17636f) : new THREE.Color(botPrimary).multiplyScalar(0.6).getHex();
   const armorCol = new THREE.Color(gearCol('armor', '#8d8271')).getHex();
   const hatCol = new THREE.Color(hatBase).lerp(new THREE.Color(gearCol('hat', '#8d8271')), 0.4).getHex();
   const weaponCol = new THREE.Color(gearCol('weapon', '#8d8271')).getHex();
@@ -1953,7 +2228,7 @@ function createMageVisual(e) {
   const cRobe = _tint(primary, 1.045), cHat = _tint(hatCol, 1.045), cArmor = _tint(armorCol, 1.07);
   const cAccent = _tint(accentCol, 1.30), cGold = _tint(0xffc65d, 1, 0x9c5d12, 0.17);
   const cDark = _tint(darkCol), cFace = _tint(faceCol), cGem = _tint(armorCol, 1.55), cEye = _tint(0xfff2bd, 1.35);
-  const cShaft = _tint(weaponCol, 0.55), cWeapon = _tint(weaponCol), cWeaponRing = _tint(weaponCol, 1.055);
+  const cShaft = _tint(weaponCol, 0.55), cWeapon = isPlayer ? _tint(weaponCol) : _tint(domHex, 1.18), cWeaponRing = isPlayer ? _tint(weaponCol, 1.055) : _tint(domHex, 1.4);
   const g = new THREE.Group();
   const body = new THREE.Group();
   g.add(body);
@@ -1991,10 +2266,12 @@ function createMageVisual(e) {
     { geo: ACTOR_GEO.staffCone, col: cWeapon, y: 1.72 }
   ]), ACTOR_LIT_MAT);
   staffMesh.castShadow = true; staffMesh.receiveShadow = true; staff.add(staffMesh);
-  const orb = new THREE.Mesh(ACTOR_GEO.orb, sharedBasicMat(accentCol, {}));
-  orb.position.set(0, 2.22, 0); orb.scale.set(1, 1.4, 1); orb.castShadow = false; orb.receiveShadow = false; staff.add(orb);
-  const orbGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: accentCol, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
-  orbGlow.position.set(0, 2.22, 0); orbGlow.scale.set(1.5, 1.5, 1); staff.add(orbGlow);
+  const orbCol = isPlayer ? accentCol : domHex;
+  const orbS = isPlayer ? 1 : 1.3;
+  const orb = new THREE.Mesh(ACTOR_GEO.orb, sharedBasicMat(orbCol, {}));
+  orb.position.set(0, 2.22, 0); orb.scale.set(orbS, orbS * 1.5, orbS); orb.castShadow = false; orb.receiveShadow = false; staff.add(orb);
+  const orbGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: orbCol, transparent: true, opacity: isPlayer ? 0.5 : 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+  orbGlow.position.set(0, 2.22, 0); orbGlow.scale.set(isPlayer ? 1.5 : 2.3, isPlayer ? 1.5 : 2.3, 1); staff.add(orbGlow);
   body.add(staff);
   // Couronne pour la Légende
   if (e.tier === 'legende') {
@@ -2002,7 +2279,7 @@ function createMageVisual(e) {
     crownGlow.position.set(0, 2.72, 0); crownGlow.scale.set(2.4, 2.4, 1); body.add(crownGlow);
   }
   // Anneau au sol : halo cyan pour le joueur, couleur du tier pour les bots
-  const ringCol = isPlayer ? 0x7af4ff : tier.hex;
+  const ringCol = isPlayer ? 0x7af4ff : domHex;
   const ringMat = sharedBasicMat(ringCol, { transparent: true, opacity: isPlayer ? 0.8 : 0.36, side: THREE.DoubleSide, depthWrite: false });
   const groundRing = addMesh(g, GEO.ringUnit, ringMat, 0, 0.06, 0, isPlayer ? 1.22 : 0.95, isPlayer ? 1.22 : 0.95, 1);
   groundRing.rotation.x = -Math.PI / 2; groundRing.castShadow = false; groundRing.receiveShadow = false;
@@ -2012,12 +2289,15 @@ function createMageVisual(e) {
   // Flash de coup
   g.userData = { body, staff, orb, orbGlow, groundRing, bubble };
   actorsGroup.add(g);
-  e.mesh = g; e.visual = g.userData; e.colorCss = isPlayer ? '#8ff5ff' : tier.css;
+  e.mesh = g; e.visual = g.userData; e.colorCss = isPlayer ? '#8ff5ff' : (ELEMENTS[domKey] ? ELEMENTS[domKey].css : tier.css);
+  g.userData.dom = domKey;
 }
 
 function createCombatantBase(id, name, isPlayer, spell, tierKey) {
   return {
     id, name, isPlayer, spell, tier: tierKey, level: 1, alt: 0, x: 0, z: 0, y: 0, aimX: 0, aimZ: 0, facing: 0,
+    // Refonte session 1 : éléments, pouvoirs, effets dans le temps (un seul DoT, gel, aveuglement, Surcharge).
+    loadout: ['feu', 'feu'], comboKey: 'ff', pw: {}, pwState: { echoN: 0 }, dot: null, freeze: 0, freezeImmune: 0, blind: 0, powerCd: 0, ultUnlocked: false,
     alive: true, radius: 0.8, hp: 100, maxHp: 100, xp: 0, kills: 0,
     fireTimer: 0, dashCd: 0, dashCdMax: 3.6, dashCharges: 1, dashT: 0, dashDirX: 0, dashDirZ: -1, dashSpeed: 0, invuln: 0, portalCd: 0, trapCd: 0,
     shield: 0, shieldRecharge: 0, shieldDelay: 0, noDamageT: 0,
@@ -2040,14 +2320,17 @@ function recalcMaxHp(e, healFrac = 0) {
 }
 
 function findSpawnPoint(alt, { avoidPlayer = false, minR, maxR } = {}) {
-  const lo = alt === 0 ? 37.5 : alt === 1 ? 22.9 : 10.8;
-  const hi = alt === 0 ? 53.0 : alt === 1 ? 31.4 : 17.6;
-  for (let tries = 0; tries < 80; tries++) {
+  // Spawns à au moins ~4,5 m du bord extérieur de l'étage, 5,5 m de tout autre bot, 9 m du joueur et hors obstacles.
+  const lo = alt === 0 ? 46.5 : alt === 1 ? 28.2 : 13.5;
+  const hi = alt === 0 ? 67.5 : alt === 1 ? 38.8 : 21.8;
+  for (let tries = 0; tries < 120; tries++) {
     const a = Math.random() * TAU;
     const r = rand(minR ?? lo, maxR ?? Math.max(lo + 0.2, hi));
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (avoidPlayer && dist2d(x, z, PLAYER_START.x, PLAYER_START.z) < 9) continue;
     let ok = true;
+    for (const b of bots) if (b.alt === alt && dist2d(x, z, b.x, b.z) < 5.5) { ok = false; break; }
+    if (!ok) continue;
     for (const o of OBSTACLES[alt]) if (dist2d(x, z, o.x, o.z) < o.r + 1.4) { ok = false; break; }
     if (!ok) continue;
     for (const p of PORTALS) {
@@ -2072,6 +2355,9 @@ function createPlayerEntity(spellKey) {
   const p = createCombatantBase(nextEntityId++, 'Vous', true, spellKey, 'joueur');
   p.level = 1; p.alt = 0; p.x = PLAYER_START.x; p.z = PLAYER_START.z; p.y = LEVEL_Y[0];
   p.aimX = 0; p.aimZ = 40; p.facing = Math.PI;
+  p.loadout = ['feu', 'feu']; p.comboKey = comboKeyFromPair(p.loadout[0], p.loadout[1]);
+  // Refonte session 2 : 3e emplacement (débloqué au niveau 5 ou par le coffre), relique temporaire, bouclier temporaire du coffre.
+  p.slot3Unlocked = false; p.selectedSlot3 = false; p.relicT = 0; p.tempShield = 0; p.tempShieldT = 0; p.launchT = 0;
   p.fireTimer = 0; p.dashCharges = 1; p.dashCdMax = 3.6;
   // Équipement et personnage choisis dans le menu : bonus plafonnés.
   p.gearDef = computeGearBonuses(); p.charKey = playerCharacterKey();
@@ -2079,7 +2365,7 @@ function createPlayerEntity(spellKey) {
   p.dashCdMax = getDashMax(p); p.dashCharges = p.b.dashMaxCharges || 1;
   if (p.gearDef.shieldCap > 0) { p.b.shieldCap += p.gearDef.shieldCap; p.b.shieldRechargeTime = 8; p.shield = p.b.shieldCap; }
   recalcMaxHp(p, 0); p.hp = p.maxHp;
-  p.invuln = 4.0; // v147 : courte protection de spawn (4 s) pour éviter la mort immobile en début de partie.
+  p.invuln = 1.2; // grâce de spawn : les bots n'agressent pas le joueur pendant SPAWN_GRACE (15 s)
   createMageVisual(p);
   p.mesh.position.set(p.x, p.y, p.z);
   p.mesh.visible = false; // FPS : le corps du joueur n'est pas affiché à l'écran
@@ -2089,7 +2375,8 @@ function createPlayerEntity(spellKey) {
 
 /* Équipement des bots : visible par rareté (gris, bleu, violet, orange, rouge). */
 function botGearFor(def) {
-  const family = familyForSpell(def.spell);
+  const famIdx = ((def.level || 1) + (def.alt || 0)) % 3;
+  const family = ['obsidian', 'spores', 'gravity'][famIdx];
   if (def.tier === 'novice') return { weapon: { rarity: 0, family }, armor: { rarity: 0, family }, hat: { rarity: 0, family } };
   if (def.tier === 'adepte') return { weapon: { rarity: 1, family }, armor: { rarity: def.alt >= 1 ? 1 : 0, family }, hat: { rarity: 1, family } };
   if (def.tier === 'champion') return { weapon: { rarity: def.level >= 8 ? 3 : 2, family }, armor: { rarity: 2, family }, hat: { rarity: 2, family } };
@@ -2100,6 +2387,9 @@ function addNameplate(e) {
   const tier = TIERS[e.tier] || TIERS.novice;
   const root = document.createElement('div'); root.className = 'nameplate';
   const name = document.createElement('div'); name.className = 'np-name'; name.style.color = tier.css;
+  const domEl = dominantElemOf(e);
+  const elem = document.createElement('span'); elem.className = 'np-elem np-elem-' + domEl; elem.style.color = ELEMENTS[domEl].css; elem.innerHTML = ELEMENT_ICON_SVG[domEl];
+  name.appendChild(elem);
   const lvl = document.createElement('span'); lvl.className = 'np-level'; lvl.textContent = `Nv ${e.level}`;
   name.appendChild(lvl);
   if (e.tier === 'legende') { const c = document.createElement('span'); c.className = 'np-crown'; c.textContent = '♛'; name.appendChild(c); }
@@ -2110,19 +2400,20 @@ function addNameplate(e) {
   fill.style.background = ({ novice: '#6fe3a1', adepte: '#6bb8ff', champion: '#c295ff', legende: '#ffbd5e' })[e.tier] || '#6fe3a1';
   root.append(name, bar);
   dom.nameplates.appendChild(root);
-  e.np = { root, lvl, bar, fill, lastHp: -1, lastLvl: -1, lastAlt: e.alt, shown: null, opacity: null, transform: null, mist: null };
+  e.np = { root, lvl, bar, fill, elem, domEl, lastHp: -1, lastLvl: -1, lastAlt: e.alt, shown: null, opacity: null, transform: null, mist: null };
 }
 
 function createBotEntity(def) {
   const id = nextEntityId++;
-  const b = createCombatantBase(id, def.name, false, def.spell, def.tier);
+  const b = createCombatantBase(id, def.name, false, def.combo, def.tier);
+  b.comboKey = def.combo || 'ff'; b.loadout = (COMBOS[b.comboKey].triple || COMBOS[b.comboKey].pair).slice();
   b.level = def.level; b.alt = def.alt; b.baseLevel = def.level; b.maxAltReached = def.alt;
   const sp = findSpawnPoint(def.alt, { avoidPlayer: def.alt === 0 });
   b.x = sp.x; b.z = sp.z; b.y = LEVEL_Y[def.alt];
   b.gear = botGearFor(def);
   createMageVisual(b);
   b.maxHp = Math.round(BOT_BASE_HP * (BOT_TIER_HP[b.tier] || 1) * powerScale(b)); b.hp = b.maxHp;
-  b.fireTimer = rand(2.0, 3.6); b.portalCd = rand(1.5, 3.5); b.dashCd = rand(1, 3);
+  b.fireTimer = rand(1.8, 3.4); b.portalCd = rand(1.5, 3.5); b.dashCd = rand(1, 3);
   b.aimX = 0; b.aimZ = 0;
   const tier = TIERS[def.tier];
   b.persona = def.tier === 'legende' ? 'prudent' : BOT_PERSONA_ORDER[(id - 2) % 3];
@@ -2130,12 +2421,8 @@ function createBotEntity(def) {
     think: rand(1.0, 2.2), targetId: null, lastTargetId: null, reactT: 0, goal: 'crystal', goalX: sp.x, goalZ: sp.z, strafeDir: Math.random() < 0.5 ? -1 : 1,
     strafeT: rand(0.6, 1.6), wanderT: 0, dashCheckT: 0, retreatT: 0, climbT: 0, inaccuracy: tier.inaccuracy, aggr: tier.aggression, dashChance: tier.dashChance,
     lastGoalX: sp.x, lastGoalZ: sp.z, stuckT: 0, rampId: null,
-    persona: b.persona, trackX: null, trackZ: null, lastSeenX: null, lastSeenZ: null, lastSeenT: -99
+    persona: b.persona, trackX: null, trackZ: null, lastSeenX: null, lastSeenZ: null, lastSeenT: -99, gardenSince: null, underSince: null
   };
-  // Les bots choisissent aussi leurs talents (logique simplifiée) pour rester dangereux.
-  refreshSpellDerived(b);
-  for (let lv = 2; lv <= b.level; lv++) botPickForLevel(b, lv);
-  if (b.ult) b.ultCd = rand(3, 8);
   b.mesh.position.set(b.x, b.y, b.z);
   addNameplate(b);
   return b;
@@ -2179,10 +2466,12 @@ function pointBlockedForPickup(alt, x, z, margin = 0) {
   return false;
 }
 function findCrystalPoint(alt) {
-  const lo = alt === 0 ? 36.8 : alt === 1 ? 22.9 : 3.6;
-  const hi = alt === 0 ? 55.0 : alt === 1 ? 32.2 : 18.8;
+  // Alt. 0 : toute l'assiette (jardins + dessous de la montagne), tirage uniforme en surface :
+  // environ un tiers des cristaux pousse sous la structure.
+  const lo = alt === 0 ? 8 : alt === 1 ? 27.6 : 4.4;
+  const hi = alt === 0 ? 69 : alt === 1 ? 39.6 : 22.2;
   for (let i = 0; i < 40; i++) {
-    const a = Math.random() * TAU, r = rand(lo, hi);
+    const a = Math.random() * TAU, r = alt === 0 ? Math.sqrt(rand(lo * lo, hi * hi)) : rand(lo, hi);
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (!pointBlockedForPickup(alt, x, z)) return { x, z };
   }
@@ -2206,12 +2495,20 @@ function spawnPickup(alt, x, z, baseXp, opts = {}) {
 }
 /* Traînées de cristaux : petits chemins lumineux qui guident vers les portails et rampes (altitudes supérieures). */
 const CRYSTAL_TRAIL_DEFS = [
-  { alt: 0, pts: [[47, 41], [44.5, 38.5], [42, 36], [39.5, 33.5], [37.5, 31]] },
-  { alt: 0, pts: [[-24, -45], [-27, -41.5], [-30, -38], [-32.5, -34.5], [-34.5, -31]] },
-  { alt: 0, pts: [[-51, 10], [-49, 7.5], [-47.5, 5], [-46, 2.5], [-44.8, 0.8]] },
-  { alt: 1, pts: [[10, -22], [8, -23.5], [6, -25], [3.5, -26.5], [1.5, -28.2]] },
-  { alt: 1, pts: [[32, -6], [30, -8.5], [28.5, -11], [27, -13.5], [25.5, -15.5]] },
-  { alt: 1, pts: [[-32, 6], [-30, 8.5], [-28.5, 11], [-27, 13.5], [-25.2, 15.5]] }
+  // Alt. 0 — vers le portail est (p0a)
+  { alt: 0, pts: [[56, 43], [53.4, 41.4], [51, 39.9], [48.6, 38.4], [46.6, 37.1]] },
+  // Alt. 0 — vers le portail ouest (p0b)
+  { alt: 0, pts: [[-34, -54], [-37.2, -49.4], [-40.4, -45], [-43, -41], [-45.5, -38.2]] },
+  // Alt. 0 — sous la montagne : du centre vers la sortie sud-est
+  { alt: 0, pts: [[12, 10], [16, 14], [20, 18.5], [24, 23], [27.5, 27]] },
+  // Alt. 0 — vers la rampe ouest (r01w)
+  { alt: 0, pts: [[-64, 13], [-61.6, 11.2], [-59.2, 9.2], [-57, 7], [-55.6, 4.9]] },
+  // Alt. 1 — vers la rampe nord (r12n)
+  { alt: 1, pts: [[12.5, -36.5], [10.2, -37.4], [8.2, -38], [6.4, -38.5], [4.9, -39]] },
+  // Alt. 1 — vers le portail p1a (est)
+  { alt: 1, pts: [[39.5, -11], [37.6, -13.2], [35.8, -15.4], [34.1, -17.3], [32.8, -18.9]] },
+  // Alt. 1 — vers le portail p1b (ouest)
+  { alt: 1, pts: [[-39.5, 11], [-37.6, 13.2], [-35.8, 15.4], [-34.1, 17.3], [-32.8, 18.9]] }
 ];
 let trailSeq = 0; const trailPoints = [];
 function buildTrailPoints() {
@@ -2252,11 +2549,11 @@ function spawnCrystalCluster(alt, want) {
 }
 /* v147 : groupe de cristaux garanti autour du spawn du joueur (visible et ramassable dès les premières secondes). */
 function spawnSpawnCrystals(want) {
-  const spots = [[-4.5, 50.5], [4.5, 50.5], [-8, 47], [8, 47], [0, 53.5], [-6, 54.5], [6, 54.5]];
+  const spots = [[-4.5, 62.5], [4.5, 62.5], [-8, 59.5], [8, 59.5], [0, 65.5], [-6, 66.5], [6, 66.5]];
   let placed = 0;
-  for (const [ox, oz] of spots) {
+  for (const [ptx, ptz] of spots) {
     if (placed >= want) break;
-    const pt = clampToWalkablePoint(0, PLAYER_START.x + ox, PLAYER_START.z + oz, 0.4);
+    const pt = clampToWalkablePoint(0, PLAYER_START.x + ptx, PLAYER_START.z + ptz, 0.4);
     if (pointBlockedForPickup(0, pt.x, pt.z, 0)) continue;
     if (pickups.some((p) => p.alt === 0 && dist2d(p.x, p.z, pt.x, pt.z) < 2.2)) continue;
     spawnPickup(0, pt.x, pt.z, crystalBaseXp(0));
@@ -2295,7 +2592,7 @@ const isTouchUi = () => document.body.classList.contains('touch-ui');
 function clearGroup(g) { while (g.children.length) g.remove(g.children[0]); }
 
 function resetSession() {
-  for (const g of [actorsGroup, projectilesGroup, cloudsGroup, orbsGroup, fxGroup, mushroomsGroup, satellitesGroup, viewGroup]) { disposeObject3D(g); clearGroup(g); }
+  for (const g of [actorsGroup, projectilesGroup, zonesGroup, cloudsGroup, orbsGroup, fxGroup, mushroomsGroup, satellitesGroup, viewGroup]) { disposeObject3D(g); clearGroup(g); }
   for (const im of pickupInstances) im.count = 0;
   for (const im of haloInstances) im.count = 0;
   for (const im of beamInstances) im.count = 0;
@@ -2303,12 +2600,17 @@ function resetSession() {
   if (combatants) for (const c of combatants) c.satMeshes = [];
   dom.nameplates.innerHTML = '';
   dom.toasts.innerHTML = '';
-  projectiles = []; clouds = []; orbs = []; pickups = []; mushrooms = []; effects = []; fallingLances = []; beams = []; ultTimers = []; telegraphs = [];
+  discoveredCombos.clear(); objectiveChest = false;
+  if (dom.killfeed) dom.killfeed.innerHTML = '';
+  projectiles = []; zones = []; clouds = []; orbs = []; pickups = []; mushrooms = []; effects = []; fallingLances = []; beams = []; ultTimers = []; telegraphs = [];
   for (const k in dmgTotals) delete dmgTotals[k];
   currentOffer = []; offerMode = 'normal'; offerGuardUntil = 0; clearTimeout(armTimer);
   combatants = []; bots = []; player = null;
   gameTime = 0; killCount = 0; aliveCount = 20; playerRank = 20; pendingLevelUps = 0; currentOffer = [];
   nextEntityId = 1; nextPickupId = 1; crystalSpawnTimer = 0; endStats = null;
+  if (dom.levelCards) dom.levelCards.classList.add('hidden');
+  if (dom.talentCards) { dom.talentCards.innerHTML = ''; dom.talentCards.classList.remove('arming'); }
+  if (dom.steamOverlay) dom.steamOverlay.classList.remove('show');
   mist.phase = 0; mist.current = MIST_SEQ[0]; mist.from = MIST_SEQ[0]; mist.to = MIST_SEQ[0]; mist.t = 1; mist.nextShrinkAt = MIST_INTERVAL; mist.firstWarned = false;
   pulse.timer = 9; pulse.warn = false; pulse.warnT = 0; pulse.count = 0;
   // Correctif de reproductibilité : le tick de brume repart à zéro à chaque partie (sinon sa phase dérive d'une partie à l'autre).
@@ -2316,18 +2618,25 @@ function resetSession() {
   hideZoneToast();
   if (dom.dmgNumbers) dom.dmgNumbers.innerHTML = '';
   if (dom.hudLastDmg) dom.hudLastDmg.classList.add('hidden');
+  if (dom.objectiveMarker) dom.objectiveMarker.classList.add('hidden');
   if (dom.crystalMarker) dom.crystalMarker.classList.add('hidden');
   if (dom.safeMarker) dom.safeMarker.classList.add('hidden');
   if (dom.mistAlert) dom.mistAlert.classList.remove('show', 'danger');
   if (dom.damageFlash) dom.damageFlash.classList.remove('show');
-  CHEST.opened = false; CHEST.by = null; CHEST.openT = 0;
+  CHEST.opened = false; CHEST.by = null; CHEST.openT = 0; CHEST.prog = 0; CHEST.byName = null; CHEST.startedBy = null; CHEST.paused = false; CHEST.pausedSoftT = 0; CHEST.owner = null; CHEST.emptyT = 0;
+  pendingChestOffer = false; pendingLevelUps = 0;
+  RELIC.active = true; RELIC.cooldown = 0; RELIC.t = 0;
+  CRYSTAL_RAIN.active = false; CRYSTAL_RAIN.done = false; CRYSTAL_RAIN.t = 0; CRYSTAL_RAIN.spawnT = 0; CRYSTAL_RAIN.count = 0; CRYSTAL_RAIN.alt = 1;
+  resetCrystalRainBeam();
   if (chestLid) chestLid.rotation.x = 0;
+  if (chestGroup) chestGroup.visible = true;
+  if (chestRingGroup) { chestRingGroup.visible = true; chestProgressRing.visible = false; }
   if (chestBeam) chestBeam.visible = true;
   if (chestGlow) chestGlow.material.opacity = 0.55;
   for (const t of TRAPS) { t.cd = 0; }
   for (const tm of TRAP_MESHES) { tm.flash = 0; tm.group.scale.setScalar(1); }
   dom.mistEdge.classList.remove('outside'); dom.vignette.classList.remove('low'); dom.pulseAlert.classList.remove('show');
-  input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.joyX = 0; input.joyY = 0; input.joyId = null;
+  input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.power = false; input.powerPending = false; input.joyX = 0; input.joyY = 0; input.joyId = null;
   dom.joystickKnob.style.transform = 'translate(0px, 0px)'; dom.btnFire.classList.remove('pressed');
   if (fogWall) { fogWall.scale.set(mist.current, 1, mist.current); fogPoints.scale.set(mist.current, 1, mist.current); }
 }
@@ -2335,7 +2644,7 @@ function resetSession() {
 function setupTutorialScene() {
   if (!tut.active || !player) return;
   // Quatre mannequins d'entraînement immobiles, de chaque côté de la rampe devant le joueur.
-  const spots = [[-5.2, 43.2], [5.2, 43.2], [-9.2, 37.8], [9.2, 37.8]];
+  const spots = [[-5.6, 54.5], [5.6, 54.5], [-9.4, 49.5], [9.4, 49.5]];
   let n = 0;
   for (const b of bots) {
     if (n >= spots.length) break;
@@ -2366,12 +2675,10 @@ function setupTutorialScene() {
 }
 
 function startGame(spellKey) {
-  if (!SPELLS[spellKey]) spellKey = 'lance';
-  selectedSpell = spellKey; profile.selectedSpell = spellKey; saveProfile();
   resetSession();
   state = 'playing';
   camState.yaw = Math.PI; camState.pitch = -0.03; camState.recoil = 0; camState.recoilVel = 0; camState.bobT = 0; camState.lookId = null;
-  player = createPlayerEntity(spellKey);
+  player = createPlayerEntity('lance');
   combatants.push(player);
   buildWeaponView();
   for (const def of BOT_ROSTER) { const b = createBotEntity(def); bots.push(b); combatants.push(b); }
@@ -2384,7 +2691,9 @@ function startGame(spellKey) {
   spawnTrailCrystals();
   syncPickupInstances();
   closeSubPanels();
-  dom.menu.classList.add('hidden'); dom.pause.classList.add('hidden'); dom.levelup.classList.add('hidden'); dom.result.classList.add('hidden');
+  dom.menu.classList.add('hidden'); dom.pause.classList.add('hidden'); dom.result.classList.add('hidden');
+  if (dom.levelup) dom.levelup.classList.add('hidden');
+  if (dom.levelCards) dom.levelCards.classList.add('hidden');
   dom.hud.classList.remove('hidden');
   dom.btnPause.textContent = '⏸';
   attCam.ready = false;
@@ -2398,6 +2707,8 @@ function startGame(spellKey) {
     showToast('Didacticiel : suivez les étapes pour apprendre à jouer.', 'good');
   } else {
     showZoneToast('Jardins brisés · Alt. 0', 'good');
+    // Annonce courte de départ : tout le monde sait que le coffre est au sommet (faisceau doré visible de partout).
+    scheduleUlt(1.4, () => { if (state === 'playing' && !tut.active) { showToast('Le coffre d’Aether est apparu au sommet : montez par les rampes ou les portails pour tenter de l’ouvrir !', 'gold'); sfx('portal'); } });
   }
 }
 
@@ -2407,25 +2718,23 @@ function showMenu() {
   clearInput();
   resetSession();
   state = 'menu';
-  dom.hud.classList.add('hidden'); dom.pause.classList.add('hidden'); dom.levelup.classList.add('hidden'); dom.result.classList.add('hidden');
+  dom.hud.classList.add('hidden'); dom.pause.classList.add('hidden'); dom.result.classList.add('hidden');
+  if (dom.levelup) dom.levelup.classList.add('hidden');
   closeSubPanels();
   dom.menu.classList.remove('hidden');
   dom.reticle.classList.remove('active', 'enemy');
   hideZoneToast();
+  if (dom.objectiveMarker) dom.objectiveMarker.classList.add('hidden');
   if (dom.crystalMarker) dom.crystalMarker.classList.add('hidden');
   if (dom.safeMarker) dom.safeMarker.classList.add('hidden');
   if (dom.mistAlert) dom.mistAlert.classList.remove('show', 'danger');
+  if (dom.steamOverlay) dom.steamOverlay.classList.remove('show');
   tut.active = false; updateTutorialUI();
   applyFov();
-  refreshSpellCards();
   refreshMenuUI();
 }
 
-function refreshSpellCards() {
-  document.querySelectorAll('.spell-card').forEach((btn) => {
-    btn.setAttribute('aria-pressed', btn.dataset.spell === selectedSpell ? 'true' : 'false');
-  });
-}
+function refreshSpellCards() { /* les cartes de sorts du menu ont été remplacées par les éléments (v150) */ }
 
 function togglePause(force) {
   if (state === 'playing') {
@@ -2482,11 +2791,7 @@ function flashScreen(kind = 'gold') {
 
 function gainXp(e, amount) {
   if (!e || !e.alive || amount <= 0) return;
-  // v148 : jeu rapide — XP joueur renforcé pour suivre le rythme des éliminations accélérées (bots inchangés).
-  // Rééquilibrage : XP joueur ×1,333 pour la Lance, ×1,342 pour Spores, ×1,30 pour Gravité, afin de réduire l'écart de victoires et d'homogénéiser le niveau 9.
-  // Seuils du joueur : Spores 1→2 à 85 XP et 8→9 à 805 XP (voir XP_PLAYER_SPORES_L2, XP_PLAYER_SPORES_L9) ; Gravité 8→9 à 560 XP ; Lance 8→9 à 785 XP.
-  // (avant ces correctifs : ×1,25 pour la Lance, ×1,20 pour Spores et Gravité, seuil 8→9 à 760 pour tous).
-  if (e.isPlayer) amount *= (e.spell === 'gravity' ? 1.30 : e.spell === 'spores' ? 1.342 : 1.333) * (1 + clamp((e.gearDef?.xpPct || 0) + (e.charKey === 'pip' ? 0.06 : 0), 0, 0.4));
+  if (e.isPlayer) amount *= XP_PLAYER_MULT * (1 + clamp((e.gearDef?.xpPct || 0) + (e.charKey === 'pip' ? 0.06 : 0), 0, 0.4));
   else amount *= 0.62;
   e.xp += amount;
   let ups = 0;
@@ -2502,11 +2807,15 @@ function gainXp(e, amount) {
     if (e.isPlayer) {
       pendingLevelUps += ups;
       sfx('levelup');
-      recalcMaxHp(e, 0.15);
-      if (state === 'playing' || state === 'levelup') openTalentOffer();
+      recalcMaxHp(e, 0.12);
+      // Refonte session 2 : le 3e emplacement se débloque au niveau 5 (ou plus tôt via le coffre du sommet).
+      if (e.level >= 5 && !e.slot3Unlocked) unlockSlot3(e, 'level');
+      // Cartes de niveau sans pause : le combat continue (state reste 'playing' et les entrées ne sont pas vidées).
+      if (state === 'playing') {
+        if (!currentOffer.length) presentTalentOffer(); else updateTalentQueueLabel();
+      }
     } else {
-      for (let lv = oldLevel + 1; lv <= e.level; lv++) botPickForLevel(e, lv);
-      recalcMaxHp(e, 0.18);
+      recalcMaxHp(e, 0.15);
       if (e.np) e.np.lvl.textContent = `Nv ${e.level}`;
     }
   }
@@ -2563,30 +2872,13 @@ function botPickForLevel(b, newLevel) {
   else if (avail.length) applySpellTalent(b, pick(avail).key);
 }
 
-function makeSpellCard(p, exclude) {
-  const tree = TALENT_TREES[p.spell];
-  const list = tree.talents.filter((t) => canTakeTalent(p, t) && !exclude.has('s_' + t.key));
-  if (!list.length) return null;
-  const def = pick(list);
-  const next = (p.upCount[def.key] || 0) + 1;
-  const card = { id: 's_' + def.key, cat: 'spell', key: def.key, name: def.name, icon: def.icon, rarity: def.rarity, desc: frDecimals(def.desc(p, next)), catLabel: `Sort · ${SPELLS[p.spell].name}`, pips: { n: next, max: def.max } };
-  exclude.add(card.id);
-  return card;
-}
-function makeBonusCard(p, exclude) {
-  const list = BONUS_KEYS.filter((k) => (p.bonusStacks[k] || 0) < (BONUS_DEFS[k].max || BONUS_MULT_MAX) && !exclude.has('b_' + k));
-  if (!list.length) return null;
-  const key = pick(list);
-  const def = BONUS_DEFS[key];
-  const ri = def.fixedRarity != null ? def.fixedRarity : rollRarity(p.level);
-  const snap = snapshotTalentState(p);
-  applyBonusPick(p, key, ri);
-  const desc = frDecimals(def.desc(p, ri, p.bonusStacks[key]));
-  restoreTalentState(p, snap);
-  const next = (p.bonusStacks[key] || 0) + 1;
-  const card = { id: 'b_' + key, cat: 'bonus', key, name: def.name, icon: def.icon, rarity: ri, desc, catLabel: 'Bonus commun', pips: { n: next, max: def.max || BONUS_MULT_MAX } };
-  exclude.add(card.id);
-  return card;
+/* ---------- Cartes de niveau (refonte session 1) : pouvoirs élémentaires et bonus variés ---------- */
+function makePowerCard(p, key, exclude) {
+  const def = POWER_DEFS[key]; if (!def) return null;
+  const id = 'p_' + key; if (exclude.has(id)) return null;
+  const next = (p.pw[key] || 0) + 1; if (next > def.max) return null;
+  exclude.add(id);
+  return { id, cat: 'power', key, name: def.name, icon: def.icon, rarity: def.rarity, desc: frDecimals(def.desc(p)), catLabel: def.catLabel, pips: def.max > 1 ? { n: next, max: def.max } : { n: 1, max: 1 } };
 }
 function makeHealCard(p, exclude, allowDup = false, suffix = '') {
   const id = 'heal' + suffix;
@@ -2594,38 +2886,51 @@ function makeHealCard(p, exclude, allowDup = false, suffix = '') {
   const ri = rollRarity(p.level);
   const pct = HEAL_PCT[ri];
   const amount = Math.round(pct * p.maxHp);
-  const card = { id, cat: 'heal', key: 'heal', name: HEAL_NAMES[ri], icon: 'heal', rarity: ri, desc: `Rend ${Math.round(pct * 100)} % de vos PV max (${amount} PV).`, catLabel: 'Soin', pips: null };
+  const card = { id, cat: 'heal', key: 'heal', name: HEAL_NAMES[ri], icon: 'heal', rarity: ri, desc: `Rend ${Math.round(pct * 100)} % de vos PV max (${amount} PV).`, catLabel: 'Soin immédiat', pips: null, pct };
   exclude.add(id);
   return card;
 }
-function makeUltimateCard(p, key, exclude) {
-  const def = ULTIMATES[key];
-  const id = 'u_' + key;
-  if (exclude.has(id)) return null;
-  exclude.add(id);
-  return { id, cat: 'ultimate', key, name: def.name, icon: def.icon, rarity: 3, desc: frDecimals(def.desc(p)), catLabel: 'Ultime · Niveau 9', pips: { n: 1, max: 1 } };
-}
-
 function buildTalentOffer(p) {
   const cards = [], ids = new Set();
-  const s0 = makeSpellCard(p, ids); if (s0) cards.push(s0);
+  const lv = p.level;
+  // Pouvoir majeur : proposé à coup sûr au niveau 5, puis de nouveau au niveau 6 s'il n'est pas encore pris.
+  if (!p.ultUnlocked && lv >= 5) { const c = makePowerCard(p, 'surcharge', ids); if (c) cards.push(c); }
+  // Soin d'urgence quand les PV sont bas.
+  const hpFrac = p.hp / p.maxHp;
+  if (hpFrac < 0.62 && Math.random() < (hpFrac < 0.4 ? 1 : 0.5)) { const h = makeHealCard(p, ids); if (h) cards.push(h); }
+  // Au moins un pouvoir élémentaire (nouvel effet, pas un pourcentage) tant qu'il en reste.
+  const elemPool = ELEMENT_POWER_KEYS.filter((k) => (p.pw[k] || 0) < POWER_DEFS[k].max && !ids.has('p_' + k));
+  if (cards.length < 3 && elemPool.length && Math.random() < 0.85) { const c = makePowerCard(p, pick(elemPool), ids); if (c) cards.push(c); }
+  // Compléter par tirage pondéré parmi les pouvoirs disponibles.
   let guard = 0;
-  while (cards.length < 3 && guard++ < 24) {
-    let c = null;
-    if (p.hp < p.maxHp * 0.72 && !ids.has('heal') && Math.random() < 0.5) c = makeHealCard(p, ids);
-    if (!c) c = makeBonusCard(p, ids);
-    if (!c) c = makeHealCard(p, ids);
-    if (!c) c = makeSpellCard(p, ids);
-    if (!c) c = makeHealCard(p, ids, true, '_' + cards.length);
-    if (!c) break;
-    cards.push(c);
+  while (cards.length < 3 && guard++ < 40) {
+    const pool = Object.keys(POWER_DEFS).filter((k) => k !== 'surcharge' && (p.pw[k] || 0) < POWER_DEFS[k].max && !ids.has('p_' + k));
+    if (!pool.length) break;
+    const weights = pool.map((k) => {
+      let w = POWER_DEFS[k].weight || 1;
+      if (k === 'secondWind' && hpFrac > 0.7) w *= 0.35;
+      return Math.max(0.01, w);
+    });
+    let r = Math.random() * weights.reduce((a, b) => a + b, 0), idx = 0;
+    for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) { idx = i; break; } }
+    const c = makePowerCard(p, pool[idx], ids); if (c) cards.push(c);
   }
+  // Filet de sécurité : toujours 3 cartes.
+  while (cards.length < 3) { const h = makeHealCard(p, ids, true, '_' + cards.length); if (!h) break; cards.push(h); }
   return cards.slice(0, 3);
 }
-function buildUltimateOffer(p) {
-  const cards = [], ids = new Set();
-  for (const key of TALENT_TREES[p.spell].ultimates) { const c = makeUltimateCard(p, key, ids); if (c) cards.push(c); }
-  return cards;
+function applyPowerCard(p, key) {
+  const def = POWER_DEFS[key]; if (!def) return false;
+  const rank = (p.pw[key] || 0) + 1; if (rank > def.max) return false;
+  p.pw[key] = rank;
+  if (key === 'cadence') p.b.focusPct = Math.min(FOCUS_CAP, p.b.focusPct + 0.15);
+  else if (key === 'bouclier') { const add = rank === 1 ? 25 : 20; p.b.shieldCap += add; p.b.shieldRechargeTime = 8; p.shield = Math.min(p.b.shieldCap, p.shield + add); p.noDamageT = 0; }
+  else if (key === 'regen') p.b.regen += rank === 1 ? 0.9 : 0.7;
+  else if (key === 'vitesse') { p.b.speedPct = Math.min(SPEED_CAP, p.b.speedPct + (rank === 1 ? 0.10 : 0.08)); p.b.dashSpeedPct += 0.10; }
+  else if (key === 'secondWind') p.secondWind = true;
+  else if (key === 'surcharge') { p.ultUnlocked = true; p.powerCd = 0; }
+  p.dashCdMax = getDashMax(p);
+  return true;
 }
 
 function armTalentGuard() {
@@ -2635,89 +2940,114 @@ function armTalentGuard() {
   armTimer = setTimeout(() => dom.talentCards.classList.remove('arming'), TALENT_GUARD_MS + 30);
 }
 
-function presentTalentOffer() {
-  const ultMode = player.level >= 9 && !player.ult;
-  offerMode = ultMode ? 'ultimate' : 'normal';
-  currentOffer = ultMode ? buildUltimateOffer(player) : buildTalentOffer(player);
-  dom.levelup.dataset.mode = offerMode;
-  dom.talentLevel.textContent = ultMode ? '9' : String(player.level);
-  dom.talentTitle.textContent = ultMode ? 'Choisissez votre ultime' : 'Choisissez votre pouvoir';
-  dom.talentSub.innerHTML = ultMode
-    ? 'Une seule carte ultime pour toute la partie. Cliquez ou appuyez sur <b>1</b> ou <b>2</b>.'
-    : 'Le temps est figé. Cliquez sur une carte ou appuyez sur <b>1</b>, <b>2</b> ou <b>3</b>.';
-  dom.talentQueue.textContent = pendingLevelUps > 1 ? `Encore ${pendingLevelUps - 1} choix de talent après celui-ci` : '';
-  if (tut.active && !ultMode && ((TUTORIAL_STEPS[tut.step] || {}).id === 'talent')) {
-    dom.talentTitle.textContent = 'Choisissez votre premier talent';
-    dom.talentSub.innerHTML = isTouchUi()
-      ? 'Touchez une carte : elle renforce votre sort pour toute la partie.'
-      : 'Choisissez une carte : elle renforce votre sort pour toute la partie. <b>Cliquez</b> ou appuyez sur <b>1</b>, <b>2</b> ou <b>3</b>.';
+function updateTalentQueueLabel() {
+  if (dom.talentQueue) dom.talentQueue.textContent = pendingLevelUps > 1 ? `Encore ${pendingLevelUps - 1} choix` : '';
+}
+/* Coffre du sommet (refonte session 2) : 3 cartes de récompense au choix, en bas, sans pause. */
+function buildChestOffer(p) {
+  const cards = [], ids = new Set();
+  // 1) 3e emplacement s'il est verrouillé, sinon un pouvoir élémentaire rare.
+  if (!p.slot3Unlocked) {
+    cards.push({ id: 'chest_slot3', cat: 'slot3', key: 'slot3', name: '3e emplacement d’élément', icon: 'elVent', rarity: 3, desc: 'Débloque tout de suite le 3e emplacement : 10 combinaisons à 3 éléments (Feu + Eau + Vent, etc.).', catLabel: 'Déblocage immédiat', pips: null });
+  } else {
+    const pool = ELEMENT_POWER_KEYS.filter((k) => (p.pw[k] || 0) < POWER_DEFS[k].max);
+    if (pool.length) { const c = makePowerCard(p, pick(pool), ids); if (c) { c.rarity = 3; c.catLabel = 'Pouvoir élémentaire rare'; cards.push(c); } }
+  }
+  // 2) Dash élémentaire renforcé.
+  if ((p.pw.dashElem || 0) < 2) cards.push({ id: 'chest_dash', cat: 'dash', key: 'dashElem', name: 'Dash élémentaire renforcé', icon: 'spectral', rarity: 3, desc: `Votre dash libère une onde élémentaire plus puissante (rang ${(p.pw.dashElem || 0) + 1}/2 : rayon et dégâts accrus).`, catLabel: 'Dash renforcé', pips: { n: (p.pw.dashElem || 0) + 1, max: 2 } });
+  // 3) Niveau gratuit.
+  cards.push({ id: 'chest_level', cat: 'level', key: 'level', name: 'Niveau gratuit', icon: 'surcharge', rarity: 3, desc: 'Gagnez immédiatement un niveau (et son choix de carte de niveau).', catLabel: 'Niveau +1', pips: null });
+  let g = 0;
+  while (cards.length < 3 && g++ < 4) { const h = makeHealCard(p, ids, true, '_chest' + cards.length); if (h) { h.rarity = 3; h.catLabel = 'Soin de secours'; cards.push(h); } }
+  return cards.slice(0, 3);
+}
+/* Cartes de niveau SANS PAUSE : state reste 'playing', le combat continue, les entrées ne sont pas vidées. */
+function presentTalentOffer(mode = 'normal') {
+  if (!player) return;
+  if (mode === 'chest') {
+    offerMode = 'chest';
+    currentOffer = buildChestOffer(player);
+    if (dom.talentKicker) dom.talentKicker.textContent = 'COFFRE';
+    dom.talentLevel.textContent = '';
+    if (dom.talentQueue) dom.talentQueue.textContent = 'Récompense du coffre';
+  } else {
+    if (pendingLevelUps <= 0) return;
+    offerMode = 'normal';
+    currentOffer = buildTalentOffer(player);
+    if (dom.talentKicker) dom.talentKicker.textContent = 'NIVEAU';
+    dom.talentLevel.textContent = String(player.level);
+    updateTalentQueueLabel();
   }
   renderTalentOffer();
+  dom.levelCards.classList.remove('hidden');
+  dom.talentCards.classList.remove('pop'); void dom.talentCards.offsetWidth; dom.talentCards.classList.add('pop');
   armTalentGuard();
-}
-
-function openTalentOffer() {
-  if (!player || pendingLevelUps <= 0) return;
-  state = 'levelup';
-  updateTutorialUI();
-  dom.pause.classList.add('hidden');
-  presentTalentOffer();
-  dom.levelup.classList.remove('hidden');
-  dom.reticle.classList.remove('active', 'enemy');
-  clearInput(); camState.lookId = null;
-  exitPointerLock(); // choix de talent : souris libérée sur PC
+  sfx('card');
+  // PC : la souris est libérée pour permettre le clic sur une carte, sans mettre le jeu en pause (pendingUnlock).
+  if (input.locked) { camState.pendingUnlock = true; exitPointerLock(); }
 }
 
 function renderTalentOffer() {
   dom.talentCards.innerHTML = '';
   dom.talentCards.classList.toggle('two', currentOffer.length === 2);
   currentOffer.forEach((card, i) => {
-    const R = RARITIES[card.rarity];
+    const R = RARITIES[card.rarity] || RARITIES[0];
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = `talent-card rarity-${R.css}`; btn.dataset.index = String(i); btn.dataset.cat = card.cat;
     btn.style.animationDelay = `${i * 0.06}s`;
     const pips = card.pips ? `<span>Rang ${card.pips.n}/${card.pips.max}</span><span class="tc-pips">${Array.from({ length: card.pips.max }, (_, k) => `<i class="${k < card.pips.n ? 'on' : ''}"></i>`).join('')}</span>` : '<span>Soin immédiat</span>';
     btn.innerHTML = `<span class="tc-key">${i + 1}</span><span class="tc-rarity">${R.label}</span><span class="tc-glyph">${talentIcon(card.icon)}</span><div class="tc-name">${card.name}</div><div class="tc-cat">${card.catLabel}</div><p class="tc-desc">${card.desc}</p><div class="tc-foot">${pips}</div>`;
-    btn.addEventListener('click', () => chooseTalent(i));
+    btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); chooseTalent(i); });
     dom.talentCards.appendChild(btn);
   });
 }
 
 function applyCard(p, card) {
-  const ri = card.rarity;
-  if (card.cat === 'spell') {
-    applySpellTalent(p, card.key);
-  } else if (card.cat === 'ultimate') {
-    p.ult = card.key; p.ultCd = 1.2; p.ultActiveT = 0;
-    refreshSpellDerived(p);
-    showToast(`Ultime obtenu : ${ULTIMATES[card.key].name} !`, 'gold');
-    flashScreen('gold');
-  } else if (card.cat === 'bonus') {
-    applyBonusPick(p, card.key, ri);
-    if (card.key === 'secondWind') showToast('Second souffle : vous reviendrez une fois à 30 % de vie.', 'gold');
+  if (card.cat === 'power') {
+    applyPowerCard(p, card.key);
+    if (card.key === 'surcharge') { showToast('Surcharge élémentaire débloquée : touche E ou bouton Surcharge !', 'gold'); flashScreen('gold'); }
+    else if (card.key === 'secondWind') showToast('Second souffle : vous reviendrez une fois avec 35 % de vie.', 'gold');
+    else showToast(`${card.name} obtenu !`, 'good');
   } else if (card.cat === 'heal') {
-    p.hp = Math.min(p.maxHp, p.hp + Math.round(HEAL_PCT[ri] * p.maxHp));
+    p.hp = Math.min(p.maxHp, p.hp + Math.round((card.pct || HEAL_PCT[card.rarity] || 0.3) * p.maxHp));
+  } else if (card.cat === 'slot3') {
+    unlockSlot3(p, 'chest');
+  } else if (card.cat === 'dash') {
+    applyPowerCard(p, 'dashElem');
+    showToast('Dash élémentaire renforcé !', 'gold');
+  } else if (card.cat === 'level') {
+    gainXp(p, Math.max(1, xpNeedFor(p, p.level) - p.xp));
+    showToast('Niveau gratuit obtenu !', 'gold');
   }
   p.dashCdMax = getDashMax(p);
 }
 
 function resolveTalentChoice(index, force = false) {
-  if (state !== 'levelup') return false;
+  if (state !== 'playing' || !player || !currentOffer.length) return false;
   if (!force && performance.now() < offerGuardUntil) return false;
   const card = currentOffer[index];
   if (!card) return false;
   applyCard(player, card);
   sfx('talent');
-  pendingLevelUps = Math.max(0, pendingLevelUps - 1);
-  if (pendingLevelUps > 0) {
-    presentTalentOffer();
+  if (offerMode === 'chest') {
+    offerMode = 'normal'; currentOffer = [];
+    if (pendingLevelUps > 0 && state === 'playing') presentTalentOffer('normal');
+    else {
+      dom.levelCards.classList.add('hidden');
+      dom.talentCards.classList.remove('arming', 'pop');
+      if (wantsPointerLock() && state === 'playing') requestPointerLock();
+    }
   } else {
-    currentOffer = []; offerMode = 'normal';
-    dom.levelup.classList.add('hidden');
-    dom.talentCards.classList.remove('arming');
-    state = 'playing';
-    lastFrame = performance.now();
-    if (wantsPointerLock()) requestPointerLock();
+    pendingLevelUps = Math.max(0, pendingLevelUps - 1);
+    if (pendingChestOffer && state === 'playing') { pendingChestOffer = false; presentTalentOffer('chest'); }
+    else if (pendingLevelUps > 0) {
+      presentTalentOffer('normal');
+    } else {
+      currentOffer = []; offerMode = 'normal';
+      dom.levelCards.classList.add('hidden');
+      dom.talentCards.classList.remove('arming', 'pop');
+      if (wantsPointerLock() && state === 'playing') requestPointerLock();
+    }
   }
   tutComplete('talent');
   if (tut.active) updateTutorialUI();
@@ -2728,66 +3058,27 @@ function chooseTalent(index) { return resolveTalentChoice(index, false); }
 
 function getBuildTags(e) {
   const tags = [];
-  const tree = TALENT_TREES[e.spell];
-  if (e.ult && ULTIMATES[e.ult]) tags.push(`★ ${ULTIMATES[e.ult].name}`);
-  for (const def of tree.talents) if (e.upCount[def.key]) tags.push(`${def.name} ×${e.upCount[def.key]}`);
-  for (const key of BONUS_KEYS) if (e.bonusStacks[key]) tags.push(`${BONUS_DEFS[key].name} ×${e.bonusStacks[key]}`);
+  const combo = comboOf(e);
+  tags.push(`${(combo.triple || combo.pair).map((k) => ELEMENTS[k].name).join(' + ')} · ${combo.name}`);
+  for (const key of Object.keys(POWER_DEFS)) if ((e.pw[key] || 0) > 0) tags.push(`${POWER_DEFS[key].name}${POWER_DEFS[key].max > 1 ? ' ×' + e.pw[key] : ''}`);
   return tags;
 }
 
-/* ---------- Écran d'arbre (pause) ---------- */
+/* ---------- Écran de pause : combinaison et pouvoirs de la partie ---------- */
 function renderTreeScreen() {
-  if (!player || !dom.treeBranches) return;
-  const p = player, tree = TALENT_TREES[p.spell];
-  dom.treePanel.dataset.spell = p.spell;
-  dom.treeSpellName.textContent = SPELLS[p.spell].name;
+  if (!player || !dom.treeBonuses) return;
+  const p = player, combo = comboOf(p);
   dom.treeLevel.textContent = `Niveau ${p.level}`;
-  const defByKey = {};
-  for (const t of tree.talents) defByKey[t.key] = t;
-  let html = '';
-  for (const br of tree.branches) {
-    html += `<div class="tree-branch"><div class="tree-branch-title">${br.name}</div><div class="tree-branch-nodes">`;
-    br.talents.forEach((key, idx) => {
-      const def = defByKey[key];
-      const rank = p.upCount[key] || 0;
-      const reqMet = !def.req || (p.upCount[def.req] || 0) >= 1;
-      let status, statusLabel;
-      if (rank >= def.max) { status = 'taken maxed'; statusLabel = 'MAX'; }
-      else if (rank > 0) { status = 'taken'; statusLabel = 'PRIS'; }
-      else if (reqMet) { status = 'available'; statusLabel = 'DISPO'; }
-      else { status = 'locked'; statusLabel = 'VERROUILLÉ'; }
-      const rk = rank > 0 ? rank : 1;
-      const tip = `${def.name} — ${RARITIES[def.rarity].label} — ${frDecimals(def.desc(p, rk))}`;
-      const pips = Array.from({ length: def.max }, (_, k) => `<i class="${k < rank ? 'on' : ''}"></i>`).join('');
-      const reqLine = status === 'locked' ? `<div class="tn-req">Requiert : ${defByKey[def.req].name}</div>` : '';
-      html += `<div class="tree-node ${status}" data-key="${key}" title="${tip}"><span class="tn-icon">${talentIcon(def.icon)}</span><div class="tn-info"><div class="tn-name">${def.name}</div><div class="tn-meta"><span>Rang ${rank}/${def.max}</span><span class="tn-pips">${pips}</span><span class="tn-status">${statusLabel}</span></div>${reqLine}</div></div>`;
-      if (idx < br.talents.length - 1) html += '<span class="tree-link" aria-hidden="true">›</span>';
-    });
-    html += '</div></div>';
-  }
-  dom.treeBranches.innerHTML = html;
-  let uhtml = '<div class="tree-ulti-head">Ultime · niveau 9</div>';
-  for (const key of tree.ultimates) {
-    const def = ULTIMATES[key];
-    let status, label, note = '';
-    if (p.ult === key) { status = 'taken'; label = 'CHOISI'; }
-    else if (p.ult) { status = 'locked'; label = 'NON CHOISI'; note = '<div class="tn-req">Autre ultime choisi</div>'; }
-    else if (p.level >= 9) { status = 'available'; label = 'DISPO'; }
-    else { status = 'locked'; label = 'VERROUILLÉ'; note = '<div class="tn-req">Niveau 9 requis</div>'; }
-    const tip = `${def.name} — Légendaire — ${frDecimals(def.desc(p))}`;
-    uhtml += `<div class="tree-node tree-ult ${status}" title="${tip}"><span class="tn-icon">${talentIcon(def.icon)}</span><div class="tn-info"><div class="tn-name">${def.name}</div><div class="tn-meta"><span>Rang ${p.ult === key ? 1 : 0}/1</span><span class="tn-status">${label}</span></div>${note}</div></div>`;
-  }
-  dom.treeUltimates.innerHTML = uhtml;
-  let bhtml = '';
-  for (const key of BONUS_KEYS) {
-    const n = p.bonusStacks[key] || 0;
+  let html = `<span class="tree-bonus" style="border-color:${combo.css};color:${combo.css}">${talentIcon(combo.icon)}${(combo.triple || combo.pair).map((k) => ELEMENTS[k].name).join(' + ')} · ${combo.name}</span>`;
+  for (const key of Object.keys(POWER_DEFS)) {
+    const n = p.pw[key] || 0;
     if (n > 0) {
-      const def = BONUS_DEFS[key];
-      const max = def.max || BONUS_MULT_MAX;
-      bhtml += `<span class="tree-bonus" title="${def.name}">${talentIcon(def.icon)}${def.name}<b>×${n}${max > 1 ? '/' + max : ''}</b></span>`;
+      const def = POWER_DEFS[key];
+      html += `<span class="tree-bonus" title="${def.name}">${talentIcon(def.icon)}${def.name}<b>${def.max > 1 ? '×' + n + '/' + def.max : ''}</b></span>`;
     }
   }
-  dom.treeBonuses.innerHTML = bhtml || '<span class="tree-empty">Aucun bonus commun pris pour l’instant. Prenez-en au fil des niveaux.</span>';
+  html += `<span class="tree-bonus" title="Objectif">Objectif · ${p.alt < 2 ? 'monter et survivre' : 'dernier mage debout'}</span>`;
+  dom.treeBonuses.innerHTML = html;
 }
 
 /* =====================================================================
@@ -2852,6 +3143,7 @@ function refreshMenuUI() {
   dom.menuCharPassive.textContent = ch.passive;
   dom.menuShards.textContent = String(profile.shards);
   dom.menuCollectionCount.textContent = `${profile.characters.length}/6`;
+  if (dom.menuCombosCount) dom.menuCombosCount.textContent = `${combosFoundSet() && TRIPLE_COMBO_LIST.filter((k) => combosFoundSet().has(k)).length}/10`;
   dom.menuInventoryCount.textContent = `${profile.inventory.length} objet${profile.inventory.length > 1 ? 's' : ''}`;
   const r = profile.records;
   dom.menuRecord.textContent = r.games ? `${r.wins} victoire${r.wins > 1 ? 's' : ''} / ${r.games} partie${r.games > 1 ? 's' : ''} · niv. ${r.bestLevel}` : 'aucune partie';
@@ -2866,15 +3158,38 @@ function askConfirm(kicker, title, text, yesLabel, onYes) {
   confirmAction = onYes; dom.confirmModal.classList.remove('hidden');
 }
 function closeSubPanels() {
-  for (const el of [dom.collection, dom.inventory, dom.settings, dom.confirmModal]) if (el) el.classList.add('hidden');
+  for (const el of [dom.collection, dom.inventory, dom.settings, dom.combos, dom.confirmModal]) if (el) el.classList.add('hidden');
   document.body.classList.remove('sub-open');
   confirmAction = null;
+}
+/* Écran simple des combinaisons découvertes (menu) : 10 combinaisons à 3 éléments + rappel des 6 à 2 éléments. */
+function combosFoundSet() {
+  const s = new Set(Array.isArray(profile.combosFound) ? profile.combosFound : []);
+  for (const k of discoveredCombos) s.add(k);
+  return s;
+}
+function renderCombosScreen() {
+  if (!dom.combosGrid) return;
+  const found = combosFoundSet();
+  const n3 = TRIPLE_COMBO_LIST.filter((k) => found.has(k)).length;
+  if (dom.combosCount) dom.combosCount.textContent = `${n3} / 10`;
+  let html = '';
+  for (const k of TRIPLE_COMBO_LIST) {
+    const c = COMBOS[k], ok = found.has(k);
+    const icons = c.triple.map((el) => `<span class="cmb-el" style="color:${ELEMENTS[el].css}">${ELEMENTS[el].name}</span>`).join('<i>+</i>');
+    html += `<article class="combo-tile ${ok ? 'found' : 'unknown'}" style="--cc:${c.css}">
+      <div class="cmb-glyph">${ok ? talentIcon(c.icon) : '?'}</div>
+      <div class="cmb-body"><div class="cmb-tag">${icons}</div><strong class="cmb-name">${ok ? c.name : 'Combinaison inconnue'}</strong><p class="cmb-desc">${ok ? c.desc : 'Découvrez-la en jeu pour révéler son nom et son effet.'}</p></div></article>`;
+  }
+  html += `<div class="combo-two-line"><span>À 2 éléments (6) :</span>${ELEM_COMBO_LIST.map((k) => { const c = COMBOS[k], ok = found.has(k); return `<b class="${ok ? 'ok' : ''}" style="color:${ok ? c.css : '#8b93a6'}">${ok ? c.name : '???'}</b>`; }).join('')}</div>`;
+  dom.combosGrid.innerHTML = html;
 }
 function openPanel(which) {
   closeSubPanels();
   document.body.classList.add('sub-open');
   if (which === 'collection') { dom.collection.classList.remove('hidden'); renderCollection(); }
   else if (which === 'inventory') { dom.inventory.classList.remove('hidden'); renderInventory(); }
+  else if (which === 'combos') { dom.combos.classList.remove('hidden'); renderCombosScreen(); }
   else { dom.settings.classList.remove('hidden'); syncSettingsUI(); }
 }
 function closePanel() { closeSubPanels(); refreshMenuUI(); }
@@ -2933,8 +3248,8 @@ function statCompareLines(it) {
 function gearBonusesSummary() {
   const gb = computeGearBonuses();
   const rows = [
-    ['Dégâts ' + SPELLS[selectedSpell].short, '+' + fmtPct(gb.dmgBySpell[selectedSpell] * 100)],
-    ['Recharge des sorts', '−' + fmtPct(gb.focusPct * 100)],
+    ['Dégâts élémentaires', '+' + fmtPct(gb.elemDmg * 100)],
+    ['Recharge des combinaisons', '−' + fmtPct(gb.focusPct * 100)],
     ['Réduction des dégâts', '+' + fmtPct(gb.armorPct * 100)],
     ['PV max', '+' + fmtPct(gb.hpPct * 100)],
     ['XP gagnée', '+' + fmtPct(gb.xpPct * 100)],
@@ -3016,6 +3331,9 @@ function endGame(victory, cause) {
   state = victory ? 'victory' : 'defeat';
   sfx(victory ? 'victory' : 'defeat');
   if (tut.active) { tut.active = false; updateTutorialUI(); }
+  if (dom.levelCards) dom.levelCards.classList.add('hidden');
+  if (dom.talentCards) dom.talentCards.classList.remove('arming', 'pop');
+  if (dom.steamOverlay) dom.steamOverlay.classList.remove('show');
   clearInput(); camState.lookId = null;
   exitPointerLock();
   dom.btnFire.classList.remove('pressed');
@@ -3053,8 +3371,9 @@ function endGame(victory, cause) {
   }
   dom.resultBuild.innerHTML = '';
   if (endStats.tags.length) { for (const t of endStats.tags.slice(0, 10)) { const s = document.createElement('span'); s.textContent = t; dom.resultBuild.appendChild(s); } }
-  else { const s = document.createElement('span'); s.textContent = SPELLS[player.spell].name; dom.resultBuild.appendChild(s); }
-  dom.levelup.classList.add('hidden'); dom.pause.classList.add('hidden');
+  else { const s = document.createElement('span'); s.textContent = comboOf(player).name; dom.resultBuild.appendChild(s); }
+  if (dom.levelup) dom.levelup.classList.add('hidden');
+  dom.pause.classList.add('hidden');
   dom.result.classList.remove('hidden');
 }
 
@@ -3068,6 +3387,8 @@ function hudVar(key, el, prop, val, force) { if (force || hudCache[key] !== val)
 function updateHud(force = false) {
   if (!player) return;
   const p = player;
+  const combo = comboOf(p);
+  // --- Vie, XP, niveau ---
   hudText('level', dom.hudLevel, String(p.level), force);
   const hpPct = clamp(p.hp / p.maxHp, 0, 1) * 100;
   hudWidth('hpW', dom.hudHpFill, hpPct.toFixed(1) + '%', force);
@@ -3078,13 +3399,11 @@ function updateHud(force = false) {
   const xpNeedNow = xpNeedFor(p, p.level);
   hudWidth('xpW', dom.hudXpFill, (p.level >= MAX_LEVEL ? 100 : clamp(p.xp / xpNeedNow, 0, 1) * 100).toFixed(1) + '%', force);
   hudText('xpT', dom.hudXpText, p.level >= MAX_LEVEL ? 'Niveau max' : `${Math.floor(p.xp)} / ${xpNeedNow}`, force);
-  hudText('kills', dom.hudKills, String(killCount), force);
+  // --- Vivants, temps, altitude ---
   hudText('alive', dom.hudAlive, String(aliveCount), force);
   hudText('time', dom.hudTime, fmtTime(gameTime), force);
-  const zone = ZONES[p.alt];
-  hudText('zone', dom.hudZone, zone.name, force); hudText('altTag', dom.hudAltTag, zone.tag, force);
-  hudText('spell', dom.hudSpellMini, SPELLS[p.spell].short, force);
   if (force || hudCache.alt !== p.alt) { hudCache.alt = p.alt; for (const chip of dom.altChips) chip.classList.toggle('active', Number(chip.dataset.alt) === p.alt); }
+  // --- Brume ---
   const left = Math.max(0, mist.nextShrinkAt - gameTime);
   const lastPhase = mist.phase >= MIST_SEQ.length - 1;
   const nextR = mist.phase < MIST_SEQ.length - 1 ? MIST_SEQ[mist.phase + 1] : mist.current;
@@ -3098,21 +3417,20 @@ function updateHud(force = false) {
     const shrinking = mist.t < 1;
     const warnWin = !lastPhase && left <= 10;
     hudText('mist', dom.hudMist, lastPhase ? 'Brume finale' : `Brume dans ${fmtTime(left)}`, force);
-    // Même rayon annoncé et affiché : rayon actuel → rayon cible pendant l'avertissement et le rétrécissement.
     const radTxt = shrinking ? `Rayon ${Math.round(mist.current)} → ${Math.round(mist.to)} m` : warnWin ? `Rayon ${Math.round(mist.current)} → ${Math.round(nextR)} m` : `Rayon ${Math.round(mist.current)} m`;
     hudText('mistR', dom.hudMistRadius, radTxt, force);
     hudClass('mistWarn', dom.mistLine, 'warn', warnWin || pRadius > mist.current, force);
     let alertTxt = '', alertDanger = false;
     if (p.alive) {
+      // HUD allégé : le bandeau du haut donne déjà le compte à rebours et le rayon de brume.
+      // Le grand bandeau rouge ne s'affiche que lorsque le joueur est réellement hors zone sûre.
       if (pRadius > mist.current) { alertTxt = `⚠ Hors zone sûre — revenez dans le cercle (rayon ${Math.round(mist.current)} m)`; alertDanger = true; }
-      else if (shrinking) alertTxt = `La brume se referme · ${radTxt.replace('Rayon ', 'rayon ')}`;
-      else if (lastPhase) alertTxt = '⚠ Brume finale — repliez-vous au centre';
-      else if (warnWin) alertTxt = `⚠ Brume dans ${fmtTime(left)} · prochain rayon ${Math.round(nextR)} m`;
     }
     hudText('mistAlert', dom.mistAlertText, alertTxt, force);
     hudClass('mistAlertShow', dom.mistAlert, 'show', !!alertTxt, force);
     hudClass('mistAlertDanger', dom.mistAlert, 'danger', alertDanger, force);
   }
+  // --- Dash ---
   const maxCharges = p.b.dashMaxCharges || 1;
   const dashAvail = (p.dashCharges || 0) > 0;
   const dashFrac = p.dashCd > 0 ? clamp(1 - p.dashCd / p.dashCdMax, 0, 1) : 1;
@@ -3121,37 +3439,67 @@ function updateHud(force = false) {
   hudVar('dashDeg', dom.dashRingFill, '--cd', cdDeg, force);
   hudVar('dashDegT', dom.touchDashCd, '--cd', cdDeg, force);
   hudText('dashText', dom.dashText, maxCharges > 1 ? (dashAvail ? `Prêt ×${p.dashCharges}` : `${p.dashCd.toFixed(1)} s`) : (p.dashCd > 0 ? `${p.dashCd.toFixed(1)} s` : 'Prêt'), force);
-  // Ligne ultime (HUD)
-  if (p.ult && ULTIMATES[p.ult]) {
-    const ud = ULTIMATES[p.ult];
-    if (force || hudCache.ultKey !== p.ult) { hudCache.ultKey = p.ult; dom.ultIco.innerHTML = talentIcon(ud.icon); }
-    hudText('ultName', dom.ultName, ud.name, force);
-    let ultCls = 'cool', ultStatus;
-    if (p.ultActiveT > 0) { ultStatus = 'EN COURS'; ultCls = 'active'; }
-    else if (p.ultCd > 0.05) { ultStatus = `${p.ultCd.toFixed(1)} s`; }
-    else { ultStatus = 'Prêt'; ultCls = 'ready'; }
-    if (force || hudCache.ultCls !== ultCls) { hudCache.ultCls = ultCls; dom.ultLine.classList.remove('locked', 'active', 'ready'); dom.ultLine.classList.add(ultCls); }
-    hudText('ultStatus', dom.ultStatus, ultStatus, force);
-  } else {
-    if (force || hudCache.ultKey !== '') { hudCache.ultKey = ''; dom.ultIco.innerHTML = talentIcon('critMass'); }
-    hudText('ultName', dom.ultName, 'Ultime au niveau 9', force);
-    hudText('ultStatus', dom.ultStatus, `Niv. ${Math.min(9, p.level)}/9`, force);
-    if (force || hudCache.ultCls !== 'locked') { hudCache.ultCls = 'locked'; dom.ultLine.classList.add('locked'); dom.ultLine.classList.remove('active', 'ready'); }
+  // --- Éléments équipés (3 emplacements : le 3e se débloque au niveau 5 ou via le coffre) et combinaison ---
+  for (let i = 0; i < 3; i++) {
+    const gEl = i === 0 ? dom.elemGlyph1 : i === 1 ? dom.elemGlyph2 : dom.elemGlyph3;
+    const nEl = i === 0 ? dom.elemName1 : i === 1 ? dom.elemName2 : dom.elemName3;
+    const sEl = i === 0 ? dom.slotElem1 : i === 1 ? dom.slotElem2 : dom.slotElem3;
+    if (!gEl) continue;
+    let key, label, css;
+    if (i === 2 && !p.slot3Unlocked) { key = 'locked'; label = 'Niv. 5'; css = '#8b93a6'; }
+    else { const el = ELEMENTS[p.loadout[i] || 'vent']; key = el.key; label = el.name; css = el.css; }
+    const thirdOn = i === 2 ? !!(p.selectedSlot3 && p.slot3Unlocked) : !(p.selectedSlot3 && p.slot3Unlocked);
+    if (force || hudCache['elG' + i] !== key) {
+      hudCache['elG' + i] = key;
+      if (key === 'locked') { gEl.textContent = '🔒'; gEl.style.color = css; nEl.textContent = label; }
+      else { gEl.innerHTML = talentIcon(ELEM_ICON[key]); gEl.style.color = css; nEl.textContent = label; }
+      if (sEl) { sEl.style.setProperty('--ec', css); sEl.classList.remove('swap'); void sEl.offsetWidth; sEl.classList.add('swap'); }
+    }
+    if (sEl && (force || hudCache['elThird' + i] !== thirdOn || hudCache['elLock' + i] !== (i === 2 && !p.slot3Unlocked))) {
+      hudCache['elThird' + i] = thirdOn; hudCache['elLock' + i] = i === 2 && !p.slot3Unlocked;
+      sEl.classList.toggle('third-on', i === 2 && thirdOn);
+      sEl.classList.toggle('inactive', i < 2 && !thirdOn);
+      sEl.classList.toggle('locked', i === 2 && !p.slot3Unlocked);
+    }
   }
-  const outside = !tut.active && p.alive && dist2d(p.x, p.z, 0, 0) > mist.current;
+  if (force || hudCache.comboKey !== combo.key) {
+    hudCache.comboKey = combo.key;
+    dom.comboGlyph.innerHTML = talentIcon(combo.icon); dom.comboGlyph.style.color = combo.css;
+    dom.comboName.textContent = combo.name; dom.comboName.style.color = combo.css;
+    dom.comboCdFill.style.background = combo.css;
+  }
+  // Recharge courte et lisible : barre qui se remplit entre deux tirs de la combinaison.
+  const interval = Math.max(0.05, getCastInterval(p));
+  const cdLeft = clamp(p.fireTimer, 0, interval);
+  hudWidth('comboCd', dom.comboCdFill, ((interval - cdLeft) / interval * 100).toFixed(1) + '%', force);
+  hudClass('comboReady', dom.comboCdFill, 'ready', cdLeft <= 0.001, force);
+  // --- Surcharge (pouvoir majeur, E / bouton) ---
+  if (dom.btnPower) {
+    let cls, txt;
+    if (!p.ultUnlocked) { cls = 'locked'; txt = 'Niv. 5'; }
+    else if (p.powerCharges > 0) { cls = 'active'; txt = `${p.powerCharges} tir${p.powerCharges > 1 ? 's' : ''}`; }
+    else if (p.powerCd > 0.05) { cls = 'cool'; txt = `${p.powerCd.toFixed(1)} s`; }
+    else { cls = 'ready'; txt = 'Prêt · E'; }
+    if (force || hudCache.pwCls !== cls) { hudCache.pwCls = cls; dom.btnPower.classList.remove('locked', 'ready', 'cool', 'active'); dom.btnPower.classList.add(cls); }
+    hudText('pwTxt', dom.powerText, txt, force);
+    const pct = !p.ultUnlocked ? 0 : p.powerCharges > 0 ? 100 : clamp(1 - p.powerCd / POWER_CD, 0, 1) * 100;
+    hudVar('pwCd', dom.btnPower, '--pcd', pct.toFixed(1) + '%', force);
+  }
+  // --- Alertes d'ambiance ---
+  const outside = !tut.active && p.alive && pRadius > mist.current;
   hudClass('outside', dom.mistEdge, 'outside', outside, force);
   hudClass('vignette', dom.vignette, 'low', p.alive && p.hp / p.maxHp < 0.3, force);
   hudClass('pulse', dom.pulseAlert, 'show', !tut.active && p.alive && p.alt === 2 && pulse.warn, force);
 }
-/* Marqueurs discrets : flèche vers la zone sûre et vers le groupe de cristaux le plus intéressant. */
+/* Objectif actuel unique : zone sûre si l'on est dehors ou menacé, sinon cristaux les plus intéressants (avec distance). */
 function angleToward(dx, dz) {
   const cy = Math.cos(camState.yaw), sy = Math.sin(camState.yaw);
   return Math.atan2(-dx * cy + dz * sy, dx * sy + dz * cy) * 180 / Math.PI;
 }
 function updateHudMarkers() {
   const active = state === 'playing' && !!player && player.alive && !tut.active && !rotatingNow();
-  // --- Zone sûre ---
-  let safeShow = false, safeTxt = '', safeDanger = false, safeAng = 0;
+  if (!dom.objectiveMarker) return;
+  let show = false, txt = '', ang = 0, altTxt = '', danger = false;
   if (active) {
     const r = Math.hypot(player.x, player.z);
     const left = Math.max(0, mist.nextShrinkAt - gameTime);
@@ -3159,74 +3507,81 @@ function updateHudMarkers() {
     const outside = r > mist.current;
     const preWarn = mist.phase === 0 && left <= 10 && r > nextR - 1.5;
     if (outside || preWarn || r > mist.current - 5) {
-      safeShow = true; safeDanger = outside;
-      safeAng = angleToward(-player.x, -player.z);
-      safeTxt = outside ? `Hors zone · centre à ${Math.round(r)} m` : `Zone sûre · centre à ${Math.round(r)} m`;
-    }
-  }
-  if (dom.safeMarker) {
-    dom.safeMarker.classList.toggle('hidden', !safeShow);
-    dom.safeMarker.classList.toggle('danger', safeDanger);
-    if (safeShow) {
-      dom.safeMarkerArrow.style.transform = `rotate(${safeAng.toFixed(0)}deg)`;
-      if (dom.safeMarkerText.textContent !== safeTxt) dom.safeMarkerText.textContent = safeTxt;
-    }
-  }
-  // --- Cristaux : groupe le plus intéressant (densité, traînée, distance), toutes altitudes ---
-  let cryShow = false, cryTxt = '', cryAng = 0, cryAlt = '';
-  if (active) {
-    const bestByAlt = [null, null, null];
-    for (let alt = 0; alt < 3; alt++) {
-      let best = null, bestScore = -Infinity, bestCnt = 0, bestD = 0;
-      for (const p of pickups) {
-        if (p.alt !== alt) continue;
-        const d = dist2d(player.x, player.z, p.x, p.z);
-        if (d > 46) continue;
-        if (alt === player.alt && d < 3.6) continue;
-        let cnt = 0;
-        for (const q of pickups) { if (q.alt === alt && q !== p && dist2d(q.x, q.z, p.x, p.z) < 5.5) cnt++; }
-        const cluster = cnt + 1;
-        const score = cluster * 9 + (p.trailKey ? 14 : 0) + (p.temp ? -4 : 0) - d * 0.55 - (alt === player.alt ? 0 : 6);
-        if (score > bestScore) { bestScore = score; best = p; bestCnt = cluster; bestD = d; }
+      // Priorité : rejoindre la zone sûre.
+      show = true; danger = outside;
+      ang = angleToward(-player.x, -player.z);
+      txt = outside ? `Zone sûre · ${Math.round(r)} m` : `Zone sûre · centre à ${Math.round(r)} m`;
+    } else if (objectiveChest && !CHEST.opened) {
+      // Objectif choisi par le joueur : le coffre du sommet, avec distance et indication pour monter (pas de flèche permanente).
+      show = true;
+      const dC = Math.round(dist2d(player.x, player.z, CHEST.x, CHEST.z));
+      if (player.alt === 2) { ang = angleToward(CHEST.x - player.x, CHEST.z - player.z); txt = `Coffre · ${dC} m · au sommet`; }
+      else {
+        let gx = 0, gz = 0, bd = Infinity;
+        for (const rp of RAMPS) { if (rp.from === player.alt) { const dd = dist2d(player.x, player.z, rp.bx, rp.bz); if (dd < bd) { bd = dd; gx = rp.bx; gz = rp.bz; } } }
+        for (const pt of PORTALS) { if (pt.alt === player.alt && pt.toAlt === player.alt + 1) { const dd = dist2d(player.x, player.z, pt.x, pt.z); if (dd < bd) { bd = dd; gx = pt.x; gz = pt.z; } } }
+        ang = angleToward(gx - player.x, gz - player.z);
+        altTxt = '▲ monter';
+        txt = `Coffre · ${dC} m · monter`;
       }
-      if (best) bestByAlt[alt] = { p: best, cnt: bestCnt, d: bestD, score: bestScore };
-    }
-    let chosenAlt = player.alt, chosen = bestByAlt[player.alt];
-    // v147 : si un groupe d'un autre étage est nettement plus intéressant (ou aucun cristal sur l'étage),
-    // le marqueur y guide avec une flèche ▲ (monter) ou ▼ (descendre) vers la rampe / le portail.
-    for (let alt = 0; alt < 3; alt++) {
-      if (alt === player.alt || !bestByAlt[alt]) continue;
-      if (!chosen || (bestByAlt[alt].score > chosen.score + 18 && bestByAlt[alt].d < 30)) { chosenAlt = alt; chosen = bestByAlt[alt]; }
-    }
-    if (chosen) {
-      cryShow = true;
-      if (chosenAlt === player.alt) {
-        cryAng = angleToward(chosen.p.x - player.x, chosen.p.z - player.z);
-        cryTxt = `Cristaux ×${chosen.cnt} · ${Math.round(chosen.d)} m`;
-      } else {
-        let gx = 0, gz = 0, found = false, bd = Infinity;
-        for (const rp of RAMPS) {
-          if (chosenAlt > player.alt && rp.from === player.alt && rp.to === chosenAlt) { const d = dist2d(player.x, player.z, rp.bx, rp.bz); if (d < bd) { bd = d; gx = rp.bx; gz = rp.bz; found = true; } }
-          if (chosenAlt < player.alt && rp.to === player.alt && rp.from === chosenAlt) { const d = dist2d(player.x, player.z, rp.tx, rp.tz); if (d < bd) { bd = d; gx = rp.tx; gz = rp.tz; found = true; } }
+    } else if (player.alt === RELIC.alt && RELIC.active) {
+      // Terrasse : la relique temporaire est annoncée par l'objectif (priorité sur les cristaux).
+      show = true;
+      ang = angleToward(RELIC.x - player.x, RELIC.z - player.z);
+      txt = `Relique · ${Math.round(dist2d(player.x, player.z, RELIC.x, RELIC.z))} m`;
+    } else {
+      // Sinon : le groupe de cristaux le plus intéressant, toutes altitudes (flèche ▲ monter / ▼ descendre).
+      const bestByAlt = [null, null, null];
+      for (let alt = 0; alt < 3; alt++) {
+        let best = null, bestScore = -Infinity, bestCnt = 0, bestD = 0;
+        for (const p of pickups) {
+          if (p.alt !== alt) continue;
+          const d = dist2d(player.x, player.z, p.x, p.z);
+          if (d > 46) continue;
+          if (alt === player.alt && d < 3.6) continue;
+          let cnt = 0;
+          for (const q of pickups) { if (q.alt === alt && q !== p && dist2d(q.x, q.z, p.x, p.z) < 5.5) cnt++; }
+          const cluster = cnt + 1;
+          const score = cluster * 9 + (p.trailKey ? 14 : 0) + (p.temp ? -4 : 0) - d * 0.55 - (alt === player.alt ? 0 : 6);
+          if (score > bestScore) { bestScore = score; best = p; bestCnt = cluster; bestD = d; }
         }
-        for (const pt of PORTALS) {
-          if (chosenAlt > player.alt && pt.alt === player.alt && pt.toAlt === chosenAlt) { const d = dist2d(player.x, player.z, pt.x, pt.z); if (d < bd) { bd = d; gx = pt.x; gz = pt.z; found = true; } }
+        if (best) bestByAlt[alt] = { p: best, cnt: bestCnt, d: bestD, score: bestScore };
+      }
+      let chosenAlt = player.alt, chosen = bestByAlt[player.alt];
+      for (let alt = 0; alt < 3; alt++) {
+        if (alt === player.alt || !bestByAlt[alt]) continue;
+        if (!chosen || (bestByAlt[alt].score > chosen.score + 18 && bestByAlt[alt].d < 30)) { chosenAlt = alt; chosen = bestByAlt[alt]; }
+      }
+      if (chosen) {
+        show = true;
+        if (chosenAlt === player.alt) {
+          ang = angleToward(chosen.p.x - player.x, chosen.p.z - player.z);
+          txt = `Cristaux ×${chosen.cnt} · ${Math.round(chosen.d)} m`;
+        } else {
+          let gx = 0, gz = 0, bd = Infinity;
+          for (const rp of RAMPS) {
+            if (chosenAlt > player.alt && rp.from === player.alt && rp.to === chosenAlt) { const d = dist2d(player.x, player.z, rp.bx, rp.bz); if (d < bd) { bd = d; gx = rp.bx; gz = rp.bz; } }
+            if (chosenAlt < player.alt && rp.to === player.alt && rp.from === chosenAlt) { const d = dist2d(player.x, player.z, rp.tx, rp.tz); if (d < bd) { bd = d; gx = rp.tx; gz = rp.tz; } }
+          }
+          for (const pt of PORTALS) {
+            if (chosenAlt > player.alt && pt.alt === player.alt && pt.toAlt === chosenAlt) { const d = dist2d(player.x, player.z, pt.x, pt.z); if (d < bd) { bd = d; gx = pt.x; gz = pt.z; } }
+          }
+          if (bd === Infinity) { gx = chosen.p.x; gz = chosen.p.z; }
+          ang = angleToward(gx - player.x, gz - player.z);
+          altTxt = chosenAlt > player.alt ? '▲ monter' : '▼ descendre';
+          txt = `Cristaux ×${chosen.cnt} · ${chosenAlt > player.alt ? 'monter' : 'descendre'} · ${Math.round(chosen.d)} m`;
         }
-        cryAng = angleToward(gx - player.x, gz - player.z);
-        cryAlt = chosenAlt > player.alt ? '▲' : '▼';
-        cryTxt = `Cristaux ×${chosen.cnt} · ${chosenAlt > player.alt ? 'monter' : 'descendre'} · ${Math.round(chosen.d)} m`;
       }
     }
   }
-  if (dom.crystalMarker) {
-    dom.crystalMarker.classList.toggle('hidden', !cryShow);
-    if (cryShow) {
-      dom.crystalMarkerArrow.style.transform = `rotate(${cryAng.toFixed(0)}deg)`;
-      if (dom.crystalMarkerText.textContent !== cryTxt) dom.crystalMarkerText.textContent = cryTxt;
-      if (dom.crystalMarkerAlt) {
-        dom.crystalMarkerAlt.textContent = cryAlt;
-        dom.crystalMarkerAlt.classList.toggle('hidden', !cryAlt);
-      }
+  dom.objectiveMarker.classList.toggle('hidden', !show);
+  dom.objectiveMarker.classList.toggle('danger', danger);
+  if (show) {
+    if (dom.objectiveArrow) dom.objectiveArrow.style.transform = `rotate(${ang.toFixed(0)}deg)`;
+    if (dom.objectiveText.textContent !== txt) dom.objectiveText.textContent = txt;
+    if (dom.objectiveAlt) {
+      if (altTxt) dom.objectiveAlt.textContent = altTxt;
+      dom.objectiveAlt.classList.toggle('hidden', !altTxt);
     }
   }
 }
@@ -3241,16 +3596,27 @@ function rampCoords(r, x, z) {
 }
 const RAMP_ATTACH_BOTTOM = 0.08;
 const RAMP_ATTACH_TOP = 0.94;
-function rampBlocked(alt, x, z) {
+const RAMP_PAD = 0.25;
+/* Emprise solide d'une rampe vue d'une altitude (côté bas : s > 0,08 ; côté haut : 0,001 < s < 0,94) :
+   un seul calcul pour le blocage, la profondeur d'enfoncement et le pas de sortie toléré. */
+function rampSolidAt(alt, x, z) {
+  let best = null;
   for (const r of RAMPS) {
     if (r.from !== alt && r.to !== alt) continue;
     const c = rampCoords(r, x, z);
-    if (c.lat > r.w / 2 + 0.25) continue;
-    if (r.from === alt && c.s > RAMP_ATTACH_BOTTOM && c.s < 1.02) return true;
-    if (r.to === alt && c.s > -0.02 && c.s < RAMP_ATTACH_TOP) return true;
+    if (c.lat > r.w / 2 + RAMP_PAD) continue;
+    const inFrom = r.from === alt && c.s > RAMP_ATTACH_BOTTOM && c.s < 1.02;
+    const inTo = r.to === alt && c.s > 0.001 && c.s < RAMP_ATTACH_TOP;
+    if (!inFrom && !inTo) continue;
+    const dLat = (r.w / 2 + RAMP_PAD) - c.lat;
+    const dAlong = (inFrom ? c.s - RAMP_ATTACH_BOTTOM : c.s - 0.001) * r.len;
+    const depth = Math.min(dLat, dAlong);
+    if (!best || depth > best.depth) best = { r, s: c.s, lat: c.lat, depth };
   }
-  return false;
+  return best;
 }
+function rampBlocked(alt, x, z) { return rampSolidAt(alt, x, z) !== null; }
+function rampHardDepth(alt, x, z) { const hit = rampSolidAt(alt, x, z); return hit ? hit.depth : 0; }
 function surfaceY(alt, x, z) {
   for (const r of RAMPS) {
     if (r.from !== alt && r.to !== alt) continue;
@@ -3306,7 +3672,7 @@ function hasLineOfSight(alt, ax, az, bx, bz) {
 function pointNearBoundary(alt, e, d = 1.9) {
   const rr = Math.hypot(e.x, e.z);
   if (LEVEL_R[alt] - rr < d) return true;
-  if (alt < 2 && rr - LEVEL_INNER[alt] < d) return true;
+  if (alt === 1 && rr - LEVEL_INNER[1] < d) return true;
   for (const o of OBSTACLES[alt]) if (dist2d(e.x, e.z, o.x, o.z) - o.r < d) return true;
   return false;
 }
@@ -3409,7 +3775,10 @@ function moveEntityStep(e, dx, dz, dt) {
       }
     }
     // Les bots n'accrochent une rampe que par le bas : ils ne redescendent jamais par erreur.
-    if (r.to === e.alt && !e.ai && c.s >= RAMP_ATTACH_TOP && c.s <= 1.05) {
+    // v151 : accroche par le haut seulement si la position visée est AU-DELÀ du bord de la dalle (s < 1).
+    // Avant, un joueur qui continuait d'avancer après le haut de la rampe était ramené sur le sommet à chaque image
+    // (il restait bloqué / traversait la dalle) ; désormais il marche simplement sur l'étage.
+    if (r.to === e.alt && !e.ai && c.s >= RAMP_ATTACH_TOP && c.s < 1) {
       const s = Math.min(c.s, 1); const lat = clamp(c.latSigned, -(r.w / 2 - 0.38), r.w / 2 - 0.38);
       e.onRamp = r; e.x = r.bx + r.hx * (s * r.len) + r.hz * lat; e.z = r.bz + r.hz * (s * r.len) - r.hx * lat; e.y = lerp(r.y0, r.y1, s);
       return;
@@ -3418,10 +3787,18 @@ function moveEntityStep(e, dx, dz, dt) {
   // 3) Sol : obstacles, rampes surélevées, bords
   // Sécurité anti-blocage : si l'entité se trouve déjà dans l'emprise d'une rampe sans être dessus
   // (glissement, dash, projection), on la laisse ressortir au lieu de la figer sur place.
-  const alreadyInRamp = rampBlocked(e.alt, e.x, e.z);
-  if (!alreadyInRamp && rampBlocked(e.alt, nx, nz)) {
-    if (!rampBlocked(e.alt, nx, e.z)) nz = e.z;
-    else if (!rampBlocked(e.alt, e.x, nz)) nx = e.x;
+  if (rampBlocked(e.alt, nx, nz)) {
+    const depth0 = rampHardDepth(e.alt, e.x, e.z);
+    const okStep = (qx, qz) => !rampBlocked(e.alt, qx, qz) || rampHardDepth(e.alt, qx, qz) <= depth0 + 0.0005;
+    if (depth0 > 0) {
+      // Déjà dans l'emprise (poussée, détachement) : on tolère seulement les pas qui n'enfoncent pas davantage.
+      if (!okStep(nx, nz)) {
+        if (okStep(nx, e.z)) nz = e.z;
+        else if (okStep(e.x, nz)) nx = e.x;
+        else { nx = e.x; nz = e.z; }
+      }
+    } else if (okStep(nx, e.z)) nz = e.z;
+    else if (okStep(e.x, nz)) nx = e.x;
     else { nx = e.x; nz = e.z; }
   }
   let p = pushOutObstacles(e.alt, nx, nz, e.radius);
@@ -3445,6 +3822,10 @@ function moveEntityStep(e, dx, dz, dt) {
     }
   }
   e.x = p.x; e.z = p.z; e.y = LEVEL_Y[e.alt];
+  // v151 : sur le seuil bas d'une rampe (la courte bande d'1,1 m avant la zone bloquée), on marche SUR le tablier
+  // (hauteur de la pente) au lieu de s'enfoncer dedans : aucun clipping des jambes quand on longe le pied d'une rampe.
+  const syA = surfaceY(e.alt, e.x, e.z);
+  if (syA > e.y && syA - e.y <= 0.9) e.y = syA;
 }
 
 /* ---------- Effets visuels ---------- */
@@ -3471,15 +3852,43 @@ function updateEffects(dt) {
 /* =====================================================================
    10. DÉGÂTS, POISON, MORTS & XP
    ===================================================================== */
-function applyPoison(target, stacks, source, duration = 3.2) {
-  if (!target.alive || !source) return;
-  target.poisonStacks = Math.min(5, target.poisonStacks + stacks);
-  target.poisonTime = Math.max(target.poisonTime, duration);
-  target.poisonSrc = source; target.poisonSrcId = source.id;
-  const scale = powerScale(source) * (1 + (source.up.potencyPct || 0));
-  target.poisonDps = 2.6 * scale;
-  target.poisonLeech = source.up.leechPct || 0;
-  if (target.poisonTick <= 0) target.poisonTick = 0.45;
+/* Refonte session 1 : un seul effet dans le temps par entité (jamais cumulable). La brûlure décroît avec le temps
+   et s'arrête dès que la source meurt (contact rompu). */
+function applyIgnite(target, source, dps, duration = 2.5) {
+  if (!target || !target.alive || !source) return;
+  const cap = Math.min(duration, 2.8);
+  const t = target.dot;
+  if (t && t.kind === 'burn') {
+    // Non cumulable : on garde le plus fort, la durée est plafonnée (elle ne s'allonge pas indéfiniment).
+    if (dps > t.dps) t.dps = dps;
+    t.time = Math.max(t.time, cap); t.src = source; t.srcId = source.id;
+    if (t.tick <= 0) t.tick = 0.4;
+    return;
+  }
+  target.dot = { kind: 'burn', dps, time: cap, maxTime: cap, src: source, srcId: source.id, tick: 0.4 };
+}
+function applyPoison(target, stacks, source, duration = 3.2) { applyIgnite(target, source, 3.0, Math.min(duration, 2.5)); }
+/* Gel : les bots sont immobilisés brièvement (puis immunisés 2,2 s) ; le joueur est seulement ralenti, jamais bloqué. */
+function applyFreeze(target, time, source) {
+  if (!target || !target.alive) return;
+  if (target.isPlayer) { slowEntity(target, Math.min(1.0, time * 0.8), 0.55); return; }
+  if (target.freezeImmune > 0 || target.freeze > 0) return;
+  if (target.tier === 'legende' && source && !source.isPlayer) time *= 0.65;
+  target.freeze = Math.max(target.freeze, time);
+  target.freezeImmune = time + 2.2;
+  target.slowTime = 0; target.slowMul = 0.85;
+  spawnRing(target.x, surfaceY(target.alt, target.x, target.z) + 0.12, target.z, 0x9feaff, 0.35, 1.9, 0.45, { opacity: 0.85, additive: true });
+}
+/* Aveuglement : les bots perdent leur cible et tirent au hasard ; le joueur voit un voile de vapeur (#steam-overlay). */
+function applyBlind(target, time, source) {
+  if (!target || !target.alive) return;
+  if (target.isPlayer) {
+    target.blind = Math.max(target.blind || 0, Math.min(1.4, time * 0.85));
+    if (dom.steamOverlay) dom.steamOverlay.classList.add('show');
+    return;
+  }
+  target.blind = Math.max(target.blind || 0, Math.min(2.2, time));
+  if (target.ai) { target.ai.targetId = null; target.ai.lastTargetId = null; target.ai.reactT = 0.5; }
 }
 
 const dmgTotals = {};
@@ -3490,35 +3899,45 @@ function hitWithEffects(caster, target, baseAmount, opts = {}) {
   const kind = opts.kind || 'other';
   caster._lastHitDist = dist2d(caster.x, caster.z, target.x, target.z);
   amount *= damageMultFor(caster, kind);
-  const critChance = playerCritOf(caster);
+  if (caster.pw && caster.pw.givre && target.freeze > 0) amount *= 1.25; // Givre profond
+  const critChance = playerCritOf(caster) + (opts.critBonus || 0);
   if (opts.canCrit !== false && critChance > 0 && Math.random() < critChance) { amount *= (caster.b.critMult || 1.75); crit = true; }
   const dealt = applyDamage(target, amount, caster, { ...opts, crit });
   trackDamage(kind, dealt, caster);
   if (dealt > 0 && caster.isPlayer && target !== caster) { showHitmarker(crit); sfx('hit', { minGap: 55 }); }
   if (crit && target.alive) spawnRing(target.x, surfaceY(target.alt, target.x, target.z) + 1.4, target.z, 0xffe18a, 0.3, 1.8, 0.3, { opacity: 0.9, additive: true });
-  if (target.alive && opts.canPoison !== false && caster.b.poisonChance > 0 && Math.random() < caster.b.poisonChance) applyPoison(target, 1, caster, 3.2);
+  if (target.alive && dealt > 0) {
+    if (opts.ignite && caster.pw && caster.pw.braise) applyIgnite(target, caster, 5 * powerScale(caster) * (caster.isPlayer ? 1 : 0.6), 2.5);
+    if (opts.freeze != null && !(caster.isPlayer === false && target.isPlayer && gameTime < SPAWN_GRACE)) applyFreeze(target, opts.freeze, caster);
+    if (opts.blind != null) applyBlind(target, opts.blind, caster);
+  }
   return dealt;
 }
 
 function applyDamage(target, rawAmount, source, opts = {}) {
   if (!target.alive || rawAmount <= 0) return 0;
   if (target.invuln > 0) return 0; // invulnérabilité réelle : dash, second souffle, arrivée sur un étage, chute
+  // Grâce de spawn : aucun bot n'agresse le joueur pendant les 15 premières secondes (tirs, zones, brûlure).
+  if (target.isPlayer && source && !source.isPlayer && gameTime < SPAWN_GRACE) return 0;
   let amount = rawAmount;
-  // Voile toxique : un ennemi empoisonné par le porteur du talent inflige moins de dégâts.
   if (source && source.poisonStacks > 0) {
     const w = (source.poisonSrc && source.poisonSrc.up.weakenPct) || 0;
     if (w > 0) amount *= 1 - w;
   }
   if (source && !source.isPlayer) {
-    // Duels entre bots : plus létaux en début de partie (les premiers éliminés tombent avant 2 min),
-    // puis adoucis pour que l'arène reste peuplée jusqu'aux dernières minutes.
-    const earlyK = clamp((gameTime - 105) / 50, 0, 1);
-    const bvb = BOT_VS_BOT + (0.04 - BOT_VS_BOT) * (1 - earlyK);
     if (target.isPlayer) {
-      // v147 : début de partie moins punitif — bots → joueur à 50 % des dégâts à t=0, 100 % à 60 s (bots↔bots inchangés).
-      const spawnGuard = 0.5 + 0.5 * clamp(gameTime / 60, 0, 1);
-      amount *= BOT_TO_PLAYER * spawnGuard;
-    } else amount *= bvb;
+      // Refonte session 1 : DPS de contact divisé par ~3 à l'altitude 0 ; la difficulté monte avec l'altitude du bot (0/1/2).
+      const alt = clamp(source.alt != null ? source.alt : 0, 0, 2);
+      amount *= BOT_DMG_ALT[alt];
+      // Refonte session 2 : les combinaisons à 3 éléments des bots du sommet sont amorties sur le joueur (menaçantes mais pas quasi létales en un sort).
+      const cbSrc = source.comboKey ? COMBOS[source.comboKey] : null;
+      if (cbSrc && cbSrc.triple) amount *= 0.62;
+    } else {
+      // Duels entre bots : assez létaux en début de partie (vivants ≈ 14 à 2 min), puis amortis quand le joueur monte en puissance (≈ 8 à 4 min).
+      const lateK = clamp((gameTime - 100) / 60, 0, 1);
+      const bvb = BOT_VS_BOT * (1 - 0.08 * lateK);
+      amount *= bvb;
+    }
   }
   const totalArmor = playerArmorOf(target);
   if (totalArmor > 0) amount *= 1 - totalArmor;
@@ -3543,16 +3962,19 @@ function applyDamage(target, rawAmount, source, opts = {}) {
       if (opts.fromX != null) { wx = opts.fromX; wz = opts.fromZ; wy = opts.fromY != null ? opts.fromY : LEVEL_Y[target.alt] + 1.8; }
       else if (source && source !== target && source.alt === target.alt) { wx = source.x; wz = source.z; wy = LEVEL_Y[source.alt] + 2.0; }
       else if (dmgKind === 'mist') { const rr = Math.hypot(target.x, target.z) || 1; wx = target.x + (target.x / rr) * 7; wz = target.z + (target.z / rr) * 7; wy = LEVEL_Y[target.alt] + 1.4; }
-      if (wx != null && dmgKind !== 'fall') showDamageArc(wx, wz);
-      showDamageNumber(amount, dmgKind, label, wx, wz, wy);
-      showLastDamage(label, amount, dmgKind);
+      if (wx != null && dmgKind !== 'fall') {
+        // Flèche franche à chaque coup ; pour la brûlure (ticks), une flèche par seconde maximum.
+        if (dmgKind !== 'burn') showDamageArc(wx, wz, amount);
+        else if (!target._lastBurnArcT || gameTime - target._lastBurnArcT > 1.0) { target._lastBurnArcT = gameTime; showDamageArc(wx, wz, amount); }
+      }
+      if (dmgKind !== 'burn' || !target._lastBurnNumT || gameTime - target._lastBurnNumT > 0.5) { if (dmgKind === 'burn') target._lastBurnNumT = gameTime; showDamageNumber(amount, dmgKind, label, wx, wz, wy); }
       flashDamage();
     }
     if (target.b.shieldCap > 0 && target.shield < target.b.shieldCap) target.shieldRecharge = target.b.shieldRechargeTime;
   } else if (source && source.isPlayer && amount > 0.3) {
     // v147 : chiffres de dégâts infligés aux ennemis (throttle par cible pour les dégâts continus).
     const now = performance.now();
-    if (!target._lastDmgNumAt || now - target._lastDmgNumAt > 140) {
+    if (!simQuiet && (!target._lastDmgNumAt || now - target._lastDmgNumAt > 140)) {
       target._lastDmgNumAt = now;
       showEnemyDamageNumber(amount, !!opts.crit, target.x, target.z, surfaceY(target.alt, target.x, target.z) + 2.2);
     }
@@ -3586,11 +4008,12 @@ function spawnKillCrystals(target, extra = 0, owner = null) {
 
 function killEntity(target, source, opts = {}) {
   if (!target.alive) return;
-  // Second souffle (légendaire, 1 seule fois) : le joueur revit avec 30 % de vie.
+  // Second souffle (carte de défense, 1 seule fois) : le joueur revit avec 35 % de vie.
   if (target.isPlayer && target.secondWind && !target.secondWindUsed) {
     target.secondWindUsed = true;
-    target.hp = Math.round(target.maxHp * 0.30);
-    target.poisonStacks = 0; target.poisonTime = 0; target.slowTime = 0;
+    target.hp = Math.round(target.maxHp * 0.35);
+    target.dot = null; target.slowTime = 0; target.freeze = 0; target.blind = 0;
+    if (dom.steamOverlay) dom.steamOverlay.classList.remove('show');
     target.invuln = Math.max(target.invuln, 2.0);
     target.flash = 0.5; target.noDamageT = 0;
     const gy = surfaceY(target.alt, target.x, target.z);
@@ -3604,7 +4027,7 @@ function killEntity(target, source, opts = {}) {
     burst.position.set(target.x, gy + 1.4, target.z); burst.scale.set(3, 3, 1); fxGroup.add(burst);
     effects.push({ mesh: burst, life: 0.85, dur: 0.85, fromR: 3, toR: 9, opacity: 0.95, rise: 0.6 });
     flashScreen('gold'); cameraShake = 1;
-    showToast('Second souffle ! Vous revenez avec 30 % de vie.', 'gold');
+    showToast('Second souffle ! Vous revenez avec 35 % de vie.', 'gold');
     return;
   }
   const rankAtDeath = aliveCount;
@@ -3620,7 +4043,7 @@ function killEntity(target, source, opts = {}) {
     if (opts.kind === 'mist') cause = 'La brume extérieure vous a consumé.';
     else if (opts.kind === 'trap') cause = 'Un piège runique vous a foudroyé sur les Terrasses.';
     else if (opts.kind === 'pulse') cause = 'La pulse de brume du Sommet d’Aether vous a terrassé.';
-    else if (source) cause = `Éliminé par ${source.name} (${SPELLS[source.spell]?.short || 'sort'}).`;
+    else if (source) cause = `Éliminé par ${source.name} (${comboOf(source).name}).`;
     else cause = 'Éliminé dans l’arène.';
     endGame(false, cause);
     return;
@@ -3720,169 +4143,580 @@ function aimAssistDir(e, dir) {
   const l = Math.hypot(x, y, z) || 1;
   return { x: x / l, y: y / l, z: z / l };
 }
+/* ---------- Éléments : choix de l'ordre (R / F au clavier, boutons tactiles) ---------- */
+const discoveredCombos = new Set();
+let objectiveChest = false; // objectif choisi par le joueur (touche C ou clic sur le marqueur d'objectif) : le coffre du sommet
+function toggleObjectiveChest() {
+  if (state !== 'playing' || !player || !player.alive) return;
+  if (CHEST.opened) { objectiveChest = false; showToast('Le coffre du sommet est déjà ouvert.', 'info'); updateHudMarkers(); return; }
+  objectiveChest = !objectiveChest;
+  showToast(objectiveChest ? 'Objectif : coffre du sommet (C ou clic sur l’objectif pour revenir aux cristaux).' : 'Objectif : cristaux et relique.', objectiveChest ? 'gold' : 'info');
+  updateHudMarkers();
+}
+function rememberCombo(combo) {
+  discoveredCombos.add(combo.key);
+  if (!Array.isArray(profile.combosFound)) profile.combosFound = [];
+  if (!profile.combosFound.includes(combo.key)) { profile.combosFound.push(combo.key); saveProfile(); }
+  if (dom.menuCombosCount) dom.menuCombosCount.textContent = `${profile.combosFound.filter((k) => COMBOS[k] && COMBOS[k].three).length}/10`;
+}
+function announceCombo(combo) {
+  if (!discoveredCombos.has(combo.key)) {
+    rememberCombo(combo);
+    showToast(`Nouvelle combinaison : ${combo.tag} — ${combo.name} ! ${combo.desc}`, 'gold');
+    sfx('card');
+  } else {
+    showToast(`${combo.tag} · ${combo.name}`, '');
+  }
+}
+/* Débloque le 3e emplacement (niveau 5 ou coffre du sommet) et l'annonce clairement à l'écran. */
+function unlockSlot3(p, src = 'level') {
+  if (!p || p.slot3Unlocked) return false;
+  p.slot3Unlocked = true;
+  if (p.loadout.length < 3) p.loadout.push('vent');
+  if (p.isPlayer) {
+    if (src === 'chest') p.selectedSlot3 = true;
+    p.comboKey = comboKeyOfLoadout(p.loadout, p.selectedSlot3 && p.slot3Unlocked);
+    showToast('3e emplacement d’élément débloqué ! Touche G (ou l’emplacement 3) pour lancer les combinaisons à 3 éléments.', 'gold');
+    flashScreen('gold'); sfx('levelup');
+    if (p.selectedSlot3) announceCombo(comboOf(p));
+    updateHud(true);
+  }
+  return true;
+}
+function setPlayerElement(slot, elem) {
+  if (!player || !ELEMENTS[elem] || slot < 0 || slot > 2) return false;
+  if (slot === 2) {
+    if (!player.slot3Unlocked) { showToast('3e emplacement : débloqué au niveau 5 ou en ouvrant le coffre du sommet.', 'info'); return false; }
+    while (player.loadout.length < 3) player.loadout.push('vent');
+    if (player.loadout[2] !== elem) player.loadout[2] = elem;
+  } else {
+    if (player.loadout[slot] === elem) { player.comboKey = comboKeyOfLoadout(player.loadout, player.selectedSlot3 && player.slot3Unlocked); updateHud(true); return true; }
+    player.loadout[slot] = elem;
+  }
+  player.comboKey = comboKeyOfLoadout(player.loadout, player.selectedSlot3 && player.slot3Unlocked);
+  announceCombo(comboOf(player));
+  if (tut.active) tutComplete('combine');
+  updateHud(true);
+  return true;
+}
+/* R / F / G et boutons tactiles : R et F changent l'élément 1 ou 2 (combinaison à 2 éléments) ;
+   G (ou l'emplacement 3) active d'abord le 3e emplacement, puis le fait défiler. Aucun menu, aucune pause. */
+function cycleElement(slot) {
+  if (state !== 'playing' || !player || !player.alive) return null;
+  if (slot === 2) {
+    if (!player.slot3Unlocked) { showToast('3e emplacement : débloqué au niveau 5 ou en ouvrant le coffre du sommet.', 'info'); if (dom.slotElem3) { dom.slotElem3.classList.remove('shake'); void dom.slotElem3.offsetWidth; dom.slotElem3.classList.add('shake'); } return null; }
+    while (player.loadout.length < 3) player.loadout.push('vent');
+    if (!player.selectedSlot3) {
+      player.selectedSlot3 = true;
+      player.comboKey = comboKeyOfLoadout(player.loadout, true);
+      announceCombo(comboOf(player));
+      if (tut.active) tutComplete('combine');
+      updateHud(true);
+      return player.loadout.slice();
+    }
+    const cur = ELEM_ORDER.indexOf(player.loadout[2]);
+    setPlayerElement(2, ELEM_ORDER[(cur + 1) % ELEM_ORDER.length]);
+    return player.loadout.slice();
+  }
+  const wasThird = player.selectedSlot3;
+  const cur = ELEM_ORDER.indexOf(player.loadout[slot]);
+  const next = ELEM_ORDER[(cur + 1) % ELEM_ORDER.length];
+  if (wasThird) { player.selectedSlot3 = false; player.loadout[slot] = next; player.comboKey = comboKeyOfLoadout(player.loadout, false); announceCombo(comboOf(player)); updateHud(true); }
+  else setPlayerElement(slot, next);
+  if (tut.active && tut.step === 1) { /* setPlayerElement a déjà validé « combine » */ }
+  return player.loadout.slice();
+}
+
 function castSpell(caster, tx, tz, aimDir = null) {
   if (!caster || !caster.alive) return;
+  const combo = comboOf(caster);
   caster.fireTimer = getCastInterval(caster);
-  const sy = caster.y;
+  // ---- Direction de tir ----
+  let info;
   if (caster.isPlayer) {
-    // ---- Joueur : tout part du centre de l'écran (direction caméra + aide tactile éventuelle) ----
-    sfx(caster.spell, { minGap: 55 });
-    tut.casts++;
-    tutComplete('fire');
     const yaw = camState.yaw;
     let dir = aimDir || dirFromYawPitch(yaw, camState.pitch);
     dir = aimAssistDir(caster, dir);
-    const eyeY = (caster.y || 0) + (caster.airY || 0) + EYE_H;
-    const rgt = { x: -Math.cos(yaw), z: Math.sin(yaw) };
-    caster.facing = Math.atan2(dir.x, dir.z);
-    caster.aimX = caster.x + Math.sin(yaw) * 15; caster.aimZ = caster.z + Math.cos(yaw) * 15;
-    if (caster.spell === 'lance') {
-      // Lame du Néant : le tir devient un grand rayon perforant pendant 2 s.
-      if (caster.ult === 'voidBlade' && caster.ultActiveT > 0) { fireVoidBeam(caster, Math.sin(yaw), Math.cos(yaw)); return; }
-      const rank = caster.up.doubleTip || 0, count = 1 + rank;
-      const factor = count > 1 ? 1 - 0.15 * rank : 1;
-      const baseDmg = SPELLS.lance.baseDamage * powerScale(caster) * factor * (1 + (caster.up.sharpPct || 0));
-      const baseYaw = Math.atan2(dir.x, dir.z), basePitch = Math.asin(clamp(dir.y, -1, 1));
-      const spreadY = count === 2 ? 0.045 : count === 3 ? 0.085 : 0;
-      for (let i = 0; i < count; i++) {
-        const off = count > 1 ? lerp(-spreadY, spreadY, i / (count - 1)) : 0;
-        const d2 = dirFromYawPitch(baseYaw + off, basePitch);
-        const lat = count > 1 ? lerp(-0.16, 0.16, i / (count - 1)) : 0;
-        const ox = caster.x + d2.x * 0.55 + rgt.x * (0.16 + lat), oy = eyeY - 0.14 + d2.y * 0.3, oz = caster.z + d2.z * 0.55 + rgt.z * (0.16 + lat);
-        spawnLance(caster, ox, oy, oz, d2.x, d2.y, d2.z, baseDmg);
-      }
-      spawnBeamFlash(caster.x + Math.sin(yaw) * 0.8, sy + 0.05, caster.z + Math.cos(yaw) * 0.8, 0x8ff5ff);
-      return;
-    }
-    if (caster.spell === 'spores') {
-      const pt = rayGroundTarget(caster.x, eyeY, caster.z, dir, caster.alt, SPELLS.spores.range);
-      spawnLob(caster, pt.x, pt.z, caster.alt, 'spores', {});
-      spawnBeamFlash(caster.x + Math.sin(yaw) * 0.8, sy + 0.05, caster.z + Math.cos(yaw) * 0.8, 0x8cf2a2);
-      return;
-    }
-    if (caster.spell === 'gravity') {
-      const focus = rayGroundTarget(caster.x, eyeY, caster.z, dir, caster.alt, SPELLS.gravity.range);
-      const count = 1 + (caster.up.twin || 0), spacing = 2.3;
-      const hx = focus.x - caster.x, hz = focus.z - caster.z, hl = Math.hypot(hx, hz) || 1, ux = hx / hl, uz = hz / hl;
-      for (let i = 0; i < count; i++) {
-        const off = (i - (count - 1) / 2) * spacing;
-        const pt = clampToWalkablePoint(caster.alt, focus.x - uz * off, focus.z + ux * off, 0);
-        spawnLob(caster, pt.x, pt.z, caster.alt, 'gravity', {});
-      }
-      spawnBeamFlash(caster.x + Math.sin(yaw) * 0.8, sy + 0.05, caster.z + Math.cos(yaw) * 0.8, 0x8ff5ff);
-      return;
-    }
-    return;
+    const hl = Math.hypot(dir.x, dir.z) || 0.0001;
+    info = { dir, ux: dir.x / hl, uz: dir.z / hl, eyeY: (caster.y || 0) + (caster.airY || 0) + EYE_H, yaw };
+    tut.casts++; tutComplete('fire');
+  } else {
+    let dx = tx - caster.x, dz = tz - caster.z;
+    let d = Math.hypot(dx, dz);
+    if (d < 0.01) { dx = Math.sin(caster.facing); dz = Math.cos(caster.facing); d = 1; }
+    info = { dir: null, ux: dx / d, uz: dz / d, eyeY: (caster.y || 0) + 1.28, dist: d };
   }
-  // ---- Bots : cible 2D (tx, tz) avec imprécision, convertie en tir 3D ----
-  sfxAt(caster.spell, caster.x, caster.z, caster.alt, 0.5);
-  let dx = tx - caster.x, dz = tz - caster.z;
-  let d = Math.hypot(dx, dz);
-  if (d < 0.01) { dx = Math.sin(caster.facing); dz = Math.cos(caster.facing); d = 1; }
-  const ux = dx / d, uz = dz / d;
-  caster.facing = Math.atan2(ux, uz);
-  caster.aimX = tx; caster.aimZ = tz;
-  const chestY = (caster.y || 0) + 1.28;
-  if (caster.spell === 'lance') {
-    if (caster.ult === 'voidBlade' && caster.ultActiveT > 0) { fireVoidBeam(caster, ux, uz); return; }
-    const rank = caster.up.doubleTip || 0, count = 1 + rank;
-    const factor = count > 1 ? 1 - 0.15 * rank : 1;
-    const baseDmg = SPELLS.lance.baseDamage * powerScale(caster) * factor * (1 + (caster.up.sharpPct || 0));
-    const targetY = LEVEL_Y[caster.alt] + 1.15;
-    const dy = targetY - chestY;
-    const baseAng = Math.atan2(ux, uz), basePitch2 = Math.atan2(dy, d);
-    const spread = count === 2 ? 0.075 : count === 3 ? 0.13 : 0;
-    for (let i = 0; i < count; i++) {
-      const off = count > 1 ? lerp(-spread, spread, i / (count - 1)) : 0;
-      const d2 = dirFromYawPitch(baseAng + off, basePitch2);
-      const lat = count > 1 ? lerp(-0.26, 0.26, i / (count - 1)) : 0;
-      const ox = caster.x + d2.x * 1.0 - d2.z * lat, oz = caster.z + d2.z * 1.0 + d2.x * lat;
-      spawnLance(caster, ox, chestY, oz, d2.x, d2.y, d2.z, baseDmg);
-    }
-    return;
+  caster.facing = Math.atan2(info.ux, info.uz);
+  caster.aimX = caster.x + info.ux * 15; caster.aimZ = caster.z + info.uz * 15;
+  // ---- Surcharge élémentaire : les prochains tirs sont chargés ----
+  let power = false;
+  if (caster.isPlayer && caster.powerCharges > 0) {
+    caster.powerCharges--; caster.powerT = 0; power = true;
+    sfx('power', { minGap: 90 }); flashScreen('gold'); cameraShake = Math.min(1, cameraShake + 0.2);
   }
-  const target = clampToWalkablePoint(caster.alt, tx, tz, 0);
-  if (caster.spell === 'spores') { spawnLob(caster, target.x, target.z, caster.alt, 'spores', {}); return; }
-  if (caster.spell === 'gravity') {
-    const count = 1 + (caster.up.twin || 0), spacing = 2.3;
-    for (let i = 0; i < count; i++) {
-      const off = (i - (count - 1) / 2) * spacing;
-      const pt = clampToWalkablePoint(caster.alt, target.x - uz * off, target.z + ux * off, 0);
-      spawnLob(caster, pt.x, pt.z, caster.alt, 'gravity', {});
+  // ---- Écho élémentaire : 1 tir sur 4 est lancé deux fois ----
+  let echo = false;
+  if (caster.isPlayer && caster.pw && caster.pw.echo) {
+    caster.pwState.echoN = (caster.pwState.echoN || 0) + 1;
+    if (caster.pwState.echoN >= 4) { caster.pwState.echoN = 0; echo = true; }
+  }
+  castComboEffect(caster, combo, info, { power, echo: false });
+  if (echo) castComboEffect(caster, combo, info, { power: false, echo: true });
+  if (caster.isPlayer) sfx(combo.snd, { minGap: 40 }); else sfxAt(combo.snd, caster.x, caster.z, caster.alt, 0.5);
+  const fx = caster.x + info.ux * 0.85, fz = caster.z + info.uz * 0.85;
+  const fy = caster.isPlayer ? caster.y + 0.06 : caster.y + 1.05;
+  spawnBeamFlash(fx, fy, fz, combo.color);
+}
+
+/* Point d'impact au sol d'une zone (joueur : rayon caméra ; bot : cible bornée à la portée). */
+function castGroundPoint(caster, info, maxRange) {
+  if (caster.isPlayer) {
+    // Ciblage : si le réticule est sur un ennemi à portée, la zone se pose à ses pieds ; sinon au point visé au sol.
+    let best = null, bestScore = 0.972;
+    for (const t of combatants) {
+      if (!t.alive || t === caster || t.alt !== caster.alt) continue;
+      const dx = t.x - caster.x, dy = (t.y || 0) + 1.15 - info.eyeY, dz = t.z - caster.z, d3 = Math.hypot(dx, dy, dz);
+      if (d3 > maxRange + 1.5 || d3 < 0.3) continue;
+      const dot = (dx * info.dir.x + dy * info.dir.y + dz * info.dir.z) / d3;
+      if (dot > bestScore && hasLineOfSight(caster.alt, caster.x, caster.z, t.x, t.z)) { bestScore = dot; best = t; }
+    }
+    if (best) {
+      const hd = Math.hypot(best.x - caster.x, best.z - caster.z) || 1, dd = Math.min(hd, maxRange);
+      return { x: caster.x + ((best.x - caster.x) / hd) * dd, z: caster.z + ((best.z - caster.z) / hd) * dd };
+    }
+    return rayGroundTarget(caster.x, info.eyeY, caster.z, info.dir, caster.alt, maxRange);
+  }
+  const d = Math.min(info.dist != null ? info.dist : maxRange, maxRange);
+  return clampToWalkablePoint(caster.alt, caster.x + info.ux * d, caster.z + info.uz * d, 0);
+}
+
+/* Applique l'effet d'une des 6 combinaisons. opts.power = tir de Surcharge, opts.echo = second lancer de l'Écho. */
+function castComboEffect(caster, combo, info, opts = {}) {
+  const power = !!opts.power, echo = !!opts.echo;
+  const alt = caster.alt, scale = powerScale(caster);
+  switch (combo.key) {
+    case 'ff': {
+      // Boule explosive : bombe (visuel) puis télégraphe 0,8 s au sol puis explosion de zone.
+      let pt = castGroundPoint(caster, info, combo.range);
+      if (echo) pt = clampToWalkablePoint(alt, pt.x - info.uz * 2.0, pt.z + info.ux * 2.0, 0.3);
+      const radius = combo.zoneR * (power ? 1.3 : 1) * (echo ? 0.85 : 1);
+      spawnBomb(caster, pt.x, pt.z, alt, { power, dmg: combo.dmg * scale * (power ? 1.7 : 1) * (echo ? 0.8 : 1), radius });
+      break;
+    }
+    case 'ee': {
+      // Jet torrentiel : cône court, repousse et ralentit ; Geyser renforce le recul et soigne.
+      const range = combo.range * (power ? 1.2 : 1);
+      const half = 0.32 + (power ? 0.10 : 0);
+      const geyser = !!(caster.pw && caster.pw.geyser);
+      const push = (combo.push || 4.4) * (power ? 1.5 : 1) * (geyser ? 1.4 : 1);
+      const slowMul = 1 - (combo.slow || 0.4);
+      const dmgBase = combo.dmg * scale * (power ? 1.55 : 1);
+      for (const t of combatants) {
+        if (!t.alive || t === caster || t.alt !== alt) continue;
+        const dx = t.x - caster.x, dz = t.z - caster.z, d = Math.hypot(dx, dz);
+        if (d > range + t.radius) continue;
+        if (d > 0.7) {
+          const dot = (dx * info.ux + dz * info.uz) / d;
+          if (Math.acos(clamp(dot, -1, 1)) > half + Math.atan2(t.radius, Math.max(d, 1))) continue;
+        }
+        if (!hasLineOfSight(alt, caster.x, caster.z, t.x, t.z)) continue;
+        const dealt = hitWithEffects(caster, t, dmgBase, { kind: 'eau', canCrit: true });
+        if (dealt > 0 && t.alive) {
+          // v151 : recul poussé par moveEntity (pas de téléportation à travers ou dans un poteau / une rampe / un rocher).
+          moveEntity(t, (dx / (d || 1)) * push, (dz / (d || 1)) * push, 0.35);
+          if (!t.alive) break;
+          slowEntity(t, combo.slowT || 1.5, slowMul);
+          spawnRing(t.x, surfaceY(alt, t.x, t.z) + 0.12, t.z, combo.color, 0.3, 1.6, 0.32, { opacity: 0.85, additive: true });
+          if (geyser && caster.isPlayer) healFromTalent(caster, 6);
+        }
+        if (state !== 'playing') break;
+      }
+      spawnJetFx(caster, info, range, combo.color, power ? 1.3 : 1);
+      break;
+    }
+    case 'vv': {
+      // Lame de vent : projectile rapide et perforant, critique renforcé.
+      const count = 1 + (power ? 2 : 0) + (echo ? 1 : 0);
+      const baseA = Math.atan2(info.ux, info.uz) + (echo ? 0.07 : 0);
+      const stepA = power ? 0.10 : 0.09;
+      for (let i = 0; i < count; i++) {
+        const a = baseA + (count > 1 ? lerp(-stepA * (count - 1) / 2, stepA * (count - 1) / 2, i / (count - 1)) : 0);
+        spawnWindBlade(caster, Math.sin(a), Math.cos(a), alt, combo.dmg * scale * (power ? 1.35 : 1) * (echo ? 0.75 : 1), power);
+      }
+      break;
+    }
+    case 'fe': {
+      // Vapeur brûlante : télégraphe 0,8 s, puis nuage qui brûle, ralentit (Brouillard) et aveugle.
+      let pt = castGroundPoint(caster, info, combo.range);
+      if (echo) pt = clampToWalkablePoint(alt, pt.x - info.uz * 2.0, pt.z + info.ux * 2.0, 0.3);
+      const radius = combo.zoneR * (power ? 1.35 : 1) * (echo ? 0.85 : 1);
+      const c = caster, pow = power;
+      spawnTelegraph(pt.x, pt.z, alt, radius, TELEGRAPH_T, combo.color, caster, () => {
+        if (c && c.alive) createSteamCloud(c, pt.x, pt.z, alt, radius, pow, echo);
+      });
+      break;
+    }
+    case 'fv': {
+      // Tornade de feu : télégraphe 0,8 s, puis tornade qui avance et brûle sur son passage.
+      const pts = [];
+      const pt = castGroundPoint(caster, info, combo.range);
+      pts.push(pt);
+      if (echo) pts.push(clampToWalkablePoint(alt, pt.x - info.uz * 2.6, pt.z + info.ux * 2.6, 0.3));
+      const tourb = !!(caster.pw && caster.pw.tourbillon);
+      const radius = combo.zoneR * (tourb ? 1.3 : 1) * (power ? 1.3 : 1) * (echo ? 0.8 : 1);
+      for (const p of pts) {
+        const c = caster, pow = power;
+        spawnTelegraph(p.x, p.z, alt, radius, TELEGRAPH_T, combo.color, caster, () => {
+          if (!c || !c.alive) return;
+          let ux = p.x - c.x, uz = p.z - c.z; const dl = Math.hypot(ux, uz);
+          if (dl < 0.3) { ux = info.ux; uz = info.uz; } else { ux /= dl; uz /= dl; }
+          createTornado(c, p.x, p.z, alt, ux, uz, radius, pow, echo);
+        });
+      }
+      break;
+    }
+    case 'ev': {
+      // Éclats de glace : éventail d'éclats qui gèlent brièvement.
+      const givre = !!(caster.pw && caster.pw.givre);
+      let count = 3 + ((caster.pw && caster.pw.rafale) ? 1 : 0) + (power ? 2 : 0) + (echo ? 1 : 0);
+      const yaw0 = Math.atan2(info.ux, info.uz);
+      const spread = 0.15 * (count - 1) / 2 * (power ? 1.2 : 1);
+      const freezeT = (combo.freeze || 1.1) + (givre ? 0.5 : 0) + (power ? 0.4 : 0);
+      const dmgBase = combo.dmg * scale * (power ? 1.4 : 1) * (echo ? 0.75 : 1);
+      for (let i = 0; i < count; i++) {
+        const a = yaw0 + (count > 1 ? lerp(-spread, spread, i / (count - 1)) : 0);
+        spawnIceShard(caster, a, alt, dmgBase, freezeT, power);
+      }
+      break;
+    }
+    /* ---------- Refonte session 2 : les 10 combinaisons à 3 éléments ---------- */
+    case 'fff': {
+      let pt = castGroundPoint(caster, info, combo.range);
+      if (echo) pt = clampToWalkablePoint(alt, pt.x - info.uz * 2.4, pt.z + info.ux * 2.4, 0.3);
+      const radius = combo.zoneR * (power ? 1.25 : 1) * (echo ? 0.85 : 1);
+      spawnBomb(caster, pt.x, pt.z, alt, { power, dmg: combo.dmg * scale * (power ? 1.6 : 1) * (echo ? 0.8 : 1), radius, color: combo.color, comboKey: 'fff' });
+      break;
+    }
+    case 'eee': {
+      const pt = castGroundPoint(caster, info, combo.range);
+      const c = caster, pow = power, dmg = combo.dmg * scale * (pow ? 1.5 : 1) * (echo ? 0.85 : 1);
+      spawnTelegraph(pt.x, pt.z, alt, 4.2, TELEGRAPH_T, combo.color, caster, () => {
+        if (!c || !c.alive) return;
+        let ux = pt.x - c.x, uz = pt.z - c.z; const dl = Math.hypot(ux, uz);
+        if (dl < 0.6) { ux = info.ux; uz = info.uz; } else { ux /= dl; uz /= dl; }
+        launchWave(c, ux, uz, alt, { range: combo.range * (pow ? 1.15 : 1), halfW: combo.zoneR, speed: 28, dmg, push: combo.push * (pow ? 1.25 : 1), slow: combo.slow, slowT: combo.slowT, color: combo.color, power: pow });
+      });
+      break;
+    }
+    case 'vvv': {
+      let ux = info.ux, uz = info.uz;
+      if (caster.isPlayer) { const mv = getMoveInput(); const ml = Math.hypot(mv.x, mv.z); if (ml > 0.25) { ux = mv.x / ml; uz = mv.z / ml; } }
+      const c = caster, pow = power;
+      const tpt = clampToWalkablePoint(alt, caster.x + ux * 4.2, caster.z + uz * 4.2, 0.4);
+      spawnTelegraph(tpt.x, tpt.z, alt, 2.2, TELEGRAPH_T, combo.color, caster, () => {
+        if (!c || !c.alive || c.alt !== alt) return;
+        stormDashNow(c, ux, uz, alt, combo.dmg * scale * (pow ? 1.45 : 1) * (echo ? 0.85 : 1), combo.range * (pow ? 1.15 : 1), pow);
+      });
+      break;
+    }
+    case 'ffe': {
+      const pt = castGroundPoint(caster, info, combo.range);
+      const c = caster, pow = power;
+      spawnTelegraph(pt.x, pt.z, alt, combo.zoneR, TELEGRAPH_T, combo.color, caster, () => {
+        if (c && c.alive) spawnBraiseCloud(c, pt.x, pt.z, alt, { power: pow, echo, radius: combo.zoneR * (pow ? 1.25 : 1) * (echo ? 0.85 : 1), dmg: combo.dmg, dur: combo.zoneT + (pow ? 0.8 : 0) });
+      });
+      break;
+    }
+    case 'ffv': {
+      const pt = castGroundPoint(caster, info, combo.range);
+      const c = caster, pow = power;
+      let wx = pt.x - caster.x, wz = pt.z - caster.z; const wl = Math.hypot(wx, wz);
+      if (wl < 0.4) { wx = info.ux; wz = info.uz; } else { wx /= wl; wz /= wl; }
+      spawnTelegraph(pt.x, pt.z, alt, combo.zoneR, TELEGRAPH_T, combo.color, caster, () => {
+        if (c && c.alive) spawnFlameSerpent(c, pt.x, pt.z, alt, wx, wz, { power: pow, echo, radius: combo.zoneR * (pow ? 1.2 : 1), dmg: combo.dmg, dur: combo.zoneT + (pow ? 0.6 : 0), speed: combo.speed * (pow ? 1.15 : 1) });
+      });
+      break;
+    }
+    case 'eef': {
+      const pt = castGroundPoint(caster, info, combo.range);
+      const c = caster, pow = power, radius = combo.zoneR * (pow ? 1.15 : 1);
+      spawnTelegraph(pt.x, pt.z, alt, radius, TELEGRAPH_T, combo.color, caster, () => {
+        if (c && c.alive) geyserErupt(c, pt.x, pt.z, alt, radius, combo.dmg * scale * (pow ? 1.45 : 1) * (echo ? 0.85 : 1), pow, echo);
+      });
+      break;
+    }
+    case 'eev': {
+      const count = 5 + (power ? 1 : 0) + (echo ? 1 : 0);
+      const yaw0 = Math.atan2(info.ux, info.uz), spread = 0.22;
+      const dmg = combo.dmg * scale * (power ? 1.35 : 1) * (echo ? 0.75 : 1);
+      for (let i = 0; i < count; i++) {
+        const a = yaw0 + (count > 1 ? lerp(-spread, spread, i / (count - 1)) : 0);
+        spawnIceShard(caster, a, alt, dmg, combo.freeze + (power ? 0.25 : 0), power, { range: combo.range, color: combo.color, speed: 38 });
+      }
+      break;
+    }
+    case 'vvf': {
+      const count = 5 + (power ? 1 : 0);
+      const yaw0 = Math.atan2(info.ux, info.uz), dmg = combo.dmg * scale * (power ? 1.35 : 1) * (echo ? 0.85 : 1);
+      for (let i = 0; i < count; i++) {
+        const c = caster, delay = i * 0.055;
+        scheduleUlt(delay, () => {
+          if (!c || !c.alive || state !== 'playing') return;
+          const a = yaw0 + (i - (count - 1) / 2) * 0.035;
+          spawnWindBlade(c, Math.sin(a), Math.cos(a), alt, dmg, power, { range: combo.range, color: combo.color, speed: 46, size: 1.2, ignite: true }); // v223 : 46 m/s au lieu de 54
+        });
+      }
+      break;
+    }
+    case 'vve': {
+      const pt = castGroundPoint(caster, info, combo.range);
+      const c = caster, pow = power;
+      spawnTelegraph(pt.x, pt.z, alt, combo.zoneR, TELEGRAPH_T, combo.color, caster, () => {
+        if (c && c.alive) spawnMaelstrom(c, pt.x, pt.z, alt, { power: pow, echo, radius: combo.zoneR * (pow ? 1.2 : 1) * (echo ? 0.85 : 1), dmg: combo.dmg, dur: combo.zoneT + (pow ? 0.6 : 0) });
+      });
+      break;
+    }
+    case 'fev': {
+      let pt = castGroundPoint(caster, info, combo.range);
+      if (echo) pt = clampToWalkablePoint(alt, pt.x - info.uz * 2.2, pt.z + info.ux * 2.2, 0.3);
+      const radius = combo.zoneR * (power ? 1.2 : 1) * (echo ? 0.85 : 1);
+      spawnEtherOrb(caster, pt.x, pt.z, alt, { radius, dmg: combo.dmg * scale * (power ? 1.5 : 1) * (echo ? 0.8 : 1), push: combo.push * (power ? 1.3 : 1), power, echo });
+      break;
     }
   }
 }
 
-/* Lancer en cloche (spores, orbe de gravité) : petit projectile visible qui retombe sur la zone visée. */
-const LOB_GEO = new THREE.IcosahedronGeometry(0.22, 0);
-markShared(LOB_GEO);
-function spawnLob(owner, x, z, alt, payload, opts = {}) {
-  const isP = owner && owner.isPlayer;
-  const color = payload === 'spores' ? (isP ? 0x8cffb4 : 0xffb36b) : (isP ? 0x8fe6ff : 0xff7d9a);
-  const sy = (owner.y || 0) + 1.45;
-  const sx = owner.x + Math.sin(owner.facing) * 0.7, sz = owner.z + Math.cos(owner.facing) * 0.7;
-  const ty = surfaceY(alt, x, z) + 0.25;
+/* ---------- Refonte session 2 : helpers des combinaisons à 3 éléments ---------- */
+/* Pas de Tempête : dash traversant (blesse sur le trajet, traverse les obstacles bas via moveEntity, sert à fuir). */
+function stormDashNow(caster, ux, uz, alt, dmg, range, power) {
+  if (!caster || !caster.alive) return;
+  const steps = 9, stepLen = range / steps;
+  caster.invuln = Math.max(caster.invuln, 0.4);
+  const hitSet = new Set(), sx = caster.x, sz = caster.z;
+  for (let i = 0; i < steps; i++) {
+    moveEntity(caster, ux * stepLen, uz * stepLen, 0.03);
+    if (!caster.alive || caster.alt !== alt) break;
+    spawnRing(sx + (caster.x - sx) * (i / steps), surfaceY(caster.alt, caster.x, caster.z) + 0.16, sz + (caster.z - sz) * (i / steps), COMBOS.vvv.color, 0.5, 2.2, 0.3, { opacity: 0.6, additive: true });
+    for (const t of combatants) {
+      if (!t.alive || t === caster || t.alt !== alt || hitSet.has(t.id)) continue;
+      if (dist2d(caster.x, caster.z, t.x, t.z) > 2.0 + t.radius) continue;
+      if (!hasLineOfSight(alt, caster.x, caster.z, t.x, t.z)) continue;
+      hitSet.add(t.id);
+      const dealt = hitWithEffects(caster, t, dmg, { kind: 'vent', canCrit: true });
+      if (dealt > 0 && t.alive) moveEntity(t, ux * 2.4, uz * 2.4, 0.28);
+      if (state !== 'playing') return;
+    }
+  }
+  const gy = surfaceY(caster.alt, caster.x, caster.z);
+  spawnRing(caster.x, gy + 0.15, caster.z, COMBOS.vvv.color, 0.6, 3.2, 0.42, { opacity: 0.9, additive: true });
+  addBurst(caster.x, gy + 1.1, caster.z, COMBOS.vvv.color, 1.2, 3.6, 0.34, 0.82);
+}
+/* Lame de Marée : vague large qui avale tout sur un couloir de 8,8 m et repousse loin. */
+function launchWave(owner, ux, uz, alt, o) {
   const g = new THREE.Group();
-  const core = new THREE.Mesh(LOB_GEO, mat(color, { emissive: color, emissiveIntensity: 0.85 })); core.castShadow = false;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: 0.68, depthWrite: false, blending: THREE.AdditiveBlending }));
-  sp.scale.set(1.7, 1.7, 1);
+  const arc = new THREE.Mesh(GEO.ringUnit, basic(o.color, { transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  arc.rotation.x = -Math.PI / 2; arc.scale.set(o.halfW * 1.12, o.halfW * 0.5, 1); g.add(arc);
+  const foam = new THREE.Mesh(GEO.ringUnit, basic(0xdff6ff, { transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  foam.rotation.x = -Math.PI / 2; foam.position.y = 0.05; foam.scale.set(o.halfW * 0.8, o.halfW * 0.32, 1); g.add(foam);
+  g.position.set(owner.x, surfaceY(alt, owner.x, owner.z) + 1.0, owner.z); g.rotation.y = Math.atan2(ux, uz);
+  zonesGroup.add(g);
+  zones.push({ kind: 'wave', owner, alt, x: owner.x, z: owner.z, ux, uz, r: o.halfW, t: 0, dur: o.range / o.speed, speed: o.speed, dmg: o.dmg, push: o.push, slow: o.slow, slowT: o.slowT, color: o.color, hit: new Set(), mesh: g, arc, foam, tickT: 0 });
+}
+/* Nuage de Braise : vapeur brûlante persistante ; la brûlure ne se cumule jamais (une seule source par cible). */
+function spawnBraiseCloud(owner, x, z, alt, o) {
+  const gy = surfaceY(alt, x, z);
+  const g = new THREE.Group(); g.position.set(x, gy, z);
+  const col = COMBOS.ffe.color;
+  const domeMat = basic(col, { transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  const dome = new THREE.Mesh(FX_DOME_GEO, domeMat); dome.scale.set(o.radius, o.radius * 0.6, o.radius); dome.position.y = 0.05; g.add(dome);
+  const ring = new THREE.Mesh(GEO.ringUnit, basic(0xffb066, { transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; ring.scale.setScalar(o.radius); g.add(ring);
+  const puffs = [];
+  for (let i = 0; i < 7; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xff8a3a : 0xffd08a, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const a = i / 7 * TAU, rr = o.radius * 0.55;
+    sp.position.set(Math.cos(a) * rr, 0.7 + (i % 3) * 0.5, Math.sin(a) * rr); sp.scale.set(o.radius * 1.0, o.radius * 0.85, 1); g.add(sp); puffs.push(sp);
+  }
+  zonesGroup.add(g);
+  zones.push({ kind: 'braise', owner, alt, x, z, r: o.radius, t: 0, dur: o.dur, tickT: 0.1, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, domeMat, ring, puffs, col });
+}
+/* Serpent de Flamme : tornade qui avance en serpentant et attire légèrement les ennemis. */
+function spawnFlameSerpent(owner, x, z, alt, ux, uz, o) {
+  const gy = surfaceY(alt, x, z);
+  const g = new THREE.Group(); g.position.set(x, gy, z);
+  const col = COMBOS.ffv.color;
+  const cone = new THREE.Mesh(FX_CONE_GEO, basic(col, { transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  cone.scale.set(o.radius * 0.9, 3.6, o.radius * 0.9); cone.position.y = 1.8; g.add(cone);
+  const core = new THREE.Mesh(FX_CONE_GEO, basic(0xffe08a, { transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  core.scale.set(o.radius * 0.45, 2.8, o.radius * 0.45); core.position.y = 1.4; g.add(core);
+  const sprites = [];
+  for (let i = 0; i < 5; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xffc247 : 0xff5a1f, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const a = i * 1.3; sp.position.set(Math.cos(a) * o.radius * 0.55, 0.8 + i * 0.55, Math.sin(a) * o.radius * 0.55); sp.scale.set(o.radius * 1.25, o.radius * 1.25, 1); g.add(sp); sprites.push(sp);
+  }
+  zonesGroup.add(g);
+  zones.push({ kind: 'serpent', owner, alt, baseX: x, baseZ: z, x, z, ux, uz, r: o.radius, t: 0, dur: o.dur, speed: o.speed, phase: 0, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, cone, core, sprites, col, tickT: 0.1 });
+}
+/* Brume Tourbillonnante : nuage qui aveugle et ralentit les ennemis dedans, dégâts faibles (fuite). */
+function spawnMaelstrom(owner, x, z, alt, o) {
+  const gy = surfaceY(alt, x, z);
+  const g = new THREE.Group(); g.position.set(x, gy, z);
+  const col = COMBOS.vve.color;
+  const domeMat = basic(col, { transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+  const dome = new THREE.Mesh(FX_DOME_GEO, domeMat); dome.scale.set(o.radius, o.radius * 0.6, o.radius); dome.position.y = 0.05; g.add(dome);
+  const ring = new THREE.Mesh(GEO.ringUnit, basic(0xdff4ff, { transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; ring.scale.setScalar(o.radius); g.add(ring);
+  const puffs = [];
+  for (let i = 0; i < 8; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xbfe6ff : 0xffffff, transparent: true, opacity: 0.36, depthWrite: false }));
+    const a = i / 8 * TAU, rr = o.radius * 0.6;
+    sp.position.set(Math.cos(a) * rr, 0.8 + (i % 3) * 0.5, Math.sin(a) * rr); sp.scale.set(o.radius * 0.95, o.radius * 0.8, 1); g.add(sp); puffs.push(sp);
+  }
+  zonesGroup.add(g);
+  zones.push({ kind: 'vve', owner, alt, x, z, r: o.radius, t: 0, dur: o.dur, tickT: 0.1, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, domeMat, ring, puffs, col });
+}
+/* Source Bouillante : geyser qui projette les ennemis en l'air (les interrupt pour un temps). */
+function launchEntity(t, alt, dur, height) {
+  if (t.isPlayer) {
+    t.airY = Math.max(t.airY || 0, 0.25); t.jumpV = 8.2; t.grounded = false; t.launchT = dur; t.onRamp = null;
+  } else {
+    t.launchT = Math.max(t.launchT || 0, dur); t.launchDur = dur; t.launchH = height;
+    if (t.ai) { t.ai.think = Math.max(t.ai.think || 0, dur); t.ai.reactT = 0.5; }
+  }
+  spawnRing(t.x, surfaceY(alt, t.x, t.z) + 0.2, t.z, COMBOS.eef.color, 0.4, 2.0, 0.35, { opacity: 0.9, additive: true });
+}
+function geyserErupt(owner, x, z, alt, radius, dmg, power, echo) {
+  if (!owner) return;
+  const gy = surfaceY(alt, x, z), col = COMBOS.eef.color;
+  const geo = new THREE.CylinderGeometry(radius * 0.3, radius * 0.62, 8.2, 16, 1, true);
+  const m = new THREE.Mesh(geo, basic(col, { transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  m.position.set(x, gy + 4.0, z); zonesGroup.add(m);
+  zones.push({ kind: 'fx', mesh: m, t: 0, dur: 0.6, fromR: 0.55, toR: 1.15, op: 0.6, ownGeo: geo });
+  const geo2 = new THREE.CylinderGeometry(radius * 0.14, radius * 0.3, 9.5, 12, 1, true);
+  const m2 = new THREE.Mesh(geo2, basic(0xfff0d0, { transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  m2.position.set(x, gy + 4.6, z); zonesGroup.add(m2);
+  zones.push({ kind: 'fx', mesh: m2, t: 0, dur: 0.5, fromR: 0.6, toR: 1.1, op: 0.55, ownGeo: geo2 });
+  spawnRing(x, gy + 0.12, z, col, radius * 0.4, radius * 1.18, 0.45, { opacity: 0.95 });
+  addBurst(x, gy + 1.5, z, col, radius * 0.4, radius * 1.25, 0.45, 0.88);
+  addBurst(x, gy + 2.8, z, 0xfff2d0, radius * 0.3, radius * 0.95, 0.5, 0.82);
+  for (const t of combatants) {
+    if (!t.alive || t.alt !== alt || t === owner) continue;
+    if (dist2d(x, z, t.x, t.z) > radius + t.radius * 0.4) continue;
+    if (!hasLineOfSight(alt, x, z, t.x, t.z)) continue;
+    const dealt = hitWithEffects(owner, t, dmg, { kind: 'eau', canCrit: true });
+    if (dealt > 0 && t.alive) launchEntity(t, alt, 0.85, 2.6);
+    if (state !== 'playing') return;
+  }
+}
+/* Équilibre d'Éther : orbe lente, télégraphe 0,8 s à l'arrivée, explosion qui repousse et soigne le lanceur si elle touche. */
+function spawnEtherOrb(caster, tx, tz, alt, o) {
+  const dx = Math.sin(caster.facing), dz = Math.cos(caster.facing);
+  const sx = caster.x + dx * 0.8, sz = caster.z + dz * 0.8;
+  const sy = caster.isPlayer ? (caster.y + (caster.airY || 0) + EYE_H - 0.2) : (caster.y + 1.3);
+  const dist = Math.hypot(tx - sx, tz - sz), speed = 8.5;
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(FX_BALL_GEO, mat(0xe8dcff, { emissive: COMBOS.fev.color, emissiveIntensity: 1.1 })); core.scale.setScalar(1.05); core.castShadow = false;
+  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.06, 6, 20), basic(0x9fe8ff, { transparent: true, opacity: 0.85 })); ring1.rotation.x = 1.1;
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.045, 6, 20), basic(0xffb066, { transparent: true, opacity: 0.75 })); ring2.rotation.x = -0.6; ring2.rotation.y = 0.8;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: COMBOS.fev.color, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.set(2.8, 2.8, 1);
+  g.add(core, ring1, ring2, sp); g.position.set(sx, sy, sz); projectilesGroup.add(g);
+  projectiles.push({ kind: 'etherorb', owner: caster, alt, x: sx, z: sz, y: sy, sx, sz, tx, tz, t: 0, dur: clamp(dist / speed, 0.35, 1.9), radius: o.radius, dmg: o.dmg, push: o.push, power: !!o.power, echo: !!o.echo, mesh: g, ring1, ring2 });
+}
+function etherExplode(owner, x, z, alt, radius, dmg, push) {
+  if (!owner) return;
+  const gy = surfaceY(alt, x, z);
+  let hits = 0;
+  for (const t of combatants) {
+    if (!t.alive || t.alt !== alt || t === owner) continue;
+    if (dist2d(x, z, t.x, t.z) > radius + t.radius * 0.45) continue;
+    if (!hasLineOfSight(alt, x, z, t.x, t.z)) continue;
+    const dealt = hitWithEffects(owner, t, dmg, { kind: 'ether', canCrit: true });
+    if (dealt > 0) hits++;
+    if (t.alive) { const dx = t.x - x, dz = t.z - z, dl = Math.hypot(dx, dz) || 1; moveEntity(t, (dx / dl) * push, (dz / dl) * push, 0.35); }
+    if (state !== 'playing') return;
+  }
+  spawnRing(x, gy + 0.14, z, COMBOS.fev.color, 0.5, radius * 1.22, 0.5, { opacity: 0.95 });
+  spawnRing(x, gy + 0.2, z, 0xffd9a0, radius * 0.6, 0.6, 0.34, { opacity: 0.9 });
+  addBurst(x, gy + 1.2, z, COMBOS.fev.color, radius * 0.4, radius * 1.3, 0.5, 0.86);
+  addBurst(x, gy + 1.0, z, 0x9fe8ff, radius * 0.5, radius * 1.5, 0.45, 0.8);
+  if (hits > 0 && owner.alive && owner.isPlayer) {
+    healFromTalent(owner, 10 + 4 * owner.level);
+    spawnRing(owner.x, (owner.y || 0) + 0.4, owner.z, 0x9fffc8, 0.3, 2.2, 0.45, { opacity: 0.85, additive: true });
+    showToast('Équilibre d’Éther : vous récupérez un peu de vie.', 'good');
+  }
+}
+
+/* Surcharge élémentaire (pouvoir majeur, touche E / bouton) : 3 tirs chargés dans les 5 s, recharge 18 s. */
+function tryUsePower() {
+  const p = player;
+  if (state !== 'playing' || !p || !p.alive) return false;
+  if (!p.ultUnlocked) { showToast('Surcharge : débloquée par une carte de pouvoir majeur (vers le niveau 5).', 'info'); return false; }
+  if (p.powerCd > 0.05) return false;
+  if (p.freeze > 0) return false;
+  p.powerCd = POWER_CD; p.powerCharges = 3; p.powerT = 5;
+  sfx('power'); flashScreen('gold');
+  showToast('Surcharge élémentaire ! Vos 3 prochains tirs sont dévastateurs.', 'gold');
+  return true;
+}
+
+/* ---------- Visuels et projectiles des combinaisons ---------- */
+const FX_BALL_GEO = markShared(new THREE.SphereGeometry(0.3, 12, 8));
+const FX_SHARD_GEO = markShared(new THREE.OctahedronGeometry(0.34, 0));
+const FX_CONE_GEO = markShared(new THREE.CylinderGeometry(0.35, 1, 1, 12, 1, true));
+const FX_DOME_GEO = markShared(new THREE.SphereGeometry(1, 16, 8, 0, TAU, 0, Math.PI / 2));
+
+function addBurst(x, y, z, color, fromR, toR, dur, opacity = 0.9, normalBlend = false) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity, depthWrite: false, blending: normalBlend ? THREE.NormalBlending : THREE.AdditiveBlending }));
+  sp.position.set(x, y, z); sp.scale.set(fromR, fromR, 1); zonesGroup.add(sp);
+  zones.push({ kind: 'fx', mesh: sp, t: 0, dur, fromR, toR, op: opacity });
+}
+function spawnJetFx(caster, info, range, color, mul = 1) {
+  const geo = new THREE.CylinderGeometry(0.5 * mul, 0.16 * mul, 1, 10, 1, true);
+  const m = new THREE.Mesh(geo, basic(color, { transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  const oy = caster.isPlayer ? (caster.y + (caster.airY || 0) + EYE_H - 0.25) : (caster.y + 1.25);
+  m.position.set(caster.x + info.ux * (range * 0.5 + 0.4), oy, caster.z + info.uz * (range * 0.5 + 0.4));
+  m.scale.set(1, range, 1);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(info.ux, 0, info.uz));
+  zonesGroup.add(m);
+  zones.push({ kind: 'fx', mesh: m, t: 0, dur: 0.3, fromR: 1, toR: 0.2, op: 0.6, jet: true, ownGeo: geo });
+}
+function spawnBomb(caster, tx, tz, alt, opts = {}) {
+  const dx = Math.sin(caster.facing), dz = Math.cos(caster.facing);
+  const sx = caster.x + dx * 0.7, sz = caster.z + dz * 0.7;
+  const sy = caster.isPlayer ? (caster.y + (caster.airY || 0) + EYE_H - 0.22) : (caster.y + 1.3);
+  const dist = Math.hypot(tx - sx, tz - sz);
+  const ty = surfaceY(alt, tx, tz) + 0.3;
+  const g = new THREE.Group();
+  const bcol = opts.color || COMBOS.ff.color;
+  const core = new THREE.Mesh(FX_BALL_GEO, mat(opts.color ? 0xffd0a0 : 0xffb066, { emissive: opts.color ? 0xff3a10 : 0xff6a1e, emissiveIntensity: 1.0 })); core.castShadow = false; if (opts.color) core.scale.setScalar(1.9);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: bcol, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sp.scale.set(opts.color ? 4.6 : 2.0, opts.color ? 4.6 : 2.0, 1);
   g.add(core, sp); g.position.set(sx, sy, sz); projectilesGroup.add(g);
-  const dist = Math.hypot(x - sx, z - sz);
-  projectiles.push({ kind: 'lob', payload, owner, ownerId: owner.id, isPlayer: isP, alt, x: sx, z: sz, y: sy, sx, sy, sz, tx: x, tz: z, ty, vx: 0, vy: 0, vz: 0, t: 0, dur: clamp(0.22 + dist * 0.022, 0.22, 0.52), arc: 1.2 + dist * 0.16, life: 2, radius: 0.2, mesh: g });
+  projectiles.push({ kind: 'bomb', owner: caster, alt, x: sx, z: sz, y: sy, sx, sy, sz, tx, tz, ty, t: 0, dur: clamp(0.24 + dist * 0.024, 0.26, 0.55), arc: 1.0 + dist * 0.14, radius: opts.radius || 3.2, dmg: opts.dmg || 20, power: !!opts.power, comboKey: opts.comboKey || 'ff', mesh: g });
 }
-
-function spawnLance(caster, x, y, z, dx, dy, dz, damage) {
-  const isP = caster.isPlayer;
-  const style = isP ? PROJ_STYLE.player : PROJ_STYLE.enemy;
+function spawnWindBlade(caster, dx, dz, alt, dmg, power, opts = {}) {
+  const isP = caster.isPlayer, col = opts.color || COMBOS.vv.color, size = opts.size || 1;
   const g = new THREE.Group();
-  const body = new THREE.Mesh(LANCE_BODY_GEO, style.body); body.castShadow = false;
-  const tip = new THREE.Mesh(LANCE_TIP_GEO, style.glow); tip.position.z = 0.5; tip.scale.set(0.9, 0.9, 1.7); tip.castShadow = false;
-  const trail = new THREE.Mesh(LANCE_TIP_GEO, style.glow); trail.position.z = -0.42; trail.scale.set(0.5, 0.5, 1.0); trail.castShadow = false;
-  const sp = new THREE.Sprite(style.sprite); sp.position.z = 0.42; sp.scale.set(1.15, 1.15, 1);
-  g.add(body, tip, trail, sp);
-  g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(dx, dz); g.rotation.x = -Math.atan2(dy, Math.hypot(dx, dz) || 0.001);
-  projectilesGroup.add(g);
-  const canReturn = (caster.up.crystalReturn || 0) > 0;
-  const speed = 38;
-  projectiles.push({
-    kind: 'lance', owner: caster, ownerId: caster.id, isPlayer: isP, alt: caster.alt, x, z, y, vx: dx * speed, vy: dy * speed, vz: dz * speed, speed,
-    // Équilibrage : portée de la Lance du joueur réduite à 14 m (0,37 s × 38 m/s) ; les bots gardent 0,88 s.
-    life: canReturn ? 1.7 : (isP ? 0.37 : 0.88), travel: 0, damage, pierce: 1 + (caster.up.perforation || 0), bounces: caster.up.ricochet || 0,
-    hitSet: new Set(), canReturn, returnAt: 0.55, returnPct: 0.6, returning: false,
-    shardsRank: caster.up.shardsRank || 0, radius: 0.36, mesh: g
-  });
+  const body = new THREE.Mesh(FX_SHARD_GEO, basic(col, { transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending }));
+  body.scale.set(1.9 * size, 0.26 * size, 0.8 * size); g.add(body);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sp.scale.set(1.7 * size, 0.9 * size, 1); g.add(sp);
+  const y = isP ? (caster.y + (caster.airY || 0) + EYE_H - 0.12) : (caster.y + 1.25);
+  const x = caster.x + dx * 0.7, z = caster.z + dz * 0.7;
+  g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(dx, dz); projectilesGroup.add(g);
+  const speed = opts.speed || 46;
+  projectiles.push({ kind: 'windblade', owner: caster, alt, x, z, y, vx: dx * speed, vz: dz * speed, speed, life: (opts.range || COMBOS.vv.range) / speed, damage: dmg, pierce: opts.range ? 0 : (1 + ((caster.pw && caster.pw.rafale) ? 2 : 0) + (power && !opts.range ? 1 : 0)), radius: 0.42 * size, color: col, hitSet: new Set(), mesh: g, isPlayer: isP, ignite: !!opts.ignite, burnT: opts.ignite ? 1.6 : 0 });
 }
-const SHARD_BODY_GEO = new THREE.OctahedronGeometry(0.2, 0);
-markShared(SHARD_BODY_GEO);
-function spawnShard(owner, alt, x, y, z, dx, dy, dz, damage) {
-  if (projectiles.length > 150) return;
-  const isP = owner && owner.isPlayer;
-  const col = isP ? 0xd9b8ff : 0xff9aa8;
+function spawnIceShard(caster, a, alt, dmg, freeze, power, opts = {}) {
+  const isP = caster.isPlayer, col = opts.color || COMBOS.ev.color;
+  const dx = Math.sin(a), dz = Math.cos(a);
   const g = new THREE.Group();
-  const body = new THREE.Mesh(SHARD_BODY_GEO, mat(isP ? 0x2b2350 : 0x4a1c2a, { emissive: col, emissiveIntensity: 0.7 }));
-  body.scale.set(0.8, 1.5, 1.5); body.castShadow = false;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
-  sp.scale.set(1.0, 1.0, 1);
-  g.add(body, sp); g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(dx, dz); g.rotation.x = -Math.atan2(dy, Math.hypot(dx, dz) || 0.001);
-  projectilesGroup.add(g);
-  const speed = 26;
-  projectiles.push({ kind: 'shard', owner, ownerId: owner ? owner.id : 0, isPlayer: isP, alt, x, z, y, vx: dx * speed, vy: dy * speed, vz: dz * speed, speed, life: 0.5, damage, radius: 0.42, mesh: g, hitSet: new Set() });
-}
-/* Éclats noirs : 4 fragments (5 au rang 2, 6 au rang 3) partent en éventail 3D pour 40 % des dégâts. */
-function spawnShardFan(owner, pr, x, z, dirYaw, y) {
-  const count = 3 + (pr.shardsRank || 0);
-  const dmg = pr.damage * 0.4;
-  const spread = 2.0;
-  const hl = Math.hypot(pr.vx, pr.vz) || 1;
-  const pitch = Math.atan2(pr.vy || 0, hl);
-  const baseY = y != null ? y : pr.y;
-  for (let i = 0; i < count; i++) {
-    const a = dirYaw + lerp(-spread / 2, spread / 2, count > 1 ? i / (count - 1) : 0.5) + rand(-0.05, 0.05);
-    const p2 = clamp(pitch + rand(-0.14, 0.14), -0.6, 0.75);
-    const d = dirFromYawPitch(a, p2);
-    spawnShard(owner, pr.alt, x, baseY, z, d.x, d.y, d.z, dmg);
-  }
-  spawnRing(x, baseY - 0.25, z, pr.isPlayer ? 0xffdf8a : 0xff9aa8, 0.35, 1.8, 0.3, { opacity: 0.8 });
+  const body = new THREE.Mesh(FX_SHARD_GEO, mat(0x2b5f86, { emissive: col, emissiveIntensity: 0.95 })); body.scale.set(0.55, 0.85, 2.2); g.add(body);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.65, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sp.scale.set(1.2, 1.2, 1); g.add(sp);
+  const y = isP ? (caster.y + (caster.airY || 0) + EYE_H - 0.14) : (caster.y + 1.25);
+  const x = caster.x + dx * 0.7, z = caster.z + dz * 0.7;
+  g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(dx, dz); projectilesGroup.add(g);
+  const speed = opts.speed || 34;
+  projectiles.push({ kind: 'iceshard', owner: caster, alt, x, z, y, vx: dx * speed, vz: dz * speed, speed, life: (opts.range || COMBOS.ev.range) / speed, damage: dmg, freeze, radius: 0.42, color: col, hitSet: new Set(), mesh: g, isPlayer: isP });
 }
 
 function findRicochetTarget(pr, owner) {
@@ -3901,7 +4735,7 @@ function removeProjectileAt(i) {
   projectiles.splice(i, 1);
 }
 
-const OB_H_DEFAULT = { tree: 5.2, column: 4.8, obelisk: 4.8, statue: 4.6, pillar: 5.4, chest: 1.7, rock: 2.1, ruin: 4.8 };
+const OB_H_DEFAULT = { tree: 5.2, column: 4.8, obelisk: 4.8, statue: 4.6, pillar: 5.4, chest: 1.7, rock: 2.1, ruin: 4.8, support: 6.9, tall: 14.7 };
 function obstacleHeight(o) { return o.h || OB_H_DEFAULT[o.type] || 4.5; }
 function projOutOfBounds(alt, x, z) {
   const rr = Math.hypot(x, z);
@@ -3919,88 +4753,78 @@ function updateProjectiles(dt) {
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const pr = projectiles[i];
     if (!pr.owner) { removeProjectileAt(i); continue; }
-    const owner = pr.owner;
-    // Lancer en cloche : trajectoire parabolique puis apparition de la brume ou de l'orbe.
-    if (pr.kind === 'lob') {
-      pr.t += dt; pr.life -= dt;
+    if (pr.kind === 'bomb') {
+      // Bombe incendiaire : arc visuel puis télégraphe 0,8 s au sol avant l'explosion.
+      pr.t += dt;
       const u = clamp(pr.t / pr.dur, 0, 1);
       pr.x = lerp(pr.sx, pr.tx, u); pr.z = lerp(pr.sz, pr.tz, u);
       pr.y = lerp(pr.sy, pr.ty, u) + Math.sin(Math.PI * u) * pr.arc;
-      pr.mesh.position.set(pr.x, pr.y, pr.z); pr.mesh.rotation.x += dt * 7; pr.mesh.rotation.y += dt * 5;
-      if (u >= 1 || pr.life <= 0) {
+      pr.mesh.position.set(pr.x, pr.y, pr.z); pr.mesh.rotation.x += dt * 9; pr.mesh.rotation.z += dt * 6;
+      if (u >= 1) {
+        const { tx, tz, alt, radius, dmg, power, owner } = pr, ck = pr.comboKey || 'ff';
         removeProjectileAt(i);
-        if (pr.payload === 'spores') spawnCloudFromSource(owner, pr.tx, pr.tz, pr.alt, {});
-        else if (pr.payload === 'gravity') spawnGravityOrb(owner, pr.tx, pr.tz, pr.alt, {});
+        spawnTelegraph(tx, tz, alt, radius, TELEGRAPH_T, COMBOS[ck].color, owner, () => bombExplode(owner, tx, tz, alt, radius, dmg, power, ck));
       }
       continue;
     }
-    if (pr.kind !== 'lance' && pr.kind !== 'shard') continue;
-    const isShard = pr.kind === 'shard';
-    pr.life -= dt; pr.travel = (pr.travel || 0) + dt;
-    if (!isShard) {
-      // Retour du cristal : la lance revient vers son lanceur (boomerang 3D).
-      if (!pr.returning && pr.canReturn && pr.travel >= pr.returnAt) {
-        pr.returning = true; pr.hitSet.clear(); pr.damage *= pr.returnPct; pr.life = Math.max(pr.life, 1.6); pr.speed = 40;
+    // Équilibre d'Éther (session 2) : orbe lente ; télégraphe 0,8 s à l'arrivée puis explosion repoussante.
+    if (pr.kind === 'etherorb') {
+      pr.t += dt; const u = clamp(pr.t / pr.dur, 0, 1);
+      pr.x = lerp(pr.sx, pr.tx, u); pr.z = lerp(pr.sz, pr.tz, u);
+      const gy = surfaceY(pr.alt, pr.x, pr.z);
+      pr.y = gy + 1.15 + Math.sin(Math.PI * u) * 0.9;
+      pr.mesh.position.set(pr.x, pr.y, pr.z); pr.ring1.rotation.z += dt * 3.2; pr.ring2.rotation.z -= dt * 4.0;
+      let stop = u >= 1 || projOutOfBounds(pr.alt, pr.x, pr.z);
+      if (!stop) for (const o of OBSTACLES[pr.alt]) { if (dist2d(pr.x, pr.z, o.x, o.z) < o.r + 0.35) { stop = true; break; } }
+      if (stop) {
+        const { x, z, alt, radius, dmg, push, owner } = pr;
+        removeProjectileAt(i);
+        spawnTelegraph(x, z, alt, radius, TELEGRAPH_T, COMBOS.fev.color, owner, () => etherExplode(owner, x, z, alt, radius, dmg, push));
       }
-      if (pr.returning) {
-        const dx = owner.x - pr.x, dy = ((owner.y || 0) + (owner.airY || 0) + 1.15) - pr.y, dz = owner.z - pr.z, d = Math.hypot(dx, dy, dz);
-        if (!owner.alive || d < 1.35 || pr.life <= 0) { removeProjectileAt(i); continue; }
-        pr.vx = (dx / d) * pr.speed; pr.vy = (dy / d) * pr.speed; pr.vz = (dz / d) * pr.speed;
+      continue;
+    }
+    if (pr.kind !== 'windblade' && pr.kind !== 'iceshard') { removeProjectileAt(i); continue; }
+    const isIce = pr.kind === 'iceshard';
+    pr.life -= dt;
+    const px0 = pr.x, pz0 = pr.z;
+    pr.x += pr.vx * dt; pr.z += pr.vz * dt;
+    if (pr.life <= 0 || projOutOfBounds(pr.alt, pr.x, pr.z)) { removeProjectileAt(i); continue; }
+    let dead = false;
+    for (const o of OBSTACLES[pr.alt]) {
+      const hitO = closestOnSegment2d(px0, pz0, pr.x, pr.z, o.x, o.z);
+      if (hitO.d < o.r + 0.2) {
+        const oy = surfaceY(pr.alt, o.x, o.z);
+        if (pr.y <= oy + obstacleHeight(o) && pr.y >= oy - 0.4) { dead = true; break; }
       }
     }
-    const px0 = pr.x, py0 = pr.y, pz0 = pr.z;
-    pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
-    if (pr.life <= 0) { removeProjectileAt(i); continue; }
-    // 1) Murs de l'arène (bords, trou central), 2) sol de l'étage : aucun tir ne traverse un sol ou un mur.
-    let dead = projOutOfBounds(pr.alt, pr.x, pr.z);
-    const gy = surfaceY(pr.alt, pr.x, pr.z);
-    if (!dead && pr.y <= gy + 0.1) {
-      dead = true;
-      if (!pr.returning && !isShard && pr.shardsRank > 0) spawnShardFan(owner, pr, pr.x, pr.z, Math.atan2(pr.vx, pr.vz), gy + 0.35);
-    }
-    // 3) Obstacles (troncs, colonnes, rochers, ruines) : bloquent selon leur hauteur (segment balayé).
+    // v151 : le projectile bute sur la pente d'une rampe (jamais à travers le sol d'un étage ni sous une rampe plus haute que lui).
     if (!dead) {
-      for (const o of OBSTACLES[pr.alt]) {
-        const hitO = closestOnSegment2d(px0, pz0, pr.x, pr.z, o.x, o.z);
-        if (hitO.d < o.r + 0.18) {
-          const oy = surfaceY(pr.alt, o.x, o.z);
-          const hy = py0 + (pr.y - py0) * hitO.t;
-          if (hy <= oy + obstacleHeight(o) && hy >= oy - 0.3) {
-            if (!pr.returning && !isShard && pr.shardsRank > 0) {
-              const ix = px0 + (pr.x - px0) * hitO.t, iz = pz0 + (pr.z - pz0) * hitO.t;
-              spawnShardFan(owner, pr, ix, iz, Math.atan2(pr.vx, pr.vz), Math.max(gy + 0.4, Math.min(hy, gy + 2.0)));
-            }
-            dead = true; break;
+      for (let k = 1; k <= 3 && !dead; k++) {
+        const qx = lerp(px0, pr.x, k / 3), qz = lerp(pz0, pr.z, k / 3);
+        for (const r of RAMPS) {
+          if (r.from !== pr.alt && r.to !== pr.alt) continue;
+          const c = rampCoords(r, qx, qz);
+          if (c.s > 0.015 && c.s < 0.985 && c.lat < r.w / 2 + 0.05) {
+            const ry = lerp(r.y0, r.y1, c.s);
+            if (pr.y <= ry + 0.45 && pr.y >= r.y0 - 0.5) { dead = true; break; }
           }
         }
       }
     }
-    // 4) Combattants du même étage, à la bonne hauteur (pas de tir à travers un étage).
     if (!dead) {
       for (const target of combatants) {
-        if (!target.alive || target === owner || target.alt !== pr.alt || pr.hitSet.has(target.id)) continue;
+        if (!target.alive || target === pr.owner || target.alt !== pr.alt || pr.hitSet.has(target.id)) continue;
         const hitT = closestOnSegment2d(px0, pz0, pr.x, pr.z, target.x, target.z);
         if (hitT.d > pr.radius + target.radius) continue;
         const ty = target.y || 0;
-        const hy = py0 + (pr.y - py0) * hitT.t;
-        if (hy < ty - 0.3 || hy > ty + 3.15) continue;
+        if (pr.y < ty - 0.3 || pr.y > ty + 3.2) continue;
         pr.hitSet.add(target.id);
-        const ix = px0 + (pr.x - px0) * hitT.t, iz = pz0 + (pr.z - pz0) * hitT.t;
-        const dmgDealt = hitWithEffects(owner, target, pr.damage, { kind: isShard ? 'shard' : 'lance' });
-        if (dmgDealt > 0) spawnRing(target.x, Math.min(hy, ty + 1.5), target.z, pr.isPlayer ? (isShard ? 0xd9b8ff : 0xa9f5ff) : 0xff9aa8, 0.25, 1.15, 0.22, { opacity: 0.8, additive: true });
-        if (!pr.returning && !isShard && pr.shardsRank > 0) spawnShardFan(owner, pr, ix, iz, Math.atan2(pr.vx, pr.vz), Math.max(ty + 0.8, hy));
+        const dealt = hitWithEffects(pr.owner, target, pr.damage, { kind: isIce ? 'glace' : 'vent', critBonus: isIce ? 0 : (pr.ignite ? 0.05 : 0.20), freeze: isIce ? pr.freeze : null }); // v229 : critique renforcé + 20 % pour la Lame de vent (vv), + 5 % pour l'Aile Incendiaire (vvf, lames enflammées)
+        if (dealt > 0 && pr.ignite && target.alive) applyIgnite(target, pr.owner, 3.2 * powerScale(pr.owner) * (pr.owner.isPlayer ? 1 : 0.6), 1.6);
+        if (dealt > 0) spawnRing(target.x, Math.min(pr.y, ty + 1.6), target.z, pr.color, 0.25, 1.25, 0.24, { opacity: 0.85, additive: true });
         if (state !== 'playing') break;
-        if (isShard) { dead = true; break; }
-        if (pr.returning) continue;
+        if (isIce) { dead = true; break; }
         if (pr.pierce > 0) { pr.pierce--; continue; }
-        if (pr.bounces > 0) {
-          const nxt = findRicochetTarget(pr, owner);
-          if (nxt) {
-            pr.bounces--;
-            const dx = nxt.x - pr.x, dy = (nxt.y + 1.1) - pr.y, dz = nxt.z - pr.z, dl = Math.hypot(dx, dy, dz) || 1;
-            pr.vx = (dx / dl) * pr.speed; pr.vy = (dy / dl) * pr.speed; pr.vz = (dz / dl) * pr.speed; pr.travel = 0; pr.life = Math.max(pr.life, 0.9); break;
-          }
-        }
         dead = true; break;
       }
     }
@@ -4008,8 +4832,7 @@ function updateProjectiles(dt) {
     pr.mesh.position.set(pr.x, pr.y, pr.z);
     pr.mesh.rotation.order = 'YXZ';
     pr.mesh.rotation.y = Math.atan2(pr.vx, pr.vz);
-    pr.mesh.rotation.x = -Math.atan2(pr.vy, Math.hypot(pr.vx, pr.vz) || 0.001);
-    if (!isShard) pr.mesh.rotation.z += dt * (pr.returning ? 11 : 5);
+    pr.mesh.rotation.z += dt * (isIce ? 9 : 16);
     if (state !== 'playing') break;
   }
 }
@@ -4021,6 +4844,8 @@ function aoeDamage(owner, alt, x, z, radius, baseAmount, opts = {}) {
     if (opts.excludeId !== undefined && t.id === opts.excludeId) continue;
     if (opts.excludeOwner && owner && t === owner) continue;
     if (dist2d(x, z, t.x, t.z) > radius + t.radius * 0.45) continue;
+    // v151 : les poteaux (et tout obstacle plein) coupent aussi les zones : pas de dégâts à travers un fût.
+    if (opts.useLos && !hasLineOfSight(alt, x, z, t.x, t.z)) continue;
     hitWithEffects(owner, t, baseAmount, { kind: opts.kind || 'aoe', canCrit: opts.canCrit !== false });
     hits++;
     if (opts.poisonStack && owner && owner.alive && t.alive) applyPoison(t, opts.poisonStack, owner, 2.5);
@@ -4394,35 +5219,270 @@ function updateBeams(dt) {
 const TELE_CIRCLE_GEO = markShared(new THREE.CircleGeometry(1, 24));
 const TELE_RING_GEO = markShared(new THREE.RingGeometry(0.84, 1, 26));
 const TELE_INNER_MAT = sharedBasicMat(0xffffff, { transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
-function spawnTelegraph(x, z, alt, radius, dur, color, owner = null) {
+/* Refonte session 1 : télégraphe au sol (0,8 s) avant toute zone de dégâts ; aucun ralentissement caché.
+   onDone est appelé quand le délai est écoulé. */
+function spawnTelegraph(x, z, alt, radius, dur, color, owner = null, onDone = null) {
   const gy = surfaceY(alt, x, z) + 0.07;
   const g = new THREE.Group(); g.position.set(x, gy, z);
-  // Disques non additifs et peu opaques : avec 12 lances et un rayon de 3 m, l'addition saturait tout en blanc.
-  // Géométries unitaires partagées (mises à l'échelle par le rayon) ; seuls les 2 matériaux animés sont uniques.
-  const disc = new THREE.Mesh(TELE_CIRCLE_GEO, basic(color, { transparent: true, opacity: 0.025, side: THREE.DoubleSide, depthWrite: false }));
+  const disc = new THREE.Mesh(TELE_CIRCLE_GEO, basic(color, { transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }));
   disc.rotation.x = -Math.PI / 2; disc.scale.setScalar(radius); g.add(disc);
-  const ring = new THREE.Mesh(TELE_RING_GEO, basic(color, { transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+  const ring = new THREE.Mesh(TELE_RING_GEO, basic(color, { transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; ring.scale.setScalar(radius); g.add(ring);
-  const inner = new THREE.Mesh(GEO.ringUnit, TELE_INNER_MAT);
+  const inner = new THREE.Mesh(GEO.ringUnit, basic(color, { transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }));
   inner.rotation.x = -Math.PI / 2; inner.position.y = 0.03; inner.scale.setScalar(radius * 0.2); g.add(inner);
   fxGroup.add(g);
-  telegraphs.push({ t: 0, dur, mesh: g, ring, inner, disc, phase: rand(TAU), alt, x, z, radius, owner });
+  telegraphs.push({ t: 0, dur, mesh: g, ring, inner, disc, phase: rand(TAU), alt, x, z, radius, owner, onDone, color });
 }
 function updateTelegraphs(dt) {
   for (let i = telegraphs.length - 1; i >= 0; i--) {
     const tg = telegraphs[i]; tg.t += dt;
     const u = clamp(tg.t / tg.dur, 0, 1);
-    // L'anneau blanc se remplit jusqu'au bord de la zone (rayon complet), pas seulement sur 1 m.
     tg.inner.scale.setScalar(tg.radius * (0.2 + 0.8 * u + 0.03 * Math.sin(gameTime * 16 + tg.phase)));
-    tg.disc.material.opacity = 0.015 + 0.035 * u + 0.01 * Math.sin(gameTime * 18 + tg.phase);
-    tg.ring.material.opacity = 0.5 + 0.45 * u;
-    // Pluie d’Obsidienne : léger ralentissement (15 %) des ennemis dans la zone d’avertissement.
-    // Le dash reste possible et sort de la zone : l’esquive n’est pas bloquée.
-    for (const t of combatants) {
-      if (!t.alive || t === tg.owner || t.alt !== tg.alt) continue;
-      if (dist2d(t.x, t.z, tg.x, tg.z) <= tg.radius) slowEntity(t, 0.12, 0.85);
+    tg.disc.material.opacity = 0.11 + 0.17 * u + 0.03 * Math.sin(gameTime * 18 + tg.phase);
+    tg.ring.material.opacity = 0.55 + 0.45 * Math.abs(Math.sin(gameTime * 12 + tg.phase));
+    if (tg.t >= tg.dur) {
+      const cb = tg.onDone;
+      disposeObject3D(tg.mesh); if (tg.mesh.parent) tg.mesh.parent.remove(tg.mesh);
+      telegraphs.splice(i, 1);
+      if (cb) cb();
+      if (state !== 'playing') break;
     }
-    if (tg.t >= tg.dur) { disposeObject3D(tg.mesh); if (tg.mesh.parent) tg.mesh.parent.remove(tg.mesh); telegraphs.splice(i, 1); }
+  }
+}
+
+/* ---------- Explosion de la Boule explosive ---------- */
+function bombExplode(caster, x, z, alt, radius, dmg, power, comboKey = 'ff') {
+  if (!caster) return;
+  const gy = surfaceY(alt, x, z);
+  aoeDamage(caster, alt, x, z, radius, dmg, { kind: comboKey === 'fff' ? 'explosion' : 'feu', ignite: true, excludeOwner: true, useLos: true });
+  spawnRing(x, gy + 0.13, z, 0xff6a1e, 0.5, radius * 1.18, 0.5, { opacity: 0.95 });
+  spawnRing(x, gy + 0.22, z, 0xffd08a, radius * 0.6, 0.6, 0.36, { opacity: 0.9 });
+  addBurst(x, gy + 1.0, z, 0xff7a22, radius * 0.55, radius * 1.35, 0.5, 0.86, true);
+  addBurst(x, gy + 0.8, z, 0xff8a2a, radius * 0.7, radius * 1.7, 0.46, 0.9);
+  addBurst(x, gy + 2.1, z, 0xffb066, radius * 0.45, radius * 1.25, 0.55, 0.8);
+  addBurst(x, gy + 1.2, z, 0xfff0c8, radius * 0.3, radius * 0.9, 0.3, 0.9);
+  // Cœur de Fournaise : colonne de feu et souffle rouge, lisibles de loin.
+  if (comboKey === 'fff') {
+    spawnRing(x, gy + 0.3, z, 0xff4a1f, radius * 0.95, 0.7, 0.55, { opacity: 0.95 });
+    addBurst(x, gy + 3.4, z, 0xff5a1f, radius * 0.55, radius * 1.55, 0.75, 0.9);
+    addBurst(x, gy + 5.4, z, 0xffb066, radius * 0.4, radius * 1.15, 0.85, 0.82);
+    addBurst(x, gy + 7.0, z, 0xffe2b0, radius * 0.25, radius * 0.65, 0.9, 0.7);
+  }
+  if (player && player.alt === alt) {
+    const d = dist2d(player.x, player.z, x, z);
+    if (d < 22) { cameraShake = Math.min(1, cameraShake + 0.35 * (1 - d / 22)); if (d < 13) sfx('explosion', { minGap: 90 }); }
+  } else if (caster.isPlayer) sfx('explosion', { minGap: 90 });
+}
+
+/* ---------- Nuage de Vapeur brûlante ---------- */
+function createSteamCloud(owner, x, z, alt, radius, power, echo) {
+  const gy = surfaceY(alt, x, z);
+  const g = new THREE.Group(); g.position.set(x, gy, z);
+  const domeMat = basic(COMBOS.fe.color, { transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+  const dome = new THREE.Mesh(FX_DOME_GEO, domeMat); dome.scale.set(radius, radius * 0.55, radius); dome.position.y = 0.05; g.add(dome);
+  const puffs = [];
+  for (let i = 0; i < 6; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xffffff : 0xdfeaf0, transparent: true, opacity: 0.34, depthWrite: false }));
+    const a = i / 6 * TAU, rr = radius * 0.55;
+    sp.position.set(Math.cos(a) * rr, 0.75 + (i % 3) * 0.45, Math.sin(a) * rr); sp.scale.set(radius * 1.1, radius * 0.9, 1); g.add(sp); puffs.push(sp);
+  }
+  zonesGroup.add(g);
+  const brouillard = !!(owner.pw && owner.pw.brouillard);
+  const dur = (COMBOS.fe.zoneT + (brouillard ? 1.0 : 0) + (power ? 0.6 : 0)) * (echo ? 0.85 : 1);
+  zones.push({ kind: 'steam', owner, alt, x, z, r: radius, t: 0, dur, tickT: 0.12, blindT: 0, blindDur: COMBOS.fe.blind + (brouillard ? 0.6 : 0) + (power ? 0.3 : 0), slow: brouillard, power, echo, mesh: g, domeMat, puffs });
+}
+
+/* ---------- Tornade de feu ---------- */
+function createTornado(owner, x, z, alt, ux, uz, radius, power, echo) {
+  const gy = surfaceY(alt, x, z);
+  const g = new THREE.Group(); g.position.set(x, gy, z);
+  const col = COMBOS.fv.color;
+  const cone = new THREE.Mesh(FX_CONE_GEO, basic(col, { transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  cone.scale.set(radius * 0.85, 3.4, radius * 0.85); cone.position.y = 1.7; g.add(cone);
+  const core = new THREE.Mesh(FX_CONE_GEO, basic(0xffe2a8, { transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  core.scale.set(radius * 0.4, 2.6, radius * 0.4); core.position.y = 1.3; g.add(core);
+  const sprites = [];
+  for (let i = 0; i < 4; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xffd27a : col, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const a = i * 1.7; sp.position.set(Math.cos(a) * radius * 0.5, 0.7 + i * 0.6, Math.sin(a) * radius * 0.5); sp.scale.set(radius * 1.2, radius * 1.2, 1); g.add(sp); sprites.push(sp);
+  }
+  zonesGroup.add(g);
+  const tourb = !!(owner.pw && owner.pw.tourbillon);
+  const dur = (COMBOS.fv.zoneT + (tourb ? 0.8 : 0) + (power ? 0.5 : 0)) * (echo ? 0.85 : 1);
+  const speed = COMBOS.fv.speed * (tourb ? 1.25 : 1) * (power ? 1.15 : 1);
+  zones.push({ kind: 'tornado', owner, alt, x, z, ux, uz, r: radius, t: 0, dur, speed, tickT: 0.1, power, echo, mesh: g, cone, core, sprites, col });
+}
+
+/* ---------- Mise à jour des zones (vapeur, tornade, effets visuels) ---------- */
+function updateZones(dt) {
+  for (let i = zones.length - 1; i >= 0; i--) {
+    const z = zones[i];
+    if (z.kind === 'fx') {
+      z.t += dt; const u = clamp(z.t / z.dur, 0, 1);
+      if (z.jet) { const k = lerp(1, z.toR, u); z.mesh.scale.x = k; z.mesh.scale.z = k; z.mesh.material.opacity = z.op * (1 - u); }
+      else { const r = lerp(z.fromR, z.toR, 1 - (1 - u) * (1 - u)); z.mesh.scale.set(r, r, 1); z.mesh.material.opacity = z.op * (1 - u); }
+      if (u >= 1) { if (z.ownGeo) z.ownGeo.dispose(); disposeObject3D(z.mesh); if (z.mesh.parent) z.mesh.parent.remove(z.mesh); zones.splice(i, 1); }
+      continue;
+    }
+    z.t += dt;
+    const owner = z.owner;
+    if (z.kind === 'steam') {
+      const fadeIn = clamp(z.t / 0.3, 0, 1);
+      const fadeOut = clamp((z.dur - z.t) / 0.5, 0, 1);
+      const fade = Math.min(fadeIn, fadeOut);
+      z.domeMat.opacity = 0.2 * fade;
+      for (const s of z.puffs) s.material.opacity = 0.34 * fade;
+      z.mesh.rotation.y += dt * 0.6;
+      z.blindT -= dt;
+      z.tickT -= dt;
+      if (z.tickT <= 0) {
+        z.tickT = 0.5;
+        const doBlind = z.blindT <= 0; if (doBlind) z.blindT = 0.75;
+        const dmg = COMBOS.fe.dmg * powerScale(owner) * (z.power ? 1.4 : 1) * (z.echo ? 0.85 : 1);
+        for (const t of combatants) {
+          if (!t.alive || t.alt !== z.alt || t === owner) continue;
+          if (dist2d(t.x, t.z, z.x, z.z) > z.r + t.radius * 0.3) continue;
+          if (!hasLineOfSight(z.alt, z.x, z.z, t.x, t.z)) continue;
+          const dealt = hitWithEffects(owner, t, dmg, { kind: 'vapeur', canCrit: false });
+          if (t.alive && dealt > 0) {
+            if (doBlind) applyBlind(t, z.blindDur, owner);
+            if (z.slow) slowEntity(t, 0.6, 0.75);
+          }
+          if (state !== 'playing') return;
+        }
+        spawnRing(z.x, surfaceY(z.alt, z.x, z.z) + 0.1, z.z, COMBOS.fe.color, z.r * 0.4, z.r, 0.4, { opacity: 0.35 });
+      }
+      if (z.t >= z.dur) { disposeObject3D(z.mesh); if (z.mesh.parent) z.mesh.parent.remove(z.mesh); zones.splice(i, 1); }
+      continue;
+    }
+    if (z.kind === 'tornado') {
+      const fade = Math.min(clamp(z.t / 0.2, 0, 1), clamp((z.dur - z.t) / 0.35, 0, 1));
+      z.cone.material.opacity = 0.5 * fade; z.core.material.opacity = 0.45 * fade;
+      for (const s of z.sprites) s.material.opacity = 0.5 * fade;
+      if (z.speed > 0 && z.ux !== 0 || z.uz !== 0) {
+        const nx = z.x + z.ux * z.speed * dt, nz = z.z + z.uz * z.speed * dt;
+        if (projOutOfBounds(z.alt, nx, nz) || !hasLineOfSight(z.alt, z.x, z.z, nx, nz)) { z.ux = 0; z.uz = 0; z.dur = Math.min(z.dur, z.t + 0.35); }
+        else { z.x = nx; z.z = nz; }
+      }
+      z.mesh.position.set(z.x, surfaceY(z.alt, z.x, z.z), z.z);
+      z.mesh.rotation.y += dt * 9;
+      const pulse = 1 + 0.06 * Math.sin(gameTime * 20 + z.x);
+      z.cone.scale.x = z.r * 0.85 * pulse; z.cone.scale.z = z.r * 0.85 * pulse;
+      z.tickT -= dt;
+      if (z.tickT <= 0) {
+        z.tickT = 0.45;
+        const dmg = COMBOS.fv.dmg * powerScale(owner) * (z.power ? 1.45 : 1) * (z.echo ? 0.85 : 1);
+        for (const t of combatants) {
+          if (!t.alive || t.alt !== z.alt || t === owner) continue;
+          if (dist2d(t.x, t.z, z.x, z.z) > z.r + t.radius * 0.3) continue;
+          if (!hasLineOfSight(z.alt, z.x, z.z, t.x, t.z)) continue;
+          const dealt = hitWithEffects(owner, t, dmg, { kind: 'tornade', canCrit: false });
+          if (dealt > 0) spawnRing(t.x, surfaceY(z.alt, t.x, t.z) + 0.2, t.z, z.col, 0.3, 1.5, 0.28, { opacity: 0.8, additive: true });
+          if (state !== 'playing') return;
+        }
+      }
+      if (z.t >= z.dur) { disposeObject3D(z.mesh); if (z.mesh.parent) z.mesh.parent.remove(z.mesh); zones.splice(i, 1); }
+      continue;
+    }
+    if (z.kind === 'wave') {
+      const step = z.speed * dt; z.x += z.ux * step; z.z += z.uz * step;
+      const gy = surfaceY(z.alt, z.x, z.z);
+      z.mesh.position.set(z.x, gy + 1.02, z.z); z.mesh.rotation.y = Math.atan2(z.ux, z.uz);
+      const fade = Math.max(0.25, Math.min(1, z.t / 0.08, (z.dur - z.t) / 0.14));
+      z.arc.material.opacity = 0.6 * fade; z.foam.material.opacity = 0.55 * fade;
+      z.tickT -= dt;
+      if (z.tickT <= 0) {
+        z.tickT = 0.07;
+        for (const t of combatants) {
+          if (!t.alive || t.alt !== z.alt || t === z.owner || z.hit.has(t.id)) continue;
+          const dx = t.x - z.x, dz = t.z - z.z;
+          const along = dx * z.ux + dz * z.uz, lat = Math.abs(-dx * z.uz + dz * z.ux);
+          if (Math.abs(along) > 1.8 || lat > z.r + t.radius * 0.4) continue;
+          if (!hasLineOfSight(z.alt, z.x, z.z, t.x, t.z)) continue;
+          z.hit.add(t.id);
+          const dealt = hitWithEffects(z.owner, t, z.dmg, { kind: 'eau', canCrit: true });
+          if (dealt > 0 && t.alive) {
+            moveEntity(t, z.ux * z.push, z.uz * z.push, 0.35);
+            if (t.alive) slowEntity(t, z.slowT, 1 - z.slow);
+            spawnRing(t.x, surfaceY(z.alt, t.x, t.z) + 0.2, t.z, z.color, 0.3, 2.2, 0.32, { opacity: 0.9, additive: true });
+          }
+          if (state !== 'playing') return;
+        }
+      }
+      if (z.t >= z.dur || projOutOfBounds(z.alt, z.x, z.z)) { disposeObject3D(z.mesh); if (z.mesh.parent) z.mesh.parent.remove(z.mesh); zones.splice(i, 1); }
+      continue;
+    }
+    if (z.kind === 'braise' || z.kind === 'vve') {
+      const fade = Math.min(clamp(z.t / 0.3, 0, 1), clamp((z.dur - z.t) / 0.5, 0, 1));
+      z.domeMat.opacity = (z.kind === 'braise' ? 0.24 : 0.22) * fade;
+      if (z.ring) z.ring.material.opacity = 0.7 * fade;
+      for (const s of z.puffs) s.material.opacity = (z.kind === 'braise' ? 0.42 : 0.36) * fade;
+      z.mesh.rotation.y += dt * (z.kind === 'braise' ? 1.2 : 3.4);
+      z.tickT -= dt;
+      if (z.tickT <= 0) {
+        z.tickT = 0.5;
+        const dmg = z.dmg * powerScale(owner) * (z.power ? 1.4 : 1) * (z.echo ? 0.85 : 1);
+        for (const t of combatants) {
+          if (!t.alive || t.alt !== z.alt || t === owner) continue;
+          if (dist2d(t.x, t.z, z.x, z.z) > z.r + t.radius * 0.3) continue;
+          if (!hasLineOfSight(z.alt, z.x, z.z, t.x, t.z)) continue;
+          if (z.kind === 'braise') {
+            // Non cumulable : une cible ne subit qu'une seule source de braise à la fois (pas d'empilement de zones).
+            if (t.braiseSrc && t.braiseSrc !== z && t.braiseUntil > gameTime) continue;
+            t.braiseSrc = z; t.braiseUntil = gameTime + 0.65;
+            const dealt = hitWithEffects(owner, t, dmg, { kind: 'vapeur', canCrit: false });
+            if (dealt > 0 && t.alive) applyIgnite(t, owner, COMBOS.ffe.dmg * 0.5 * powerScale(owner) * (owner.isPlayer ? 1 : 0.6), 1.2);
+          } else {
+            const dealt = hitWithEffects(owner, t, dmg, { kind: 'brume', canCrit: false });
+            if (dealt > 0 && t.alive) { applyBlind(t, 0.95, owner); slowEntity(t, 0.75, 0.72); }
+          }
+          if (state !== 'playing') return;
+        }
+        if (z.kind === 'braise') spawnRing(z.x, surfaceY(z.alt, z.x, z.z) + 0.1, z.z, z.col, z.r * 0.4, z.r, 0.4, { opacity: 0.4 });
+        else spawnRing(z.x, surfaceY(z.alt, z.x, z.z) + 0.1, z.z, z.col, z.r * 0.85, z.r * 0.35, 0.45, { opacity: 0.5, additive: true });
+      }
+      if (z.t >= z.dur) { disposeObject3D(z.mesh); if (z.mesh.parent) z.mesh.parent.remove(z.mesh); zones.splice(i, 1); }
+      continue;
+    }
+    if (z.kind === 'serpent') {
+      const fade = Math.min(clamp(z.t / 0.2, 0, 1), clamp((z.dur - z.t) / 0.35, 0, 1));
+      z.cone.material.opacity = 0.62 * fade; z.core.material.opacity = 0.55 * fade;
+      for (const s of z.sprites) s.material.opacity = 0.6 * fade;
+      const nx = z.baseX + z.ux * z.speed * dt, nz = z.baseZ + z.uz * z.speed * dt;
+      z.baseX = nx; z.baseZ = nz;
+      if (projOutOfBounds(z.alt, nx, nz)) z.dur = Math.min(z.dur, z.t);
+      z.phase += dt * 4.4;
+      const lat = Math.sin(z.phase) * 2.7;
+      const pt = clampToWalkablePoint(z.alt, z.baseX - z.uz * lat, z.baseZ + z.ux * lat, 0.3);
+      z.x = pt.x; z.z = pt.z;
+      const gy = surfaceY(z.alt, z.x, z.z);
+      z.mesh.position.set(z.x, gy, z.z); z.mesh.rotation.y += dt * 10;
+      const pulse = 1 + 0.07 * Math.sin(gameTime * 20 + z.x);
+      z.cone.scale.x = z.r * 0.9 * pulse; z.cone.scale.z = z.r * 0.9 * pulse;
+      for (const t of combatants) {
+        if (!t.alive || t.alt !== z.alt || t === z.owner) continue;
+        const dx = z.x - t.x, dz = z.z - t.z, dd = Math.hypot(dx, dz);
+        if (dd > z.r * 2.6 || dd < 0.3 
+|| dd <= z.r) continue;
+        moveEntity(t, (dx / dd) * 1.5 * dt, (dz / dd) * 1.5 * dt, 0.02);
+      }
+      z.tickT -= dt;
+      if (z.tickT <= 0) {
+        z.tickT = 0.45;
+        const dmg = COMBOS.ffv.dmg * powerScale(owner) * (z.power ? 1.45 : 1) * (z.echo ? 0.85 : 1);
+        for (const t of combatants) {
+          if (!t.alive || t.alt !== z.alt || t === z.owner) continue;
+          if (dist2d(t.x, t.z, z.x, z.z) > z.r + t.radius * 0.3) continue;
+          if (!hasLineOfSight(z.alt, z.x, z.z, t.x, t.z)) continue;
+          const dealt = hitWithEffects(owner, t, dmg, { kind: 'tornade', canCrit: false, ignite: true });
+          if (dealt > 0 && t.alive) applyIgnite(t, owner, COMBOS.ffv.dmg * 0.35 * powerScale(owner) * (owner.isPlayer ? 1 : 0.6), 1.4);
+          if (state !== 'playing') return;
+        }
+      }
+      if (z.t >= z.dur) { disposeObject3D(z.mesh); if (z.mesh.parent) z.mesh.parent.remove(z.mesh); zones.splice(i, 1); }
+      continue;
+    }
+    zones.splice(i, 1);
   }
 }
 
@@ -4705,24 +5765,44 @@ function updateStatusEffects(dt) {
     if (e.frenzyTime > 0) e.frenzyTime = Math.max(0, e.frenzyTime - dt);
     if (e.slowTime > 0) { e.slowTime = Math.max(0, e.slowTime - dt); if (e.slowTime <= 0) e.slowMul = 0.85; }
     if (e.flash > 0) e.flash = Math.max(0, e.flash - dt);
+    // Refonte session 1 : gel, aveuglement, recharge de la Surcharge, charges chargées.
+    if (e.powerCd > 0) e.powerCd = Math.max(0, e.powerCd - dt);
+    if (e.freezeImmune > 0) e.freezeImmune = Math.max(0, e.freezeImmune - dt);
+    if (e.freeze > 0) {
+      e.freeze = Math.max(0, e.freeze - dt);
+      if (e.freeze <= 0) spawnRing(e.x, surfaceY(e.alt, e.x, e.z) + 0.1, e.z, 0xcff6ff, 0.3, 1.4, 0.3, { opacity: 0.7, additive: true });
+    }
+    if (e.blind > 0) {
+      e.blind = Math.max(0, e.blind - dt);
+      if (e.blind <= 0 && e.isPlayer && dom.steamOverlay) dom.steamOverlay.classList.remove('show');
+    }
+    if (e.isPlayer && e.powerT > 0) { e.powerT -= dt; if (e.powerT <= 0) { e.powerT = 0; e.powerCharges = 0; } }
     // Soins de talents : budget par seconde (plafond de soin par seconde)
     e.healWindowT = (e.healWindowT || 0) + dt;
     if (e.healWindowT >= 1) { e.healWindowT -= 1; e.healWindowUsed = 0; }
     const regen = playerRegenOf(e);
     if (regen > 0 && e.hp < e.maxHp) healFromTalent(e, regen * dt);
-    if (e.poisonStacks > 0 && e.poisonTime > 0) {
-      e.poisonTime -= dt; e.poisonTick -= dt;
-      if (e.poisonTick <= 0) {
-        e.poisonTick = 0.5;
-        const src = e.poisonSrc;
-        const dmg = e.poisonStacks * e.poisonDps * 0.5 * damageMultFor(src, 'poison');
-        const dealt = applyDamage(e, dmg, src, { kind: 'poison' });
-        trackDamage('poison', dealt, src);
-        if (dealt > 0 && src && src.alive && e.poisonLeech > 0) healFromTalent(src, dealt * e.poisonLeech);
-        if (state !== 'playing') return;
-        if (!e.alive) continue;
+    // Effet dans le temps (brûlure) : un seul par entité, jamais cumulable ; il faiblit avec le temps
+    // et s'arrête net si la source meurt (contact rompu).
+    if (e.dot) {
+      const d = e.dot, src = d.src;
+      if (!src || !src.alive || src.alt !== e.alt || dist2d(src.x, src.z, e.x, e.z) > 26) {
+        e.dot = null;
+      } else {
+        d.time -= dt; d.tick -= dt;
+        const fade = clamp(d.time / d.maxTime, 0, 1);
+        if (d.tick <= 0) {
+          d.tick = 0.5;
+          const dmg = d.dps * 0.5 * (0.55 + 0.45 * fade) * damageMultFor(src, 'burn');
+          const dealt = applyDamage(e, dmg, src, { kind: 'burn', canCrit: false });
+          trackDamage('burn', dealt, src);
+          if (state !== 'playing') return;
+          if (dealt > 0 && e.alive) spawnRing(e.x, surfaceY(e.alt, e.x, e.z) + 0.6, e.z, 0xff9a52, 0.2, 0.9, 0.26, { opacity: 0.6, additive: true });
+          if (!e.alive) continue;
+        }
+        if (d.time <= 0) e.dot = null;
       }
-      if (e.poisonTime <= 0) { e.poisonStacks = 0; e.poisonTime = 0; }
+      if (!e.alive) continue;
     }
     // Bots : récupération lente hors combat (1,1 %/s après 6 s sans dégâts) pour éviter l'attrition passive.
     if (!e.isPlayer && e.hp < e.maxHp) {
@@ -4793,7 +5873,7 @@ function updatePickups(dt) {
    ===================================================================== */
 /* ---------- Caméra FPS : lacet (yaw) et tangage (pitch). yaw = PI regarde vers -Z (centre de l'île). ---------- */
 const camState = { yaw: Math.PI, pitch: 0, bobT: 0, recoil: 0, recoilVel: 0, lookId: null, lastLX: 0, lastLY: 0, lastPauseAt: 0, pendingUnlock: false };
-const input = { keys: new Set(), fire: false, autoFire: false, firePending: false, joyX: 0, joyY: 0, joyId: null, simX: 0, simZ: 0, jump: false, locked: false };
+const input = { keys: new Set(), fire: false, autoFire: false, firePending: false, power: false, powerPending: false, joyX: 0, joyY: 0, joyId: null, simX: 0, simZ: 0, jump: false, locked: false };
 const tmpVec = new THREE.Vector3();
 let mistTickT = 0;
 
@@ -4837,6 +5917,7 @@ function computeMouseAim() {
 
 function requestDash() {
   if (state !== 'playing' || !player || !player.alive) return;
+  if (player.freeze > 0) return; // gelé : pas de dash
   const maxCharges = player.b.dashMaxCharges || 1;
   if ((player.dashCharges || 0) <= 0 || player.dashT > 0) return;
   const mv = getMoveInput();
@@ -4851,6 +5932,26 @@ function requestDash() {
   if (player.dashCd <= 0) { player.dashCd = getDashMax(player); player.dashCdMax = player.dashCd; }
   player.invuln = Math.max(player.invuln, 0.28);
   spawnRing(player.x, player.y + 0.12, player.z, 0x7df3ff, 0.5, 2.6, 0.34, { opacity: 0.8, additive: true });
+  // Dash élémentaire : une onde de 2,8 m se déclenche au départ du dash, selon le 1er élément équipé.
+  if (player.pw && player.pw.dashElem) {
+    const rank = player.pw.dashElem, r = 2.8 + 0.5 * (rank - 1), el = player.loadout[0];
+    const dmg = (rank >= 2 ? 16 : 11) * levelFactor(player);
+    spawnRing(player.x, player.y + 0.15, player.z, ELEMENTS[el].hex, 0.4, r, 0.4, { opacity: 0.9, additive: true });
+    for (const t of combatants) {
+      if (!t.alive || t === player || t.alt !== player.alt) continue;
+      if (dist2d(player.x, player.z, t.x, t.z) > r + t.radius) continue;
+      const dealt = hitWithEffects(player, t, dmg, { kind: el, ignite: el === 'feu', canCrit: false });
+      if (dealt > 0 && t.alive) {
+        if (el === 'feu') applyIgnite(t, player, 4 * levelFactor(player), 2.0);
+        else if (el === 'eau') {
+          slowEntity(t, 1.2, 0.6);
+          const dx = t.x - player.x, dz = t.z - player.z, dl = Math.hypot(dx, dz) || 1;
+          moveEntity(t, (dx / dl) * 1.6, (dz / dl) * 1.6, 0.35); // v151 : poussée avec collisions (poteaux, rampes, rochers)
+          if (!t.alive) break;
+        } else player.dashCd = Math.max(0, player.dashCd - 0.35 * getDashMax(player));
+      }
+    }
+  }
   sfx('dash');
   tutComplete('dash');
 }
@@ -4885,32 +5986,109 @@ function checkTraps(e) {
   }
 }
 
-function openChest(e) {
-  if (CHEST.opened) return;
-  CHEST.opened = true; CHEST.by = e.id; CHEST.openT = 0;
-  if (chestBeam) chestBeam.visible = false;
-  if (chestGlow) chestGlow.material.opacity = 0.16;
-  spawnRing(CHEST.x, LEVEL_Y[2] + 0.35, CHEST.z, 0xffd67d, 0.6, 7.5, 0.8, { opacity: 0.95, additive: true });
-  spawnRing(CHEST.x, LEVEL_Y[2] + 0.2, CHEST.z, 0x8ff5ff, 0.3, 4.5, 0.65, { opacity: 0.8, additive: true });
-  e.hp = Math.min(e.maxHp, e.hp + 0.35 * e.maxHp);
-  e.shield = Math.max(e.shield, 35);
-  const need = Math.max(0, xpNeedFor(e, e.level) - e.xp);
-  // Butin du coffre du sommet : Épique/Légendaire, avec une chance de Mythique (jamais payant). Réservé au joueur.
-  if (e.isPlayer) {
-    sfx('chest'); tutComplete('chest');
-    const it = rollGearItem(2, CHEST_TABLE);
-    profile.shards += 15; saveProfile();
-    showToast('Coffre d’Aether ouvert : +1 niveau, +35 % de vie et bouclier runique !', 'gold');
-    showToast(`Butin du coffre : ${itemName(it)} (${GEAR_RARITIES[it.rarity].label}) · +15 éclats`, it.rarity === 4 ? 'gold' : 'good');
-    cameraShake = Math.min(1, cameraShake + 0.3);
+/* ---------- Coffre du sommet (refonte session 2) : rester 5 s seul dans le cercle au sol ---------- */
+function chestOccupants() {
+  const list = [];
+  for (const e of combatants) {
+    if (!e.alive || e.alt !== 2) continue;
+    if (dist2d(e.x, e.z, CHEST.x, CHEST.z) <= CHEST.ringR) list.push(e);
   }
-  if (need > 0) gainXp(e, need);
+  return list;
+}
+/* Un seul progresse à la fois ; plusieurs dans le cercle = pause ; sortir = pause sans remise à zéro ; les dégâts n'annulent rien. */
+function updateChest(dt) {
+  if (state !== 'playing') return;
+  if (CHEST.opened) { if (chestRingGroup) chestRingGroup.visible = false; return; }
+  if (!chestRingGroup) return;
+  const occ = chestOccupants();
+  const alone = occ.length === 1 ? occ[0] : null;
+  CHEST.paused = occ.length > 1;
+  // Un bot seul ne fait progresser le coffre que s'il est venu pour ça (goal 'chest') et après le début de partie ; sinon rien n'avance.
+  // v192 : en plus, le bot doit être tranquille — aucune cible ennemie à moins de 9,5 m de lui, et aucun coup reçu depuis 1,5 s.
+  let botCalm = true;
+  if (alone && !alone.isPlayer) {
+    const tgt = alone.ai ? getEntityById(alone.ai.targetId) : null;
+    // v203 : seule une cible réellement visible à moins de 6 m empêche d'ouvrir (le coffre au centre peut masquer la vue : sans ça, un bot tournait en rond sans jamais progresser).
+    if (tgt && tgt.alive && tgt.alt === 2 && dist2d(alone.x, alone.z, tgt.x, tgt.z) < 9.5 && botCanSee(alone, tgt)) botCalm = false;
+    if (alone.lastHitT != null && gameTime - alone.lastHitT < 1.2) botCalm = false;
+  }
+  const botCanProgress = !alone || alone.isPlayer || (gameTime >= 70 && alone.ai && alone.ai.goal === 'chest' && botCalm);
+  // v193 : l'ouverture appartient à celui qui l'a lancée depuis zéro ; un bot ne poursuit pas l'ouverture d'un autre.
+  // v204 : sans propriétaire (progression à zéro), n'importe qui seul dans le cercle peut lancer l'ouverture ; le joueur peut reprendre une ouverture de bot abandonnée.
+  const ownerOk = !!alone && (alone.isPlayer || CHEST.owner == null || CHEST.owner === alone.id);
+  // v198 : un coup reçu par l'ouvreur (joueur ou bot) interrompt la progression pendant 0,9 s, sans rien annuler.
+  const reeling = !!alone && alone.lastHitT != null && gameTime - alone.lastHitT < 0.9;
+  const canProgress = !!(alone && ownerOk && botCanProgress && !reeling);
+  if (canProgress) {
+    CHEST.pausedSoftT = 0; CHEST.emptyT = 0;
+    const was = CHEST.prog;
+    if (was <= 0.001 || (alone.isPlayer && CHEST.owner !== alone.id)) CHEST.owner = alone.id;
+    CHEST.prog = Math.min(CHEST.holdT, CHEST.prog + dt);
+    CHEST.by = alone.id; CHEST.byName = alone.id;
+    if (was <= 0.001 && CHEST.startedBy !== alone.id) {
+      CHEST.startedBy = alone.id;
+      const d = player && player.alive ? Math.round(dist2d(player.x, player.z, CHEST.x, CHEST.z)) : null;
+      if (alone.isPlayer) showToast('Ouverture du coffre commencée ! Restez dans le cercle 5 s.', 'gold');
+      else if (player && player.alive) showToast(`⚠ ${alone.name} ouvre le coffre au sommet — à ${d} m de vous${player.alt < 2 ? ' (montez !)' : ''}`, 'danger');
+    }
+    if (CHEST.prog >= CHEST.holdT) { openChest(alone); return; }
+  } else if (occ.length === 0) {
+    CHEST.pausedSoftT = (CHEST.pausedSoftT || 0) + dt;
+    CHEST.emptyT = (CHEST.emptyT || 0) + dt;
+    if (CHEST.pausedSoftT > 1.5) { CHEST.startedBy = null; CHEST.pausedSoftT = 0; }
+    // v193 : ouverture abandonnée — personne dans le cercle pendant 5 s → la progression retombe à zéro (une sortie courte reste en pause sans remise à zéro).
+    if (CHEST.prog > 0 && CHEST.emptyT > 5) {
+      CHEST.prog = 0; CHEST.owner = null; CHEST.startedBy = null; CHEST.emptyT = 0;
+      if (player && player.alive) showToast('Ouverture du coffre abandonnée : la progression est retombée à zéro.', 'info');
+    }
+  } else {
+    CHEST.emptyT = 0;
+    CHEST.pausedSoftT = 0; // contesté par plusieurs (ou bot présent sans venir ouvrir) : la progression attend
+  }
+  // v193 : si l'ouvreur meurt ou disparaît (change d'étage), son ouverture est abandonnée.
+  if (!CHEST.opened && CHEST.prog > 0 && CHEST.owner != null) {
+    const ow = getEntityById(CHEST.owner);
+    if (!ow || !ow.alive || ow.alt !== 2) {
+      CHEST.prog = 0; CHEST.owner = null; CHEST.startedBy = null; CHEST.emptyT = 0;
+      if (player && player.alive) showToast('Ouverture du coffre abandonnée : la progression est retombée à zéro.', 'info');
+    }
+  }
+  const u = clamp(CHEST.prog / CHEST.holdT, 0, 1);
+  chestRingGroup.visible = true;
+  chestCircleRing.material.color.setHex(CHEST.paused ? 0xff8a5a : 0xffd67d);
+  chestCircleRing.material.opacity = 0.5 + 0.32 * Math.abs(Math.sin(gameTime * 3));
+  chestFillDisc.material.opacity = 0.06 + 0.22 * u;
+  chestFillDisc.material.color.setHex(CHEST.paused ? 0xff8a5a : 0xffd67d);
+  chestProgressRing.visible = u > 0.001;
+  chestProgressRing.scale.setScalar(Math.max(0.6, 0.6 + (CHEST.ringR - 0.7) * u));
+  chestProgressRing.material.color.setHex(CHEST.paused ? 0xff8a5a : 0xfff0b0);
+  chestProgressRing.material.opacity = CHEST.paused ? 0.5 + 0.35 * Math.abs(Math.sin(gameTime * 9)) : 0.9;
 }
 
-function checkChest(e) {
-  if (CHEST.opened || e.alt !== 2) return;
-  if (!e.isPlayer && gameTime < 70) return;
-  if (dist2d(e.x, e.z, CHEST.x, CHEST.z) < 3.25) openChest(e);
+function openChest(e) {
+  if (CHEST.opened) return;
+  CHEST.opened = true; CHEST.by = e.id; CHEST.openT = 0; CHEST.byName = e.id;
+  if (chestBeam) chestBeam.visible = false;
+  if (chestRingGroup) chestRingGroup.visible = false;
+  if (chestGlow) chestGlow.material.opacity = 0.16;
+  if (chestGroup) chestGroup.visible = false; // le coffre disparaît avec son faisceau
+  spawnRing(CHEST.x, LEVEL_Y[2] + 0.35, CHEST.z, 0xffd67d, 0.6, 7.5, 0.8, { opacity: 0.95, additive: true });
+  spawnRing(CHEST.x, LEVEL_Y[2] + 0.2, CHEST.z, 0x8ff5ff, 0.3, 4.5, 0.65, { opacity: 0.8, additive: true });
+  addBurst(CHEST.x, LEVEL_Y[2] + 1.4, CHEST.z, 0xffe2a0, 1.0, 7.0, 0.7, 0.9);
+  if (e.isPlayer) {
+    // Récompense : soin complet, bouclier temporaire, puis 3 cartes au bas de l'écran sans pause.
+    e.hp = e.maxHp;
+    e.tempShield = 45; e.tempShieldT = 25; e.shield = (e.shield || 0) + 45;
+    sfx('chest'); tutComplete('chest'); flashScreen('gold'); cameraShake = Math.min(1, cameraShake + 0.3);
+    showToast('Coffre d’Aether ouvert ! Soin complet, bouclier temporaire +45 (25 s) et 3 cartes de récompense.', 'gold');
+    scheduleUlt(0.45, () => {
+      if (state !== 'playing' || !player || !player.alive || offerMode === 'chest') return;
+      if (currentOffer.length) pendingChestOffer = true; else presentTalentOffer('chest');
+    });
+  } else {
+    e.hp = e.maxHp; e.shield = Math.max(e.shield || 0, 45);
+    if (player && player.alive) showToast(`Le coffre du sommet a été ouvert par ${e.name}${player.alt < 2 ? ' — montez vite !' : ''}`, 'danger');
+  }
 }
 
 function handleEntityInteractions(e) {
@@ -4918,13 +6096,112 @@ function handleEntityInteractions(e) {
   checkPortals(e);
   if (!e.alive) return;
   checkTraps(e);
-  if (state !== 'playing') return;
-  checkChest(e);
+}
+
+/* =====================================================================
+   Refonte session 2 : objectifs par altitude — relique des terrasses, pluie de cristaux
+   ===================================================================== */
+let relicGroup = null, relicBeam = null, rainBeamGroup = null, rainBeam = null, rainBeamCore = null;
+function buildRelicSite() {
+  if (relicGroup) return;
+  const pt = clampToWalkablePoint(RELIC.alt, RELIC.x, RELIC.z, 1.6);
+  const safe = pushOutObstacles(RELIC.alt, pt.x, pt.z, 2.2);
+  RELIC.x = safe.x; RELIC.z = safe.z;
+  const gy = surfaceY(RELIC.alt, RELIC.x, RELIC.z);
+  relicGroup = new THREE.Group(); relicGroup.position.set(RELIC.x, gy, RELIC.z);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.45, 0.35, 10), mat(0x31566a, { emissive: 0x1c4a5a, emissiveIntensity: 0.6 })); base.position.y = 0.18; base.castShadow = false; relicGroup.add(base);
+  const ring = new THREE.Mesh(GEO.ringUnit, basic(0x7dffd2, { transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; ring.scale.setScalar(RELIC.r + 0.3); ring.castShadow = false; relicGroup.add(ring);
+  const gem = new THREE.Mesh(GEO.octa, mat(0x9fffe6, { emissive: 0x46f0c0, emissiveIntensity: 0.9 })); gem.position.y = 1.65; gem.scale.set(0.5, 0.8, 0.5); gem.castShadow = false; relicGroup.add(gem); relicGroup.userData.gem = gem;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x7dffd2, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.y = 1.65; sp.scale.set(3.6, 3.6, 1); relicGroup.add(sp);
+  relicBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.7, 11, 12, 1, true), basic(0x7dffd2, { transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); relicBeam.position.y = 5.6; relicBeam.castShadow = false; relicGroup.add(relicBeam);
+  envGroup.add(relicGroup);
+}
+function resetCrystalRainBeam() {
+  if (rainBeamGroup) { disposeObject3D(rainBeamGroup); if (rainBeamGroup.parent) rainBeamGroup.parent.remove(rainBeamGroup); }
+  rainBeamGroup = null; rainBeam = null; rainBeamCore = null;
+}
+function buildCrystalRainBeam() {
+  resetCrystalRainBeam();
+  const gy = surfaceY(CRYSTAL_RAIN.alt, CRYSTAL_RAIN.x, CRYSTAL_RAIN.z);
+  rainBeamGroup = new THREE.Group(); rainBeamGroup.position.set(CRYSTAL_RAIN.x, gy, CRYSTAL_RAIN.z);
+  // Faisceau violet/cyan de la pluie de cristaux : couleur et forme différentes du faisceau doré du coffre.
+  rainBeam = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 2.3, 18, 16, 1, true), basic(0xb48cff, { transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); rainBeam.position.y = 9; rainBeam.castShadow = false; rainBeamGroup.add(rainBeam);
+  rainBeamCore = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.5, 18, 10, 1, true), basic(0x9ff2ff, { transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); rainBeamCore.position.y = 9; rainBeamCore.castShadow = false; rainBeamGroup.add(rainBeamCore);
+  const r = new THREE.Mesh(GEO.ringUnit, basic(0xb48cff, { transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.y = 0.1; r.scale.setScalar(14); r.castShadow = false; rainBeamGroup.add(r);
+  envGroup.add(rainBeamGroup);
+}
+const RAIN_ALT_NAMES = ['les jardins (altitude 0)', 'les terrasses (altitude 1)', 'le sommet (altitude 2)'];
+function pickCrystalRainSpot() {
+  const alt = CRYSTAL_RAIN.forcedAlt != null ? CRYSTAL_RAIN.forcedAlt : (Math.random() < 0.45 ? 1 : (Math.random() < 0.55 ? 0 : 2));
+  CRYSTAL_RAIN.alt = alt;
+  let sx, sz;
+  if (alt === 2) { sx = -13; sz = 9; } else if (alt === 1) { sx = 0; sz = 34; } else { sx = 26; sz = 25; }
+  const pt = clampToWalkablePoint(alt, sx, sz, 1.2);
+  CRYSTAL_RAIN.x = pt.x; CRYSTAL_RAIN.z = pt.z;
+}
+function updateObjectives(dt) {
+  if (state !== 'playing' || tut.active) return;
+  // Relique temporaire des terrasses : disponible, ramassée par le joueur, puis réapparaît après 45 s.
+  buildRelicSite();
+  if (!RELIC.active) { RELIC.cooldown -= dt; if (RELIC.cooldown <= 0) { RELIC.active = true; if (relicGroup) relicGroup.visible = true; if (player && player.alive) showToast('La relique des terrasses est de retour.', 'good'); } }
+  if (relicGroup) {
+    relicGroup.visible = RELIC.active;
+    const gem = relicGroup.userData.gem; if (gem) { gem.rotation.y += dt * 1.8; gem.position.y = 1.65 + Math.sin(gameTime * 2.4) * 0.16; }
+    if (relicBeam) relicBeam.material.opacity = 0.11 + 0.05 * Math.sin(gameTime * 2.6);
+  }
+  if (RELIC.active && player && player.alive && player.alt === RELIC.alt && !player.onRamp && dist2d(player.x, player.z, RELIC.x, RELIC.z) <= RELIC.r) {
+    RELIC.active = false; RELIC.cooldown = RELIC.respawn; if (relicGroup) relicGroup.visible = false;
+    player.relicT = RELIC.buffT;
+    player.hp = Math.min(player.maxHp, player.hp + 0.15 * player.maxHp);
+    spawnRing(RELIC.x, surfaceY(RELIC.alt, RELIC.x, RELIC.z) + 0.2, RELIC.z, 0x7dffd2, 0.4, 4.0, 0.6, { opacity: 0.9, additive: true });
+    sfx('talent'); flashScreen('gold');
+    showToast('Relique temporaire : +20 % de dégâts, +12 % de vitesse et +15 % de vie pendant 20 s !', 'gold');
+  } else if (RELIC.active && bots.length) {
+    // Refonte session 3 : un bot blessé à l'altitude 1 peut consommer la relique pour se soigner (soin des terrasses).
+    for (const b of bots) {
+      if (!b.alive || b._dummy || b.alt !== RELIC.alt || b.onRamp || b.hp >= b.maxHp * 0.72) continue;
+      if (dist2d(b.x, b.z, RELIC.x, RELIC.z) > RELIC.r + 0.7) continue;
+      RELIC.active = false; RELIC.cooldown = RELIC_BOT_RESPAWN; if (relicGroup) relicGroup.visible = false; b._relicHeals = (b._relicHeals || 0) + 1;
+      b.hp = Math.min(b.maxHp, b.hp + 0.35 * b.maxHp);
+      spawnRing(RELIC.x, surfaceY(RELIC.alt, RELIC.x, RELIC.z) + 0.2, RELIC.z, 0x7dffd2, 0.4, 4.0, 0.6, { opacity: 0.9, additive: true });
+      break;
+    }
+  }
+  if (player && player.relicT > 0) { player.relicT = Math.max(0, player.relicT - dt); if (player.relicT === 0 && player.alive) showToast('Relique temporaire terminée.', 'info'); }
+  // Un seul événement en plus : la pluie de cristaux vers 2 minutes, annoncée par un faisceau violet distinct de celui du coffre.
+  if (!CRYSTAL_RAIN.done && !CRYSTAL_RAIN.active && gameTime >= CRYSTAL_RAIN.at) {
+    pickCrystalRainSpot(); CRYSTAL_RAIN.active = true; CRYSTAL_RAIN.t = 0; CRYSTAL_RAIN.spawnT = 0; CRYSTAL_RAIN.count = 0;
+    buildCrystalRainBeam(); sfx('portal');
+    if (player && player.alive) showToast(`Pluie de cristaux sur ${RAIN_ALT_NAMES[CRYSTAL_RAIN.alt]} ! Suivez le faisceau violet.`, 'gold');
+  }
+  if (CRYSTAL_RAIN.active) {
+    CRYSTAL_RAIN.t += dt; CRYSTAL_RAIN.spawnT -= dt;
+    if (rainBeam) { rainBeam.rotation.y += dt * 0.7; rainBeam.material.opacity = 0.11 + 0.06 * Math.sin(gameTime * 3.1); }
+    if (rainBeamCore) rainBeamCore.material.opacity = 0.24 + 0.1 * Math.sin(gameTime * 4.3);
+    if (CRYSTAL_RAIN.spawnT <= 0 && CRYSTAL_RAIN.count < 46) {
+      CRYSTAL_RAIN.spawnT = 0.55;
+      const a = rand(TAU), rr = Math.sqrt(Math.random()) * 15;
+      const pt = clampToWalkablePoint(CRYSTAL_RAIN.alt, CRYSTAL_RAIN.x + Math.cos(a) * rr, CRYSTAL_RAIN.z + Math.sin(a) * rr, 0.6);
+      spawnPickup(CRYSTAL_RAIN.alt, pt.x, pt.z, crystalBaseXp(CRYSTAL_RAIN.alt) * 1.1, { temp: true });
+      CRYSTAL_RAIN.count++;
+      if (CRYSTAL_RAIN.count === 1 || CRYSTAL_RAIN.count % 6 === 0) spawnRing(pt.x, surfaceY(CRYSTAL_RAIN.alt, pt.x, pt.z) + 0.2, pt.z, 0xb48cff, 0.3, 1.6, 0.4, { opacity: 0.85, additive: true });
+    }
+    if (CRYSTAL_RAIN.t >= CRYSTAL_RAIN.dur) {
+      CRYSTAL_RAIN.active = false; CRYSTAL_RAIN.done = true;
+      resetCrystalRainBeam();
+      if (player && player.alive) showToast('La pluie de cristaux est terminée.', 'info');
+    }
+  }
 }
 
 function updatePlayer(dt) {
   const p = player;
   if (!p || !p.alive) return;
+  // Bouclier temporaire du coffre : +45 PV absorbés pendant 25 s, puis il se dissipe.
+  if (p.tempShieldT > 0) {
+    p.tempShieldT -= dt;
+    if (p.tempShieldT <= 0) { p.tempShieldT = 0; p.shield = Math.max(0, p.shield - (p.tempShield || 0)); p.tempShield = 0; showToast('Bouclier temporaire du coffre dissipé.', 'info'); }
+  }
   // Saut (Espace / bouton SAUT) : petite impulsion verticale, physique simple.
   if (input.jump) {
     if (p.grounded) { p.jumpV = 7.4; p.grounded = false; sfx('jump'); tutComplete('dash'); }
@@ -4953,14 +6230,24 @@ function updatePlayer(dt) {
     const pushed = pushOutObstacles(p.alt, p.x, p.z, p.radius);
     if (Math.hypot(pushed.x - p.x, pushed.z - p.z) > 0.001) { p.x = pushed.x; p.z = pushed.z; }
   }
-  if (tut.active && !tut.flags.move && Math.hypot(p.x - tut.x0, p.z - tut.z0) > 3.5) tutComplete('move');
+  if (tut.active && !tut.flags.move) {
+    // Refonte session 3 : distance réellement parcourue (2,4 m). Marcher droit devant bute sur la rampe à 3,1 m du départ.
+    tut.travel = (tut.travel || 0) + Math.hypot(p.x - (tut.px ?? p.x), p.z - (tut.pz ?? p.z));
+    tut.px = p.x; tut.pz = p.z;
+    if (tut.travel > 2.4) tutComplete('move');
+  }
   if (state !== 'playing') return;
   handleEntityInteractions(p);
   if (state !== 'playing') return;
   if (tut.active) {
     const sid = (TUTORIAL_STEPS[tut.step] || {}).id;
     if (sid === 'climb' && p.alt >= 1) tutComplete('climb');
-    else if (sid === 'climb2' && p.alt >= 2) tutComplete('climb2');
+    else if (sid === 'beam' && p.alt >= 1) {
+      // Regarder vers le coffre (faisceau doré au sommet) : direction à ±24°.
+      const ang = Math.atan2(CHEST.x - p.x, CHEST.z - p.z);
+      let diff = ang - camState.yaw; while (diff > Math.PI) diff -= TAU; while (diff < -Math.PI) diff += TAU;
+      if (Math.abs(diff) < 0.42) tutComplete('beam');
+    } else if (sid === 'under' && p.alt === 0 && Math.hypot(p.x, p.z) < 38) tutComplete('under');
   }
   // Tir : maintenir pour enchaîner les sorts ; un clic/tap bref est mis en file (firePending)
   // pour partir à l'image suivante même si le bouton a été relâché entre deux images.
@@ -5007,9 +6294,9 @@ function updateMist(dt) {
 function doPulse() {
   sfx('pulse', { volMul: player && player.alive && player.alt === 2 ? 1 : 0.4 });
   const gy = LEVEL_Y[2] + 0.2;
-  spawnRing(0, gy, 0, 0xffc777, 1.5, 21, 0.95, { opacity: 0.85, additive: true });
-  spawnRing(0, gy, 0, 0xff8f6b, 0.4, 21, 0.72, { opacity: 0.5 });
-  spawnRing(0, gy + 2.0, 0, 0xffe3ad, 1.0, 18, 0.6, { opacity: 0.35, additive: true });
+  spawnRing(0, gy, 0, 0xffc777, 1.5, 26, 0.95, { opacity: 0.85, additive: true });
+  spawnRing(0, gy, 0, 0xff8f6b, 0.4, 26, 0.72, { opacity: 0.5 });
+  spawnRing(0, gy + 2.0, 0, 0xffe3ad, 1.0, 22.5, 0.6, { opacity: 0.35, additive: true });
   for (const e of combatants) {
     if (!e.alive || e.alt !== 2) continue;
     const pulseDmg = (e.isPlayer ? 4.5 + 0.015 * e.maxHp + pulse.count * 0.16 : (6 + 0.02 * e.maxHp + pulse.count * 0.4) * 0.2);
@@ -5024,7 +6311,7 @@ function updatePulse(dt) {
   pulse.timer -= dt;
   if (!pulse.warn && pulse.timer <= 1.5 && pulse.timer > 0) {
     pulse.warn = true;
-    spawnRing(0, LEVEL_Y[2] + 0.24, 0, 0xffb45c, 20.5, 1.0, 1.5, { opacity: 0.6, additive: true });
+    spawnRing(0, LEVEL_Y[2] + 0.24, 0, 0xffb45c, 25.5, 1.0, 1.5, { opacity: 0.6, additive: true });
   }
   if (pulse.timer <= 0) {
     pulse.timer += PULSE_PERIOD; pulse.warn = false; pulse.count++;
@@ -5035,8 +6322,17 @@ function updatePulse(dt) {
 /* =====================================================================
    14. INTELLIGENCE DES BOTS (19 mages, 4 tiers)
    ===================================================================== */
-const SPELL_PREF_RANGE = { lance: 10.5, spores: 8.2, gravity: 9.0 };
-const SPELL_BOT_RANGE = { lance: 20, spores: 13, gravity: 12 };
+/* Refonte session 1 : portée de vue, portées de combat et ciblage dérivés de la combinaison d'éléments du bot. */
+function botSightOf(b) { const tier = TIERS[b.tier]; return 15 + tier.aggression * 6 + (b.alt === 2 ? 4 : 0); }
+function botPrefRangeOf(b) { const c = comboOf(b); return Math.max(5.0, c.range * 0.55) + (c.zoneR ? 1.5 : 0); }
+function botCastRangeOf(b) { return comboOf(b).range; }
+const PLAYER_TARGET_CAP = [1, 2, 2]; // un seul bot vise le joueur à l'altitude 0 ; deux aux altitudes supérieures
+function countBotsOnPlayer(except) {
+  if (!player || !player.alive) return 0;
+  let n = 0;
+  for (const ob of bots) if (ob.alive && ob !== except && ob.ai && ob.ai.targetId === player.id) n++;
+  return n;
+}
 
 function findNearestEnemy(b, maxRange) {
   let best = null, bestD = maxRange;
@@ -5076,8 +6372,9 @@ function nearestRampFor(b, targetAlt) {
 }
 
 function botCanSee(b, t) {
+  if (b.blind > 0) return false; // aveuglé par la Vapeur : ne voit plus personne
   const d = dist2d(b.x, b.z, t.x, t.z);
-  if (d > 24 + TIERS[b.tier].aggression * 4) return false;
+  if (d > botSightOf(b)) return false;
   return hasLineOfSight(b.alt, b.x, b.z, t.x, t.z);
 }
 
@@ -5088,37 +6385,57 @@ function botThink(b, ai) {
   const r = Math.hypot(b.x, b.z);
   let target = getEntityById(ai.targetId);
   if (target && (!target.alive || target.alt !== b.alt)) target = null;
-  // Riposte prioritaire contre le dernier attaquant
-  if (b.lastHitBy && b.lastHitBy.alive && b.lastHitBy !== b && b.lastHitBy.alt === b.alt && gameTime - b.lastHitT < 3.2) {
-    if (!target || dist2d(b.x, b.z, b.lastHitBy.x, b.lastHitBy.z) < 12) target = b.lastHitBy;
+  // Grâce de spawn : le joueur est ignoré par tous les bots pendant les 15 premières secondes.
+  if (target && target.isPlayer && gameTime < SPAWN_GRACE) target = null;
+  // Aveuglé par la Vapeur : plus de cible du tout.
+  if (b.blind > 0) target = null;
+  // Riposte : dernier attaquant (jamais le joueur pendant la grâce), sans surcharger le joueur.
+  if (b.blind <= 0 && b.lastHitBy && b.lastHitBy.alive && b.lastHitBy !== b && b.lastHitBy.alt === b.alt && gameTime - b.lastHitT < 3.2) {
+    const lhb = b.lastHitBy;
+    const lhbPlayerOk = lhb.isPlayer && gameTime >= SPAWN_GRACE && !(lhb === player && countBotsOnPlayer(b) >= (PLAYER_TARGET_CAP[b.alt] || 1));
+    if (!lhb.isPlayer || lhbPlayerOk) {
+      if (!target || dist2d(b.x, b.z, lhb.x, lhb.z) < 12) target = lhb;
+    }
   }
-  const aggro = (8.6 + tier.aggression * 6.8) * per.aggroMul;
+  const aggro = botSightOf(b);
+  const grace = gameTime < SPAWN_GRACE;
   // Ligne de vue réelle : on n'acquiert une cible que si on la voit (murs et étages bloquent).
-  let near = null, nearBot = null, nearBotD = aggro, nearPlayer = null, nearPlayerD = aggro;
+  let nearBot = null, nearBotD = aggro, nearPlayer = null, nearPlayerD = aggro;
   for (const t of combatants) {
     if (!t.alive || t === b || t.alt !== b.alt) continue;
+    if (t._dummy) continue;
+    if (t.isPlayer && grace) continue; // aucun bot n'agresse le joueur les 15 premières secondes
     const d = dist2d(b.x, b.z, t.x, t.z);
-    if (t.isPlayer && gameTime < 60 && d > aggro * 0.72) continue; // v147 : bots moins portés sur le joueur la 1re minute
-    if (d >= aggro || !botCanSee(b, t)) continue;
+    if (d >= aggro) continue;
+    if (t.isPlayer && b.alt === 0 && d > aggro * 0.8) continue; // alt. 0 : le joueur n'est vu qu'à courte portée
+    if (!botCanSee(b, t)) continue;
     if (t.isPlayer) { if (d < nearPlayerD) { nearPlayerD = d; nearPlayer = t; } }
     else if (d < nearBotD) { nearBotD = d; nearBot = t; }
   }
-  // Pas tout le monde sur le joueur : au-delà de 2 mages déjà sur lui, on préfère un autre bot visible.
+  // Ciblage du joueur : plafonné (1 bot à l'altitude 0, 2 au-dessus) ; les autres se battent entre eux.
+  let near = nearBot;
   if (nearPlayer) {
-    let onPlayer = 0;
-    if (player && player.alive) for (const ob of bots) if (ob.alive && ob !== b && ob.ai && ob.ai.targetId === player.id) onPlayer++;
-    const earlyGuard = gameTime < 60; // v147 : la 1re minute, les bots préfèrent se battre entre eux (1 seul max sur le joueur)
-    if (earlyGuard && nearBot && Math.random() < 0.72) near = nearBot;
-    else if (onPlayer >= (earlyGuard ? 1 : 2) && nearBot) near = nearBot;
-    else if (nearBot && nearBotD + 3.5 < nearPlayerD && Math.random() < 0.45) near = nearBot;
+    const onPlayer = countBotsOnPlayer(b);
+    const cap = PLAYER_TARGET_CAP[b.alt] || 1;
+    if (onPlayer >= cap) near = nearBot; // plafond atteint : seulement un autre bot s'il est visible
+    else if (nearBot && Math.random() < 0.62) near = nearBot; // les bots préfèrent se battre entre eux
     else near = nearPlayer;
-  } else near = nearBot;
+  }
   if (!target && near) target = near;
+  // v197 : une ouverture du coffre en cours au sommet attire les bots sur l'ouvreur (sans dépasser le plafond de bots sur le joueur).
+  if (b.alt === 2 && !CHEST.opened && (CHEST.prog || 0) > 0.04 && CHEST.owner != null && CHEST.owner !== b.id) {
+    const ow = getEntityById(CHEST.owner);
+    if (ow && ow.alive && ow.alt === 2 && Math.hypot(ow.x - b.x, ow.z - b.z) < 18 && botCanSee(b, ow)) {
+      const capOw = ow.isPlayer ? (PLAYER_TARGET_CAP[b.alt] || 1) : 99;
+      if (!(ow.isPlayer && target !== ow && countBotsOnPlayer(b) >= capOw)) target = ow;
+    }
+  }
+  if (target && target.isPlayer && (grace || (target._dummy))) target = null;
   if (target) {
     const dT = dist2d(b.x, b.z, target.x, target.z);
     if (botCanSee(b, target)) { ai.lastSeenX = target.x; ai.lastSeenZ = target.z; ai.lastSeenT = gameTime; }
-    else if (dT > aggro * 1.45 || gameTime - ai.lastSeenT > (b.tier === 'legende' ? 4.2 : b.tier === 'champion' ? 3.6 : b.tier === 'adepte' ? 3.0 : 2.4)) {
-      // Mémoire courte : on cherche au dernier endroit connu quelques secondes, puis on abandonne.
+    else if (target.isPlayer ? (gameTime - ai.lastSeenT > 1.2 || dT > aggro * 1.15) : (dT > aggro * 1.45 || gameTime - ai.lastSeenT > (b.tier === 'legende' ? 4.2 : b.tier === 'champion' ? 3.6 : b.tier === 'adepte' ? 3.0 : 2.4))) {
+      // Mémoire courte : on cherche au dernier endroit connu, puis on abandonne (1,2 s pour le joueur).
       target = near || null;
     }
   }
@@ -5133,7 +6450,7 @@ function botThink(b, ai) {
       const nt = getEntityById(ai.targetId);
       ai.trackX = nt ? nt.x : null; ai.trackZ = nt ? nt.z : null;
       const reactBase = b.tier === 'novice' ? 1.0 : b.tier === 'adepte' ? 0.75 : b.tier === 'champion' ? 0.55 : 0.4;
-      ai.reactT = (reactBase + rand(0.18)) * per.reactMul;
+      ai.reactT = (reactBase + rand(0.18)) * per.reactMul * (b.alt === 0 && nt && nt.isPlayer ? 1.3 : 1);
     }
   }
   const threat = target || near;
@@ -5171,14 +6488,32 @@ function botThink(b, ai) {
   // 2) Brume : sortir de la zone mortelle / monter si l'étage est condamné
   const mistOutside = r > mist.current - 1.4;
   // Altitude 1 : les bots tiennent le rebord intérieur (r ≈ 21-23) tant que la brume ne l'atteint pas (~270 s).
-  const floorDoomed = (b.alt === 0 && (mist.current < 41 || mistOutside)) || (b.alt === 1 && mist.current < 22.0);
-  const mustClimb = b.alt < 2 && (floorDoomed || (b.alt === 0 && b.level >= 3) || (b.alt === 1 && b.level >= 8) || (panicking && !mistOutside && b.alt === 0 && b.level >= 2));
+  // Seuils adaptés à la nouvelle taille : alt. 0 condamnée quand la brume entre sous les terrasses (r < 42 + 6),
+  // alt. 1 quand elle atteint le garde-corps du sommet (r < 25 + 1,5).
+  const floorDoomed = (b.alt === 0 && (mist.current < 49 || mistOutside)) || (b.alt === 1 && mist.current < 26.5);
+  // Refonte session 3 : un bot très blessé à l'altitude 0 monte chercher le soin des terrasses (relique).
+  const seekTerraceHeal = hpFrac < 0.28 && RELIC.active && !mistOutside;
+  const mustClimb = b.alt < 2 && (floorDoomed || (b.alt === 0 && b.level >= 3) || (b.alt === 0 && seekTerraceHeal && b.level >= 2) || (b.alt === 1 && b.level >= 8) || (panicking && !mistOutside && b.alt === 0 && b.level >= 2));
   if (ai.goal === 'flee' && mistOutside) {
     if (mustClimb) ai.goal = 'climb';
     else { const pt = clampToWalkablePoint(b.alt, b.x * 0.55, b.z * 0.55, 1.0); ai.goalX = pt.x; ai.goalZ = pt.z; }
   }
 
   if (ai.goal !== 'flee') {
+    const keepHeal = b.alt === 1 && RELIC.active && hpFrac < BOT_HEAL_FRAC && !(target && targetVisible && threatD < 8.5);
+    // Contestation du coffre : dès qu'une ouverture est en cours, les bots du sommet à moins de 34 m accourent dans le cercle (la progression se met en pause).
+    // v192 : un bot en plein combat rapproché (cible visible à moins de 9,5 m) ne va pas ouvrir le coffre, il se bat.
+    const chestThreat = !!(target && targetVisible && threatD < 6);
+    const chestDB = dist2d(b.x, b.z, CHEST.x, CHEST.z);
+    // v193 : l'ouverture appartient à celui qui l'a lancée ; un bot ne campe pas dans le cercle d'une ouverture abandonnée.
+    // v194 : les bots accourent contester tant que l'ouvreur est dans le cercle, et bloquent le cercle ; dès qu'il en sort, ils reprennent leurs affaires.
+    const chestOwnerEnt = CHEST.owner != null ? getEntityById(CHEST.owner) : null;
+    const chestOwnerInRing = !!(chestOwnerEnt && chestOwnerEnt.alive && chestOwnerEnt.alt === 2 && dist2d(chestOwnerEnt.x, chestOwnerEnt.z, CHEST.x, CHEST.z) <= CHEST.ringR + 0.5);
+    const chestCamp = CHEST.owner != null && CHEST.owner !== b.id && chestDB <= CHEST.ringR + 0.5;
+    // v195–v199 : une ouverture du joueur rameute tous les bots du sommet (même blessés, même en train de se battre) pour bloquer le cercle.
+    // v201 : les bots ne bloquent pas l'ouverture d'un autre bot ; ils ne contestent que celle du joueur (l'ouvreur bot garde sa chance tant que le joueur ne vient pas).
+    const chestOwnerIsPlayer = !!(chestOwnerEnt && chestOwnerEnt.isPlayer);
+    const chestContest = b.alt === 2 && !CHEST.opened && (CHEST.prog || 0) > 0.04 && hpFrac > 0.2 && chestDB < 26 && chestOwnerInRing && chestOwnerIsPlayer;
     if (mustClimb) {
       const p = nearestPortalFor(b, b.alt + 1);
       const rp = nearestRampFor(b, b.alt + 1);
@@ -5192,19 +6527,24 @@ function botThink(b, ai) {
           ai.goalX = p.x + Math.cos(a) * 3.7; ai.goalZ = p.z + Math.sin(a) * 3.7;
         } else { ai.goalX = p.x; ai.goalZ = p.z; }
       }
+    } else if (keepHeal) {
+      // Refonte session 3 : soin des terrasses — on rejoint la relique (les bots peuvent la consommer).
+      ai.goal = 'heal'; ai.goalX = RELIC.x; ai.goalZ = RELIC.z;
     } else if (b.alt === 2 && mistOutside) {
       // Replier vers le centre sûr du Sommet
       const safeR = Math.max(1.0, Math.min(6.5, mist.current - 1.0));
       const a = Math.atan2(b.z, b.x) + 0.7;
       ai.goal = 'center'; ai.goalX = Math.cos(a) * safeR; ai.goalZ = Math.sin(a) * safeR;
     } else if (b.tier === 'legende') {
-      // La Légende défend le sommet : elle patrouille autour du coffre et n'en sort pas pour poursuivre.
-      if (target && targetVisible && threatD < 17) ai.goal = 'hunt';
+      // v212–v216 : la Légende garde le cercle du coffre (patrouille 2,2–3,8 m, donc dans l'anneau de 4,2 m) et n'en sort qu'à courte portée.
+      // Tant qu'elle tient le cercle, personne ne peut ouvrir : il faut l'éliminer ou l'entraîner au loin.
+      if (target && targetVisible && threatD < 12) ai.goal = 'hunt';
       else {
-        const a = gameTime * 0.32 + b.id * 1.3, rr = 5.2 + 1.6 * Math.sin(gameTime * 0.45 + b.id);
+        const a = gameTime * 0.32 + b.id * 1.3, rr = 3.0 + 0.8 * Math.sin(gameTime * 0.45 + b.id);
         ai.goal = 'defend'; ai.goalX = Math.cos(a) * rr; ai.goalZ = Math.sin(a) * rr;
       }
-    } else if (b.alt === 2 && !CHEST.opened && gameTime > (b.persona === 'pillard' ? 50 : 75) && hpFrac > per.chestAt && (!target || dist2d(b.x, b.z, CHEST.x, CHEST.z) < (b.persona === 'pillard' ? 24 : 17))) {
+    } else if (b.alt === 2 && !CHEST.opened && (chestContest || (hpFrac > per.chestAt + 0.12 && !chestThreat && !chestCamp && (!target || chestDB < (b.persona === 'pillard' ? 24 : 17)) && gameTime > (b.persona === 'pillard' ? 175 : 205)))) {
+      // Refonte session 3 : les bots du sommet ouvrent le coffre plus tard, mais accourent contester dès que quelqu'un l'ouvre.
       ai.goal = 'chest'; ai.goalX = CHEST.x; ai.goalZ = CHEST.z;
     } else if (target && targetVisible && (hpFrac >= 0.36 || threatD < 11)) {
       ai.goal = 'hunt';
@@ -5225,11 +6565,42 @@ function botThink(b, ai) {
       const pt = clampToWalkablePoint(b.alt, gx, gz, 0.8);
       ai.goal = 'heal'; ai.goalX = pt.x; ai.goalZ = pt.z;
     } else {
-      const pk = findNearestPickupForBot(b, b.persona === 'pillard' ? 60 : 46);
+      // v151 : à l'altitude 0, les bots vont régulièrement chercher les cristaux du dessous de la montagne (≈ 1 fois sur 3)
+      // quand ils sont dans les jardins ; ensuite ils en ressortent pour les cristaux des jardins ou pour monter.
+      let pk = null;
+      if (b.alt === 0) {
+        // v151 : va-et-vient lisible entre les jardins et le dessous de la montagne.
+        // Sous la montagne depuis plus de ~7,5 s : on ressort vers le cristal le plus proche des jardins (r ≥ 46).
+        // Dans les jardins depuis plus de ~4 s (et assez loin du bord) : de temps en temps, excursion vers un cristal du dessous.
+        const inside = r <= 41.5;
+        if (inside) { if (ai.underSince == null) ai.underSince = gameTime; ai.gardenSince = null; }
+        else { if (ai.gardenSince == null) ai.gardenSince = gameTime; ai.underSince = null; }
+        if (inside && gameTime - ai.underSince > 7.5) {
+          let bd = 95;
+          for (const q of pickups) {
+            if (q.alt !== 0 || q.temp) continue;
+            if (q.expire && gameTime > q.expire) continue;
+            if (Math.hypot(q.x, q.z) < 46) continue;
+            const d = dist2d(b.x, b.z, q.x, q.z);
+            if (d < bd) { bd = d; pk = q; }
+          }
+        } else if (!inside && r > 46 && gameTime - ai.gardenSince > 4 && Math.random() < 0.07) {
+          let bd = 78;
+          for (const q of pickups) {
+            if (q.alt !== 0 || q.temp) continue;
+            if (q.expire && gameTime > q.expire) continue;
+            if (Math.hypot(q.x, q.z) > 39.5) continue;
+            const d = dist2d(b.x, b.z, q.x, q.z);
+            if (d < bd) { bd = d; pk = q; }
+          }
+        }
+      }
+      if (!pk) pk = findNearestPickupForBot(b, b.persona === 'pillard' ? 60 : 46);
       if (pk) { ai.goal = 'crystal'; ai.goalX = pk.x; ai.goalZ = pk.z; }
       else {
         const a = Math.atan2(b.z, b.x) + rand(-1.4, 1.4);
-        const rr = rand(LEVEL_INNER[b.alt] + 3.5, LEVEL_R[b.alt] - 3.0);
+        // Depuis le dessous (r < 41,5), on ressort ; depuis les jardins, on s'aventure parfois dessous.
+        const rr = b.alt === 0 ? (r < 41.5 ? rand(46, LEVEL_R[0] - 3.5) : (Math.random() < 0.4 ? rand(10, 36) : rand(LEVEL_INNER[0] + 3.5, LEVEL_R[0] - 3.0))) : rand(LEVEL_INNER[b.alt] + 3.5, LEVEL_R[b.alt] - 3.0);
         const pt = clampToWalkablePoint(b.alt, Math.cos(a) * rr, Math.sin(a) * rr, 0.6);
         ai.goal = 'wander'; ai.goalX = pt.x; ai.goalZ = pt.z; ai.wanderT = 2.5;
       }
@@ -5244,6 +6615,7 @@ function botThink(b, ai) {
 }
 
 function startBotDash(b, dx, dz) {
+  if (b.freeze > 0) return; // gelé : pas de dash
   let ddx = dx, ddz = dz; const d = Math.hypot(ddx, ddz) || 1; ddx /= d; ddz /= d;
   // Près du bord, un dash de bot ne le propulse pas hors de son étage.
   const rr = Math.hypot(b.x, b.z) || 0.001, rx = b.x / rr, rz = b.z / rr;
@@ -5265,15 +6637,24 @@ function botAvoidIncoming(b, dt, ai) {
   ai.dashCheckT = 0.16;
   if (b.dashCd > 0 || b.dashT > 0 || b.alt !== 0 && b.onRamp) return;
   for (const pr of projectiles) {
-    if (pr.kind !== 'lance' || pr.owner === b || pr.alt !== b.alt || pr.returning) continue;
+    if (pr.alt !== b.alt || pr.owner === b) continue;
+    if (pr.kind === 'bomb') {
+      // Bombe en vol : on sort de la zone visée avant l'explosion.
+      if (dist2d(b.x, b.z, pr.tx, pr.tz) > pr.radius + 0.7) continue;
+      if (Math.random() > ai.dashChance * 0.5) continue;
+      const bx = b.x - pr.tx, bz = b.z - pr.tz;
+      startBotDash(b, bx || Math.cos(b.id), bz || Math.sin(b.id));
+      return;
+    }
+    if (pr.kind !== 'windblade' && pr.kind !== 'iceshard') continue;
     const dx = b.x - pr.x, dz = b.z - pr.z, d = Math.hypot(dx, dz);
-    if (d > 6.2 || d < 0.2) continue;
+    if (d > 7.5 || d < 0.2) continue;
     const approach = pr.vx * dx + pr.vz * dz;
     if (approach <= 0) continue;
-    if (Math.random() > ai.dashChance * 0.36) continue;
-    // Esquive perpendiculaire au projectile, vers le côté le plus sûr
+    if (Math.random() > ai.dashChance * 0.4) continue;
+    // Esquive perpendiculaire au projectile, du côté qui éloigne du projectile.
     let px = -pr.vz, pz = pr.vx; const pl = Math.hypot(px, pz) || 1; px /= pl; pz /= pl;
-    if (Math.random() < 0.5) { px = -px; pz = -pz; }
+    if (px * dx + pz * dz < 0) { px = -px; pz = -pz; }
     startBotDash(b, px, pz);
     return;
   }
@@ -5300,6 +6681,9 @@ function botMoveAndCast(b, dt) {
   const ai = b.ai;
   ai.think -= dt; ai.strafeT -= dt; ai.wanderT -= dt;
   if (ai.think <= 0) botThink(b, ai);
+  // Un bot ne garde jamais une cible d'un autre étage : si le joueur change d'altitude, il est relâché aussitôt
+  // (plafond strict : 1 seul bot cible le joueur à l'altitude 0, 2 au-dessus).
+  if (ai.targetId) { const tgAlt = getEntityById(ai.targetId); if (!tgAlt || !tgAlt.alive || tgAlt.alt !== b.alt) { ai.targetId = null; ai.trackX = null; ai.trackZ = null; ai.think = 0; } }
   botAvoidIncoming(b, dt, ai);
   // Visée avec retard humain : le point suivi rejoint la cible à vitesse limitée (une cible qui strafe prend de l'avance).
   const tgtNow = ai.targetId ? getEntityById(ai.targetId) : null;
@@ -5333,14 +6717,14 @@ function botMoveAndCast(b, dt) {
       const dx = target.x - b.x, dz = target.z - b.z, d = Math.hypot(dx, dz) || 1;
       const dirX = dx / d, dirZ = dz / d;
       const perH = BOT_PERSONAS[b.persona] || BOT_PERSONAS.prudent;
-      const pref = SPELL_PREF_RANGE[b.spell] + perH.prefAdd;
+      const pref = botPrefRangeOf(b) + perH.prefAdd;
       let radial = clamp((d - pref) / 2.6, -0.8, 1.15);
       if (d > 15) radial = 1.2;
       if (d < 2.6) radial = -1.0;
       vx = dirX * radial - dirZ * ai.strafeDir * 0.8 * perH.strafeMul;
       vz = dirZ * radial + dirX * ai.strafeDir * 0.8 * perH.strafeMul;
       // La Légende ne s'éloigne pas du sommet pour poursuivre.
-      if (b.tier === 'legende') { const rrL = Math.hypot(b.x, b.z) || 1; if (rrL > 11.5) { vx -= (b.x / rrL) * 1.7; vz -= (b.z / rrL) * 1.7; } }
+      if (b.tier === 'legende') { const rrL = Math.hypot(b.x, b.z) || 1; if (rrL > 14.5) { vx -= (b.x / rrL) * 1.7; vz -= (b.z / rrL) * 1.7; } }
     } else if (ai.goal === 'flee') {
       let dx = ai.goalX - b.x, dz = ai.goalZ - b.z, d = Math.hypot(dx, dz) || 1;
       vx = dx / d; vz = dz / d;
@@ -5373,6 +6757,24 @@ function botMoveAndCast(b, dt) {
         if (od < edge && od > 0.001) { const w = ((edge - od) / 1.35) * 2.1; vx += (ox / od) * w; vz += (oz / od) * w; }
       }
     }
+    // Refonte session 3 : un bot qui ne monte pas contourne le corps de la rampe de son étage (jamais de traversée du tablier).
+    // v222 : le contournement s'amorce 1,4 m avant le bord haut (sr < 1,02 + 1,4 / longueur), pour tous les objectifs sauf 'climb'.
+    // Avant, un bot placé sous le toit, pile dans l'axe du haut de la rampe (bouche du dessous, r ≈ 41,5) et qui visait la base
+    // de cette rampe, fonçait tête baissée dans la zone solide : chaque pas était annulé et il restait figé (graine 110, bot 6, 143 s).
+    if (ai.goal !== 'climb' && !b.onRamp) {
+      for (const rp of RAMPS) {
+        if (rp.from !== b.alt) continue;
+        const rx = b.x - rp.bx, rz = b.z - rp.bz;
+        const sr = (rx * rp.hx + rz * rp.hz) / rp.len;
+        const latS = rx * rp.hz - rz * rp.hx, latA = Math.abs(latS);
+        const edgeR = rp.w / 2 + b.radius + 0.55;
+        const topMargin = 1.02 + 1.4 / rp.len;
+        if (sr > 0.05 && sr < topMargin && latA < edgeR) {
+          const w = ((edgeR - latA) / 0.9) * 2.2, sg = latS >= 0 ? 1 : -1;
+          vx += rp.hz * sg * w - rp.hx * w * 0.55; vz += -rp.hx * sg * w - rp.hz * w * 0.55;
+        }
+      }
+    }
     for (const c of clouds) {
       if (c.alt !== b.alt || c.owner === b) continue;
       const ox = b.x - c.x, oz = b.z - c.z, od = Math.hypot(ox, oz), edge = c.radius + 2.0;
@@ -5382,6 +6784,12 @@ function botMoveAndCast(b, dt) {
       if (m.alt !== b.alt) continue;
       const ox = b.x - m.x, oz = b.z - m.z, od = Math.hypot(ox, oz), edge = m.radius + 1.5;
       if (od < edge && od > 0.001) { const w = ((edge - od) / 1.5) * 2.2; vx += (ox / od) * w; vz += (oz / od) * w; }
+    }
+    // Zones élémentaires des autres (vapeur, tornade) : on s'en écarte.
+    for (const z of zones) {
+      if (z.alt !== b.alt || z.owner === b || z.kind === 'fx') continue;
+      const ox = b.x - z.x, oz = b.z - z.z, od = Math.hypot(ox, oz), edge = z.r + 2.2;
+      if (od < edge && od > 0.001) { const w = ((edge - od) / 2.2) * 2.8; vx += (ox / od) * w; vz += (oz / od) * w; }
     }
     // Ultimes annoncés : sortir des zones de Pluie d'Obsidienne (télégraphes) et des orbes d'Aether.
     for (const tg of telegraphs) {
@@ -5407,8 +6815,8 @@ function botMoveAndCast(b, dt) {
       const maxR = LEVEL_R[b.alt] - 1.5;
       if (rr > maxR) { const w = ((rr - maxR) / 1.5) * 2.2; vx -= (b.x / rr) * w; vz -= (b.z / rr) * w; }
     }
-    if (b.alt < 2) {
-      const minR = LEVEL_INNER[b.alt] + 1.35;
+    if (b.alt === 1) {
+      const minR = LEVEL_INNER[1] + 1.35;
       if (rr < minR) { const w = ((minR - rr) / 1.35) * 2.2; vx += (b.x / rr) * w; vz += (b.z / rr) * w; }
     }
     const vl = Math.hypot(vx, vz);
@@ -5423,17 +6831,27 @@ function botMoveAndCast(b, dt) {
   handleEntityInteractions(b);
   if (state !== 'playing' || !b.alive) return;
 
-  // Tir sur la cible avec temps de réaction et imprécision selon le tier (jamais d'aimbot parfait)
+  // Tir sur la cible avec temps de réaction et imprécision selon le tier (jamais d'aimbot parfait).
+  // Un bot gelé ou aveuglé ne tire pas.
   const target = ai.targetId ? getEntityById(ai.targetId) : null;
-  if (target && target.alive && target.alt === b.alt && b.fireTimer <= 0 && (ai.reactT || 0) <= 0) {
+  if (target && target.alive && target.alt === b.alt && b.fireTimer <= 0 && (ai.reactT || 0) <= 0 && b.freeze <= 0 && !(b.blind > 0)) {
+    const combo = comboOf(b);
     const d = dist2d(b.x, b.z, target.x, target.z);
-    if (d <= SPELL_BOT_RANGE[b.spell] && hasLineOfSight(b.alt, b.x, b.z, target.x, target.z)) {
+    // Refonte session 3 : un champion du sommet n'utilise sa combinaison à 3 éléments contre le joueur
+    // qu'après l'avoir annoncée (1,4 s) : le joueur comprend le danger et peut fuir.
+    const tripleOk = !combo.triple || !target.isPlayer || (b._champAnnT != null && gameTime - b._champAnnT >= 1.4 && d <= 24);
+    if (tripleOk && d <= botCastRangeOf(b) + 0.4 && hasLineOfSight(b.alt, b.x, b.z, target.x, target.z)) {
       // Visée avec retard humain : on tire vers le point suivi (qui traîne derrière une cible qui strafe).
       const ax = ai.trackX != null ? ai.trackX : target.x, az = ai.trackZ != null ? ai.trackZ : target.z;
-      const baseAng = Math.atan2(ax - b.x, az - b.z);
-      const off = (Math.random() + Math.random() - 1) * ai.inaccuracy * 1.6;
-      let tx = b.x + Math.sin(baseAng + off) * d, tz = b.z + Math.cos(baseAng + off) * d;
-      if (b.spell !== 'lance') { const miss = ai.inaccuracy * 8.5; tx += rand(-miss, miss); tz += rand(-miss, miss); }
+      // Refonte session 3 : à l'altitude 0 (et sous la montagne), les tirs sur le joueur ratent souvent.
+      const lowMiss = (b.alt === 0 && target.isPlayer) ? 1.3 : 1;
+      const off = (Math.random() + Math.random() - 1) * ai.inaccuracy * 1.5 * lowMiss;
+      const miss = ai.inaccuracy * (combo.zoneR ? 5.0 : 2.4) * lowMiss;
+      let tx = ax + rand(-miss, miss), tz = az + rand(-miss, miss);
+      let ddx = tx - b.x, ddz = tz - b.z, dd = Math.hypot(ddx, ddz) || 1;
+      // Le point visé reste dans la portée de la combinaison ; les projectiles reçoivent en plus un écart d'angle.
+      if (dd > combo.range) { tx = b.x + (ddx / dd) * combo.range; tz = b.z + (ddz / dd) * combo.range; }
+      else if (!combo.zoneR) { const a2 = Math.atan2(ddx, ddz) + off; tx = b.x + Math.sin(a2) * dd; tz = b.z + Math.cos(a2) * dd; }
       b.aimX = tx; b.aimZ = tz;
       b.facing = Math.atan2(tx - b.x, tz - b.z);
       castSpell(b, tx, tz);
@@ -5443,10 +6861,11 @@ function botMoveAndCast(b, dt) {
 
 function updateBots(dt) {
   for (const b of bots) {
+    if (b.freeze > 0 && b.dashT > 0) b.dashT = 0;
     if (b._dummy && !b.alive) {
       // v148 : un mannequin à terre se relève après 2,2 s, au même endroit.
       if (tut.active && b._dummyDownT && gameTime >= b._dummyDownT) {
-        b.alive = true; b.hp = b.maxHp; b.shield = 0; b.poisonStacks = 0; b.poisonTime = 0; b._dummyDownT = 0;
+        b.alive = true; b.hp = b.maxHp; b.shield = 0; b.poisonStacks = 0; b.poisonTime = 0; b.dot = null; b.freeze = 0; b.blind = 0; b.slowTime = 0; b._dummyDownT = 0;
         if (b._dummySpot) { b.x = b._dummySpot.x; b.z = b._dummySpot.z; }
         b.y = LEVEL_Y[0]; b.alt = 0; b.mesh.position.set(b.x, b.y, b.z); b.mesh.visible = true;
         if (b.np) { b.np.root.style.display = 'flex'; b.np.shown = null; }
@@ -5455,6 +6874,14 @@ function updateBots(dt) {
       continue;
     }
     if (!b.alive) continue;
+    if (freezeBots) continue; // bots figés (captures/tests uniquement)
+    // Source Bouillante : projeté en l'air, le bot retombe sans pouvoir agir.
+    if (b.launchT > 0) {
+      b.launchT -= dt; b.dashT = 0;
+      b.airY = Math.max(0, Math.sin(Math.PI * clamp(1 - b.launchT / (b.launchDur || 0.85), 0, 1)) * (b.launchH || 2.6));
+      if (b.launchT <= 0) { b.launchT = 0; b.airY = 0; }
+      continue;
+    }
     if (tut.active) {
       // Didacticiel : les bots ne font rien. Les mannequins regardent simplement le joueur.
       if (b._dummy && player && player.alive) { b.aimX = player.x; b.aimZ = player.z; }
@@ -5523,7 +6950,7 @@ function updateActorVisuals(dt) {
     e._px = e.x; e._pz = e.z;
     e.fallDrop = Math.max(0, (e.fallDrop || 0) - dt * 18);
     const bob = moving ? Math.abs(Math.sin(t * 9 + e.id * 1.3)) * 0.085 : Math.sin(t * 2.2 + e.id) * 0.028;
-    e.mesh.position.set(e.x, e.y + e.fallDrop + (e.dashT > 0 ? 0.12 : 0) + (e.hopY || 0), e.z);
+    e.mesh.position.set(e.x, e.y + e.fallDrop + (e.dashT > 0 ? 0.12 : 0) + (e.hopY || 0) + (e.ai ? (e.airY || 0) : 0), e.z);
     let desiredFace = Math.atan2(e.aimX - e.x, e.aimZ - e.z);
     if (!Number.isFinite(desiredFace)) desiredFace = e.facing;
     e.facing += normAngle(desiredFace - e.facing) * Math.min(1, dt * 14);
@@ -5552,23 +6979,21 @@ function updateNameplates() {
     if (!b.alive) { if (b.np.shown !== false) { root.style.display = 'none'; b.np.shown = false; } continue; }
     const dPlayer = dist2d(b.x, b.z, player.x, player.z);
     // Pas de nom à travers les murs, ni depuis un autre étage : visé (centre de l'écran) ou proche (< 7,5 m).
-    let visible = b.alt === player.alt && dPlayer < 30;
+    // Refonte session 1 : nom + barre de vie visibles à mi-distance (28 m, même altitude, ligne de vue),
+    // Refonte session 3 : icône d'élément dominant devant le nom (Feu, Eau, Vent).
+    // sans condition de visée au centre de l'écran.
+    let visible = b.alt === player.alt && dPlayer < 28;
     if (visible && !hasLineOfSight(player.alt, player.x, player.z, b.x, b.z)) visible = false;
-    if (visible) {
-      const ox = b.x - player.x, oy = ((b.y || 0) + 1.25) - eyeY, oz = b.z - player.z;
-      const od = Math.hypot(ox, oy, oz) || 1;
-      const dot = (ox * dir.x + oy * dir.y + oz * dir.z) / od;
-      visible = dot > Math.cos(0.15) || dPlayer < 7.5;
-    }
     if (visible) {
       npVec.set(b.x, (b.y || 0) + (b.hopY || 0) + 2.95, b.z).project(camera);
       const sx = (npVec.x * 0.5 + 0.5) * W, sy = (-npVec.y * 0.5 + 0.5) * H;
       visible = npVec.z < 1 && npVec.z > -1 && sx > -70 && sx < W + 70 && sy > -30 && sy < H + 30;
       if (visible) {
         if (b.np.shown !== true) { root.style.display = 'flex'; b.np.shown = true; }
-        const tr = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%) scale(0.86)`;
+        const sc = clamp(1.12 - dPlayer / 60, 0.82, 1.08);
+        const tr = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%) scale(${sc.toFixed(2)})`;
         if (b.np.transform !== tr) { b.np.transform = tr; root.style.transform = tr; }
-        const op = clamp(1.15 - dPlayer / 32, 0.5, 1).toFixed(2);
+        const op = clamp(1.25 - dPlayer / 34, 0.65, 1).toFixed(2);
         if (b.np.opacity !== op) { b.np.opacity = op; root.style.opacity = op; }
       } else if (b.np.shown !== false) { root.style.display = 'none'; b.np.shown = false; }
     } else if (b.np.shown !== false) { root.style.display = 'none'; b.np.shown = false; }
@@ -5581,12 +7006,35 @@ function updateNameplates() {
   }
 }
 
+/* Refonte session 3 : le champion du sommet (combinaison à 3 éléments) est annoncé quand le joueur approche. */
+const champAlert = { active: false, botId: null, name: '', comboKey: '', text: '', at: -999 };
+function updateChampionAlerts() {
+  if (!player || !player.alive || state !== 'playing' || tut.active) { champAlert.active = false; return; }
+  if (player.alt !== 2) { champAlert.active = false; return; }
+  for (const b of bots) {
+    if (!b.alive || b._dummy || b.alt !== 2) continue;
+    const combo = COMBOS[b.comboKey];
+    if (!combo || !combo.triple) continue;
+    if (gameTime - (b._champAnnT == null ? -999 : b._champAnnT) < 24) continue;
+    if (!hasLineOfSight(2, player.x, player.z, b.x, b.z)) continue;
+    const d = dist2d(player.x, player.z, b.x, b.z);
+    if (d > 22) continue;
+    b._champAnnT = gameTime;
+    const txt = `Champion du sommet : ${b.name} — ${combo.name} (${combo.tag}) !`;
+    champAlert.active = true; champAlert.botId = b.id; champAlert.name = b.name; champAlert.comboKey = combo.key; champAlert.text = txt; champAlert.at = gameTime;
+    showToast(txt, 'danger');
+    showZoneToast(`⚠ ${b.name} · ${combo.name} (3 éléments)`, 'danger');
+    sfx('portal');
+    break;
+  }
+}
+
 function updateCamera(dt) {
   if (state === 'menu' || !player) {
     // Caméra d'attraction du menu (l'arène tourne en arrière-plan).
     attractAngle += dt * 0.055;
-    const rad = 64;
-    camDesired.set(Math.cos(attractAngle) * rad, 36 + Math.sin(attractAngle * 0.8) * 4, Math.sin(attractAngle) * rad);
+    const rad = 78;
+    camDesired.set(Math.cos(attractAngle) * rad, 40 + Math.sin(attractAngle * 0.8) * 4, Math.sin(attractAngle) * rad);
     if (!attCam.ready) { camera.position.copy(camDesired); camLook.set(0, 7.2, 0); attCam.ready = true; }
     else { camera.position.lerp(camDesired, 1 - Math.exp(-dt * 1.3)); camLook.lerp(camTarget.set(0, 7.2, 0), 1 - Math.exp(-dt * 2)); }
     camera.up.set(0, 1, 0);
@@ -5616,16 +7064,19 @@ function updateCamera(dt) {
       if (od < minO) { if (od > 0.001) { const k = minO / od; camX = o.x + odx * k; camZ = o.z + odz * k; } else { camX = o.x + minO; } }
     }
   }
-  // v147 : la caméra reste toujours hors des falaises (roche) et des bords, même si le joueur y a été téléporté.
+  // v151 : sur une rampe (montée vers le sommet par ex.), les bornes radiales de l'étage de départ ne s'appliquent pas :
+  // sinon la caméra serait repoussée à l'extérieur alors que le joueur monte vers le centre.
   {
     const camR = Math.hypot(camX, camZ);
-    if (player.alt < 2) {
-      const lo = CLIFF_RMIN[player.alt] + 0.15, hi = LEVEL_R[player.alt] - (player.alt === 0 ? 0.95 : 0.5);
-      if (camR < lo) { const k = lo / Math.max(camR, 0.001); camX *= k; camZ *= k; }
-      else if (camR > hi) { const k = hi / camR; camX *= k; camZ *= k; }
-    } else {
-      const hi = LEVEL_R[2] - 0.5;
-      if (camR > hi) { const k = hi / camR; camX *= k; camZ *= k; }
+    if (!player.onRamp) {
+      if (player.alt < 2) {
+        const lo = CLIFF_RMIN[player.alt] + 0.15, hi = LEVEL_R[player.alt] - (player.alt === 0 ? 0.95 : 0.5);
+        if (camR < lo) { const k = lo / Math.max(camR, 0.001); camX *= k; camZ *= k; }
+        else if (camR > hi) { const k = hi / camR; camX *= k; camZ *= k; }
+      } else {
+        const hi = LEVEL_R[2] - 0.5;
+        if (camR > hi) { const k = hi / camR; camX *= k; camZ *= k; }
+      }
     }
   }
   camera.position.set(camX, (player.y || 0) + (player.airY || 0) + EYE_H + bob + Math.max(0, player.fallDrop || 0) * 0.6, camZ);
@@ -5836,8 +7287,12 @@ function updateGame(dt) {
   updateOrbs(dt); if (state !== 'playing') return;
   updateSatellites(dt); if (state !== 'playing') return;
   updateFallingLances(dt); if (state !== 'playing') return;
-  updateTelegraphs(dt);
+  updateTelegraphs(dt); if (state !== 'playing') return;
+  updateZones(dt); if (state !== 'playing') return;
   updateBeams(dt);
+  updateChest(dt); if (state !== 'playing') return;
+  updateObjectives(dt); if (state !== 'playing') return;
+  updateChampionAlerts();
   updatePickups(dt);
 }
 
@@ -5867,19 +7322,17 @@ function frame(now) {
     let a = performance.now(); updateActorVisuals(dt); perfAdd('actorVis', performance.now() - a);
     a = performance.now(); updateCamera(dt); perfAdd('camera', performance.now() - a);
     a = performance.now(); updateHud(); perfAdd('hud', performance.now() - a);
-    // Interface secondaire à 30 Hz (noms, réticule, boussole) et minimap à 15 Hz : moins de DOM et de canvas 2D par image.
+    // Interface secondaire à 30 Hz (noms, réticule) et objectif à 15 Hz : moins de DOM par image (plus de minimap).
     uiAccum += dt;
     if (uiAccum >= 1 / 30) {
       uiAccum = 0;
       a = performance.now(); updateNameplates(); perfAdd('nameplates', performance.now() - a);
       a = performance.now(); updateReticle(); perfAdd('reticle', performance.now() - a);
-      a = performance.now(); drawCompass(); perfAdd('compass', performance.now() - a);
       if (tut.active) { a = performance.now(); updateTutorialGuide(); perfAdd('tutoGuide', performance.now() - a); }
     }
     minimapAccum += dt;
     if (minimapAccum >= 1 / 15) {
       minimapAccum = 0;
-      a = performance.now(); drawMinimap(); perfAdd('minimap', performance.now() - a);
       a = performance.now(); updateHudMarkers(); perfAdd('hudMarkers', performance.now() - a);
     }
   }
@@ -5893,7 +7346,7 @@ function frame(now) {
 }
 
 function clearInput() {
-  input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.jump = false;
+  input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.power = false; input.powerPending = false; input.jump = false;
   input.joyId = null; input.joyX = 0; input.joyY = 0; input.simX = 0; input.simZ = 0;
   if (dom.joystickKnob) dom.joystickKnob.style.transform = 'translate(0px, 0px)';
   if (dom.btnFire) dom.btnFire.classList.remove('pressed');
@@ -6093,21 +7546,26 @@ function bindEvents() {
       }
       return;
     }
-    if (state === 'levelup') {
+    if (document.body.classList.contains('sub-open')) return;
+    if (state === 'menu' || state === 'victory' || state === 'defeat') {
+      if (e.code === 'Enter' && !e.repeat) { e.preventDefault(); startGame(); }
+      return;
+    }
+    if (state !== 'playing') return;
+    // Cartes de niveau SANS PAUSE : touche 1, 2 ou 3 (le combat continue, le déplacement reste actif).
+    if (currentOffer.length && !e.repeat) {
       let idx = -1;
       if (e.code === 'Digit1' || e.code === 'Numpad1') idx = 0;
       else if (e.code === 'Digit2' || e.code === 'Numpad2') idx = 1;
       else if (e.code === 'Digit3' || e.code === 'Numpad3') idx = 2;
-      if (idx >= 0) { e.preventDefault(); if (!e.repeat) chooseTalent(idx); return; }
-      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown') e.preventDefault();
-      return;
+      if (idx >= 0 && currentOffer[idx]) { e.preventDefault(); chooseTalent(idx); return; }
     }
-    if (document.body.classList.contains('sub-open')) return;
-    if (state === 'menu' || state === 'victory' || state === 'defeat') {
-      if (e.code === 'Enter' && !e.repeat) { e.preventDefault(); startGame(selectedSpell); }
-      return;
-    }
-    if (state !== 'playing') return;
+    // Éléments : R = emplacement 1, F = emplacement 2, E = Surcharge élémentaire.
+    if (e.code === 'KeyR' && !e.repeat) { e.preventDefault(); cycleElement(0); return; }
+    if (e.code === 'KeyF' && !e.repeat) { e.preventDefault(); cycleElement(1); return; }
+    if (e.code === 'KeyG' && !e.repeat) { e.preventDefault(); cycleElement(2); return; }
+    if (e.code === 'KeyC' && !e.repeat) { e.preventDefault(); toggleObjectiveChest(); return; }
+    if (e.code === 'KeyE' && !e.repeat) { e.preventDefault(); tryUsePower(); return; }
     if (tut.active && !e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter') && ((TUTORIAL_STEPS[tut.step] || {}).id === 'briefing')) { e.preventDefault(); finishTutorial(false); return; }
     if (e.code === 'KeyK' && tut.active && !e.repeat) { e.preventDefault(); askSkipTutorial(); return; }
     if (MOVE_KEYS.has(e.code) || e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') e.preventDefault();
@@ -6156,11 +7614,6 @@ function bindEvents() {
   });
   document.addEventListener('pointerlockerror', () => { input.locked = false; });
 
-  document.querySelectorAll('.spell-card').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      selectedSpell = btn.dataset.spell; profile.selectedSpell = selectedSpell; saveProfile(); refreshSpellCards(); refreshMenuUI();
-    });
-  });
   dom.btnCombat.addEventListener('click', () => {
     if (state !== 'menu') return;
     // Téléphone : tente plein écran + verrouillage paysage quand le navigateur l'autorise, sans bloquer si refusé.
@@ -6173,9 +7626,14 @@ function bindEvents() {
         if (screen.orientation && screen.orientation.lock) { const pr2 = screen.orientation.lock('landscape'); if (pr2 && pr2.catch) pr2.catch(() => {}); }
       } catch { /* verrouillage d'orientation refusé : le jeu continue */ }
     }
-    startGame(selectedSpell);
+    startGame();
   });
   dom.btnPause.addEventListener('click', () => togglePause());
+  if (dom.slotElem1) dom.slotElem1.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); cycleElement(0); });
+  if (dom.slotElem2) dom.slotElem2.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); cycleElement(1); });
+  if (dom.slotElem3) dom.slotElem3.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); cycleElement(2); });
+  if (dom.objectiveMarker) dom.objectiveMarker.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleObjectiveChest(); });
+  if (dom.btnPower) dom.btnPower.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); tryUsePower(); });
   if (dom.btnFullscreen) dom.btnFullscreen.addEventListener('click', () => toggleFullscreen());
   if (dom.btnMenuFullscreen) dom.btnMenuFullscreen.addEventListener('click', () => toggleFullscreen());
   if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) {
@@ -6185,17 +7643,19 @@ function bindEvents() {
   updateFullscreenUI();
   dom.btnResume.addEventListener('click', () => togglePause(false));
   dom.btnQuit.addEventListener('click', () => showMenu());
-  dom.btnReplay.addEventListener('click', () => startGame(selectedSpell));
+  dom.btnReplay.addEventListener('click', () => startGame());
   dom.btnMenu.addEventListener('click', () => showMenu());
 
   // Panneaux du menu : Collection, Inventaire, Paramètres, confirmations.
   dom.btnCollection.addEventListener('click', () => { if (state === 'menu') openPanel('collection'); });
+  if (dom.btnCombos) dom.btnCombos.addEventListener('click', () => { if (state === 'menu') openPanel('combos'); });
   dom.btnInventory.addEventListener('click', () => { if (state === 'menu') openPanel('inventory'); });
   dom.btnSettings.addEventListener('click', () => { if (state === 'menu') openPanel('settings'); });
-  dom.btnTutorial.addEventListener('click', () => { if (state !== 'menu') return; tut.force = true; startGame(selectedSpell); });
+  dom.btnTutorial.addEventListener('click', () => { if (state !== 'menu') return; tut.force = true; startGame(); });
   dom.btnTutoSkip.addEventListener('click', (e) => { e.stopPropagation(); askSkipTutorial(); });
   if (dom.btnTutoNext) dom.btnTutoNext.addEventListener('click', (e) => { e.stopPropagation(); if (tut.active && ((TUTORIAL_STEPS[tut.step] || {}).id === 'briefing')) finishTutorial(false); });
   dom.btnCollectionClose.addEventListener('click', () => { collectionSelected = null; closePanel(); });
+  if (dom.btnCombosClose) dom.btnCombosClose.addEventListener('click', closePanel);
   dom.btnInventoryClose.addEventListener('click', () => { invSelected = null; closePanel(); });
   dom.btnSettingsClose.addEventListener('click', closePanel);
   dom.invTabs.addEventListener('click', (e) => {
@@ -6233,7 +7693,7 @@ function bindEvents() {
   dom.btnResetSave.addEventListener('click', () => {
     askConfirm('RÉINITIALISATION', 'Effacer la sauvegarde ?', 'Personnages débloqués, inventaire, équipement, éclats, records et réglages seront remis à zéro. Action définitive.', 'Tout effacer', () => {
       resetProfile();
-      selectedSpell = profile.selectedSpell || 'lance';
+      selectedSpell = 'lance';
       invSelected = null; collectionSelected = null; invFilter = 'all';
       closePanel(); refreshMenuUI(); refreshSpellCards();
       applyQuality();
@@ -6262,9 +7722,15 @@ window.__runefall = {
       crystalMarker: dom.crystalMarker ? { visible: !dom.crystalMarker.classList.contains('hidden'), text: dom.crystalMarkerText.textContent, rot: dom.crystalMarkerArrow.style.transform, alt: dom.crystalMarkerAlt ? dom.crystalMarkerAlt.textContent : '' } : null,
       safeMarker: dom.safeMarker ? { visible: !dom.safeMarker.classList.contains('hidden'), danger: dom.safeMarker.classList.contains('danger'), text: dom.safeMarkerText.textContent, rot: dom.safeMarkerArrow.style.transform } : null,
       mistAlert: dom.mistAlert ? { shown: dom.mistAlert.classList.contains('show'), danger: dom.mistAlert.classList.contains('danger'), text: dom.mistAlertText.textContent, hudText: dom.hudMist.textContent, hudRadius: dom.hudMistRadius.textContent } : null,
+      objective: dom.objectiveMarker ? { visible: !dom.objectiveMarker.classList.contains('hidden'), danger: dom.objectiveMarker.classList.contains('danger'), text: dom.objectiveText ? dom.objectiveText.textContent : '', rot: dom.objectiveArrow ? dom.objectiveArrow.style.transform : '', alt: dom.objectiveAlt ? dom.objectiveAlt.textContent : '' } : null,
+      lastDmg: dom.hudLastDmg ? { visible: !dom.hudLastDmg.classList.contains('hidden') } : null,
+      minimap: !!dom.minimap, levelCards: dom.levelCards ? !dom.levelCards.classList.contains('hidden') : false,
+      cards: currentOffer.map((c) => ({ name: c.name, cat: c.cat, key: c.key, desc: c.desc })),
+      combo: dom.comboName ? dom.comboName.textContent : '',
+      elems: dom.elemName1 ? [dom.elemName1.textContent, dom.elemName2.textContent, dom.elemName3 ? dom.elemName3.textContent : ''] : [],
+      power: dom.btnPower ? { text: dom.powerText ? dom.powerText.textContent : '', locked: dom.btnPower.classList.contains('locked'), ready: dom.btnPower.classList.contains('ready'), active: dom.btnPower.classList.contains('active') } : null,
       dmgNums: dom.dmgNumbers ? dom.dmgNumbers.children.length : 0,
       dmgNumsText: dom.dmgNumbers ? Array.from(dom.dmgNumbers.children).map((e) => e.textContent) : [],
-      lastDmg: dom.hudLastDmg ? { visible: !dom.hudLastDmg.classList.contains('hidden'), text: dom.hudLastDmg.textContent, kind: dom.hudLastDmg.className } : null,
       arcs: dom.dmgArcs ? dom.dmgArcs.children.length : 0,
       flash: dom.damageFlash ? dom.damageFlash.classList.contains('show') : false,
       confirmOpen: !!(dom.confirmModal && !dom.confirmModal.classList.contains('hidden')),
@@ -6277,15 +7743,21 @@ window.__runefall = {
       scroll: (() => { const out = {}; for (const k of ['settings', 'collection', 'inventory', 'confirmModal']) { const el = id(dom[k]); if (el) out[k] = { scrollW: el.scrollWidth, clientW: el.clientWidth, scrollH: el.scrollHeight, clientH: el.clientHeight, hidden: el.classList.contains('hidden') }; } return out; })()
     };
   },
-  get pulse() { return { timer: pulse.timer, count: pulse.count, warn: pulse.warn }; }, get chest() { return { ...CHEST }; },
+  get pulse() { return { timer: pulse.timer, count: pulse.count, warn: pulse.warn }; }, get chest() { return { ...CHEST }; }, get relic() { return { ...RELIC }; }, get crystalRain() { return { ...CRYSTAL_RAIN }; }, get slot3() { return player ? { unlocked: !!player.slot3Unlocked, selected: !!player.selectedSlot3, loadout: player.loadout.slice() } : null; },
   get pickups() { return pickups; }, get traps() { return TRAPS; }, get clouds() { return clouds; }, get projectiles() { return projectiles; }, get obstacles() { return OBSTACLES; },
-  get orbs() { return orbs; }, get mushrooms() { return mushrooms; }, get fallingLances() { return fallingLances; }, get beams() { return beams; }, get ultTimers() { return ultTimers; },
-  get counts() { return { projectiles: projectiles.length, clouds: clouds.length, orbs: orbs.length, pickups: pickups.length, mushrooms: mushrooms.length, effects: effects.length, timers: ultTimers.length, falling: fallingLances.length }; },
+  get orbs() { return orbs; }, get mushrooms() { return mushrooms; }, get zones() { return zones; }, get combos() { return COMBOS; }, get elements() { return ELEMENTS; }, get cards() { return POWER_DEFS; }, get fallingLances() { return fallingLances; }, get beams() { return beams; }, get ultTimers() { return ultTimers; },
+  get counts() { return { projectiles: projectiles.length, zones: zones.length, clouds: clouds.length, orbs: orbs.length, pickups: pickups.length, mushrooms: mushrooms.length, effects: effects.length, timers: ultTimers.length, falling: fallingLances.length }; },
   get talents() { return TALENT_TREES; }, get ultimates() { return ULTIMATES; }, get bonusDefs() { return BONUS_DEFS; }, get rarities() { return RARITIES; },
   get portals() { return PORTALS; }, get ramps() { return RAMPS; }, get levelY() { return LEVEL_Y; }, get endStats() { return endStats; },
+  get levelR() { return LEVEL_R; }, get levelInner() { return LEVEL_INNER; }, get cliffRmin() { return CLIFF_RMIN; }, get mistSeq() { return MIST_SEQ; }, get obstacles() { return OBSTACLES; }, get traps() { return TRAPS; }, get pulsePeriod() { return PULSE_PERIOD; },
   get settings() { return profile.settings; }, get profile() { return profile; }, get selectedSpell() { return selectedSpell; }, get telegraphs() { return telegraphs; },
+  get camPos() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
+  camSync(dt = 1 / 60) { updateCamera(dt); return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
   get dmgTotals() { return dmgTotals; }, get cam() { return { yaw: camState.yaw, pitch: camState.pitch, locked: input.locked, fov: camera.fov, rotating: rotatingNow(), touch: isTouchUi() }; },
-  get xpTable() { return XP_TABLE; }, get playerL2Xp() { return XP_PLAYER_L2; }, get altXpMult() { return ALT_XP_MULT; }, get botGateT() { return BOT_LEVEL_GATE_T; },
+  get xpTable() { return { bots: XP_TABLE, player: XP_PLAYER_TABLE }; }, get playerL2Xp() { return XP_PLAYER_TABLE[1]; }, get xpPlayerMult() { return XP_PLAYER_MULT; }, get altXpMult() { return ALT_XP_MULT; }, get botGateT() { return BOT_LEVEL_GATE_T; },
+  get discoveredCombos() { return [...discoveredCombos]; }, get spawnGrace() { return SPAWN_GRACE; }, get botDmgAlt() { return BOT_DMG_ALT; }, get comboDefs() { return COMBOS; },
+  get champAlert() { return { ...champAlert }; },
+  get botElements() { return bots.map((b) => ({ name: b.name, dom: dominantElemOf(b), comboKey: b.comboKey, alt: b.alt, persona: b.persona, relicHeals: b._relicHeals || 0, goal: b.ai ? b.ai.goal : null })); },
   get tutorial() { return { active: tut.active, step: tut.step, id: (TUTORIAL_STEPS[tut.step] || {}).id || null, guide: _tutGuide.key, done: !!profile.tutorialDone, flags: { ...tut.flags }, steps: TUTORIAL_STEPS.length }; },
   get audio() { return { unlocked: Sfx.isUnlocked(), volume: profile.settings.volume, mute: !!profile.settings.mute }; },
   skipTutorial() { finishTutorial(true); return tut.active; },
@@ -6310,7 +7782,24 @@ window.__runefall = {
     player.airY = 0; player.jumpV = 0; player.fallDrop = 0; player.onRamp = null; player.grounded = false;
     return { x: player.x, z: player.z, alt: player.alt, y: player.y };
   },
-  giveUlt(key) { if (!player || !ULTIMATES[key]) return false; player.ult = key; player.ultShown = true; player.ultCd = 0; return true; },
+  quiet(v) { simQuiet = !!v; return simQuiet; },
+  usePower() { return tryUsePower(); },
+  setElement(slot, elem) { return setPlayerElement(slot, elem); },
+  cycleElement(slot) { return cycleElement(slot); },
+  setLoadout(a, b, c) {
+    if (!player) return null;
+    const a2 = ELEMENTS[a] ? a : player.loadout[0], b2 = ELEMENTS[b] ? b : player.loadout[1];
+    if (c != null && ELEMENTS[c]) { player.slot3Unlocked = true; player.loadout = [a2, b2, c]; player.selectedSlot3 = true; }
+    else { player.loadout = [a2, b2]; player.selectedSlot3 = false; }
+    player.comboKey = comboKeyOfLoadout(player.loadout, player.selectedSlot3 && player.slot3Unlocked);
+    const cb = comboOf(player); discoveredCombos.add(cb.key); updateHud(true); return { loadout: player.loadout.slice(), combo: cb.name, key: cb.key };
+  },
+  unlockSlot3(src = 'api') { return player ? unlockSlot3(player, src) : false; },
+  toggleObjective() { toggleObjectiveChest(); return objectiveChest; },
+  hudMarkers() { updateHudMarkers(); return { visible: dom.objectiveMarker ? !dom.objectiveMarker.classList.contains('hidden') : false, text: dom.objectiveText ? dom.objectiveText.textContent : '', alt: dom.objectiveAlt ? dom.objectiveAlt.textContent : '' }; },
+  addBot(comboKey, x, z, alt, tier = 'novice') { if (!player || !COMBOS[comboKey]) return null; const b = createBotEntity({ name: 'Test ' + comboKey, tier, combo: comboKey, level: 3, alt: alt == null ? player.alt : alt }); if (x != null) b.x = x; if (z != null) b.z = z; b.y = LEVEL_Y[b.alt]; b.alt = alt == null ? player.alt : alt; b.fireTimer = 99; b.ai.think = 99; b.ai.targetId = null; b.baseLevel = 1; b.level = 1; b.maxHp = 100; b.hp = 100; b.portraitNeutral = true; bots.push(b); combatants.push(b); freezeBots = true; return b; },
+  unfreezeBots() { freezeBots = false; return true; },
+  freezeAI(v = true) { freezeBots = !!v; return freezeBots; },
   xp(amount) { if (player) gainXp(player, amount); return player ? { level: player.level, xp: player.xp, pending: pendingLevelUps } : null; },
   addShards(n) { profile.shards = Math.max(0, profile.shards + Math.round(Number(n) || 0)); saveProfile(); refreshMenuUI(); return profile.shards; },
   grantItem(slot = 'weapon', family = 'obsidian', rarity = 1) {
@@ -6323,7 +7812,7 @@ window.__runefall = {
   selectCharacter(key) { return selectCharacter(key); },
   openPanel(which) { if (state === 'menu') openPanel(which); return state; },
   closePanel() { closePanel(); },
-  resetSave() { resetProfile(); selectedSpell = profile.selectedSpell || 'lance'; refreshMenuUI(); refreshSpellCards(); },
+  resetSave() { resetProfile(); selectedSpell = 'lance'; freezeBots = false; refreshMenuUI(); refreshSpellCards(); },
   refreshUI() { refreshMenuUI(); if (dom.collection && !dom.collection.classList.contains('hidden')) renderCollection(); if (dom.inventory && !dom.inventory.classList.contains('hidden')) renderInventory(); },
   setQuality(q) { profile.settings.quality = q; saveProfile(); applyQuality(); return MOBILE_Q; },
   gfx() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, points: r.points, lines: r.lines, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs ? renderer.info.programs.length : 0, mobileQ: MOBILE_Q, aa: rendererAA, shadows: renderer.shadowMap.enabled, sunCast: sun.castShadow, shadowMapAllocated: !!(sun.shadow && sun.shadow.map), shadowMapSize: sun.shadow && sun.shadow.map ? [sun.shadow.map.width, sun.shadow.map.height] : null, canvas: [dom.canvas.width, dom.canvas.height], css: [innerWidth, innerHeight], dpr: window.devicePixelRatio || 1, pixelRatio: renderer.getPixelRatio() }; },
@@ -6335,34 +7824,30 @@ window.__runefall = {
   },
   dash() { if (player && player.alive) requestDash(player); return player ? player.dashCharges : 0; },
   hurt(amount, kind = 'test') { if (player && player.alive) applyDamage(player, amount, null, { kind }); return player ? { hp: player.hp, alive: player.alive, state, swUsed: player.secondWindUsed, invuln: player.invuln } : null; },
-  start(spell) { startGame(spell || selectedSpell); return state; },
+  start() { startGame(); return state; },
   chooseTalent(i) { return resolveTalentChoice(i, false); },
   pickTalent(i, force = true) { return resolveTalentChoice(i, !!force); },
   advance(seconds, opts = {}) {
     const step = opts.step || 1 / 30; let remaining = seconds, guard = 0;
-    while (remaining > 0.0001 && (state === 'playing' || state === 'levelup') && guard++ < 600000) {
-      if (state === 'levelup') {
-        if (!opts.autoTalents) break;
+    while (remaining > 0.0001 && state === 'playing' && guard++ < 900000) {
+      if (opts.autoTalents && currentOffer.length) {
         const pickIdx = opts.talentPick != null ? opts.talentPick : Math.floor(Math.random() * currentOffer.length);
         resolveTalentChoice(Math.min(Math.max(0, pickIdx | 0), currentOffer.length - 1), true);
-        continue;
       }
       updateGame(step); remaining -= step;
     }
     lastFrame = performance.now();
-    return { state, time: gameTime, level: player?.level ?? 0, kills: killCount, alive: aliveCount, hp: Math.round(player?.hp ?? 0), alt: player?.alt ?? -1, x: +(player?.x ?? 0).toFixed(1), z: +(player?.z ?? 0).toFixed(1), rank: playerRank, pending: pendingLevelUps, ult: player?.ult || null };
+    return { state, time: gameTime, level: player?.level ?? 0, kills: killCount, alive: aliveCount, hp: Math.round(player?.hp ?? 0), alt: player?.alt ?? -1, x: +(player?.x ?? 0).toFixed(1), z: +(player?.z ?? 0).toFixed(1), rank: playerRank, pending: pendingLevelUps, powerCd: player?.powerCd || 0, powerCharges: player?.powerCharges || 0, ultUnlocked: !!player?.ultUnlocked, combo: player ? comboOf(player).name : '' };
   }
 };
 
 function init() {
-  initMinimapSize();
   buildEnvironment();
   bindEvents();
   onResize();
   checkOrientation();
   camera.position.set(51, 36, 42); camera.lookAt(0, 7.2, 0); camLook.set(0, 7.2, 0);
-  selectedSpell = SPELLS[profile.selectedSpell] ? profile.selectedSpell : 'lance';
-  refreshSpellCards();
+  selectedSpell = 'lance';
   showMenu();
   lastFrame = performance.now();
   requestAnimationFrame(frame);

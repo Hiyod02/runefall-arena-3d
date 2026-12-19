@@ -1,522 +1,441 @@
-# Runefall Arena 3D — Rapport court v146 (corrections après playtest itch.io)
+# Runefall Arena 3D — Rapport court v150 (refonte session 1 : combat juste, éléments Feu / Eau / Vent)
 
-Date : 18 décembre 2026. Version locale : **v146** (`style.css?v=146`, `script.js?v=146`). Rien n'a été publié (ni GitHub ni itch.io). L'ancien rapport V3 est archivé dans `backups/v145/RAPPORT-FPS.md`.
+Date : 19 décembre 2026. Version locale : refonte **v150** (`index.html` pointe `style.css?v=155` et `script.js?v=155`, numéro anti-cache). La map en étages à 3 altitudes est conservée. **Rien n'a été publié ni poussé** (ni GitHub, ni itch.io, ni zip régénéré). Aucun argent réel, aucun service tiers.
 
 ## 1. Sauvegarde
-- `backups/v145/` : copie intacte de la v145 (`index.html`, `style.css`, `script.js`, `README.md`, `vendor/`, `RAPPORT-FPS.md`).
-- `runefall-arena-3d-v145-sauvegarde.zip` : archive de la v145 (intacte).
-- sha1 de `backups/v145/script.js` : `a55efe0a73656f68e648d4273aa2836552b14bda`.
 
-## 2. Fichiers modifiés
-- `index.html`, `style.css`, `script.js` (v146).
-- `tests/sim.js` : saut du didacticiel dans le harnais de simulation.
-- `README.md` (v146), `RAPPORT-FPS.md` (ce rapport).
-- `captures/v146-*.png` (11 captures).
-- `runefall-arena-3d-v3.2.zip` : régénéré avec les 5 fichiers v146.
-- Non modifiés : les 3 sorts (hors Pluie d'Obsidienne et Forêt Toxique), l'arbre de talents, la collection, l'équilibrage global, `vendor/three.module.min.js`.
+- `backups/v149/` : copie intacte avant la refonte (`index.html`, `style.css`, `script.js`, `README.md`, `RAPPORT-FPS.md`, `chargement.webp`, `vendor/`).
+- `runefall-arena-3d-v149-sauvegarde.zip` : archive de la v149 (1 072 792 octets).
+- sha1 de `backups/v149/script.js` : `133269c4eb8c1d66e6e3b0463a7f533322ad3156` ; `backups/v149/style.css` : `b2928917f6d1f64ad04aa8b9af1e21d0143b496d` ; `backups/v149/index.html` : `a475b71e259efe10042d8f97e2381be9d3ed3423`.
 
-## 3. Points corrigés et preuves
+## 2. Fichiers modifiés / ajoutés / supprimés
 
-1. **Embed / plein écran — corrigé.** `#btn-menu-fullscreen` (menu) et `#btn-fullscreen` (HUD) sont visibles sur PC et téléphone (HUD 40×40 en 1280×720, 34×34 en 844×390). Clic réel testé : menu → plein écran actif, libellé « Quitter », icône 🗗 ; re-clic → sortie, libellé « Activer » ; bouton HUD → actif puis sortie. Menu 640×360 : les 3 cartes affichent nom complet, description et chiffres, aucun texte coupé (`v146-menu-640x360.png`) ; 1280×720 : `v146-menu-1280x720.png`. HUD 844×390 : panneau joueur 220×66 en bas à gauche, panneau haut 229×64, minimap 112×137 à droite, centre libre (`v146-mobile-844x390.png`). Réserve : pas testé dans une vraie iframe itch.io (l'iframe doit autoriser le plein écran).
-2. **Portrait téléphone — corrigé.** En 390×844 : `#rotate-device` affiché (display flex, 390×844), texte « Tourne ton téléphone / Runefall Arena 3D se joue à l'horizontale, en paysage. / Le combat est en pause. », état `paused` ; retour en paysage → `playing`. Capture `v146-portrait.png`.
-3. **Toasts de zone — corrigé.** Un seul `#zone-toast` (count=1), en haut, court, jamais sur le viseur. 1280×720 : « Terrasses runiques · Alt. 1 » (`v146-altitude-toast.png`). 844×390 : toast y 72–90, sous le panneau HUD (fin y 69) et au-dessus du marqueur cristal (début y 100). Délai anti-répétition 600 ms.
-4. **Aide selon l'appareil — corrigé.** Desktop : `.desktop-help` visible, `.mobile-help` masquée (`ui.desktopHelp=true`, `mobileHelp=false`) ; `?touch=1` : l'inverse. Paramètres 640×360 : aide PC seule, aucune barre de défilement visible (`v146-parametres-640x360.png`).
-5. **XP et cristaux — corrigé.** Cristaux : halo + faisceau, 6 traînées de 5 cristaux (15 en alt. 0, 15 en alt. 1), aimant de base 3,2 m (+10 %), marqueur `#crystal-marker` (flèche, nombre, distance ; ex. « Cristaux ×3 · 13 m », rotation 135°). Cibles sur 24 parties : niveau 3 médiane **45,5 s** ; niveau 6 médiane **158,9 s** (2:39, n=20) ; niveau 9 médiane **305,3 s** (5:05, n=13, plage 239,6–331,5 s = 4:00–5:32) ; aucun niveau 9 en 86 s. Captures `v146-combat-hud.png`, `v146-altitude-toast.png`.
-6. **Bots — corrigé (moyennes).** 24 parties : vivants moyens 19,08 (1 min) → **14,79** (2 min ; min 10, max 18 ; 20/24 ≤16) → 11,04 (3 min) → **8,91** (4 min ; max 12 ; 18/24 ≤10) → 4,36 (5 min). Ciblage : 6 bots autour du joueur pendant 10 s → au plus **2** bots ciblent le joueur (moyenne 1,5) alors que les 6 avaient une cible. Fil des éliminations alimenté (1 ligne à 67 s).
-7. **Brume — corrigé.** Spawn (0, 46) soit 12 m de marge avec la brume initiale (rayon 58 m). À 36 s : bandeau « ⚠ BRUME DANS 00:08 · PROCHAIN RAYON 50 M » et HUD « Brume dans 00:08 / Rayon 58 → 50 m » ; pendant le rétrécissement : bandeau « LA BRUME SE REFERME · RAYON 52 → 50 M » et HUD « Rayon 52 → 50 m ». Dégâts : `dps = 2,5 + phase × 2,2`, montée ×0,35 → ×1 sur 8 s ; joueur hors zone : −4,05 PV en 2 s au début du palier 1, badge « Brume · −1,1 PV ». Marqueur `#safe-marker` vers la zone sûre (flèche + distance).
-8. **Dégâts reçus — corrigé.** Capture `v146-degats-direction.png` (figée à l'instant de l'impact) : arc rouge au-dessus du viseur du côté du bot (« Bot Tao », à droite), chiffre flottant « Bot Tao −14 », badge « Bot Tao · −14 PV » au-dessus du panneau PV, flash rouge discret en vignette. Libellés : Bot, Brume, Piège, Chute, Pulse, Poison. Bugs corrigés : signe gauche/droite inversé et décalage de position de l'arc.
-9. **Caméra et arme — corrigé.** `camera.near = 0,16`, caméra repoussée hors des obstacles/bots ; bâton FPS à l'échelle 0,44, position (0,47 ; −0,40 ; −1,05), lueur 0,55 ; recul et animation de tir conservés. Capture `v146-degats-direction.png` (mur proche à droite, aucun clipping plein écran).
-10. **Pluie d'Obsidienne — corrigé.** Deux vagues (8 lances à 0,10–0,35 s, puis 4 relances à 0,6 s sur les positions actuelles), 30 dégâts par bot, rayon 3 m, avertissement au sol conservé. 4 bots figés ×3 essais : **120 dégâts** (30/30/30/30), 4/4 touchés à chaque essai. 4 bots normaux (IA + dash) ×3 essais : **120 dégâts** (30/30/30/30), 4/4 touchés à chaque essai, dashs 4/4/4 (2 dashs dans un essai). Cibles 120–150 et ≥1 bot normal sur 2 touché : atteintes. 24 parties : Lance 3/8 (37,5 %), Gravité 3/8 (37,5 %), Spores 5/8 (62,5 %) → 11 victoires/24 (45,8 %) ; la Lance ne domine pas (à égalité plus basse avec Gravité).
-11. **Forêt Toxique — corrigé.** Nuage rayon 9 m, 10 s, dps 9 inchangés ; opacité mesurée 0,03 dans le nuage (0,11 hors nuage dans le code), anneau 0,4 ; champignons géants translucides (matériaux : capuchon 0,30 / pied 0,50, encore réduits sous le joueur) ; plus de flash vert plein écran (`#screen-flash` opacité 0, classe vide). Dégâts conservés : 26 PV en 3,2 s sur 2 bots figés dans le nuage. Capture `v146-foret-toxique.png`.
-12. **Didacticiel, Paramètres, nom — corrigé.** K ouvre « Passer le didacticiel ? » (Échap annule ; Entrée ou bouton confirme → nouvelle partie réelle : 20 vivants, didacticiel inactif). Paramètres 640×360 : grille 193/193 px en hauteur, 2 px de débordement horizontal masqué (`overflow-x: hidden`, barres masquées), aucune barre visible. Nom harmonisé : « Runefall Arena 3D » (liste § 5).
+- `script.js` (6 744 lignes, réécrit en grande partie) : éléments et 6 combinaisons, Surcharge, cartes de niveau sans pause, XP joueur, bots (grâce, ciblage, dégâts par altitude, télégraphes, effets dans le temps), HUD, API de test `window.__runefall` (`freezeAI` ajouté). sha1 `c3237a3fe01d3d62b44abd6eef90654d80f79c2c`.
+- `style.css` (2 046 lignes) : bloc refonte ajouté en fin (HUD allégé, cartes, éléments, flèche de dégâts, nameplates, écrans tactiles, chiffres de dégâts agrandis). sha1 `44cdd645bf41c37b12a3eee61345608825a04e06`.
+- `index.html` : liens `?v=155`, conteneurs HUD/menu v150 (minimap retirée, pas de kills/dernier coup, menu 3 éléments + 6 combinaisons).
+- `tests/sim.js` (302 lignes) : harnais de simulation réécrit pour la refonte (3 profils, PRNG mulberry32 à graine fixe, dt 1/30).
+- `README.md`, `RAPPORT-FPS.md` (ce rapport).
+- `captures/v150-*.png` : 13 captures (liste au § 5).
+- Supprimés : `_patch_combat.py`, `_patch_events.py`, `_patch_hud.py`, `_refonte.css` (fichiers de travail temporaires).
+- Non modifiés : `vendor/three.module.min.js`, `chargement.webp`, `FICHE-ITCH.md`, `runefall-arena-3d-v3.2.zip`, anciennes sauvegardes.
 
-## 4. Mesures récapitulatives (24 parties simulées, 3 sorts × 2 ultimes × 4)
+## 3. Points demandés — fait ou non, avec preuve
 
-| Mesure | Résultat | Cible |
-|---|---|---|
-| Niveau 3 (médiane) | 45,5 s | 45–60 s ✓ |
-| Niveau 6 (médiane) | 158,9 s (2:39), n=20 | 2:30–3:30 ✓ |
-| Niveau 9 (médiane) | 305,3 s (5:05), n=13, plage 239,6–331,5 s | 4–6 min ✓ |
-| Vivants à 2 min | moyenne 14,79 (max 18 ; 20/24 ≤16) | ≤16 (moyenne ✓) |
-| Vivants à 4 min | moyenne 8,91 (max 12 ; 18/24 ≤10) | ≤10 (moyenne ✓) |
-| Pluie, 4 bots figés ×3 | 120 dégâts (4/4 touchés) ×3 | 120–150 ✓ |
-| Pluie, 4 bots normaux ×3 | 120 dégâts (4/4 touchés), dash 4/4/4 | ≥1/2 touché ✓ |
-| Victoires sur 24 parties | 11/24 (45,8 %) — Lance 3/8 (37,5 %), Gravité 3/8 (37,5 %), Spores 5/8 (62,5 %) | Lance ne domine pas ✓ |
-| Cumul 120 parties (96 + 24) | Lance 10/40 (25 %), Gravité 15/40 (37,5 %), Spores 15/40 (37,5 %) | — |
+### 3.1 HUD allégé — fait
+- Minimap supprimée : `ui.minimap = false` (absente du DOM) ; capture `v150-hud.png`.
+- Il ne reste à l'écran que : vie, XP et niveau (panneau haut gauche) ; vivants, temps, altitude, brume (bandeau haut) ; objectif actuel avec distance (pastille « Cristaux ×1 · 12 m ») ; dash ; 2 éléments équipés + nom de la combinaison + recharge ; bouton Surcharge (niveau requis / prêt).
+- Retirés : boussole, fil des éliminations, dernier coup, badge de zone, grand bandeau de brume permanent (le bandeau rouge ne s'affiche plus que « Hors zone sûre »).
+- Vérifié aussi en 844×390 tactile (`?touch=1`, `body.touch-ui`) : le bandeau haut a été décalé à droite du panneau joueur (plus de chevauchement : panneau 50–264 px, bandeau 272–702 px). Captures `v150-mobile.png`, `v150-mobile-cartes.png`.
 
-- 0 bot niveau 9 avant 3 min, 0 bot descendu ; aucune défaite < 2 min (min 125,1 s, max fin 367,9 s).
+### 3.2 Bots justes avant d'être forts — fait
+- **Grâce de spawn 15 s** : `SPAWN_GRACE = 15`, joueur ignoré par les bots et dégâts bots → joueur nuls avant 15 s. Mesuré : `graceDamage = 0` sur les 36 parties simulées (12 graines × 3 profils).
+- **Bots entre eux, joueur seulement à vue** : ligne de vue réelle (`hasLineOfSight`), portée de vue ; à l'altitude 0 le joueur n'est vu qu'à 80 % de cette portée ; quand un autre bot est visible, il est préféré 62 % du temps.
+- **Un seul bot cible le joueur à l'altitude 0** : `PLAYER_TARGET_CAP = [1, 2, 2]` ; une cible d'un autre étage est relâchée dès la frame suivante après un changement d'altitude. Mesuré sur le profil actif : `onPlayerAlt0Max = 1` (11 graines) ou 0 (1 graine), jamais 2 ; tous étages : max 2. Idem profil passif : 1 sur 12/12.
+- **Télégraphe 0,8 s au sol avant toute zone de dégâts** : `TELEGRAPH_T = 0.8` pour Boule explosive, Vapeur brûlante, Tornade de feu, et tirs de bots. Capture `v150-telegraphe.png` (anneau orange au sol autour de Milo, avant explosion).
+- **Effets dans le temps** : une seule brûlure par entité (jamais cumulable), puissance qui décroît avec le temps, s'arrête net si la source meurt, change d'altitude ou s'éloigne de plus de 26 m ; ralentissement temporaire (Jet torrentiel 40 % / 1,5 s) puis retour à la vitesse normale. Gel des bots : 1,1 s max puis immunité 2,2 s ; le joueur n'est jamais bloqué par le gel (ralenti seulement).
+- **DPS de contact ÷ ~3 à l'altitude 0** : facteur `BOT_DMG_ALT = [0,42 ; 0,72 ; 1,05]` (contre 1,35 en v149, soit ÷3,2 à l'altitude 0), croissant avec l'altitude du bot.
+- **Nom + barre de vie à mi-distance** : nameplates agrandis (nom 13 px gras, barre 76×8 px), visibles sur toutes les captures de combat.
+- **Flèche directionnelle franche** : triangle rouge 52×48 px (`#dmg-arcs`) pointé vers la source, + chiffre et libellé source. Capture `v150-degats-direction.png` (attaqué par Milo : flèche rouge vers lui, « Milo · Boule explosive −8 », vie 135 → 127, flash rouge).
+- **Mesures (voir § 4)** : prudent actif 12/12 survivent à 260 s ; immobile décède entre 71,6 s et 117 s (médiane 115 s), dont 2 seuls par un bot.
 
-## 5. Nom du jeu — où il apparaît
-Dans le jeu :
-- `index.html` l.7, balise `<title>` : « Runefall Arena 3D — FPS magique »
-- `index.html` l.12, `aria-label` du canvas : « Arène de Runefall Arena 3D en vue première personne »
-- `index.html` l.115, H1 du menu : « Runefall » + « Arena 3D · Première personne »
-- `index.html` l.360, écran portrait : « Runefall Arena 3D se joue à l'horizontale, en paysage. »
-- `script.js` l.4, commentaire d'en-tête : « RUNEFALL ARENA 3D »
-- `script.js` l.402, clé localStorage : `runefall.profile.v1` (technique ; ne pas renommer sans migration)
-- `script.js` l.6055, API de test : `window.__runefall` (technique, hors interface)
+### 3.3 Éléments Feu / Eau / Vent, 2 emplacements, 6 combinaisons — fait
+- 2 emplacements dès le départ (`Feu + Feu`), choix de l'ordre avec **R** (emplacement 1) et **F** (emplacement 2) au clavier, boutons tactiles pour chaque emplacement ; l'ordre des deux emplacements ne change pas la combinaison (Feu+Eau = Eau+Feu).
+- 6 combinaisons, couleurs, effets et retours sonores distincts (`COMBOS`) :
+  - Feu+Feu **Boule explosive** : bombe, télégraphe 0,8 s, explosion de zone 3,2 m. Test réel : 22 dégâts.
+  - Eau+Eau **Jet torrentiel** : cône court, repousse et ralentit. Test réel : 10 dégâts, recul 2,85 m, ralenti 0,87 s restant.
+  - Vent+Vent **Lame de vent** : projectile rapide (46 m/s, 24 m) perforant. Test réel : 12 dégâts.
+  - Feu+Eau **Vapeur brûlante** : nuage 3 m / 2,2 s, dégâts répétés + aveuglement 1,5 s. Test réel : 18 dégâts, aveuglement 1,35 s restant.
+  - Feu+Vent **Tornade de feu** : tornade mobile 2,6 s. Test réel : 14 dégâts.
+  - Eau+Vent **Éclats de glace** : éventail de 3 éclats, gel 1,1 s. Test réel : 23 dégâts, gel 1,08 s restant.
+- **Toasts** : « Nouvelle combinaison : Feu + Eau — Vapeur brûlante ! … » (toast or) vérifié dans le DOM au premier choix par la touche R ; toast simple pour une combinaison déjà connue.
+- **Captures des 6 combinaisons en action** : `v150-combo-feu-feu.png`, `v150-combo-eau-eau.png`, `v150-combo-vent-vent.png`, `v150-combo-feu-eau.png`, `v150-combo-feu-vent.png`, `v150-combo-eau-vent.png`.
+- **Chiffres de dégâts lisibles** : chiffres ennemis agrandis (21 px, 27 px en critique, crème sur ombre portée), chiffres reçus 19 px avec libellé source (`-25`, `-22`, `-22`… visibles sur les captures).
+- **Les bots utilisent aussi les éléments** : chaque bot a sa combinaison (observation : Milo Boule explosive, Nina Lame de vent, Tao Jet torrentiel, Gaspard Vapeur brûlante…) et lance les mêmes zones télégraphiées ; l'IA adverse a été mesurée en simulation (les bots s'entretuent et blessent le joueur immobile).
+- Bugs corrigés pendant la session : la table des paires utilisait la clé « eau+feu » au lieu de « feu+eau » (Feu+Eau lançait Boule explosive) ; l'aveuglement de la Vapeur brûlante n'était appliqué qu'une frame sur ~22 (déplacé dans le tick de dégâts).
+- Surcharge : proposée à coup sûr dès le niveau 5 tant qu'elle n'est pas prise (12/12 des parties actives l'ont choisie) ; `R.usePower()` → 3 charges chargées, recharge 18 s, tir chargé à 55 dégâts (vérifié au navigateur en début de session).
 
-Hors interface / local :
-- `README.md` l.1 : « Runefall Arena 3D — V3.2 »
-- `FICHE-ITCH.md` l.1 et 4 : brouillon itch.io non publié
-- `RAPPORT-FPS.md` l.1 (titre de ce rapport)
-- Archive locale `runefall-arena-3d-v3.2.zip`, dossier `backups/v145/`, archive `runefall-arena-3d-v145-sauvegarde.zip`
-- Dépôt GitHub `Hiyod02/runefall-arena-3d` (externe, non modifié)
+### 3.4 Niveaux sans pause, 3 cartes en bas — fait
+- À chaque niveau : 3 cartes en bas au centre avec animation d'apparition (`lcRise`, `lcCardIn`), le combat continue (`state = 'playing'` pendant l'offre), choix au clic, au tap ou aux touches **1 / 2 / 3**. Test clavier réel : touche 1 → carte appliquée, cartes fermées, `pending = 0`, niveau conservé, état toujours `'playing'`.
+- Contenu : pouvoirs élémentaires (« Geyser », « Rafale », « Givre profond », « Écho élémentaire », « Grand tourbillon », « Brouillard aveuglant », « Braise rampante », « Flux maîtrisé »), bonus de survie ou de mobilité (« Bouclier d'écume », « Source vive », « Second souffle ») et pouvoir majeur « Surcharge élémentaire ». Vus en capture : Geyser (Jet torrentiel repousse +40 % et soigne), Rafale (Lame de vent +2 cibles, Éclats +1), Bouclier d'écume (absorbe 25 PV, recharge 8 s).
+- Courbe XP : `XP_PLAYER_TABLE = [0, 270, 300, 450, 480, 500, 520, 540, 560, 580, 600, 620]` ; mesurée sur 12 graines : niveau 2 médiane **30,8 s**, niveau 3 **64,6 s**, niveau 5 **134,7 s** (2:15), niveau 6 **172,8 s** (2:53) → un niveau toutes les ~35 s, pas de falaise.
+- Aimant à cristaux conservé (5,4 m, inchangé).
+- Captures : `v150-cartes.png` (3 cartes pendant le combat), `v150-mobile-cartes.png` (téléphone paysage), `v150-menu.png` (menu : 3 éléments + 6 combinaisons).
 
-Aucune occurrence dans `style.css`.
+### 3.5 Console — aucune erreur
+- 0 erreur console et 0 exception JavaScript lors du chargement, des 36 parties simulées, des tests clavier (R, F, 1) et du démarrage du didacticiel.
 
-## 6. Console et performances
-- Console : 0 erreur, 0 exception sur tous les parcours testés (menu, partie, tactile, portrait, collection, inventaire, fin, plein écran, forêt).
-- PC 1280×720 high : 204 appels de rendu, 39 617 triangles, 231 géométries, 20 programmes, 4 textures ; JS ~6,3 ms/image (rendu 5,7 ms, jeu 0,19 ms, HUD 0,01 ms, marqueurs 0,01 ms).
-- Téléphone 844×390 `?touch=1` : qualité mobile (sans AA ni ombres), 336 appels, 56 073 triangles, 208 géométries, 16 programmes, 3 textures ; JS ~7,5 ms/image (rendu 6,9 ms).
-- Limite : VM sans GPU (rendu logiciel), i/s observés non représentatifs (4–15 i/s) ; les i/s réels PC/téléphone restent à confirmer sur appareils physiques.
+## 4. Mesures (12 parties par profil, graines fixes nommées)
 
-## 7. Captures (dossier `captures/`)
-- `v146-menu-640x360.png` — menu petit embed
-- `v146-menu-1280x720.png` — menu plein écran
-- `v146-portrait.png` — « Tourne ton téléphone » (390×844)
-- `v146-combat-hud.png` — combat avec HUD (1280×720)
-- `v146-mobile-844x390.png` — HUD tactile (844×390)
-- `v146-altitude-toast.png` — changement d'altitude, toast unique
-- `v146-degats-direction.png` — dégâts reçus (arc, chiffre, badge, flash)
-- `v146-collection.png`, `v146-inventaire.png` — collection / inventaire
-- `v146-fin.png` — écran de fin (victoire)
-- `v146-parametres-640x360.png` — paramètres sans barres
-- `v146-foret-toxique.png` — Forêt Toxique (champignons translucides)
+Harnais : `tests/sim.js` injecté dans la page (`window.__sim`), PRNG mulberry32, graines **S1-01 = 101 … S1-12 = 112**, pas de temps 1/30 s, durée max 260 s, 18 bots au départ, 3 altitudes. Profils : **actif** (se déplace, esquive les télégraphes, ramasse les cristaux, tire en Lame de vent + Jet torrentiel, choisit les cartes, utilise la Surcharge), **passif** (Boule explosive, se tient à distance et tire peu), **immobile** (ne bouge ni ne tire). Build mesuré : `script.js?v=155`.
 
-## 8. Reste à faire
-- Tester dans la vraie iframe itch.io : le bouton plein écran interne exige que l'iframe autorise le plein écran (option plein écran itch.io / `allowfullscreen`) ; non vérifiable ici.
-- Valider les i/s sur PC et téléphone réels (VM sans GPU).
-- 24 parties : 11 victoires (45,8 %) contre 30 % sur les 96 historiques ; Spores 5/8 (62,5 %) sur ce lot, Lance 3/8. Cumul 120 parties : Lance 25 %, Gravité 37,5 %, Spores 37,5 %. Échantillon à confirmer sur un plus grand lot et en parties humaines ; aucun autre sort retouché.
-- Vivants : les moyennes atteignent les cibles, mais 4/24 parties dépassent 16 vivants à 2 min (max 18) et 6/24 dépassent 10 à 4 min (max 12). Si la cible doit être respectée sur chaque partie, renforcer encore les combats bot/bot précoces.
-- Niveau 3 : médiane 45,5 s, en bas de la cible 45–60 s ; à surveiller avec des joueurs humains.
-- Choisir le nom final de la page (liste § 5), puis renommer si besoin README, FICHE-ITCH, archive et dépôt.
-- Rien n'est publié : GitHub et itch.io restent inchangés jusqu'à ton accord.
+### Synthèse
 
-## 9. Mise à jour — iframe locale 640×360 et 96 parties (18 décembre 2026)
-
-### Iframe locale 640×360 avec `allowfullscreen`
-- Page de test ajoutée : `tests/iframe-640x360.html` (iframe `../index.html?v=146`, 640×360, `allowfullscreen`).
-- iframe mesurée 640×360 (642×362 avec bordure), `allowFullscreen = true`. Menu dans l'iframe : 3 cartes complètes (Lance d'Obsidienne, Brume de Spores, Orbe de Gravité), aucune coupée, zone 640×360 sans défilement.
-- Clic réel sur `#btn-menu-fullscreen` : `document.fullscreenElement` du parent = `IFRAME#game-frame`, iframe 900×600 (tout l'écran de test), `ui.fullscreen = true`, libellé « Quitter » ; re-clic → sortie, libellé « Activer ». Capture `captures/v146-iframe-fullscreen.png`.
-- Clic réel sur `#btn-fullscreen` du HUD (34×34 à 48,6) : plein écran actif (iframe 900×600), icône 🗗 ; re-clic → sortie, icône ⛶. Capture `captures/v146-iframe-hud-fullscreen.png`.
-- Console : 0 erreur, 0 requête en échec après ajout du favicon vide sur la page de test.
-
-### 96 parties simulées (3 sorts × 2 ultimes × 16, harnais `tests/sim.js`)
-| Mesure | Résultat |
-|---|---|
-| Victoires | **35/96 (36,5 %)** — Lance 13/32 (40,6 %), Spores 9/32 (28,1 %), Gravité 13/32 (40,6 %) |
-| IC 95 % (Wilson) | Lance 25,5–57,7 % · Spores 15,6–45,4 % · Gravité 25,5–57,7 % |
-| Par ultime | Pluie 3/16 (18,8 %) · Lame du Vide 10/16 (62,5 %) · Forêt Toxique 4/16 (25 %) · Épidémie 5/16 (31,3 %) · Trou d'Aether 5/16 (31,3 %) · Nova 8/16 (50 %) |
-| Cumul 120 parties (24 précédentes + 96) | Lance 16/40 (40 %), Spores 14/40 (35 %), Gravité 16/40 (40 %) |
-| Niveau 3 | médiane 45,3 s (P25 37,9 · P75 52,1 ; n=96) |
-| Niveau 6 | médiane 155,3 s = 2:35 (P25 133,8 · P75 197,9 ; n=86) |
-| Niveau 9 | médiane 296,7 s = 4:57 (P25 272,3 · P75 318,6 ; n=49 ; plage 218,2–352,4 s) ; 0 avant 86 s ; 4 avant 4 min ; 45 entre 4 et 6 min |
-| Vivants moyens | 18,85 (1 min) · 13,16 (2 min) · 9,36 (3 min) · 7,05 (4 min) · 2,80 (5 min) |
-| Vivants à 2 min | 88/96 ≤16 (max 19) |
-| Vivants à 4 min | 87/96 ≤10 (max 12) |
-| Autres | 0 bot niveau 9 avant 3 min, 0 bot descendu, 2 défaites < 2 min (109,8 s et 113,8 s), victoires 286,9–388,3 s, ultimes lancés 1,06 en moyenne |
-
-- **Conclusion** : les 62,5 % de Spores sur le lot de 24 étaient un accident d'échantillon. Sur 96 parties, Spores est le plus bas (28,1 %) ; Lance et Gravité sont à égalité (40,6 %), avec des intervalles de confiance qui se recoupent largement. Aucun sort ne domine.
-- À noter : Lance passe de 22 % (ancien cumul de 96) à 40,6 % sur ce lot, et le taux de victoire global de 30 % à 36,5 % ; sur les 120 parties du code v146 : 40 / 35 / 40 %. Écart à confirmer sur un plus grand lot ou en parties humaines ; aucun réglage supplémentaire n'a été fait.
-
-## 10. Mise à jour — deuxième lot de 96 parties (18 décembre 2026)
-
-Même harnais, mêmes réglages, aucun code modifié. 3 sorts × 2 ultimes × 16 = 96 nouvelles parties.
-
-| Mesure | Deuxième lot (96) | Cumul 2 lots (192) | Cumul 3 lots (216, avec le lot de 24) |
-|---|---|---|---|
-| Victoires | **37/96 (38,5 %)** | 72/192 (37,5 %) | 83/216 (38,4 %) |
-| Lance | **13/32 (40,6 %)** — IC 95 % 25,5–57,7 | 26/64 (40,6 %) — IC 29,5–52,9 | 29/72 (40,3 %) |
-| Spores | 13/32 (40,6 %) — IC 25,5–57,7 | 22/64 (34,4 %) | 27/72 (37,5 %) |
-| Gravité | 11/32 (34,4 %) — IC 20,4–51,7 | 24/64 (37,5 %) | 27/72 (37,5 %) |
-| Niveau 3 (médiane) | 43,5 s (P25 33,8 · P75 54 ; 54/96 < 45 s) | — | — |
-| Niveau 6 (médiane) | 157,6 s = 2:38 (n=88) | — | — |
-| Niveau 9 (médiane) | 303,2 s = 5:03 (n=50 ; plage 235,7–354 s) | — | — |
-| Vivants moyens 2 / 4 min | 13,38 / 7,45 (89/96 ≤16 ; 82/96 ≤10) | — | — |
-| Autres | 0 bot niveau 9 avant 3 min, 0 bot descendu, 0 défaite < 2 min (min 124,6 s), victoires 282,4–392,9 s | — | — |
-
-- **Lance à 40,6 % confirmé** : 13/32 sur ce deuxième lot, exactement comme le premier (26/64 = 40,6 % sur 192 parties). Les trois sorts restent proches (Lance 40,6 %, Gravité 37,5 %, Spores 34,4 % sur 192) avec des intervalles de confiance recoupés : aucun sort ne domine.
-- **Niveau 9 avant 4 min** : 3 cas sur 96 dans ce lot (235,7 s · 236,1 s · 238,6 s, soit 3:56–3:59), tous avec Gravité (2 Trou d'Aether, 1 Nova), tous au niveau 9 atteint à l'altitude 1 avec 2–3 éliminations (1 victoire, 2 défaites). Avec le lot précédent : 7 cas sur 99 montées au niveau 9 (7 %), tous entre 218,2 s (3:38) et 238,6 s (3:59), aucun avant 3:38, aucun avant 86 s, aucun bot niveau 9 avant 3 min. Ce sont des fins de partie anticipées de peu, pas une régression du rythme.
-- Niveau 3 : médiane 43,5 s sur ce lot, légèrement sous la borne 45 s (médiane 45,3 s au lot précédent) ; à surveiller.
-
-## 11. Ajustement de la courbe d'XP et troisième lot de 96 parties (18 décembre 2026)
-
-- **Changement** : `XP_TABLE` dans `script.js` passe de `[0, 100, 150, 165, 250, 420, 560, 660, 760, 900, 1000, 1100]` à `[0, 115, 175, 165, 250, 420, 560, 660, 760, 900, 1000, 1100]`. Seuls les seuils 1→2 (100→115) et 2→3 (150→175) augmentent, soit +40 XP cumulés pour le niveau 3 (250→290, +16 %). Les paliers suivants de la courbe, les sorts, les talents, la collection et les cristaux sont inchangés. **Correction : les bots ne sont pas inchangés** — ils utilisent la même table via `gainXp` (gain ×0,62) ; voir § 12 pour l'effet mesuré.
-- **But** : ramener la médiane du niveau 3 d'environ 43,5 s à environ 50 s, sans décaler les niveaux 6 et 9.
-
-| Mesure | Troisième lot (96, nouvelle courbe) | Cible |
-|---|---|---|
-| Victoires | **40/96 (41,7 %)** | — |
-| Niveau 3 (médiane) | **49,2 s** (P25 42,8 · P75 59 ; n=95 ; 35 < 45 s, 37 dans 45–60 s, 23 > 60 s) | ~50 s (45–60 s) |
-| Niveau 6 (médiane) | **172,2 s = 2:52** (P25 149,4 · P75 270 ; n=87 ; 35/87 dans 150–210 s) | 2:30–3:30 |
-| Niveau 9 (médiane) | **307,9 s = 5:08** (P25 284,4 · P75 322 ; n=49 ; 48/49 dans 240–360 s, 0 > 360 s, 0 < 86 s) | 4–6 min |
-| Lance | 12/32 (37,5 %) — IC 95 % 22,9–54,7 | — |
-| Spores | 17/32 (53,1 %) — IC 36,4–69,1 | — |
-| Gravité | 11/32 (34,4 %) — IC 20,4–51,7 | — |
-| Par ultime | Pluie 3/16 · Lame du Vide 9/16 · Forêt Toxique 9/16 · Épidémie 8/16 · Trou d'Aether 6/16 · Nova 5/16 | — |
-| Niveau 3 par sort (médiane) | Lance 49,3 s · Spores 48,8 s · Gravité 48,2 s | — |
-| Vivants moyens 2 / 4 min | 13,53 / 7,16 (89/96 ≤16, max 19 ; 86/96 ≤10, max 15) | ≤16 / ≤10 |
-| Autres | 0 bot niveau 9 avant 3 min, 0 bot descendu, aucune défaite < 2 min (min 128,9 s), victoires 292,5–390 s, niveau max 12 | — |
-
-- **Niveau 3** : médiane 49,2 s, dans la cible (~50 s, plage 45–60 s) ; 1 partie sur 96 (Lance/Pluie) meurt à 153,7 s sans avoir atteint le niveau 3 (niveau 2).
-- **Niveau 6** : médiane 172,2 s (2:52) dans la cible 2:30–3:30, mais la dispersion est large (P75 270 s ; 30/87 au-dessus de 3:30, 22/87 sous 2:30), sans autre changement de code que +40 XP au niveau 3.
-- **Niveau 9** : médiane 307,9 s (5:08), 48/49 montées dans 4–6 min ; 1 seul cas avant 4 min (214 s = 3:34, Gravité/Nova, altitude 1, 5 éliminations, défaite à 294 s).
-- **Équilibre des sorts** : sur ce lot, Spores est en tête (53,1 %) devant Lance (37,5 %) et Gravité (34,4 %), avec des intervalles de confiance qui se recoupent ; aucun sort ne domine de façon significative. En cumulé sur les 312 parties v146 (4 lots, dont 216 sur l'ancienne courbe) : Lance 41/104 (39,4 %), Spores 44/104 (42,3 %), Gravité 38/104 (36,5 %).
-
-## 12. Effet du seuil d'XP sur les bots et quatrième lot de 96 parties (18 décembre 2026)
-
-- **Correction** : le commentaire de `XP_TABLE` dans `script.js` et le § 11 disent maintenant explicitement que les bots utilisent la même table via `gainXp` (gain ×0,62). Les seuils 1→2 et 2→3 ne les laissent donc pas inchangés.
-- **Ce qui change pour les bots** : en XP brut, il faut 100/0,62 = 161,3 → 115/0,62 = 185,5 XP pour le niveau 2 (+15 %) et 150/0,62 = 241,9 → 175/0,62 = 282,3 XP pour le 2→3 (+16,7 %), soit 403,2 → 467,7 XP cumulés du niveau 1 au niveau 3 (+16 %).
-- **Bots concernés** : les 19 bots démarrent aux niveaux 1 à 8 (15,8 % niveau 1, 15,8 % niveau 2, 68,4 % niveau ≥3). Seuls ceux qui commencent aux niveaux 1 et 2 (31,6 %) passent par les seuils modifiés ; les bots niveau ≥3 n'ont pas à repasser ces paliers. Pour les bots niveau 1–2, le niveau 3 (déclencheur de la montée à l'altitude 1) demande donc ~16 % d'XP en plus, ce qui peut le retarder légèrement.
-- **Mesure A/B** : 48 parties sur l'ancienne courbe (912 bots) et 96 parties sur la nouvelle courbe (1 824 bots), même harnais, même répartition des sorts. Résultats : niveau final moyen des bots 5,01 → 4,92 ; gains de niveau moyens par bot 0,64 → 0,55 ; part de bots restés à l'altitude 0 en fin de partie 2,4 % → 1,5 % ; bots de base ≥3 montés à l'étage supérieur 100 % → 100 %.
-- **Temps de niveau des cohortes** (médianes, échantillons différents donc bruités) : base 1 → niveau 2 : 109,7 s → 103,7 s ; base 1 → niveau 3 : 179,3 s → 186,8 s ; base 2 → niveau 3 : 135,5 s → 123,2 s. Pas de décalage systématique visible ; la baisse des gains moyens (−0,09 niveau par bot) est le signal le plus net.
-- **Cadence des bots** : vivants moyens à 1 / 2 / 3 / 4 / 5 min : 18,92 / 13,33 / 9,51 / 7,26 / 4,03 (ancienne courbe) contre 18,78 / 13,41 / 10,05 / 7,40 / 4,16 (nouvelle courbe) ; 0 bot niveau 9 avant 3 min, 0 bot descendu dans les deux cas. L'effet sur les parties est faible.
-
-**Quatrième lot (96 parties, nouvelle courbe)**
-
-| Mesure | Quatrième lot (96) | Nouvelle courbe cumulée (192) | Toutes parties v146 (408) |
-|---|---|---|---|
-| Victoires | **35/96 (36,5 %)** | 75/192 (39,1 %) | 158/408 (38,7 %) |
-| Lance | 12/32 (37,5 %) — IC 22,9–54,7 | 24/64 (37,5 %) — IC 26,7–49,7 | 53/136 (39,0 %) |
-| Spores | 10/32 (31,3 %) — IC 18,0–48,6 | 27/64 (42,2 %) — IC 30,9–54,4 | 54/136 (39,7 %) |
-| Gravité | 13/32 (40,6 %) — IC 25,5–57,7 | 24/64 (37,5 %) — IC 26,7–49,7 | 51/136 (37,5 %) |
-| Par ultime | Pluie 7/16 · Lame du Vide 5/16 · Forêt Toxique 6/16 · Épidémie 4/16 · Trou d'Aether 9/16 · Nova 4/16 | — | — |
-| Niveau 3 (médiane) | **53,5 s** (P25 43,9 · P75 65,3 ; 26 < 45 s, 38 dans 45–60 s, 32 > 60 s) | 49,2 s puis 53,5 s (75/191 montées dans 45–60 s) | — |
-| Niveau 6 (médiane) | **156,1 s = 2:36** (P25 140,3 · P75 202,5 ; n=80 ; 27/80 dans 150–210 s ; max 288,9 s) | — | — |
-| Niveau 9 (médiane) | **296,8 s = 4:57** (P25 277,9 · P75 307,9 ; n=42 ; 37/42 dans 240–360 s, 5 < 240 s, 0 < 86 s, 0 > 360 s ; plage 220,8–335,9 s) | — | — |
-| Vivants moyens 2 / 4 min | 13,41 / 7,40 (87/96 ≤16, max 17 ; 83/96 ≤10, max 12) | — | — |
-| Autres | 0 bot niveau 9 avant 3 min, 0 bot descendu, 3 défaites < 2 min (110,3 · 116,1 · 118,5 s), victoires 281,1–390,4 s, niveau max 12 | — | — |
-
-- **Équilibre des sorts** : sur les 192 parties de la nouvelle courbe, Lance 37,5 %, Spores 42,2 %, Gravité 37,5 % (intervalles de confiance recoupés) ; sur les 96 de ce lot, Gravité est en tête (40,6 %) et Spores en retrait (31,3 %), inverse du lot précédent. Aucun sort ne domine. Cumul des 408 parties v146 : 39,0 / 39,7 / 37,5 %.
-- **Niveaux** : niveau 3 à 53,5 s (49,2 s au lot précédent ; les deux lots restent dans la plage 45–60 s) ; niveau 6 à 2:36 dans la cible 2:30–3:30 ; niveau 9 à 4:57 avec 5 cas avant 4 min (220,8 · 221,9 · 223,4 · 231,5 · 239,2 s), tous avec Gravité (3 Trou d'Aether, 2 Nova), à l'altitude 1, 1–3 éliminations (3 victoires, 2 défaites), aucun avant 3:41 et aucun avant 86 s.
-- 0 erreur console pendant les 96 parties.
-
-## 13. Montée des bots niveau 1–2 à l'altitude 1 et cadence (18 décembre 2026)
-
-Mesure instrumentée : 48 parties par courbe (ancienne puis nouvelle), même répartition des sorts, suivi de chaque bot niveaux 1–2 (288 bots par courbe, tous partis à l'altitude 0) : heure de première arrivée à l'altitude 1, heure des niveaux 2 et 3, et cadence des parties.
-
-| Mesure | Ancienne courbe | Nouvelle courbe |
-|---|---|---|
-| Bots base 1 : niveau 3 (médiane) | 175,0 s (n=53) | 168,3 s (n=46) |
-| Bots base 2 : niveau 3 (médiane) | 116,9 s (n=81) | **136,3 s** (n=85) |
-| Bots base 1 : montée altitude 1 (médiane) | 68,1 s | 65,0 s |
-| Bots base 2 : montée altitude 1 (médiane) | 64,5 s | 62,5 s |
-| Bots base 1–2 : montés à l'altitude 1 | 94,1 % (271/288) | 97,2 % (280/288) |
-| … dont montés à 60 / 90 / 120 / 150 s | 41,7 / 63,5 / 88,9 / 94,1 % | 43,1 / 66,0 / 93,1 / 97,2 % |
-| … jamais montés (morts à l'altitude 0) | 17 | 8 |
-| Bots base 1–2 à l'altitude 2 en fin de partie | 54,2 % | 58,3 % |
-| Victoires | 19/48 (39,6 %) | 19/48 (39,6 %) |
-| Vivants moyens 1 / 2 / 3 / 4 / 5 min | 18,77 / 13,19 / 9,58 / 7,15 / 2,56 | 18,65 / 13,60 / 9,63 / 7,38 / 2,63 |
-| Durée min / max ; victoires min–max | 152,9 / 391,4 s ; 282,3–371,2 s | 120,5 / 396,1 s ; 286,4–396,1 s |
-| Bots niveau 9 avant 3 min ; bots descendus | 0 ; 0 | 0 ; 0 |
-
-- **Constat** : le seuil retarde bien le niveau 3 des bots de base 2 (+19,4 s de médiane, cohérent avec +16,7 % d'XP), mais **pas leur montée à l'altitude 1** (médiane 64,5 → 62,5 s ; 97,2 % montent contre 94,1 %). La raison : la montée n'attend pas le niveau 3 — la plupart des bots niveaux 1–2 quittent l'altitude 0 avant, par un portail ou une rampe croisés en se déplaçant, ou en paniquant au niveau 2 ; et vers 139 s la brume (`mist.current < 41`) force de toute façon la montée. Le niveau 3 des bots de base 1 ne se retarde pas de façon nette dans cet échantillon.
-- **Cadence** : aucune différence utile — mêmes victoires (19/48), vivants moyens à 2 et 4 min à ±0,4 bot (13,19/7,15 contre 13,60/7,38), durées de victoire qui se recoupent, aucun bot niveau 9 avant 3 min. Ces chiffres confirment les lots précédents (13,33/7,26 contre 13,41/7,40).
-- **Décision** : aucun ajustement n'est proposé. Les seuils d'XP restent tels quels ; un correctif sur les bots serait sans effet mesurable sur leur montée ou la cadence.
-
-## 14. Correctifs n°2 — v147 (18 décembre 2026)
-
-Sauvegarde v146 intacte avant modification : `backups/v146/` et `runefall-arena-3d-v146-sauvegarde.zip` (sha1 `script.js` `3afab858dc154002b670af8721eb9418308e392a`). Version v147 : `index.html`, `style.css`, `script.js` (requêtes `?v=147`). Aucune publication.
-
-### 1. XP et cristaux
-- **Vérification du bug** : le ramassage fonctionne (XP gagnée à ~1 m ; un cristal placé à 3,1 m était aimanté et collecté, rien à 4,9 m car rayon 3,2 m). Pas de bug d'altitude côté ramassage (le marqueur filtrait déjà `p.alt === player.alt`). Causes réelles : rayon 3,2 m trop court face à un marqueur qui pointe un groupe à ~5 m, cristaux parfois pris par les bots, et aucun repère pour les cristaux d'un autre étage.
-- **Corrections** : aimantation joueur 5,4 m (vitesse 18 m/s) ; cristal `OctahedronGeometry(0,62)`, taille 1,0–1,35, halo 0,95 (opacité 0,22), faisceau 0,30, émission 1,05 ; 5 cristaux garantis autour du spawn (7 cristaux à moins de 12 m du départ) sans changer le total `CRYSTAL_TARGET` ; marqueur avec flèche ▲ « monter » / ▼ « descendre » et direction vers la rampe ou le portail quand les cristaux sont à un autre étage.
-- **Courbe joueur** : `xpNeedFor` n'abaissant que les seuils du joueur : 1→2 = 90 XP (au lieu de 115) et 2→3 = 200 XP (au lieu de 175). Cumul niveau 3 = 290 XP, identique à la v146 ; niveaux 4 à 12 inchangés. Les bots gardent `XP_TABLE` inchangée (seuils bots non modifiés).
-- **Vérifications** : cristal placé à 5,0 m aimanté et collecté (XP 10,1) ; flèche ▼ affichée à l'altitude 2 sans cristal local (« Cristaux ×5 · descendre · 39 m »), flèche ▲ à l'altitude 0 (« Cristaux ×3 · monter · 42 m »).
-
-### 2. Caméra
-- **Cause reproduite** : la falaise du niveau 1 va jusqu'à r = 35,4 alors que `moveEntity` laissait le joueur à r = 35,15 (œil dans la roche, capture toute violette) ; même écart à l'altitude 1 (21,5 contre 21,15).
-- **Corrections** : `CLIFF_RMIN = [36,3 ; 22,4 ; 0]` pour le joueur, les cristaux/apparitions et les chutes ; caméra repoussée hors roche et hors obstacles (2 passes) ; déblocage du joueur coincé dans une falaise ou un obstacle, avec glissement perpendiculaire dans un coin entre deux obstacles.
-- **Vérifications** : téléportation à (30 ; 19,5) dans la falaise → joueur repoussé à r = 36,3, caméra hors roche ; téléportation au centre d'un arbre → joueur poussé hors des deux obstacles voisins (distances 2,00 m ≥ 1,95 m et 4,47 m ≥ 2,30 m), puis déplacement sans blocage. Capture : `captures/v147-camera-mur.png`.
-
-### 3. Dégâts reçus lisibles
-- **Corrections** : source des bots avec leur sort (« Bot Nina · Lance », « Poison · Milo · Spores »), arc rouge directionnel maintenu 1,2 s, chiffres flottants côté ennemis (`dmg-num enemy`, ✦ pour les coups critiques, limités par cible), tueur conservé sur l'écran de fin (« Éliminé par Vesper Couronne-des-Cimes (Spores). »).
-- **Vérifications** : coup de Bot Nina · Lance → `arcs = 1`, `flash = true`, chiffre « Bot Nina · Lance −1,9 », HUD « Bot Nina · Lance · −1,9 PV » ; libellés Brume, Piège, Chute, Pulse testés ; dégâts infligés à un bot → chiffre « 15 » au-dessus de la cible. Capture : `captures/v147-degats-direction.png` (Bot Gaspard · Spores, arc rouge en bas, chiffre et badge).
-
-### 4. Début de partie moins punitif
-- **Corrections** : protection de spawn 4 s ; dégâts des bots au joueur multipliés par 0,5 → 1,0 sur la première minute ; pendant les 60 premières secondes, portée d'acquisition sur le joueur réduite à 72 %, un seul bot maximum cible le joueur et les bots préfèrent les autres bots (72 %). Les duels bots↔bots (`bvb`) et les seuils d'XP des bots sont inchangés.
-- **Vérifications** : joueur immobile au spawn — 135/135 PV à 30 s et 44 s, 131/135 à 53 s (premier rétrécissement : rayon 58 → 50 m, petit poison), 94/135 à 1 min 00 et à 1 min 11, **pas de dégât de brume ni de mort à 1 min 11** (`mist.current = 50`, joueur à r = 46, `mistT = 0`). La mort par brume n'arrive qu'au deuxième rétrécissement (rayon 43 m à 90–98 s), vers 120 s pour un joueur resté immobile hors zone.
-
-### 5. Vérifications
-- **Panneau personnage** : présent et visible en 1280×720 et 844×390 ; il était masqué en 640×360 par la règle `@media (max-width:760px) and (max-height:460px)` (`display:none`), ce qui explique son absence dans l'embed. Réaffiché en version compacte (112×171 px : Pip, éclats, record, équipement) sans défilement ni débordement en 640×360. Captures : `v147-menu-1280x720.png`, `v147-menu-640x360.png`.
-- **Plein écran (vrais clics)** : clic souris sur le bouton du menu → plein écran actif (`document.fullscreenElement`), libellé « Quitter » ; re-clic → sortie, libellé « Activer ». Clic souris sur le bouton du HUD en partie → plein écran actif, icône 🗗 ; re-clic → sortie. Testé dans le navigateur de préversion en 1280×720.
-- **Brume** : voir § 4 ; spawn à r = 46, premier rétrécissement à 45–53 s vers 50 m, marge de 4 m, aucun dégât de brume au spawn avant le deuxième rétrécissement.
-
-### Mesures — 24 parties avec joueur simulé actif (`tests/sim.js`, 8 Lance / 8 Spores / 8 Gravité, 400 s max)
-
-| Mesure | v147 (24 parties) | Cible | v146 (référence) |
-|---|---|---|---|
-| Niveau 2 (médiane / max) | **10,8 s / 54,0 s** (24/24 avant 60 s) | < 60 s | ~10 s |
-| Niveau 3 (médiane / moyenne) | **51,5 s / 56,7 s** (min 31,7 · max 101,7 ; 6 dans 45–60 s) | 45–60 s | 53,5 s |
-| Niveau 6 (médiane / moyenne) | **159,6 s = 2:40 / 180,2 s = 3:00** (24/24 atteints ; 9 dans 150–210 s) | 2:30–3:30 | 2:36 |
-| Niveau 9 (médiane / moyenne) | **292,0 s = 4:52 / 296,0 s = 4:56** (14/24 atteints ; 4:34–5:28 ; 0 avant 86 s) | 4–6 min | 4:57 |
-| Vivants moyens à 2 min / 4 min | **13,8 / 8,2** (2 min : 10–18) | proches de 14 | 13,41 / 7,40 |
-| Bots niveau 9 avant 3 min ; bots descendus | 0 ; 0 | 0 ; 0 | 0 ; 0 |
-
-- **Lecture** : niveau 2 atteint dans les 54 s au pire, médiane 10,8 s ; niveau 3 médian 51,5 s (moyenne 56,7 s) dans la cible ; niveau 6 médian 2:40 et moyen 3:00 dans la cible ; niveau 9 médian 4:52, toutes les montées entre 4:34 et 5:28, aucune avant 86 s. Les 14 parties non montées au niveau 9 se terminent au niveau 6–8 (défaites vers 278–350 s ou victoire avant le niveau 9).
-- **Bots** : `XP_TABLE` inchangée et `xpNeedFor` ne s'applique qu'au joueur ; cadence conservée (13,8 vivants à 2 min, 8,2 à 4 min, aucun bot niveau 9 avant 3 min, aucun bot descendu).
-- **Console** : 0 erreur, 0 avertissement, 0 requête en échec sur les 24 parties et le parcours d'interface (menu, panneaux, didacticiel, partie).
-- **Non-régression vérifiée** : cartes des sorts avec stats (y compris en 640×360), aide desktop/mobile selon l'appareil (`desktopHelp = true`, `mobileHelp = false` sur PC), paramètres sans défilement en 640×360 (640×360 exact), un seul toast de zone (`#zone-toast` count = 1), confirmation avant de passer le didacticiel (« Passer » → modale « Passer le didacticiel ? » → partie), panneau personnage visible, brume synchronisée, marqueur de cristaux avec distance.
-
-### Preuves (captures horizontales, `captures/`)
-- `v147-ramassage-aimantation.png` — cristaux agrandis et brillants, XP 10/90 après ramassage à 5,0 m, marqueur avec distance.
-- `v147-premier-talent.png` — premier choix de talent (niveau 2 atteint).
-- `v147-camera-mur.png` — joueur contre la falaise (r = 36,3), caméra hors roche, arène visible.
-- `v147-degats-direction.png` — arc rouge directionnel, chiffre et badge « Bot Gaspard · Spores · −0,5 PV ».
-- `v147-menu-1280x720.png` et `v147-menu-640x360.png` — menu avec panneau personnage (Pip, équipement, record).
-
-## 15. Jeu rapide + viseur constant sur téléphone — v148 (18 décembre 2026)
-
-Sauvegarde v147 intacte avant modification : `backups/v147/` et `runefall-arena-3d-v147-sauvegarde.zip` (sha1 `script.js` `cca44c0e80b6e517a91eef635674f10f14cf6a52`). Version v148 : `index.html`, `style.css`, `script.js` (requêtes `?v=148`). Aucune publication.
-
-### 1. Ennemis et mannequins rapides à tuer
-- **PV des bots** : `BOT_BASE_HP` 520 → 80 ; `BOT_TIER_HP` = novice 1,0 / adepte 1,1 / champion 1,25 / légende 1,4 (au lieu de 1,0 / 1,2 / 1,5 / 1,75). PV mesurés au départ : novice niveau 1 = 80 (au lieu de 520), adepte niveau 3 = 147 (823), champion niveau 6 = 288 (1 248), Légende niveau 8 = 371 (1 674).
-- **Duels bots↔bots** : `BOT_VS_BOT` 0,21 → 0,02 et début de partie 0,42 → 0,04 pour compenser les PV divisés par ~6,5 : les bots s'éliminent toujours entre eux mais restent assez nombreux pour que le joueur enchaîne les éliminations. La protection de début de partie v147 est conservée ; `BOT_TO_PLAYER` final = 1,35 (voir § 5).
-- **XP** : gain du joueur ×1,34 pour la Lance, ×1,34 pour Spores et ×1,30 pour Gravité (les bots gardent leur coefficient 0,62 et `XP_TABLE` inchangée) pour suivre le rythme des éliminations et équilibrer le niveau 9 ; les cristaux d'élimination du joueur reviennent vers lui dans un rayon de 30 m (voir § 5). Depuis le cinquième ajustement (§ 7), le joueur Gravité demande aussi 560 XP au lieu de 760 pour passer du niveau 8 au niveau 9 (`XP_PLAYER_GRAVITY_L9`) ; les bots gardent le seuil 760. Depuis le sixième ajustement (§ 8), le joueur Lance demande 785 XP pour le 8→9 (`XP_PLAYER_LANCE_L9`), avec un XP joueur ×1,333 ; Spores passe à ×1,3412 ; les bots gardent toute la table `XP_TABLE`.
-- **Mannequins du didacticiel** : `maxHp = 24` ; ils tombent réellement (2 tirs de Lance en 0,6 s, 1 orbe de Gravité en 2,33 s) puis réapparaissent 2,2 s plus tard au même endroit avec 24 PV. Pas de kill feed, pas de compteur d'élimination, pas de baisse de `aliveCount` (vérifié : `aliveCount = 20`, `kills = 0` au sol et après réapparition). Le joueur reste invulnérable pendant le didacticiel. `updateTutorialGuide` ignore les mannequins à terre (flèche masquée au plus 2,2 s).
-
-### 2. Viseur constant sur téléphone
-- **Cause** : `#reticle` était masqué par deux règles `!important` (`@media (max-width: 820px)` et `body.touch-ui #reticle`), même avec la classe `active`.
-- **Correction** : suppression de ces deux règles ; le viseur reste piloté par `updateReticle()` (affiché pendant `state === 'playing'`, classe `enemy` rouge quand un ennemi est aligné), masqué dans le menu et en mode « Tourne ton téléphone ».
-- **Vérifications (`?touch=1`, 844×390)** : menu → `display: none` ; en jeu → classe `active`, `display: block`, 34×34 px, centre (422 ; 195) = centre exact de l'écran (844×390), toujours visible après 1,3 s de jeu ; sur un mannequin aligné → `active enemy`, bordure `rgb(255, 115, 135)`. Desktop 1280×720 : masqué dans le menu, `block` en jeu (inchangé). Capture : `captures/v148-viseur-tactile.png`.
-
-### 3. Mesures sur 96 parties après troisième rééquilibrage — run 1 et run de confirmation (`tests/sim.js`, 32 parties par sort, maxTime 400 s)
-Build final inchangé entre les deux runs : `script.js` sha1 `8928612ec97c8fa4a6c76d2ecd3056bf2f4bf706`.
-
-| Mesure | Run 1 (96 parties) | Run 2 — confirmation (96 parties) | Ensemble (192 parties) | Run précédent (2e rééquilibrage, 96) |
+| Mesure | Actif (vv) | Passif (ff) | Immobile | Cible |
 |---|---|---|---|---|
-| Niveau 2 (médiane / max) | **7,1 s / 27,4 s** (96/96 avant 60 s) | **8,5 s / 24,3 s** (96/96 avant 60 s) | — | non relevé |
-| Niveau 3 (médiane / moyenne) | **27,0 s / 30,2 s** (min 13,1 · max 97,8) | **29,7 s / 31,2 s** (min 10,9 · max 92,4) | — | 28,9 s / 30,4 s |
-| Niveau 6 (médiane / moyenne) | **105,3 s = 1:45 / 121,2 s = 2:01** (92/96) | **107,0 s = 1:47 / 135,2 s = 2:15** (93/96) | — | 107,5 s / 126,5 s |
-| Niveau 9 (médiane / min–max) | **277,3 s = 4:37** (45/96 = 46,9 % ; 3:15–4:48) | **276,6 s = 4:37** (52/96 = 54,2 % ; 2:36–4:55) | **97/192 = 50,5 %** | 276,6 s ; 44/96 ; 3:02–4:53 |
-| Éliminations du joueur (moyenne / min–max) | **8,2 / 2–13** | **8,9 / 3–14** | — | 9,0 / 3–14 |
-| Durée de partie (médiane / moyenne / min–max) | **278,2 s = 4:38 / 268,6 s = 4:29 / 1:43–4:55** | **279,9 s = 4:40 / 272,3 s = 4:32 / 1:40–5:09** | — | 281,7 s / 273,8 s / 1:41–5:02 |
-| Victoires | **55/96 (57,3 %)**, 41 défaites | **69/96 (71,9 %)**, 27 défaites | **124/192 (64,6 %)** | 71/96 (74,0 %) |
-| Écart de victoires entre sorts | **50,0–62,5 % (12,5 points)** | **56,3–87,5 % (31,3 points)** | **53,1–75,0 % (21,9 points)** | 65,6–84,4 % (18,8 points) |
-| Vivants moyens à 2 min / 4 min | **11,3 / 6,7** | **11,7 / 6,6** | — | 11,2 / 6,1 |
-| Bots niveau 9 avant 3 min ; bots descendus | 0 ; 0 | 0 ; 0 | 0 ; 0 | 0 ; 0 |
+| Survie | **12/12 à 260 s** | **12/12 à 260 s** | décès 71,6–117 s (méd. 115,0 s) | prudent ≥ 2 min ✓ |
+| Niveau 2 (médiane, plage) | **30,8 s** (25,7–42,4) | 65,0 s (34,1–98,0) | — | ≈ 30 s ✓ |
+| Niveau 3 (médiane, plage) | **64,6 s** (49,6–93,4) | — | — | +30 à 45 s ✓ |
+| Niveau 5 (médiane, plage) | **134,7 s** = 2:15 (109,3–164,2) | — | — | pouvoir majeur niv. 5–6 ✓ |
+| Niveau 6 (médiane, n=11) | **172,8 s** = 2:53 (127,5–186,8) | — | — | ~35 s après L5 ✓ |
+| Vivants à 2 min (médiane, plage) | **14** (12–18), moyenne 14,25 | 19 (17–20) | — | ≈ 14 ✓ |
+| Vivants à 4 min (médiane, plage) | **9** (6–11), moyenne 8,92 | 12 (9–14) | — | ≈ 8 ✓ |
+| Surcharge prise (niv. 5–6) | 12/12 | 9/12 (parties plus lentes) | — | vers 5–6 ✓ |
+| Dégâts pendant la grâce 15 s | 0 | 0 | 0 | 0 ✓ |
+| Bots sur le joueur, alt. 0 (max) | 1 (11 graines) / 0 (1 graine) | 1 (12/12) | — | 1 ✓ |
 
-| Sort (run 1, 32 parties) | Victoires | Éliminations moy. | Durée médiane | Niv. 3 médian | Niv. 6 médian | Niv. 9 atteint (médiane) | Vivants 2 min / 4 min |
-|---|---|---|---|---|---|---|---|
-| Lance | 20/32 (62,5 %) | 8,3 | 275,6 s = 4:36 | 26,6 s | 99,8 s = 1:40 | 16/32 (50,0 %) · 274,7 s = 4:35 | 11,0 / 6,7 |
-| Spores | 16/32 (50,0 %) | 7,8 | 279,4 s = 4:39 | 27,0 s | 104,5 s = 1:45 | 12/32 (37,5 %) · 281,0 s = 4:41 | 11,7 / 7,0 |
-| Gravité | 19/32 (59,4 %) | 8,6 | 283,4 s = 4:43 | 28,2 s | 111,3 s = 1:51 | 17/32 (53,1 %) · 282,7 s = 4:43 | 11,2 / 6,5 |
+Note : le profil passif survit 12/12 mais tue peu (0 à 5 éliminations), donc la population de bots y reste plus haute (19 à 2 min, 12 à 4 min) ; le profil actif est la référence d'équilibrage. Le compteur de debug `powerCount` du harnais est resté à 0 (champ de debug obsolète) ; la prise de la Surcharge est prouvée par la liste des cartes choisies (`Surcharge élémentaire` dans 12/12 des parties actives) et par le test navigateur `usePower()`.
 
-| Sort (run 2 — confirmation, 32 parties) | Victoires | Éliminations moy. | Durée médiane | Niv. 3 médian | Niv. 6 médian | Niv. 9 atteint (médiane) | Vivants 2 min / 4 min |
-|---|---|---|---|---|---|---|---|
-| Lance | 28/32 (87,5 %) | 9,1 | 279,0 s = 4:39 | 30,4 s | 108,8 s = 1:49 | 18/32 (56,3 %) · 276,3 s = 4:36 | 11,4 / 6,0 |
-| Spores | 18/32 (56,3 %) | 8,3 | 281,3 s = 4:41 | 27,7 s | 106,1 s = 1:46 | 19/32 (59,4 %) · 276,0 s = 4:36 | 12,1 / 7,1 |
-| Gravité | 23/32 (71,9 %) | 9,2 | 281,9 s = 4:42 | 29,9 s | 108,1 s = 1:48 | 15/32 (46,9 %) · 278,0 s = 4:38 | 11,5 / 6,6 |
+### Détail par graine — profil actif (secondes ; vivants à 120 s / 240 s)
 
-| Ensemble des deux runs (192 parties) | Victoires | Niveau 9 atteint |
-|---|---|---|
-| Lance | 48/64 (75,0 %) | 34/64 (53,1 %) |
-| Spores | 34/64 (53,1 %) | 31/64 (48,4 %) |
-| Gravité | 42/64 (65,6 %) | 32/64 (50,0 %) |
-| Total | **124/192 (64,6 %)** | **97/192 (50,5 %)** |
-
-- **Confirmation non obtenue** : le run 2 sur le même build donne 69/96 victoires (71,9 %) contre 55/96 (57,3 %) au run 1, avec un écart de 31,3 points (Lance 87,5 %, Spores 56,3 %, Gravité 71,9 %) contre 12,5 points au run 1 (62,5 / 50,0 / 59,4 %). Le niveau 9 monte aussi : 52/96 (54,2 %) contre 45/96 (46,9 %), avec 56,3 / 59,4 / 46,9 % (écart 12,5 points) contre 50,0 / 37,5 / 53,1 % (écart 15,6 points).
-- **Ensemble des deux runs (192 parties)** : Lance 75,0 %, Spores 53,1 %, Gravité 65,6 % (écart maximal 21,9 points ; Lance–Gravité 9,4 points ; Gravité–Spores 12,5 points). Niveau 9 : 97/192 (50,5 %) ; Lance 53,1 %, Spores 48,4 %, Gravité 50,0 % (écart 4,7 points, homogène).
-- **Conclusion** : la réduction de l'écart de victoires observée au run 1 n'est pas confirmée. Sur les deux runs, la Lance reste très en tête (75,0 %) et Spores le plus faible (53,1 %), comme dans le constat initial (81 % contre 53 % et 56 %). Le niveau 9, lui, reste proche entre les sorts (48,4–53,1 % sur 192 parties). Les victoires globales se situent entre 57,3 % et 71,9 % selon le run (64,6 % sur 192 parties), contre 74,0 % au run précédent.
-- **Lecture du run 2** : 69 victoires sur 96 (71,9 %) et 27 défaites ; durée médiane 4:40 (1:40–5:09) ; 8,9 éliminations par partie (3–14) ; niveau 2 médian 8,5 s (max 24,3 s) ; niveau 3 médian 29,7 s ; niveau 6 médian 1:47 (moyenne 2:15, 93/96) ; niveau 9 médian 4:37, atteint dans 52/96 parties (54,2 %), jamais avant 86 s (min 2:36) ; vivants moyens 11,7 à 2 min / 6,6 à 4 min ; hpMin moyen 0,50 ; XP total moyen 3 200 / 3 036 / 3 089. 0 violation du seuil bots et 0 bot descendu. Niveaux finaux : 1 partie niveau 3, 2 niveau 5, 7 niveau 6, 7 niveau 7, 27 niveau 8, 39 niveau 9, 11 niveau 10, 2 niveau 11.
-- **Lecture du run 1** : 55 victoires sur 96 (57,3 %) et 41 défaites ; durée médiane 4:38 (1:43–4:55) ; 8,2 éliminations par partie (2–13) ; niveau 2 médian 7,1 s (max 27,4 s) ; niveau 3 médian 27,0 s ; niveau 6 médian 1:45 (moyenne 2:01, 92/96) ; niveau 9 médian 4:37, atteint dans 45/96 parties (46,9 %), jamais avant 86 s (min 3:15) ; vivants moyens 11,3 / 6,7 ; hpMin moyen 0,52 ; XP total moyen 2 931 / 2 710 / 3 058. 0 violation du seuil bots et 0 bot descendu. Niveaux finaux : 4 niveau 5, 8 niveau 6, 8 niveau 7, 31 niveau 8, 36 niveau 9, 8 niveau 10, 1 niveau 11.
-- **Console** : 0 erreur JavaScript, 0 avertissement sur les 96 parties de chaque run.
-- **Vérifications** : `node --check script.js` ; aucun changement de code entre les deux runs ; textes des sorts et talents à jour (voir § 5). Le didacticiel et le viseur tactile ne sont pas modifiés (vérifications v148 précédentes toujours valables).
-- **Limite de mesure** : 32 parties par sort et par run ; la variance est très élevée (±10 à ±15 points entre deux runs identiques pour un même sort : Lance 62,5 % puis 87,5 %). Les deux runs sont fournis ; le run 1 seul ne suffit pas à conclure.
-
-### 4. Quatrième rééquilibrage — 192 parties par sort à graines fixes (576 parties)
-
-Build mesuré pour ce quatrième rééquilibrage : `script.js` sha1 `f867c28550f90e23fcff872100fb8774098fa3e7`, `index.html` sha1 `543715167c3751fad9e9f96f729dda234130e07e` (avant le cinquième ajustement ; voir § 7 pour le build final). Aucune publication.
-
-- **Protocole stable** : `tests/sim.js` inchangé ; 192 graines fixes par sort (Lance 100000–100191, Spores 110000–110191, Gravité 120000–120191), `maxTime` 400 s, une partie de chauffe, puis `Math.random = mulberry32(graine)` avant chaque partie. Correctif de reproductibilité : `mistTickT = 0` dans `resetSession()` (le tick de brume gardait sa phase d'une partie à l'autre, ce qui rendait les parties suivantes non reproductibles). Contrôle : 24 parties rejouées (8 par sort, graines 40–47) donnent 24/24 résultats identiques (issue, durée, niveau, éliminations, niveau 9).
-- **Comparaison avant / après sur les mêmes 576 graines** : l'« avant » est le build précédent (`script.js` sha1 `8928612ec97c8fa4a6c76d2ecd3056bf2f4bf706`) avec la même remise à zéro de `mistTickT` ; l'« après » est le build final. Les parties Lance et Spores sont identiques une à une (192/192 chacune) : seule Gravité change.
-
-| Sort (192 parties) | Victoires avant | Victoires après | Niv. 9 avant | Niv. 9 après | Élim. moy. | Durée médiane | XP moyen | Vivants 2 min / 4 min |
-|---|---|---|---|---|---|---|---|---|
-| Lance | 117/192 (60,9 %) | **117/192 (60,9 %)** | 80/192 (41,7 %) | **80/192 (41,7 %)** | 7,95 | 276,5 s = 4:36 | 2 854 | 11,77 / 7,01 |
-| Spores | 110/192 (57,3 %) | **110/192 (57,3 %)** | 95/192 (49,5 %) | **95/192 (49,5 %)** | 8,31 | 280,6 s = 4:41 | 2 957 | 11,25 / 6,59 |
-| Gravité | 97/192 (50,5 %) | **117/192 (60,9 %)** | 75/192 (39,1 %) | **79/192 (41,1 %)** | 8,65 | 277,5 s = 4:38 | 2 884 | 10,80 / 6,03 |
-| Total (576 parties) | 324/576 (56,3 %) | **344/576 (59,7 %)** | 250/576 (43,4 %) | **254/576 (44,1 %)** | 8,30 | 278,3 s = 4:38 | 2 898 | 11,27 / 6,54 |
-
-- **Écart de victoires** : avant 60,9–50,5 % = **10,4 points** ; après 60,9–57,3 % = **3,6 points** (Lance–Spores 3,6 ; Lance–Gravité 0 ; Gravité–Spores 3,6). **Niveau 9** : avant 39,1–49,5 % = 10,4 points ; après 41,1–49,5 % = **8,4 points** (Lance 41,7 %, Spores 49,5 %, Gravité 41,1 %).
-- **Victoires globales** : 59,7 % sur 576 parties, contre 56,3 % sur le même échantillon avant le changement (la hausse de +3,4 points vient uniquement de Gravité, ramenée au niveau de Lance et Spores ; Lance et Spores sont inchangés) ; ce taux reste inférieur aux 64,6 % du cumul des deux runs précédents de 96 parties (non graines) et aux 74,0 % du deuxième rééquilibrage. Cible 57–64 % respectée. Validation sur un second jeu de graines distinct : voir § 6 (écart de victoires 6,2 points ; niveau 9 à 39,6–52,6 %).
-- **Stabilité par blocs** (64 parties par sort et par bloc) : bloc 0 (graines 0–63) Lance 35/64 (54,7 %), Spores 42/64 (65,6 %), Gravité 37/64 (57,8 %) ; bloc 1 (64–127) 40/64 (62,5 %), 34/64 (53,1 %), 40/64 (62,5 %) ; bloc 2 (128–191) 42/64 (65,6 %), 34/64 (53,1 %), 40/64 (62,5 %). Totaux 117 / 110 / 117 sur 192.
-- **Cadence et divers** : niveau 2 moyen 8,46 s ; niveau 3 moyen 28,4 s ; niveau 6 médian 105,0 s = 1:45 ; niveau 9 médian 275,9 s = 4:36 ; durée médiane 4:38 (min 21,9 s, max 328,4 s = 5:28) ; 8,3 éliminations par partie ; 0 violation du seuil bots, 0 bot descendu, 0 erreur JavaScript.
-- **Contraintes respectées** : `BOT_BASE_HP` 80, `BOT_TIER_HP` 1,0 / 1,1 / 1,25 / 1,4, `BOT_VS_BOT` 0,02 (0,04 en début de partie), `XP_TABLE` inchangée, bots à ×0,62 pour l'XP, `BOT_TO_PLAYER` 1,35 inchangé. Les sorts des bots gardent leurs valeurs : brume 3,9 m / 0,55 s / 15 %, orbe 4,6 m / 2,0 s / attraction 5,7 / 38 dégâts sans ralentissement, Lance 0,88 s (la cadence 1,25 s de Gravité n'est appliquée qu'au joueur via `spellCooldownOf`, les bots gardent 1,35 s).
-- **Changement final (Gravité joueur uniquement)** : rayon de l'orbe 5,5 → 5,8 m ; attraction 7,0 → 12,0 ; cadence 1,35 → 1,25 s ; dégâts 42, implosion 1,6 s et ralentissement 35 % pendant 1,6 s inchangés ; XP joueur ×1,26 → ×1,30. `index.html` et les textes de la carte Gravité sont mis à jour (orbe toutes les 1,25 s, 42 dégâts, ralentit 35 %).
-
-### 5. Rééquilibrages du 18 décembre 2026 (même version v148)
-**Premier rééquilibrage** (difficulté et niveau 9) : 96 victoires sur 96 et niveau 9 atteint par 78,1 % des parties Gravité contre 40,6 % en Lance. Diagnostic : Gravité gagnait ~500 à 700 XP de plus par partie à cause de l'aspiration des cristaux par l'Aimant d'âmes (9 m / 12 m) et le Trou d'Aether (15 m). Correctifs : `BOT_TO_PLAYER` 0,28 → 0,88 ; XP joueur ×1,15 → ×1,25 ; cristaux d'élimination du joueur attirés vers lui dans un rayon de 30 m ; Aimant d'âmes 9 m / 12 m → 2,5 m / 3,0 m (talent et texte mis à jour) ; Trou d'Aether 15 m → 0 m (n'aspire plus les cristaux). Résultat : 61/96 victoires, niveau 9 à 43,8 / 50,0 / 46,9 %, mais Lance gagnait 81,3 % des parties contre 53,1 % (Spores) et 56,3 % (Gravité).
-
-**Second rééquilibrage** (écart de victoires entre sorts) :
-- **Ennemis inchangés (toujours fragiles)** : `BOT_BASE_HP` 80, `BOT_TIER_HP` 1,0 / 1,1 / 1,25 / 1,4, `BOT_VS_BOT` 0,02 (0,04 au début), `XP_TABLE` inchangée, bots à ×0,62 pour l'XP — aucun PV ni résistance ajoutés.
-- **Difficulté** : `BOT_TO_PLAYER` 0,88 → 0,92 (protection de spawn v147 conservée).
-- **Spores (joueur uniquement)** : rayon de la brume 3,9 → 4,6 m ; poison plus rapide (une pile toutes les 0,45 s au lieu de 0,55 s) ; ralentissement 15 % → 25 % (les brumes des bots restent à 3,9 m, 0,55 s et 15 %). Description du sort et talent Brume épaisse mis à jour (rayon 4,6 m).
-- **Gravité (joueur uniquement)** : rayon de l'orbe 4,6 → 5,0 m ; implosion 2,0 → 1,6 s ; attraction 5,7 → 6,5 (les orbes des bots gardent 4,6 m, 2,0 s et 5,7). Description, statistiques et talent Puits profond mis à jour (rayon 5,0 m).
-- **XP joueur** : ×1,25 pour la Lance, ×1,20 pour Spores et ×1,20 pour Gravité.
-- **Résultat (96 parties)** : 71/96 victoires (74,0 %), écart maximal 18,8 points (Lance 84,4 %, Spores 71,9 %, Gravité 65,6 %), niveau 9 à 43,8 / 46,9 / 46,9 % (écart 3,1 points). **Points restants** : Lance gagne encore plus souvent, et les victoires globales sont remontées à 74 %.
-
-**Troisième rééquilibrage** (écart de victoires et victoires globales) :
-- **Ennemis inchangés (toujours fragiles)** : `BOT_BASE_HP` 80, `BOT_TIER_HP` 1,0 / 1,1 / 1,25 / 1,4, `BOT_VS_BOT` 0,02 (0,04 au début), `XP_TABLE` inchangée, bots à ×0,62 pour l'XP — aucun PV ni résistance ajoutés. Les sorts des bots gardent leurs valeurs : brume 3,9 m / 0,55 s / 15 %, orbe 4,6 m / 2,0 s / attraction 5,7 / 38 dégâts, Lance 0,88 s.
-- **Difficulté** : `BOT_TO_PLAYER` 0,92 → 1,35 (les bots infligent plus de dégâts au joueur ; protection de spawn v147 conservée).
-- **Lance (joueur uniquement)** : portée réduite de 26 à 14 m (temps de vol du projectile 0,88 → 0,37 s à 38 m/s ; les bots gardent 0,88 s) ; dégâts de base inchangés (14). Carte et statistiques mises à jour (« Portée 14 m », PORTÉE 14 M). XP joueur ×1,25 → ×1,34.
-- **Spores (joueur uniquement)** : rayon de la brume 4,6 → 5,2 m ; ralentissement 25 % → 30 % (vitesse résiduelle 0,70) ; le poison reste à une pile toutes les 0,45 s. Talent Brume épaisse et textes mis à jour (rayon 5,2 m). XP joueur ×1,20 → ×1,34.
-- **Gravité (joueur uniquement)** : rayon de l'orbe 5,0 → 5,5 m ; attraction 6,5 → 7,0 ; dégâts de base 38 → 42 ; l'implosion des orbes normaux du joueur ralentit les ennemis touchés de 35 % pendant 1,6 s (nouveau). Implosion toujours à 1,6 s. Textes et talents mis à jour (Puits profond 5,5 m, Double orbe et Masse critique sur 42). XP joueur ×1,20 → ×1,26. Les orbes des bots gardent 4,6 m, 2,0 s, attraction 5,7, 38 dégâts et ne ralentissent pas.
-- **Résultat (deux runs de 96 parties sur le build final)** : voir § 3 — run 1 : 55/96 victoires (57,3 %), écart maximal 12,5 points (Lance 62,5 %, Spores 50,0 %, Gravité 59,4 %), niveau 9 à 45/96 (46,9 %) ; run 2 de confirmation : 69/96 victoires (71,9 %), écart maximal 31,3 points (Lance 87,5 %, Spores 56,3 %, Gravité 71,9 %), niveau 9 à 52/96 (54,2 %). **Ensemble (192 parties)** : 124/192 victoires (64,6 %), Lance 75,0 %, Spores 53,1 %, Gravité 65,6 % (écart 21,9 points), niveau 9 à 50,5 % (53,1 / 48,4 / 50,0 %). **Conclusion** : la réduction de l'écart de victoires n'est pas confirmée ; Lance reste très en tête et Spores le plus faible. Le niveau 9 reste homogène. Le build n'a pas été modifié après le run de confirmation.
-
-**Quatrième rééquilibrage** (échantillon stable à graines fixes, remplace les valeurs Gravité du troisième ci-dessus) :
-- **Ennemis inchangés** : mêmes PV, mêmes seuils, mêmes duels bots↔bots, même `XP_TABLE`, mêmes sorts de bots, `BOT_TO_PLAYER` toujours 1,35 ; aucun ennemi n'est plus résistant.
-- **Gravité (joueur uniquement)** : rayon 5,8 m, attraction 12,0, cadence 1,25 s (bots 1,35 s), dégâts 42, implosion 1,6 s, ralentissement 35 % pendant 1,6 s ; XP joueur ×1,30. Lance et Spores inchangés par rapport au troisième rééquilibrage (XP ×1,34 chacun).
-- **Correctif de reproductibilité** : `mistTickT = 0` dans `resetSession()` ; sans lui, la phase du tick de brume dérivait entre les parties et le même tirage ne redonnait pas le même résultat.
-- **Résultat final (192 parties par sort, 576 parties, graines fixes)** : voir le tableau ci-dessus — 344/576 victoires (59,7 %) ; Lance 117/192 (60,9 %), Spores 110/192 (57,3 %), Gravité 117/192 (60,9 %) ; écart maximal 3,6 points (contre 10,4 points sur le même échantillon avant) ; niveau 9 : 254/576 (44,1 %), Lance 41,7 %, Spores 49,5 %, Gravité 41,1 % (écart 8,4 points, contre 10,4 avant) ; 24/24 parties de contrôle rejouées à l'identique. **Conclusion** : écart de victoires réduit à 3,6 points, victoires globales à 59,7 % (sous les 64,6 % du cumul précédent), ennemis inchangés.
-
-### 6. Validation sur un deuxième jeu de 192 graines fixes par sort (576 parties)
-
-Build inchangé lors de cette validation : `script.js` sha1 `f867c28550f90e23fcff872100fb8774098fa3e7`, `index.html` sha1 `543715167c3751fad9e9f96f729dda234130e07e` (avant le cinquième ajustement ; voir § 7). Aucune publication, aucun réglage modifié à ce stade.
-
-- **Graines distinctes de l'échantillon de réglage** : Lance 200000–200191, Spores 210000–210191, Gravité 220000–220191 ; même protocole (`tests/sim.js` inchangé, `maxTime` 400 s, partie de chauffe, `Math.random = mulberry32(graine)` avant chaque partie). Contrôle : 12 parties rejouées (4 par sort, graines 64–67) donnent 12/12 résultats identiques.
-- **Résultats** :
-
-| Sort | Victoires réglage (192) | Victoires validation (192) | Victoires ensemble (384) | Niv. 9 réglage | Niv. 9 validation | Niv. 9 ensemble |
+| Graine | L2 | L3 | L5 | L6 | Vivants 2 min | Vivants 4 min |
 |---|---|---|---|---|---|---|
-| Lance | 117/192 (60,9 %) | 125/192 (65,1 %) | 242/384 (63,0 %) | 80/192 (41,7 %) | 93/192 (48,4 %) | 173/384 (45,1 %) |
-| Spores | 110/192 (57,3 %) | 113/192 (58,9 %) | 223/384 (58,1 %) | 95/192 (49,5 %) | 101/192 (52,6 %) | 196/384 (51,0 %) |
-| Gravité | 117/192 (60,9 %) | 117/192 (60,9 %) | 234/384 (60,9 %) | 79/192 (41,1 %) | 76/192 (39,6 %) | 155/384 (40,4 %) |
-| Total | 344/576 (59,7 %) | **355/576 (61,6 %)** | **699/1 152 (60,7 %)** | 254/576 (44,1 %) | **270/576 (46,9 %)** | **524/1 152 (45,5 %)** |
+| S1-01 (101) | 36,0 | 57,7 | 130,4 | — | 14 | 9 |
+| S1-02 (102) | 25,7 | 49,6 | 111,7 | 138,1 | 15 | 9 |
+| S1-03 (103) | 28,2 | 64,3 | 109,3 | 143,8 | 12 | 9 |
+| S1-04 (104) | 31,4 | 68,2 | 164,2 | 186,8 | 15 | 8 |
+| S1-05 (105) | 28,7 | 51,7 | 111,4 | 127,5 | 13 | 6 |
+| S1-06 (106) | 26,7 | 63,5 | 132,9 | 178,5 | 14 | 9 |
+| S1-07 (107) | 38,5 | 64,8 | 140,4 | 178,6 | 12 | 10 |
+| S1-08 (108) | 30,3 | 65,0 | 151,6 | 176,7 | 14 | 8 |
+| S1-09 (109) | 30,7 | 50,8 | 134,2 | 163,5 | 13 | 8 |
+| S1-10 (110) | 30,9 | 68,6 | 148,3 | 172,8 | 15 | 10 |
+| S1-11 (111) | 36,0 | 81,7 | 135,1 | 160,4 | 18 | 10 |
+| S1-12 (112) | 42,4 | 93,4 | 158,6 | 179,6 | 16 | 11 |
 
-- **Écart de victoires** : validation 58,9–65,1 % = **6,2 points** (Lance–Spores 6,2 ; Lance–Gravité 4,2 ; Gravité–Spores 2,0), contre 3,6 points sur le jeu de réglage ; ensemble des deux jeux 58,1–63,0 % = **4,9 points**. L'écart reste donc du même ordre (autour de 4–6 points), mais il n'est pas exactement à 3–4 points sur ce second tirage.
-- **Niveau 9** : validation 39,6–52,6 % = **13,0 points** (Lance 48,4 %, Spores 52,6 %, Gravité 39,6 %), contre 8,4 points sur le jeu de réglage ; ensemble 40,4–51,0 % = **10,7 points** (Lance 45,1 %, Spores 51,0 %, Gravité 40,4 %). Le niveau 9 n'est donc **pas homogène** sur ce second échantillon : Gravité l'atteint moins souvent que Lance et Spores.
-- **Autres mesures (validation, 576 parties)** : 8,66 éliminations par partie ; durée médiane 279,0 s = 4:39 (moyenne 273,8 s = 4:34 ; min 102,5 s = 1:43 ; max 323,7 s = 5:24) ; niveau 2 moyen 8,51 s ; niveau 3 moyen 29,31 s ; niveau 6 médian 104,7 s = 1:45 ; niveau 9 médian 275,8 s = 4:36 ; vivants moyens 11,26 à 2 min / 6,26 à 4 min ; XP moyen 3 044 ; hpMin moyen 0,51 ; 0 violation du seuil bots, 0 bot descendu, 0 erreur JavaScript.
-- **Stabilité par blocs (validation, 64 parties par sort et par bloc)** : bloc 0 (graines 0–63) Lance 46/64 (71,9 %), Spores 41/64 (64,1 %), Gravité 38/64 (59,4 %) ; bloc 1 (64–127) 42/64 (65,6 %), 35/64 (54,7 %), 41/64 (64,1 %) ; bloc 2 (128–191) 37/64 (57,8 %), 37/64 (57,8 %), 38/64 (59,4 %). Totaux 125 / 113 / 117 sur 192.
-- **Conclusion de la validation** : le rééquilibrage final n'est pas modifié. Les victoires globales restent dans la cible (61,6 % sur le second jeu, 60,7 % sur l'ensemble des 1 152 parties, sous les 64,6 % du cumul précédent). L'écart de victoires se situe à 6,2 points sur le second jeu (4,9 points sur l'ensemble), un peu au-dessus des 3–4 points visés mais sans sort dominant net. En revanche, le niveau 9 n'est pas homogène sur ce second jeu (13,0 points d'écart, Gravité à 39,6 %) ni sur l'ensemble (10,7 points) ; une homogénéité stricte du niveau 9 demanderait un ajustement complémentaire de l'XP ou de la montée en niveau de Gravité.
+- Écarts médians entre niveaux : L2 → L3 +33,8 s ; L3 → L5 +70,1 s pour deux niveaux (~35 s/niveau) ; L5 → L6 +38,2 s.
+- Fin de partie (260 s) : 4 à 9 éliminations, 192 à 248 PV restants, Surcharge prise à chaque fois.
+- Immobile, détail : brume 10/12 (S1-01 106,5 ; S1-02 115 ; S1-03 117 ; S1-04 117 ; S1-05 117 ; S1-06 117 ; S1-07 115 ; S1-08 116,5 ; S1-09 115 ; S1-10 106) ; élimination par un bot 2/12 (S1-11 : Gaspard Rosée-d'Aube, Vapeur brûlante, 71,6 s ; S1-12 : Milo Brindepousse, Boule explosive, 104 s).
 
-### 7. Cinquième ajustement — niveau 9 de Gravité (seuil 8→9 à 560 XP), revalidation des deux jeux
+### Reproductibilité
 
-Build final : `script.js` sha1 `9e4658aa6bfd6ce7c622159042c12ba89f786042`, `index.html` sha1 `543715167c3751fad9e9f96f729dda234130e07e`. `node --check script.js` OK. Aucune publication.
+1. Servir le dossier (`python3 -m http.server 8000`), ouvrir `index.html?v=163`.
+2. Dans la console : injecter `tests/sim.js` (ou `page.addScriptTag` Playwright), puis `__sim({ seed: 101, mode: 'prudent', maxTime: 260, preferKey: 'vv' })` ; `mode: 'immobile'` ; `preferKey: 'ff'` pour le profil passif.
 
-- **Changement (joueur Gravité uniquement)** : nouveau seuil `XP_PLAYER_GRAVITY_L9 = 560` dans `xpNeedFor` ; le joueur Gravité demande 760 → **560 XP** pour passer du niveau 8 au niveau 9 (cumul niveau 9 : 3 105 → 2 905 XP, −200 XP). Le multiplicateur d'XP Gravité reste ×1,30, ceux de Lance et Spores restent ×1,34. Aucune autre règle de niveau, aucun sort, aucun dégât et aucun texte d'interface ne changent.
-- **Ennemis strictement inchangés** : `BOT_BASE_HP` 80, `BOT_TIER_HP` 1,0 / 1,1 / 1,25 / 1,4, `BOT_VS_BOT` 0,02 (0,04 en début de partie), `BOT_TO_PLAYER` 1,35, `XP_TABLE` inchangée, bots à ×0,62 pour l'XP. Le seuil 560 ne s'applique qu'au joueur (`e.isPlayer && e.spell === 'gravity'`) : les bots gardent 760 XP pour le 8→9. Leurs sorts gardent leurs valeurs (brume 3,9 m / 0,55 s / 15 %, orbe 4,6 m / 2,0 s / attraction 5,7 / 38 dégâts sans ralentissement, Lance 0,88 s, Gravité 1,35 s).
-- **Protocole** : `tests/sim.js` inchangé, `maxTime` 400 s, partie de chauffe, `Math.random = mulberry32(graine)` avant chaque partie, 3 blocs de 64 parties. Les deux jeux de graines sont ceux du réglage et de la validation :
-  - jeu de réglage : Lance 100000–100191, Spores 110000–110191, Gravité 120000–120191 ;
-  - second jeu : Lance 200000–200191, Spores 210000–210191, Gravité 220000–220191.
-- **Contrôles** : 24/24 parties rejouées à l'identique sur le build final (4 par sort et par jeu, graines 40–43 ; issue, durée, niveau, éliminations, niveau 9). Les 768 parties Lance et Spores des deux jeux (384 par sort) sont identiques une à une au build précédent ; seule Gravité change.
-- **Avant / après sur les deux jeux** :
+## 5. Liste des captures (`captures/`)
 
-| Jeu (192 parties/sort) | Sort | Victoires avant | Victoires après | Niv. 9 avant | Niv. 9 après |
-|---|---|---|---|---|---|
-| Réglage | Lance | 117/192 (60,9 %) | 117/192 (60,9 %) | 80/192 (41,7 %) | 80/192 (41,7 %) |
-| Réglage | Spores | 110/192 (57,3 %) | 110/192 (57,3 %) | 95/192 (49,5 %) | 95/192 (49,5 %) |
-| Réglage | Gravité | 117/192 (60,9 %) | **120/192 (62,5 %)** | 79/192 (41,1 %) | **94/192 (49,0 %)** |
-| Réglage | Total | 344/576 (59,7 %) | **347/576 (60,2 %)** | 254/576 (44,1 %) | **269/576 (46,7 %)** |
-| Second jeu | Lance | 125/192 (65,1 %) | 125/192 (65,1 %) | 93/192 (48,4 %) | 93/192 (48,4 %) |
-| Second jeu | Spores | 113/192 (58,9 %) | 113/192 (58,9 %) | 101/192 (52,6 %) | 101/192 (52,6 %) |
-| Second jeu | Gravité | 117/192 (60,9 %) | **119/192 (62,0 %)** | 76/192 (39,6 %) | **95/192 (49,5 %)** |
-| Second jeu | Total | 355/576 (61,6 %) | **357/576 (62,0 %)** | 270/576 (46,9 %) | **289/576 (50,2 %)** |
-| Ensemble (384/sort) | Lance | 242/384 (63,0 %) | 242/384 (63,0 %) | 173/384 (45,1 %) | 173/384 (45,1 %) |
-| Ensemble (384/sort) | Spores | 223/384 (58,1 %) | 223/384 (58,1 %) | 196/384 (51,0 %) | 196/384 (51,0 %) |
-| Ensemble (384/sort) | Gravité | 234/384 (60,9 %) | **239/384 (62,2 %)** | 155/384 (40,4 %) | **189/384 (49,2 %)** |
-| Ensemble (384/sort) | Total | 699/1 152 (60,7 %) | **704/1 152 (61,1 %)** | 524/1 152 (45,5 %) | **558/1 152 (48,4 %)** |
+- `v150-hud.png` — HUD allégé sans minimap (combat, 3 bots, objectif « Cristaux ×1 · 12 m »).
+- `v150-combo-feu-feu.png` — Boule explosive (« 22 » sur Milo, anneau au sol).
+- `v150-combo-eau-eau.png` — Jet torrentiel (cône cyan, « 9,9 »).
+- `v150-combo-vent-vent.png` — Lame de vent (lame verte visible, caméra décalée pour la voir de côté).
+- `v150-combo-feu-eau.png` — Vapeur brûlante (dôme de vapeur autour de Milo, « 6,1 », aveuglé).
+- `v150-combo-feu-vent.png` — Tornade de feu (« 14 », tornade orange).
+- `v150-combo-eau-vent.png` — Éclats de glace (3 éclats en éventail sur Milo).
+- `v150-cartes.png` — 3 cartes de niveau en bas au centre pendant le combat (Geyser / Rafale / Bouclier d'écume, « CLIC, TAP OU 1 · 2 · 3 »).
+- `v150-telegraphe.png` — télégraphe au sol 0,8 s (anneau orange de la Boule explosive).
+- `v150-degats-direction.png` — dégâts reçus avec direction (flèche rouge vers Milo, « Milo · Boule explosive −8 », vie 127/135).
+- `v150-menu.png` — menu : 3 éléments, 6 combinaisons.
+- `v150-mobile.png`, `v150-mobile-cartes.png` — téléphone paysage 844×390 (`?touch=1`) : HUD tactile, puis cartes pendant le combat.
 
-- **Écart de niveau 9** : réglage 49,0–49,5 % = **0,5 point entre Gravité et Spores** (Lance 41,7 % reste le plus bas ; écart maximal 7,8 points contre 8,4 avant) ; second jeu 48,4–52,6 % = **4,2 points** (contre 13,0 avant ; Gravité 49,5 % n'est plus le sort le plus bas) ; ensemble 45,1–51,0 % = **5,9 points** (contre 10,7 avant). Gravité passe de 39,6–41,1 % à **49,0–49,5 %** de niveau 9 selon le jeu (+15 et +19 parties sur 192). Le niveau 9 est donc homogène sur le second jeu et sur l'ensemble.
-- **Écart de victoires** : réglage 57,3–62,5 % = **5,2 points** (contre 3,6 avant) ; second jeu 58,9–65,1 % = **6,2 points** (inchangé) ; ensemble 58,1–63,0 % = **4,9 points** (inchangé). Le réglage Gravité ne peut pas réduire l'écart du second jeu : celui-ci est entièrement entre **Lance (65,1 %) et Spores (58,9 %)**, deux sorts inchangés par ce cinquième ajustement. Gravité passe de 60,9 % à 62,0 % (2,0 % de plus en réglage, 1,1 % sur le second jeu) et se situe entre les deux. Pour viser 3–4 points sur le second jeu, il faudrait un ajustement séparé de Lance ou de Spores, non effectué ici.
-- **Victoires globales** : 60,2 % (réglage), 62,0 % (second jeu), **61,1 % (ensemble)** contre 59,7 / 61,6 / 60,7 avant le changement. La hausse (+0,5 / +0,4 / +0,4 point) vient uniquement de Gravité ; ces taux restent sous les 64,6 % du cumul des deux runs précédents de 96 parties (non graines) et sous les 74,0 % du deuxième rééquilibrage. Cible 57–64 % respectée.
-- **Stabilité par blocs (build final, 64 parties par sort et par bloc)** :
-  - Réglage — bloc 0 : Lance 35/64, Spores 42/64, Gravité 40/64 (niveau 9 : 23 / 41 / 31) ; bloc 1 : 40, 34, 39 (26 / 28 / 28) ; bloc 2 : 42, 34, 41 (31 / 26 / 35). Totaux Gravité 40 + 39 + 41 = 120 ; niveau 9 31 + 28 + 35 = 94.
-  - Second jeu — bloc 0 : Lance 46/64, Spores 41/64, Gravité 34/64 (niveau 9 : 35 / 36 / 29) ; bloc 1 : 42, 35, 42 (29 / 27 / 30) ; bloc 2 : 37, 37, 43 (29 / 38 / 36). Totaux Gravité 34 + 42 + 43 = 119 ; niveau 9 29 + 30 + 36 = 95.
-- **Autres mesures (build final)** : réglage 8,31 éliminations par partie, durée médiane 278,3 s = 4:38 (moyenne 266,7 s = 4:27 ; min 21,9 s ; max 328,4 s = 5:28), niveau 2 moyen 8,46 s, niveau 3 moyen 28,41 s, niveau 6 médian 105,0 s = 1:45, niveau 9 médian 275,7 s = 4:36, vivants moyen 11,27 à 2 min / 6,55 à 4 min, hpMin moyen 0,50, XP total moyen 2 906. Second jeu : 8,67 éliminations, durée médiane 279,0 s = 4:39 (moyenne 273,7 s = 4:34 ; min 102,5 s = 1:43 ; max 323,7 s = 5:24), niveau 2 moyen 8,51 s, niveau 3 moyen 29,31 s, niveau 6 médian 104,7 s = 1:45, niveau 9 médian 275,7 s = 4:36, vivants 11,26 / 6,26, hpMin 0,51, XP moyen 3 038. Ensemble : 8,49 éliminations, durée médiane 4:38, XP moyen 2 972 (XP calculée avec le seuil Gravité 8→9 à 560). 0 violation du seuil bots, 0 bot descendu, 0 erreur JavaScript sur les 1 152 parties.
-- **Essais écartés** : XP Gravité ×1,40 (64 graines par jeu : niveau 9 à 36/64 et 43/64, victoires 38/64 et 44/64, sur-correction) ; seuil 560 + XP ×1,38 / seuil 660 (niveau 9 35/64 et 33/64, victoires 40/64 et 42/64, sur-correction) ; seuil 560 + Spores ×1,35 (réglage 118 victoires et 102 niveaux 9, mais le niveau 9 Spores monte et l'essai Spores ×1,38 avec seuil 8→9 à 1000 donne 101 victoires et 84 niveaux 9 sur le second jeu, écarté). Le réglage Gravité seul est celui qui améliore le niveau 9 sans dégrader le second jeu.
-- **Conclusion** : le niveau 9 est corrigé et homogène (49,0 / 49,5 / 48,4–52,6 % selon le jeu ; écarts 7,8 / 4,2 / 5,9 points). Les victoires globales restent dans la cible (61,1 % sur 1 152 parties). L'écart de victoires reste toutefois à 6,2 points sur le second jeu (4,9 points sur l'ensemble) : il est dû à Lance–Spores et ne peut pas être réduit par un changement limité à Gravité.
+## 6. Limites et reste à faire
 
-### 8. Sixième ajustement — XP de Lance et Spores, revalidation des deux jeux
+- **Non testé sur un vrai téléphone** : le rendu tactile est vérifié en émulation navigateur 844×390 avec `?touch=1` (joystick, boutons SAUT / DASH / TIR, deux emplacements d'éléments et boutons de cartes visibles) ; les gestes tactiles réels (glisser pour viser, tap sur carte) n'ont pas été rejoués.
+- **Pas de playtest humain** : les cibles d'équilibrage reposent sur le pilote simulé (`tests/sim.js`), qui reste une approximation d'un joueur prudent.
+- **Didacticiel** : il se lance toujours (11 étapes, 20 vivants, aucune erreur console) mais son parcours complet n'a pas été rejoué après la refonte ; son texte peut encore parler des « sorts ».
+- **Détails de debug** : `tests/sim.js` renvoie encore des champs de debug (`pwTries`, `pwFails`, `ultF`, `visUltF`, `cdUltF`, `chUltF`, `dbg`) sans effet sur le jeu ; `powerCount` n'est plus alimenté.
+- **Captures** : prises dans le navigateur de test sans capture de souris ; l'indice « Cliquez dans l'arène pour capturer la souris et tirer » a été masqué pour les captures (il disparaît de lui-même en jeu réel une fois la souris capturée).
+- **Non fait, comme demandé** : aucune publication, aucun envoi GitHub / itch.io, aucun zip v150 régénéré (`runefall-arena-3d-v3.2.zip` reste la version antérieure).
 
-Build final : `script.js` sha1 `275bcd5186f392c475bff67cdd4eeb9c20733f83`, `index.html` sha1 `543715167c3751fad9e9f96f729dda234130e07e`. `node --check script.js` OK. Aucune publication.
+## 7. Refonte carte v151 (même session, non publiée)
 
-- **Changement (joueurs uniquement)** : Lance — XP joueur ×1,34 → **×1,333** et seuil 8→9 760 → **785 XP** (nouvelle constante `XP_PLAYER_LANCE_L9` dans `xpNeedFor`) ; Spores — XP joueur ×1,34 → **×1,3412**, seuil 8→9 inchangé (760) ; Gravité — inchangée (XP ×1,30, seuil 8→9 560 XP). Aucun sort, aucun dégât, aucune règle de niveau des bots et aucun texte d'interface ne changent.
-- **Ennemis strictement inchangés** : `BOT_BASE_HP` 80, `BOT_TIER_HP` 1,0 / 1,1 / 1,25 / 1,4, `BOT_VS_BOT` 0,02 (0,04 en début de partie), `BOT_TO_PLAYER` 1,35, `XP_TABLE` inchangée, bots à ×0,62 pour l'XP. Les seuils 785 (Lance) et 560 (Gravité) ne s'appliquent qu'au joueur (`e.isPlayer`) : les bots gardent 760 XP pour le 8→9. Leurs sorts gardent leurs valeurs (brume 3,9 m / 0,55 s / 15 %, orbe 4,6 m / 2,0 s / attraction 5,7 / 38 dégâts sans ralentissement, Lance 0,88 s, Gravité 1,35 s).
-- **But** : réduire l'écart de victoires entre Lance et Spores (5,2 points en réglage, 6,2 points sur le second jeu) avec un réglage léger d'XP et de seuil, sans relever les victoires globales.
-- **Protocole** : `tests/sim.js` inchangé, `maxTime` 400 s, partie de chauffe, `Math.random = mulberry32(graine)` avant chaque partie, 3 blocs de 64 parties ; mêmes deux jeux de graines que le cinquième ajustement :
-  - jeu de réglage : Lance 100000–100191, Spores 110000–110191, Gravité 120000–120191 ;
-  - second jeu : Lance 200000–200191, Spores 210000–210191, Gravité 220000–220191.
-- **Contrôles** : 24/24 parties rejouées à l'identique sur le build final (3 sorts × 2 jeux × graines 40–43 : issue, durée, niveau, éliminations, niveau 9). Gravité est identique une à une au build précédent (mêmes 120 victoires / 94 niveaux 9 en réglage et 119 / 95 sur le second jeu, mêmes blocs).
-- **Avant / après sur les deux jeux** :
+Date : 19 décembre 2026. `index.html` pointe `style.css?v=163` et `script.js?v=163`. Sauvegarde d'avant session : `backups/v150/` + zip (intacts). Rien n'a été publié ni poussé ; `runefall-arena-3d-v3.2.zip` n'est pas régénéré.
 
-| Jeu (192 parties/sort) | Sort | Victoires avant | Victoires après | Niv. 9 avant | Niv. 9 après |
-|---|---|---|---|---|---|
-| Réglage | Lance | 117/192 (60,9 %) | 113/192 (58,9 %) | 80/192 (41,7 %) | 84/192 (43,8 %) |
-| Réglage | Spores | 110/192 (57,3 %) | 113/192 (58,9 %) | 95/192 (49,5 %) | 95/192 (49,5 %) |
-| Réglage | Gravité | 120/192 (62,5 %) | 120/192 (62,5 %) | 94/192 (49,0 %) | 94/192 (49,0 %) |
-| Réglage | Total | 347/576 (60,2 %) | 346/576 (60,1 %) | 269/576 (46,7 %) | 273/576 (47,4 %) |
-| Second jeu | Lance | 125/192 (65,1 %) | 122/192 (63,5 %) | 93/192 (48,4 %) | 86/192 (44,8 %) |
-| Second jeu | Spores | 113/192 (58,9 %) | 114/192 (59,4 %) | 101/192 (52,6 %) | 109/192 (56,8 %) |
-| Second jeu | Gravité | 119/192 (62,0 %) | 119/192 (62,0 %) | 95/192 (49,5 %) | 95/192 (49,5 %) |
-| Second jeu | Total | 357/576 (62,0 %) | 355/576 (61,6 %) | 289/576 (50,2 %) | 290/576 (50,3 %) |
-| Ensemble (384/sort) | Lance | 242/384 (63,0 %) | 235/384 (61,2 %) | 173/384 (45,1 %) | 170/384 (44,3 %) |
-| Ensemble (384/sort) | Spores | 223/384 (58,1 %) | 227/384 (59,1 %) | 196/384 (51,0 %) | 204/384 (53,1 %) |
-| Ensemble (384/sort) | Gravité | 239/384 (62,2 %) | 239/384 (62,2 %) | 189/384 (49,2 %) | 189/384 (49,2 %) |
-| Ensemble (384/sort) | Total | 704/1 152 (61,1 %) | 701/1 152 (60,9 %) | 558/1 152 (48,4 %) | 563/1 152 (48,9 %) |
+### 7.1 Géométrie
 
-- **Écart de victoires** : réglage 62,5–58,9 % = **3,6 points** (7 parties ; Lance = Spores = 113), contre 5,2 points avant ; second jeu 63,5–59,4 % = **4,2 points** (8 parties), contre 6,2 avant ; ensemble 62,2–59,1 % = **3,1 points** (12 parties), contre 4,9 avant. L'écart Lance–Spores passe de 5,2 à 3,6 points (réglage) et de 6,2 à 4,2 points (second jeu).
-- **Victoires globales** : 346/576 (60,1 %) en réglage, 355/576 (61,6 %) sur le second jeu, **701/1 152 (60,9 %)** sur l'ensemble, contre 347 / 357 / 704 (60,2 / 62,0 / 61,1 %) avant : aucune hausse (−1, −2 et −3 victoires). Ces taux restent dans la cible 57–64 % et sous les 64,6 % du cumul des deux runs précédents de 96 parties.
-- **Niveau 9** : réglage 43,8–49,5 % = **5,7 points** (contre 7,8 avant) ; second jeu 44,8–56,8 % = **12,0 points** (contre 4,2 avant) : Lance monte moins souvent au niveau 9 (86 au lieu de 93) et Spores plus souvent (109 au lieu de 101) ; ensemble 44,3–53,1 % = **8,8 points** (contre 5,9 avant). La fréquence globale du niveau 9 reste stable : 273/576 (47,4 %), 290/576 (50,3 %), 563/1 152 (48,9 %). L'homogénéité du niveau 9 n'est donc plus garantie sur le second jeu ; elle n'était pas l'objet de ce sixième ajustement.
-- **Stabilité par blocs (build final, 64 parties par sort et par bloc)** :
-  - Réglage — bloc 0 : Lance 35/64 (niveau 9 : 27), Spores 42/64 (39), Gravité 40/64 (31) ; bloc 1 : 36 (26), 36 (29), 39 (28) ; bloc 2 : 42 (31), 35 (27), 41 (35).
-  - Second jeu — bloc 0 : Lance 47/64 (34), Spores 38/64 (33), Gravité 34/64 (29) ; bloc 1 : 39 (28), 38 (34), 42 (30) ; bloc 2 : 36 (24), 38 (42), 43 (36).
-- **Autres mesures (build final)** : réglage 8,40 éliminations par partie, durée médiane 278,35 s = 4:38 (moyenne 267,9 s = 4:28 ; min 21,9 s ; max 323,9 s = 5:24), niveau 2 moyen 8,45 s, niveau 3 moyen 28,47 s, niveau 6 médian 104,85 s = 1:45, niveau 9 médian 275,8 s = 4:36, vivants moyens 11,19 à 2 min / 6,44 à 4 min, hpMin moyen 0,50, XP totale moyenne 2 913. Second jeu : 8,67 éliminations, durée médiane 279,0 s = 4:39 (moyenne 274,1 s = 4:34 ; min 103,1 s = 1:43 ; max 321,0 s = 5:21), niveau 2 moyen 8,52 s, niveau 3 moyen 29,36 s, niveau 6 médian 104,6 s = 1:45, niveau 9 médian 275,6 s = 4:36, vivants 11,31 à 2 min / 6,26 à 4 min, hpMin 0,52, XP moyenne 3 039. Ensemble : 8,54 éliminations, durée médiane 278,6 s = 4:39, XP moyenne 2 976 (calculée avec les seuils 8→9 785 pour la Lance, 760 pour Spores, 560 pour Gravité). 0 violation du seuil bots, 0 bot descendu sur les 1 152 parties.
-- **Essais écartés** (les petites variations de seuil ou d'XP déplacent les victoires de ±3 à ±17 parties sur les graines fixes, d'où de nombreux essais) :
-  - Lance : XP ×1,32 (réglage 130 victoires, second jeu 108) ; XP ×1,30 + seuil 8→9 660 (réglage 134) ; seuil 8→9 780 ou 800 seul (réglage 112, mais second jeu 125–126) ; seuil 8→9 820 (réglage 110) ; XP ×1,333 + seuil 8→9 790 (112 / 124) ; XP ×1,332 + seuil 790 (108 / 118) ; XP ×1,334 + seuil 785 (117 / 122) ; XP ×1,335 + seuil 780 (117 / 123) ; seuils 1→2 et 2→3 relevés (réglage 119) ; seuil 7→8 700 + 8→9 720 (réglage 119). Retenu : XP ×1,333 + seuil 8→9 785 (réglage 113 / second jeu 122).
-  - Spores : XP ×1,342 (114 / 118) ; ×1,345 (116 / 118) ; ×1,35 (118 / 123) ; ×1,342 + seuil 8→9 800 (111 / 116) ou 790–795 (110–111) ; seuil 8→9 730 seul (112 / 117) ; ×1,341 (111 / 116) ; ×1,3415 (112 / 117) ; ×1,343 + seuil 790–800 (réglage 116–117) ; ×1,344 + seuil 810 (113 / 121) ; seuils 1→2 ou 2→3 abaissés (réglage 119 / 116) ; seuils 7→8 620–650 + 8→9 800 (réglage 119 / 108) ; ×1,37 + seuil 830 (réglage 118). Retenu : XP ×1,3412 (réglage 113 / second jeu 114).
-- **Conclusion** : l'écart de victoires est ramené à **3,6 points** sur le jeu de réglage et **4,2 points** sur le second jeu (3,1 points sur l'ensemble), contre 5,2 et 6,2 avant. Les victoires globales baissent légèrement (346 / 355 / 701 contre 347 / 357 / 704) et les ennemis restent strictement inchangés. Le niveau 9 reste stable en fréquence globale (48,9 %), mais il est plus dispersé sur le second jeu (12,0 points d'écart contre 4,2 avant) ; si une homogénéité stricte du niveau 9 sur ce jeu est exigée, il faudra un ajustement complémentaire ciblé sur le niveau 9.
+- Altitudes inchangées : `LEVEL_Y = [0, 7.5, 15.5]`. Rayons : `LEVEL_R = [72, 42, 25]` (avant 58 / 34 / 20, soit +24 à +25 % en rayon et ×1,55 en surface au sol). Terrasse et sommet sont des dalles posées sur colonnade (dessus 7,52 / 15,52 ; dessous 6,9 / 14,7) ; `CLIFF_RMIN = [0, 26.2, 0]` : l'alt. 0 est continue sous la montagne.
+- Rampes : `r01s (0,56)→(0,42)`, `r01w (−56,0)→(−42,0)` (largeur 6,6), `r12n (0,−39)→(0,−25)`, `r12e (39,0)→(25,0)` (largeur 6,0) ; le sommet de chaque rampe arrive au bord de la dalle.
+- Brume `MIST_SEQ = [72, 62, 53, 46, 40, 35, 29, 21, 14, 7.5, 3, 0]` ; pulse 7,5 s ; portails p0a/p0b (44,35 ↔ 24,17) et p1a/p1b (31,−21 ↔ 13,−6) ; 8 pièges ; spawn joueur (0, 58) ; spawns bots : rayons [46,5–67,5] / [28,2–38,8] / [13,5–21,8], distance ≥ 5,5 m entre bots.
+- Dessous : 10 poteaux `support` (r 33,5, angles 18° + 36k), 8 poteaux `tall` (r 20,5, angles 22,5° + 45k), 5 rochers bas, 4 PointLights (3 cyan à y 5,6, 1 chaude centrale à y 11,2) + poussières cyan. Aucun mur de remplissage.
 
-### 9. Septième ajustement — niveau 9 de Spores (XP ×1,342, seuils 1→2 à 85 XP et 8→9 à 805 XP), revalidation des deux jeux
+### 7.2 Collisions (mapcheck, `tests/mapcheck-player-result.json`)
 
-Build final : `script.js` sha1 `c6a1b3c031d46a9127dfc38791465532aa0708ba`, `index.html` sha1 `543715167c3751fad9e9f96f729dda234130e07e`. `node --check script.js` OK. Aucune publication.
+- 4 rampes : montée 1,90 s, descente 1,63 s, écart de hauteur 0, écart latéral 0 ; après le sommet, le joueur continue 12,2 m sur la dalle sans retomber ni traverser.
+- Chocs : poteau `support` (terrasse, sommet) → arrêt à 2,6 m du centre, marge 0,38 m, caméra 0,50 m hors du fût ; ruine jardin marge 0,38 m ; côtés de rampes bloqués (x 3,56 / z 3,26) ; bord alt. 0 arrêté à r 71,25 ; garde-corps terrasse r 26,2 (caméra 26,35) ; chute terrasse → alt. 0 atterrissage r 42,25 (−11,1 PV) ; chute sommet → terrasse r 26,5, puis au bord ouest le joueur redescend la rampe r01w jusqu'à l'alt. 0 (r 56).
+- Caméra sur rampe : écart max 0,01 m entre la caméra et le joueur (96 échantillons).
+- Traversée du dessous de part en part : 84 m en 8,23 s (idéal 8,24 s à 10,2 m/s), marge mini 0,38 m aux poteaux, écart de trajectoire 0,35 m (aucun mur).
+- Projectiles et zones : lame de vent, bombe, tornade bloquées derrière un poteau (100 PV intacts) et touchant en champ libre (88 / 78 / 86 PV) ; LOS coupée par un poteau ; bot alt. 0 intact sous une explosion alt. 1 ; les projectiles butent aussi sur la pente des rampes ; reculs par `moveEntity` (collisionnés).
 
-- **Changement (joueur Spores uniquement)** : XP joueur Spores ×1,3412 → **×1,342** ; nouveau seuil 1→2 du joueur Spores à **85 XP** (au lieu de 90 ; `XP_PLAYER_SPORES_L2`) et seuil 8→9 du joueur Spores à **805 XP** (au lieu de 760 ; `XP_PLAYER_SPORES_L9`) dans `xpNeedFor`. Lance (XP ×1,333, seuil 8→9 785 XP) et Gravité (XP ×1,30, seuil 8→9 560 XP) sont inchangées par rapport au sixième ajustement ; aucun sort, aucun dégât, aucune règle de niveau des bots et aucun texte d'interface ne changent. Aucun levier de dégâts, de cadence, de portée ou de ralentissement n'est retenu.
-- **Ennemis strictement inchangés** : `BOT_BASE_HP` 80, `BOT_TIER_HP` 1,0 / 1,1 / 1,25 / 1,4, `BOT_VS_BOT` 0,02 (0,04 en début de partie), `BOT_TO_PLAYER` 1,35, `XP_TABLE` inchangée, bots à ×0,62 pour l'XP. Les seuils 85, 805, 785 et 560 ne s'appliquent qu'au joueur (`e.isPlayer`) : les bots gardent toute la table `XP_TABLE` (1→2 à 115, 8→9 à 760). Leurs sorts gardent leurs valeurs (brume 3,9 m / 0,55 s / 15 %, orbe 4,6 m / 2,0 s / attraction 5,7 / 38 dégâts sans ralentissement, Lance 0,88 s, Gravité 1,35 s).
-- **But** : garder l'écart de victoires à 3–4 points sur les deux jeux (idéalement ≤ 4,0 sur le second jeu) tout en rendant le niveau 9 homogène entre les sorts sur les deux jeux, sans relever les victoires globales ni toucher aux ennemis.
-- **Protocole** : `tests/sim.js` inchangé, `maxTime` 400 s, partie de chauffe, `Math.random = mulberry32(graine)` avant chaque partie, 3 blocs de 64 parties ; mêmes deux jeux de graines :
-  - jeu de réglage : Lance 100000–100191, Spores 110000–110191, Gravité 120000–120191 ;
-  - second jeu : Lance 200000–200191, Spores 210000–210191, Gravité 220000–220191.
-- **Contrôles** : sur le build final, les 768 parties Lance et Gravité des deux jeux sont identiques une à une à celles du sixième ajustement (mêmes blocs, mêmes victoires, mêmes niveaux 9 : Lance 113 / 122, Gravité 120 / 119) et les 384 parties Spores sont identiques une à une au candidat mesuré avant application (blocs 39/36/39 et 43/35/37, 114 / 115 victoires, 93 / 100 niveaux 9). Les résultats sont donc reproductibles à l'identique.
-- **Avant / après sur les deux jeux** :
+### 7.3 Bots (12 graines fixes 101–112, profil prudent, combo Vent+Vent, 260 s max, `tests/sim-vv-audit.json`)
 
-| Jeu (192 parties/sort) | Sort | Victoires avant | Victoires après | Niv. 9 avant | Niv. 9 après |
-|---|---|---|---|---|---|
-| Réglage | Lance | 113/192 (58,9 %) | 113/192 (58,9 %) | 84/192 (43,8 %) | 84/192 (43,8 %) |
-| Réglage | Spores | 113/192 (58,9 %) | **114/192 (59,4 %)** | 95/192 (49,5 %) | **93/192 (48,4 %)** |
-| Réglage | Gravité | 120/192 (62,5 %) | 120/192 (62,5 %) | 94/192 (49,0 %) | 94/192 (49,0 %) |
-| Réglage | Total | 346/576 (60,1 %) | **347/576 (60,2 %)** | 273/576 (47,4 %) | **271/576 (47,0 %)** |
-| Second jeu | Lance | 122/192 (63,5 %) | 122/192 (63,5 %) | 86/192 (44,8 %) | 86/192 (44,8 %) |
-| Second jeu | Spores | 114/192 (59,4 %) | **115/192 (59,9 %)** | 109/192 (56,8 %) | **100/192 (52,1 %)** |
-| Second jeu | Gravité | 119/192 (62,0 %) | 119/192 (62,0 %) | 95/192 (49,5 %) | 95/192 (49,5 %) |
-| Second jeu | Total | 355/576 (61,6 %) | **356/576 (61,8 %)** | 290/576 (50,3 %) | **281/576 (48,8 %)** |
-| Ensemble (384/sort) | Lance | 235/384 (61,2 %) | 235/384 (61,2 %) | 170/384 (44,3 %) | 170/384 (44,3 %) |
-| Ensemble (384/sort) | Spores | 227/384 (59,1 %) | **229/384 (59,6 %)** | 204/384 (53,1 %) | **193/384 (50,3 %)** |
-| Ensemble (384/sort) | Gravité | 239/384 (62,2 %) | 239/384 (62,2 %) | 189/384 (49,2 %) | 189/384 (49,2 %) |
-| Ensemble (384/sort) | Total | 701/1 152 (60,9 %) | **703/1 152 (61,0 %)** | 563/1 152 (48,9 %) | **552/1 152 (47,9 %)** |
+- 12/12 parties sans erreur ; 11/12 joueurs simulés vont au bout des 260 s (graine 103 : éliminée à 200 s) ; niveaux 2–4, 1 à 9 éliminations, 5 à 15 vivants.
+- 0 bot coincé sous la montagne (seuil : immobile plus de 10 s ; immobilité max observée 1,4 s), 0 violation de poteau ou de rocher (avant correctif : plusieurs par graine), 0 traversée du corps d'une rampe.
+- Le dessous est réellement utilisé : 52 bots distincts y sont passés (1 à 7 par graine), 164 entrées et 118 sorties (1 à 28 sorties par graine ; 1 à 7 bots ressortis par graine), temps cumulé sous le toit 1 211 s (6,9 à 312 s par graine).
+- Correctifs associés : reculs (Jet torrentiel, vague d'eau du dash) via `moveEntity` ; emprise des rampes côté pied assainie ; seuil bas d'une rampe marché sur le tablier (plus de clipping des jambes).
 
-- **Écart de victoires** : réglage 58,9–62,5 % = **3,6 points** (7 parties : Gravité 120, Spores 114, Lance 113) ; second jeu 59,9–63,5 % = **3,6 points** (7 parties : Lance 122, Gravité 119, Spores 115), soit ≤ 4,0 points comme demandé et contre 4,2 avant ; ensemble 59,6–62,2 % = **2,6 points** (10 parties). L'écart reste dans la cible 3–4 points sur les deux jeux.
-- **Niveau 9** : réglage 43,8–49,0 % = **5,2 points** (10 parties : Gravité 94, Spores 93, Lance 84), contre 5,7 avant ; second jeu 44,8–52,1 % = **7,3 points** (14 parties : Spores 100, Gravité 95, Lance 86), contre 12,0 avant ; ensemble 44,3–50,3 % = **6,0 points** (23 parties sur 384), contre 8,8 avant. La dispersion du niveau 9 est donc nettement réduite sur les deux jeux ; elle reste toutefois un peu au-dessus de l'idéal (≤ 5–6 points) sur le second jeu, où Lance (86) reste 14 parties sous Spores (100). Fréquence globale du niveau 9 : 271/576 (47,0 %), 281/576 (48,8 %), 552/1 152 (47,9 %).
-- **Victoires globales** : 347/576 (60,2 %), 356/576 (61,8 %), **703/1 152 (61,0 %)**, contre 346 / 355 / 701 (60,1 / 61,6 / 60,9 %) au sixième ajustement, soit +1, +1 et +2 victoires (moins de 0,2 point). Elles restent dans la cible 57–64 % et ne dépassent pas celles du cinquième ajustement (347 / 357 / 704) ; aucune hausse n'a pu être évitée avec un couple trouvé.
-- **Stabilité par blocs (build final, 64 parties par sort et par bloc)** :
-  - Réglage — bloc 0 : Lance 35/64 (niveau 9 : 27), Spores 39/64 (33), Gravité 40/64 (31) ; bloc 1 : 36 (26), 36 (32), 39 (28) ; bloc 2 : 42 (31), 39 (28), 41 (35).
-  - Second jeu — bloc 0 : Lance 47/64 (34), Spores 43/64 (37), Gravité 34/64 (29) ; bloc 1 : 39 (28), 35 (30), 42 (30) ; bloc 2 : 36 (24), 37 (33), 43 (36).
-- **Autres mesures (build final)** : réglage 8,39 éliminations par partie, durée médiane 278,3 s = 4:38 (moyenne 268,5 s = 4:28 ; min 21,9 s ; max 325,0 s = 5:25), niveau 2 moyen 8,15 s, niveau 3 moyen 28,54 s, niveau 6 médian 104,55 s = 1:45, niveau 9 médian 275,8 s = 4:36, vivants moyens 11,17 à 2 min / 6,43 à 4 min, hpMin moyen 0,50, XP totale moyenne 2 918. Second jeu : 8,61 éliminations, durée médiane 278,55 s = 4:39 (moyenne 271,3 s = 4:31 ; min 99,5 s = 1:40 ; max 321,5 s = 5:22), niveau 2 moyen 8,30 s, niveau 3 moyen 28,85 s, niveau 6 médian 104,0 s = 1:44, niveau 9 médian 275,8 s = 4:36, vivants 11,35 à 2 min / 6,43 à 4 min, hpMin 0,52, XP moyenne 3 003. Ensemble : 8,50 éliminations, durée médiane 278,3 s = 4:38 (moyenne 269,9 s = 4:30), XP moyenne 2 960 (calculée avec les seuils 8→9 785 pour la Lance, 805 pour Spores, 560 pour Gravité, et 1→2 à 85 pour Spores). 0 violation du seuil bots, 0 bot descendu sur les 1 152 parties.
-- **Essais écartés** (les petites variations d'XP, de seuil ou de sort déplacent les victoires de ±3 à ±17 parties sur les graines fixes, d'où de nombreux essais ; chaque candidat est mesuré sur les 192 graines du jeu de réglage, puis sur le second jeu s'il approche la cible) :
-  - Lance : le réglage du sixième ajustement (XP ×1,333, seuil 8→9 785) reste le seul qui donne 113 victoires en réglage avec 122 sur le second jeu (niveau 9 84 / 86). Essayés sans succès : seuil 8→9 760, 765 ou 770 (réglage 113 / 112 / 112, second jeu 125 / 123 / 123), 780 (112 / 125, niveau 9 80 / 92), 800 (112 / 126), 820 (110 / 125) ; seuil 7→8 600, 605, 610, 620 ou 630 (réglage 114 à 123, second jeu jusqu'à 128) ; seuils 1→2 / 2→3 (110 + 230, 215, 95) ; cadence 0,46, 0,47, 0,475 ou 0,48 (réglage 117, 117, 114, 114 ; second jeu 114 pour 0,475–0,48) ; dégâts ×0,96, ×0,97, ×0,98 (réglage 116 / 131 / 120 ; second jeu 127 pour ×0,96) ; portée 0,34–0,36 s (réglage 124–125) ; combinaisons XP ×1,330–1,342 avec seuils 740–790 et cadence ou dégâts (réglage 112 à 130, jamais 113 avec 121–122 et niveau 9 ≥ 89).
-  - Spores : XP ×1,342 + seuil 8→9 800 + seuil 1→2 85 (réglage 113 / second jeu 116, niveau 9 93 / 100) ; seuil 805 + 1→2 85 (retenu : 114 / 115, 93 / 100) ; seuil 806 ou 808 + 1→2 85 (réglage 114) ; seuil 802–803 + 1→2 85 (réglage 113 / second jeu 116) ; seuil 805 + 1→2 84 ou 86 (réglage 106 / 119) ; seuil 800 + 1→2 80 ou 87 (réglage 116 / 120) ; seuil 7→8 620–655 ou seuil 2→3 170–195 ; XP ×1,341 à 1.344 avec seuils 750–810 (réglage 109 à 121 ; ×1,344 + 810 : 113 / 121) ; ralentissement 0,67 ou 0,71 (114 / 121 et 105), rayon 5,4 (108), DPS ×0,99 (110), seuils 1→2 70 (119). Retenu : XP ×1,342, seuil 1→2 85, seuil 8→9 805.
-- **Conclusion** : l'écart de victoires reste dans la cible **3,6 points sur le jeu de réglage et 3,6 points sur le second jeu** (2,6 points sur l'ensemble), avec un niveau 9 plus homogène sur les deux jeux (5,2 points en réglage et 7,3 points sur le second jeu, contre 5,7 et 12,0 avant ; 6,0 points sur l'ensemble contre 8,8). Les ennemis restent strictement inchangés. Deux limites sont signalées honnêtement : le second jeu garde 7,3 points d'écart de niveau 9 (Lance 44,8 %, Spores 52,1 %) et les victoires globales augmentent de 1 à 2 parties par rapport au sixième ajustement (347 / 356 / 703 contre 346 / 355 / 701), tout en restant sous celles du cinquième (347 / 357 / 704).
+### 7.4 Console et rendu
 
-### Preuve
-- `captures/v148-viseur-tactile.png` — téléphone 844×390 (`?touch=1`), viseur jaune constant au centre de l'écran, HUD et boutons tactiles visibles.
+- 0 erreur console, 0 exception pendant les captures, le mapcheck et les 12 simulations (page v163).
+- `R.gfx()` en partie (1366×768, 3 s après le départ) : 288 appels de rendu, 67 128 triangles, 17 programmes, 4 textures.
+- Limites : pas de test sur un vrai téléphone pour cette refonte ; les 12 graines mesurent le joueur simulé « prudent » ; les bots ne descendent pas les rampes (comme avant : montée uniquement, redescente par portails ou brume).
 
-## 16. Écran de chargement — v149 (19 décembre 2026)
+### 7.5 Captures v151 (`captures/`)
 
-Build : `index.html` sha1 `a475b71e259efe10042d8f97e2381be9d3ed3423`, `style.css` sha1 `b2928917f6d1f64ad04aa8b9af1e21d0143b496d`, `script.js` sha1 `133269c4eb8c1d66e6e3b0463a7f533322ad3156`, `chargement.webp` sha1 `739699592e2dc236c27e95a299f3eff6ca3bd564`. `node --check script.js` OK.
+- `v151-dessous-poteaux.png` — dessous ouvert : poteaux espacés, plafond violet et lampe centrale, cristaux, terrasse et jardins visibles par les ouvertures.
+- `v151-rampe-montee.png` — joueur en cours de montée réel sur r01s (s = 0,48, y = 3,59) : tablier et bords visibles, aucun passage à travers.
+- `v151-dessous-vers-sortie.png` — depuis le dessous vers la sortie est : allée claire, poteaux, jardins et cristaux au-delà.
+- `v151-map-depuis-sommet.png` — depuis le bord du sommet : terrasse annulaire, pièges, rochers, puis jardins et bots en contrebas.
 
-- **Changement** : écran de chargement plein écran `#loading-screen` (z-index 150, sous `#rotate-device` à 200) affiché dès l'ouverture de la page avec l'image d'origine `chargement.webp` (2048×1152, WebP, 778 386 octets ; copie exacte du fichier « Couverture Runefall Arena 3D.webp » du dossier Drive partagé), le texte « Chargement de l'arène… » et une barre animée (fixe si `prefers-reduced-motion`). L'image est préchargée (`<link rel="preload" as="image" fetchpriority="high">`) et affichée en `object-fit: cover`.
-- **Retrait** : dans `script.js`, `hideLoadingScreen()` est appelée après le premier `renderer.render(scene, camera)` de `frame()` ; l'écran passe en fondu (0,45 s, `opacity` + `visibility`) puis est retiré du DOM après 700 ms.
-- **Versions** : `style.css?v=149`, `script.js?v=149` et `chargement.webp?v=149` dans `index.html`. Aucun changement de gameplay, d'équilibrage, de sort ou d'ennemi : `script.js` ne reçoit que le retrait de l'écran de chargement. Les 1 152 parties de la v148 n'ont pas été rejouées (changement visuel).
-- **Vérification navigateur (1280×720)** : avant l'exécution de `script.js`, `#loading-screen` est visible, l'image est chargée (`naturalWidth` 2048, `naturalHeight` 1152) et le pied « Chargement de l'arène… » est centré en bas ; après exécution, `window.__runefall` est présent, `#loading-screen` est retiré du DOM et le menu est visible, sans erreur console. Capture : `captures/v149-ecran-chargement.png`.
-- **Publication** : dépôt GitHub `Hiyod02/runefall-arena-3d` (branche `main`) mis à jour avec les fichiers du jeu (dont `chargement.webp`) et le zip `runefall-arena-3d-v3.2.zip` régénéré (6 fichiers, README et chargement.webp inclus).
+## 8. Refonte session 2 — 3e emplacement, 10 combinaisons, coffre du sommet (non publiée)
+
+Date : 19 décembre 2026. Build mesuré : `index.html?v=179` (`style.css?v=179`, `script.js?v=179`). Rien n'a été publié, commité ni poussé ; le zip `runefall-arena-3d-v3.2.zip` n'est pas régénéré.
+
+### 8.1 Sauvegarde
+
+- `backups/v151/` (copie complète de la version livrée : `index.html`, `style.css`, `script.js`, `tests/`, `README.md`, `RAPPORT-FPS.md`, `vendor/`) et `runefall-arena-3d-v151-sauvegarde.zip` (sha1 `8dc22a0915e888f73122e279c933ff425dd5f0f7`), faits avant toute modification.
+
+### 8.2 Étape 0 — vérification de la session 1
+
+Contrôle de la sauvegarde v151 elle-même (12 graines 101–112, profil prudent Vent+Vent, 260 s, `tests/sim-v151-verify.json`) :
+
+- Grâce de spawn 15 s : 0 dégât pendant la grâce sur les 12 parties ; 1 bot max sur le joueur à l'alt. 0, 2 max au sommet.
+- Bots : 0 coincé, 0 violation de collision (poteau, rampe) ; dessous de montagne utilisé et traversé (1 à 7 bots par graine).
+- 3 cartes en bas sans pause, HUD sans minimap, 6 combinaisons à 2 éléments : conformes (déjà vérifiés en session 1, revus en jeu).
+- **Échec constaté sur la courbe XP de la version livrée** : niveau 2 médian 42,7 s, niveau 5 jamais atteint avant 260 s dans 8/12 parties (niveaux 2 à 4 seulement), vivants 15 à 2 min / 10 à 4 min ; survie 11/12 à 260 s (graine 103 : brume à 200 s).
+- **Corrigé avant la suite** (constantes seulement) : `XP_PLAYER_TABLE = [0, 195, 270, 380, 360, 450, 480, 510, 540, 570, 600, 630]`, `ALT_XP_MULT = [1, 1.7, 2.4]`, `CRYSTAL_TARGET = [40, 32, 18]`, duels bots↔bots `BOT_VS_BOT = 0.47` (amortis après 100 s), dégâts des combinaisons à 3 éléments des bots amortis ×0,62 sur le joueur. Profil de contrôle Vent+Vent sur la v179 (`tests/sim-s2-refvv.json`, 12 graines, 260 s) : survie 12/12, niveau 2 médian 24 s (14,7–27), niveau 3 63,8 s, niveau 4 102,3 s, niveau 5 132,6 s, vivants 11 à 2 min / 8 à 4 min, grâce 0, 1 bot max à l'alt. 0, 2 max au sommet.
+
+### 8.3 Étape 1 — 3e emplacement (fait)
+
+- 2 emplacements au départ ; 3e débloqué au niveau 5 (`gainXp`) ou par la carte « 3e emplacement » du coffre (`unlockSlot3(p, src)`), selon ce qui arrive en premier. Annonce : toast doré « 3e emplacement d'élément débloqué !… », flash, son, secousse du bouton G si verrouillé.
+- HUD : 3 boutons d'élément (R / F / G sur PC, 3 boutons tactiles), nom de la combinaison et recharge. Vérifié au navigateur : G verrouillé → toast + secousse, rien d'autre ; niveau 5 → `loadout [feu, feu, vent]`, combo « Serpent de Flamme » ; carte du coffre → `slot3 {unlocked: true, selected: true}`.
+- Ordre indifférent : `comboKeyFromTriple` trie selon `ELEM_ORDER = ['feu', 'eau', 'vent']` ; les 27 arrangements retombent sur 10 clés (vérifié au navigateur : les 10 combinaisons lancent 10 effets distincts et infligent des dégâts).
+
+### 8.4 Étape 2 — les 10 combinaisons à 3 éléments (fait)
+
+- Recharges 2,2 à 4,6 s (paires : 0,34 à 1,55 s) ; télégraphe au sol 0,8 s avant chaque zone (relevé image par image : `fff` télégraphe 0,45→1,15 s puis explosion ; `eef`, `ffv`, `vve`, `eee`, `vvv` 0,10→0,75 s puis effet à 0,80 s). Dégâts, formes, couleurs et sons propres (10 entrées `sfx` : fournaise, maree, tempete, braise, serpent, source, givre, aile, brume, ether). DoT (Braise) non cumulable, décroissant à la sortie.
+- Première découverte : toast « Nouvelle combinaison : … » + mémorisation dans `profile.combosFound` ; écran menu « Combinaisons » (10 tuiles à 3 éléments + ligne des 6 paires), compteur `x / 10` sur le bouton du menu. Capture : `s2-combos-decouverts.png` (10 / 10, 6 / 6 paires).
+- Bots : paires aux alt. 0 et 1 ; au sommet, Théa `ffv`, Kael `fff`, Noor `ffe`, Loup `eee`, Séléna `eev`, Vesper `fev` (6 des 7 bots du sommet) ; jamais de triple à l'alt. 0. Couleurs des projectiles et zones identiques à celles du joueur.
+
+### 8.5 Étape 3 — coffre du sommet (fait)
+
+- Faisceau : halo doré + cœur clair, 30 m au-dessus du coffre, plus une descente de 9 m sous le sommet pour être vu du dessous de la montagne par les ouvertures (`s2-coffre-faisceau-alt0.png`, `s2-coffre-faisceau-dessous.png`).
+- Objectif : touche **C** ou clic sur le marqueur → « Coffre · distance · monter » (ou « au sommet » à l'alt. 2) ; hors ciblage, le marqueur reprend les cristaux / la zone sûre / la relique. Aucune flèche permanente.
+- Ouverture : rester dans le cercle (rayon 4,2 m) 5 s ; anneau de progression additif + disque qui se remplit (`s2-coffre-anneau.png` à 4,0 s). Vérifié : sortie à 1,2 s → pause, progression conservée ; dégâts → aucune remise à zéro ; bot dans le cercle → pause ; reprise → ouverture à 5,0 s. Un bot seul ne fait avancer le coffre que s'il est venu pour ça (objectif `chest`, après 95 s pour un pillard / 110 s sinon) ; sinon il bloque.
+- Annonces : au départ (« Le coffre d'Aether est apparu au sommet… ») et quand quelqu'un commence (« … ouvre le coffre du sommet ! (à X m) »). Contestation : 2 bots max ciblent le joueur au sommet, 1 max à l'alt. 0 (simulation).
+- Récompense : soin complet, bouclier +45 (25 s), puis 3 cartes en bas sans pause (`s2-coffre-cartes.png` : « 3e emplacement d'élément », « Dash élémentaire renforcé », « Niveau gratuit », kicker COFFRE, état `playing`). Si le 3e emplacement est déjà pris : pouvoir élémentaire rare, dash renforcé (rang < 2), niveau gratuit (repli soin si tout est pris). Le coffre et son faisceau disparaissent après ouverture ; un seul coffre par partie.
+
+### 8.6 Étape 4 — objectifs par altitude et pluie de cristaux (fait)
+
+- Alt. 0 et dessous : cristaux, couvertures, aucune relique ni coffre. Alt. 1 : autel-relique temporaire près de (27, −7) (rayon 1,8 m) → +15 % de vie, +20 % de dégâts, +12 % de vitesse pendant 20 s, réapparition 45 s ; prioritaire dans l'objectif quand il est actif. Alt. 2 : coffre.
+- Un seul événement : `CRYSTAL_RAIN` à 120 s pendant 32 s sur une altitude tirée au sort, faisceau violet/cyan distinct de l'or du coffre, jusqu'à 46 cristaux temporaires (valeur ×1,1). Vérifié : actif à 122 s, terminé à 158 s, 46 cristaux ; objectif « Cristaux ×N · distance ».
+
+### 8.7 Étape 5 et mesures (12 graines fixes 101–112, profil actif « équilibré »)
+
+Profil mesuré : prudent, combine les 6 paires puis les 10 triples (rotation entre deux combats, au plus tard toutes les 8 s ; changement de combo forcé toutes les 4 s — `tests/sim.js` options `rotatePairs: true, useThird: true, seekChest: true, climbLvl1: 3`), vise le coffre, montée à l'alt. 2 dès le niveau 3, 480 s max, page fraîche v179. Résultats : `tests/sim-s2-main.json`.
+
+| Graine | Niv. 2 | Niv. 3 | Niv. 4 | Niv. 5 | Niv. 6 | Vivants 120 s | Vivants 240 s | Fin | Coffre |
+|---|---|---|---|---|---|---|---|---|---|
+| 101 | 30,0 | 88,0 | 123,9 | 152,3 | 161,3 | 14 | 10 | victoire 322,5 s | joueur 122 s |
+| 102 | 33,9 | 75,9 | 81,6 | 92,1 | 118,6 | 15 | 5 | victoire 363,0 s | joueur 84 s |
+| 103 | 55,1 | 240,8 | 249,6 | 257,5 | 268,4 | 18 | 11 | victoire 398,0 s | bot 132 s |
+| 104 | 23,0 | 61,5 | 97,4 | 100,9 | 130,2 | 12 | 4 | victoire 338,0 s | joueur 115 s |
+| 105 | 53,0 | 114,0 | — | — | — | 12 | — | défaite 129,0 s (pulse du sommet) | non ouvert |
+| 106 | 32,5 | 82,4 | 107,5 | 119,1 | 134,6 | 14 | 10 | victoire 374,2 s | bot 111 s |
+| 107 | 28,5 | 112,8 | 118,6 | 131,6 | 166,2 | 16 | 9 | victoire 396,4 s | bot 109 s |
+| 108 | 29,2 | 80,0 | 106,3 | 125,9 | 143,7 | 15 | 11 | victoire 364,5 s | bot 104 s |
+| 109 | 18,8 | 68,3 | 104,1 | 111,8 | 129,4 | 14 | 7 | victoire 334,1 s | bot 108 s |
+| 110 | 32,7 | 62,0 | 78,5 | 87,5 | 119,0 | 16 | 4 | victoire 338,1 s | joueur 69 s |
+| 111 | 68,1 | 114,7 | 121,8 | 136,7 | 161,7 | 15 | 7 | victoire 345,7 s | bot 106 s |
+| 112 | 68,6 | 93,1 | 121,5 | 144,1 | 152,8 | 13 | 5 | victoire 362,5 s | joueur 112 s |
+
+- **Survie d'un joueur prudent** : 12/12 au-delà de 2 min (min 129 s) ; 11/12 victorieuses, 1 défaite (pulse de brume du sommet à 129 s).
+- **Courbe XP** : niveau 2 médian 32,5 s (18,8–68,6 s), niveau 3 82,4 s, niveau 4 107,5 s, niveau 5 125,9 s (2:06 ; 11/12 avant 260 s, plage 87,5–257,5 s ; la 12e meurt avant), niveau 6 143,7 s, niveau 7 166,0 s. Écarts médians : 50 / 25 / 18 / 18 s (les paliers 4→5 et 5→6 sont souvent raccourcis par la carte « Niveau gratuit » du coffre).
+- **Vivants** : 2 min médiane 14 (12–18, moyenne 14,5) ; 4 min médiane 7 (4–11, moyenne 7,55 sur 11). **Durée** : 11 victoires entre 322 et 398 s (5 min 22 à 6 min 38, médiane 5 min 46), 1 défaite à 129 s → partie de 5 à 7 min.
+- **Coffre** : ouvert dans 11/12 parties, **5 fois par le joueur** (69–122 s) et 6 fois par un bot du sommet (104–132 s) ; 1 partie sans ouverture (défaite à 129 s) ; progression max 5 s partout, contestation observée.
+- **Tirs par combinaison** (1 752 tirs, 12 parties) : Lame de vent 17,9 %, Éclats de glace 13,0 %, Boule explosive 12,2 %, Vapeur brûlante 7,2 %, Pluie de Givre 5,5 %, Tornade de feu 5,4 %, Aile Incendiaire 5,4 %, Nuage de Braise 4,4 %, Équilibre d'Éther 4,2 %, Source Bouillante 4,1 %, Jet torrentiel 3,9 %, Cœur de Fournaise 3,6 %, Pas de Tempête 3,4 %, Brume Tourbillonnante 3,4 %, Serpent de Flamme 3,3 %, Lame de Marée 3,1 %. **Aucune combinaison au-dessus de 50 %** ; pire partie : 31,9 % (graine 103, Lame de vent).
+- **Découvertes** : 16 / 16 combinaisons découvertes dans 11/12 parties (6 dans la partie perdue à 129 s).
+- **Bots (audit, 12 graines, 330 s, `tests/sim-s2-audit.json`)** : 0 bot coincé (immobilité max 1,5 s), 0 violation poteau/rocher/rampe sur les 12 graines ; dessous de montagne : 2 à 36 entrées, 1 à 31 sorties par graine, 2 à 6 bots distincts par graine, 29 à 226 s cumulées sous le toit (11/12 graines avec sorties = entrées ou entrées − 1). 1 bot max cible le joueur à l'alt. 0, 2 max au sommet ; 0 dégât pendant la grâce 15 s (premier dégât entre 16,1 et 121,5 s).
+- **Console** : 0 erreur, 0 exception sur le lot final, les captures, le mapcheck et les trois lots de simulation (v179).
+
+### 8.8 Mapcheck (v178, logique inchangée en v179) — `tests/mapcheck-player-result.json`
+
+- Rampes : 4/4 montée et descente OK ; chocs, chutes, caméra sur rampe OK.
+- Projectiles : poteau coupe lame / bombe / tornade ; bot alt. 0 intact sous une explosion alt. 1 ; **nouveau test `rampSlope`** : lame de vent tirée de l'alt. 0 dans l'axe de `r01s` → meurt sur la pente (s = 0,11, lat 0, hauteur 1,6 m), n'atteint ni le bot placé sur la terrasse au-delà du haut (alt. 1, 100 PV intacts) ni celui placé sous la terrasse au même endroit (alt. 0, 100 PV intacts). `ok: true`.
+
+### 8.9 Captures session 2 (`captures/`)
+
+- `s2-coffre-faisceau-alt0.png` — faisceau doré du coffre vu de l'altitude 0 (r 58 m), objectif « Coffre · 58 m · monter ».
+- `s2-coffre-faisceau-dessous.png` — colonne de lumière du coffre vue du dessous de la montagne (alt. 0, r 34 m), objectif « Coffre · 34 m · monter ».
+- `s2-coffre-anneau.png` — anneau d'ouverture en cours (4,6 / 5 s) autour du coffre, objectif « Coffre · 4 m · au sommet ».
+- `s2-coffre-cartes.png` — 3 cartes de récompense du coffre en bas pendant le combat (soin complet, bouclier 45, temps 00:06).
+- `s2-hud-3-emplacements.png` — HUD 3 emplacements (Feu + Eau + Vent) et « Équilibre d'Éther », orbe en vol.
+- `s2-combo-fev.png` — Équilibre d'Éther après explosion (anneau de poussée, bot repoussé, soin).
+- `s2-combo-fff.png` — Cœur de Fournaise (explosion de zone orange, « 56 » sur le bot).
+- `s2-combo-eef.png` — Source Bouillante (colonne de geyser sur les bots).
+- `s2-combo-ffv.png` — Serpent de Flamme (tornade serpentante sur le bot).
+- `s2-combo-vve.png` — Brume Tourbillonnante (vortex blanc autour des bots).
+- `s2-combo-eee.png`, `s2-combo-eev.png` — Lame de Marée et Pluie de Givre (HUD et combo visibles, effet peu lisible sur la capture pour `eee`).
+- `s2-combos-decouverts.png` — écran menu « Combinaisons à 3 éléments : 10 / 10 » + 6 paires.
+
+### 8.10 Ce qui reste pour la session 3
+
+- Playtest humain (PC et vrai téléphone) : ressenti des 10 triple combos, lisibilité du faisceau, rythme du coffre ; les mesures reposent sur le pilote simulé.
+- Le pilote simulé « équilibré » reste plus faible qu'un joueur Vent+Vent : les bots du sommet ont été amortis (×0,62) pour qu'un joueur de niveau 3–4 ne meure pas en un sort ; à réévaluer avec de vrais joueurs.
+- Niveau 5 parfois tardif quand le coffre est déjà pris par un bot (graine 103 : 257 s) : envisager un rattrapage XP sur les terrasses après 150 s.
+- `tests/sim.js` garde des champs de debug hérités (`pwTries`, `pwFails`, `ultF`…) sans effet sur le jeu ; unifier le test de pente des projectiles avec `rampSolidAt` si on retouche les rampes.
+- Relique des terrasses : peu ramassée par le pilote simulé (1 partie sur 12 suivie jusqu'au bout) ; à vérifier en jeu réel.
+- Non fait, comme demandé : aucune publication, aucun commit, aucun zip régénéré.
+
+## 9. Refonte session 3 — bots élémentaires, équilibrage prouvé, didacticiel, finitions (non publiée, v191 ; reprise de l'équilibrage coffre au § 10, v221)
+
+### 9.1 Sauvegarde et fichiers modifiés
+- **Sauvegarde avant tout changement** : `backups/v179/` + `runefall-arena-3d-v179-sauvegarde.zip`, sha1 `10e9af2722daffde0b29aa60819e4a223636cf00`.
+- **Fichiers modifiés** : `index.html` (`?v=191`, compteur didacticiel par défaut « Étape 1 / 8 »), `script.js` (bots élémentaires, alertes de champion, correctif rampe v188, didacticiel 8 étapes, guide « dessous » stable), `style.css` (bloc session 3 : `.np-elem`, taille des noms), `tests/sim.js` (profils prudent / moyen / agressif, `fixedCombo`, évasion sommet, clamps de brume), `tests/s3/*.json` (mesures), `captures/s3-*.png`, `FICHE-ITCH.md` (textes français), `README.md`, `RAPPORT-FPS.md` (ce § 9). Non modifiés : `vendor/`, `chargement.webp`. Rien n'est commité ni publié.
+- **Builds** : v180 = bots + didacticiel ; v181–v187 = réglages d'équilibrage ; **v188 = dernier build d'équilibrage, mesuré** ; v189–v191 = correctifs du didacticiel uniquement (aucun changement de combat ni d'IA). Toutes les mesures de ce § ont été refaites sur v188.
+
+### 9.2 Étape 0 — vérification de la session 2 (avant ajout, artefacts session 2)
+- 3e emplacement : débloqué au niveau 5 ou par le coffre (vérifié sur les données de la session 2) ; 10 combinaisons à 3 éléments fonctionnelles (10 triples utilisées, 6 bots du sommet sur 7 en triple) ; coffre annoncé par faisceau, anneau d'ouverture 5 s contesté ; récompense en 3 cartes sans pause ; grâce de spawn 15 s (0 dégât subi avant 16 s) ; profil prudent survivant toujours plus de 2 min ; vivants médians 14 à 2 min et 7 à 4 min ; 0 bot coincé sous la montagne ; collisions sans traversée (mapcheck `ok: true`, 4/4 rampes).
+- **Nouveau contrôle v187** : l'audit a trouvé 3 traversées du bas de la rampe `r01s` par un bot (graine 106, alt. 0, hors montée). **Corrigé en v188** : un bot qui ne monte pas contourne le corps de la rampe de son étage. Audit final : 0 violation.
+
+### 9.3 Étape 1 — bots élémentaires lisibles et justes (fait, v180–v188)
+- Élément dominant visible de loin : robe / chapeau teintés à 68 % vers la couleur de l'élément, cône / anneau / orbe du bâton à cette couleur, anneau au sol ; à moins de 28 m, même altitude et ligne de vue : icône d'élément + nom + barre de vie (`.np-elem`). Capture `s3-bot-elementaire.png`.
+- Alt. 0 et dessous : paires seulement, 1 bot max cible le joueur (`onPlayerAlt0Max` = 1 sur les 72 parties), réaction lente, tirs souvent ratés (`lowMiss`), télégraphe au sol 0,8 s (conservé). Alt. 1 : 2 bots max sur le joueur, couvertures et rampes. Sommet : `onPlayerMax` = 2 sur toutes les parties ; un champion (ou la Légende) peut lancer une triple, annoncé dès l'approche (toast « Champion du sommet : … », toast de zone, son, 24 s de récupération) — vérifié : « Champion du sommet : Vesper Couronne-des-Cimes — Équilibre d'Éther (Feu + Eau + Vent) ! », capture `s3-champion-annonce.png` ; échappatoire par les rampes ou le dessous (pilote simulé : évasion sommet → alt. 1).
+- Bots entre eux, fuite sous 25–30 % de vie, soin par la relique des terrasses (+35 % PV, réapparition 26 s, jusqu'à 4 soins par partie dans les mesures), contestation du coffre à 140 s (pillard) / 160 s. Aucun effet cumulable (inchangé). Grâce de spawn : 0 dégât dans les 72 parties.
+
+### 9.4 Étape 2 — protocole reproductible
+- **Protocole S3** : page neuve par graine, PRNG `mulberry32(seed)`, `tests/sim.js` injecté, options `{maxTime: 560, rotatePairs: true, useThird: true, seekChest: true, climbLvl1: 4}` + `profile`. Déterminisme vérifié en v180 : deux exécutions de la graine 101 donnent 19 champs identiques.
+- **Graines nommées** : jeu A (réglage) **101–112** ; jeu B (validation, jamais utilisé pour régler) **201–212** ; combinaisons imposées **301–303** ; audit carte **101–112** (380 s, `botAudit`).
+- **Règle** : on règle sur A, on valide sur B. Un résultat 0 % ou 100 % est traité comme test saturé : le pilote « agressif » v1 (esquive 0,22, pas de priorité cristaux) donnait 0/12 → diagnostic : le pilote simulé mourait au contact sans monter de niveau ; corrigé dans `tests/sim.js` (esquive 0,45, priorité cristaux, seuils 0,16 / 0,18 / 0,2) sans toucher au jeu. Aucun réglage n'a été fait sur B.
+
+### 9.5 Résultats — jeu A (réglage) et jeu B (validation), v188, 12 parties par profil
+| Jeu | Profil | Victoires | Durée des victoires (s) | Niv. 2 médian (s) | Niv. 5 atteint | Niv. 5 médian (s) | Vivants 120 s méd. (min–max) | Vivants 240 s méd. (min–max) | Coffre ouvert | Joueur / Bot |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A | prudent | 6/12 (50 %) | 378,1–403,5 (méd. 389,0) | 34,9 | 11/12 | 153,9 | 15 (14–18) | 8 (6–15) | 11/12 | 2 / 9 |
+| A | moyen | 5/12 (42 %) | 321,6–405,1 (méd. 384,0) | 39,1 | 11/12 | 131,3 | 15 (13–17) | 8 (3–11) | 11/12 | 4 / 7 |
+| A | agressif | 6/12 (50 %) | 368,2–422,4 (méd. 394,9) | 37,3 | 11/12 | 137,1 | 15 (9–18) | 8 (4–11) | 10/12 | 2 / 8 |
+| B | prudent | 8/12 (67 %) | 334,4–431,0 (méd. 365,1) | 32,6 | 10/12 | 131,8 | 15 (12–18) | 8 (7–13) | 11/12 | 3 / 8 |
+| B | moyen | 7/12 (58 %) | 282,2–391,5 (méd. 378,5) | 34,5 | 11/12 | 152,4 | 16 (11–18) | 9 (4–12) | 11/12 | 6 / 5 |
+| B | agressif | 7/12 (58 %) | 279,3–426,2 (méd. 341,3) | 30,5 | 11/12 | 139,6 | 14 (10–16) | 8 (4–10) | 11/12 | 4 / 7 |
+- Ensemble : **39 victoires / 72 parties (54 %)** ; A 17/36, B 22/36. Aucun profil saturé. Les fichiers `tests/s3/setA-*.json` et `setB-*.json` contiennent désormais les mesures v221 (§ 10) ; les lignes v188 d'origine ne sont plus conservées (tableau ci-dessus = synthèse v188).
+- Défaites : surtout la brume extérieure (le pilote simulé reste trop longtemps dehors en fin de partie), et 7 éliminations par des bots (Inès, Yuna, Vesper, Séléna) ou par la pulse du sommet. 2 victoires sous 5 min (279,3 s et 282,2 s), toutes les autres entre 5 et 7 min 11.
+- **Combinaisons imposées** (`fixedCombo`, profil moyen, graines 301–303, 3 parties par combinaison, `tests/s3/combos.json`) : paires **9/18** (ff 2/3, ee 1/3, vv 3/3, fe 1/3, fv 0/3, ev 2/3) ; triples **10/30** (fff 0, eee 3, vvv 1, ffe 0, ffv 0, eef 1, eev 1, vvf 3, vve 1, fev 0) ; total 19/48 (40 %).
+- **Usage** (audit 12 graines, 1 789 tirs) : 16/16 combinaisons utilisées ; part maximale **vv 458 tirs = 25,6 %** (aucune au-dessus de 50 %) ; puis ff 11,7 %, ev 10,7 %, fv 7,4 %, fe 7,3 %, ee 5,6 %, vvf 5,0 %, eev 3,9 %, vvv 3,4 %, fff 2,9 %, eee 3,1 %, fev 2,7 %, eef 2,7 %, ffe 2,7 %, ffv 2,6 %, vve 2,6 %.
+
+### 9.6 Étape 3 — didacticiel et découverte (fait)
+- 8 étapes : se déplacer, combiner deux éléments, tirer, toucher la cible, choisir une carte sans s'arrêter, monter d'altitude, voir le faisceau du coffre, fuir par le dessous. 4 cristaux de 70 XP à l'étape « carte ». Rejouable depuis le menu (`#btn-tutorial`).
+- **Parcours réel mesuré** (v191, page neuve, entrées clavier réelles W / F, clic réel sur la carte de niveau, flèche du guide suivie) : déplacement 0,27 s · combiner 0,07 s · tirer 0,07 s · toucher 1,40 s · carte 0,20 s · monter 1,93 s · faisceau + descente + abri ≈ 1,5 s → **≈ 5,5 s de temps de jeu**, fin : `tutorial.active=false`, `tutDone=true`, nouvelle partie réelle (19 bots, HUD, 20 vivants). Objectif < 60 s atteint.
+- **Deux bugs réels trouvés par ce test et corrigés** : (1) « Avancez de quelques pas » impossible droit devant — le joueur butait sur le pied de la rampe à 3,1 m du départ (< 3,5 m demandés) → distance parcourue comptée, seuil 2,4 m (v189) ; (2) la flèche « fuir par le dessous » visait une cible qui traversait une rampe et faisait remonter à l'étage → cible stable, angle sûr sans rampe (v190–v191).
+- Combinaisons découvertes sur 10 dans le menu : 10 tuiles à 3 éléments avec effets simples + les 6 paires (inconnues tant que non découvertes) ; découvertes par le vrai chemin de sélection (`setPlayerElement`) : 10/10, sauvegardées, toast « Nouvelle combinaison : Feu + Feu + Feu — Cœur de Fournaise ! … » à chaque première découverte. Capture `s3-combinaisons.png`.
+- Aide selon l'appareil : menu PC → aide PC visible, aide mobile masquée ; menu à 844×390 avec `?touch=1` → aide tactile visible, aide PC masquée.
+
+### 9.7 Audit carte et bots (v188, 12 graines 101–112, 380 s, `tests/s3/audit-v188.json` ; audit v221 au § 10.6)
+- **0 bot coincé**, **0 violation d'obstacle**, **0 traversée de rampe**, immobilité maximale 1,7 s ; dessous de montagne : 211 entrées, 180 sorties ; 1 bot max sur le joueur à l'alt. 0, 2 max ailleurs ; 0 dégât pendant la grâce.
+
+### 9.8 Étape 4 — finitions
+- **Nom** : « Runefall Arena 3D » harmonisé (5 endroits dans `index.html`, aucun dans `script.js` ni `style.css`) — liste complète au § 9.12.
+- **Portrait** : à 390×844, `rotateScreen = true`, `state = paused`, écran « Tourne ton téléphone » visible (flex, opacité 1, 390×844), texte « Runefall Arena 3D se joue à l'horizontale, en paysage. Le combat est en pause. » Capture `s3-tourne-telephone.png`.
+- **Plein écran interne** : clic réel sur « Plein écran » du menu → `document.fullscreenElement` actif, libellé « Quitter ». Le jeu remplit la fenêtre.
+- **Petit format** : à 700×420, menu, paramètres, collection, inventaire : `scrollWidth = clientWidth`, `scrollHeight = clientHeight` (aucun débordement) ; la grille des combinaisons défile verticalement dans son panneau (zone de défilement prévue, texte non coupé).
+- **Performances (VM sans GPU, rendu logiciel)** : coût CPU par image mesuré (compteurs internes) PC 1366×768 : **5,9 ms** (rendu 4,5 ms, jeu 1,0 ms ; 360 appels de rendu, 76 k triangles, ombres 2048, AA) ; format téléphone 844×390 `?touch=1` : **5,0 ms** (rendu 4,5 ms, jeu 0,2 ms ; qualité auto basse : `mobileQ = true`, ombres coupées, AA coupé, canvas 844×390). Budget 16,7 ms respecté côté CPU dans les deux cas. Images/s réellement affichées sur la VM : 2,2 (PC) et 8,4 (téléphone) — non représentatif (rendu logiciel). **60 images/s PC et 30 images/s téléphone NON vérifiés sur matériel réel.**
+- **Sons** : timbres distincts par élément (`feu`, `eau`, `vent`), par paire (`explosion`, `vapeur`, `tornade`, `glace`, plus `lance`, `spores`, `gravity`) et par triple (10 sons dédiés : `fournaise`, `maree`, `tempete`, `braise`, `serpent`, `source`, `givre`, `aile`, `brume`, `ether`) ; la brume a son propre son (`mist`) et les alertes de brume gardent leur toast visuel. Volume (curseur 0–100 %) et muet dans les paramètres (master unique). Vérifié par lecture du code et API audio ; **non écouté à l'oreille**.
+- **Textes itch.io** : `FICHE-ITCH.md` réécrit (accroche, description, contrôles PC / téléphone, tags, liste des captures). **Non publié.**
+
+### 9.9 Non atteint / limites (honnête)
+- **Coffre ouvert dans ~1 partie sur 2 : NON atteint en v188** — ouvert dans 65/72 parties (90 %), par le joueur 21 fois et par un bot 44 fois. Reprise en v192–v221 : voir § 10 (v221 : 49/72 = 68 %, dont 13 par un bot ; cible toujours pas validée sur le jeu B).
+- **Aucune combinaison qui gagne presque toujours** : sur 3 graines seulement par combinaison imposée, `vv` (paire), `eee` et `vvf` (triples) gagnent 3/3. **Doute levé au § 10.5** (20 graines, v221) : `eee` est saine (9/20), `vv` (19/20) et `vvf` (15/20) sont confirmées trop fortes — rééquilibrage non fait.
+- Durée : 2 victoires sous 5 min (279 s, 282 s), le reste 5–7 min ; vivants à 2 min médians 14–16 (cible ≈ 14, un peu haut) ; niveau 2 médian 30–39 s (cible ≈ 30 s).
+- Performances réelles PC / téléphone et confort du didacticiel par un vrai débutant : non testés (VM sans GPU, pas d'appareil physique). Intégration dans une vraie iframe itch.io : non testée (test local `tests/iframe-640x360.html` seulement).
+
+### 9.10 Captures session 3 (`captures/`, 1366×768 sauf mention)
+- `s3-menu-final.png` — menu final.
+- `s3-bot-elementaire.png` — deux bots nommés avec icône et couleur d'élément (Feu : Milo Brindepousse ; Vent : Nina Clairvent).
+- `s3-champion-annonce.png` — sommet, faisceau du coffre, toast « Champion du sommet : Vesper Couronne-des-Cimes — Équilibre d'Éther (Feu + Eau + Vent) ! ».
+- `s3-didacticiel.png` — didacticiel en cours : étape 3 / 8 « Tirer », mannequin et flèche « Mannequin · 6 m ».
+- `s3-combinaisons.png` — « Combinaisons à 3 éléments : 10 / 10 » et effets simples.
+- `s3-tourne-telephone.png` — écran portrait 390×844.
+
+### 9.11 Console
+- 0 erreur, 0 exception sur toutes les pages de mesure (A, B, combos, audit), le didacticiel réel, les tests de finition et toutes les captures (v188–v191).
+
+### 9.12 Liste de tous les endroits où un nom du jeu apparaît
+- Nom du jeu « Runefall Arena 3D » (in-game) : `index.html` l.7 `<title>` « Runefall Arena 3D — FPS magique » ; l.14 `aria-label` de l'écran de chargement ; l.22 `aria-label` du canvas ; l.137 titre du menu (deux spans : « Runefall » + « Arena 3D · Première personne ») ; l.359 écran « Tourne ton téléphone ». `script.js` : 0 occurrence. `style.css` : 0 occurrence.
+- Noms de lieux et de sorts (à valider aussi pour la page) : « Sommet d’Aether » (script.js l.67 nom de zone, l.1625, l.4045 cause de défaite, l.7115) ; « Coffre d’Aether » (l.2711, l.6053) ; « Trou d’Aether » (l.409 nom du sort, l.5664–5672, l.5746) ; « Arène » (textes d'interface divers) ; « Runefall Arena 3D » dans le menu et « Arena 3D · Première personne » dans le titre.
+- Documentation et archives (hors jeu) : `README.md`, `FICHE-ITCH.md`, `RAPPORT-FPS.md`, `backups/*/index.html` et `sauvegarde-*/index.html` (titres des versions antérieures : « Runefall Arena 3D » ou « Runefall Arena 3D — FPS »), `tests/iframe-640x360.html` (« Test embed local »).
+- Captures (anciennes) : `captures/v3-01-menu.png` … `v3-09-portrait.png`, `captures/s2-*.png`, `captures/s3-*.png`.
+
+## 10. Reprise de l'équilibrage — coffre du sommet et combinaisons imposées (v192–v229, non publiée)
+
+### 10.1 Point de départ et méthode
+- Constat v188 : coffre ouvert dans 65/72 parties (90 %), dont 44 par un bot ; `vv`, `eee`, `vvf` gagnaient 3/3 sur 3 graines seulement.
+- **Règle** : tous les réglages sont faits sur le jeu A (101–112) ; le jeu B (201–212) ne sert qu'à valider, sans réglage. Un réglage n'est gardé que s'il ne casse pas les autres mesures (victoires non saturées, niveau 2 ≈ 30 s, niveau 5 atteint, vivants ≈ 14–16 à 120 s et ≈ 8 à 240 s, ≤ 2 bots sur le joueur, 0 grâce, 0 bot coincé, 0 violation).
+- **Protocole** : identique au § 9.4 ; 6 séries de 12 graines par version (A puis B × prudent / moyen / agressif, 560 s max), `fixedCombo` pour les combinaisons (profil moyen, graines 301–320, 20 graines). Chaque série prend ≈ 60 s dans le navigateur (page neuve par graine). Déterminisme vérifié (v212 = v221 : graines 105 et 202 identiques au dixième).
+- **Outils ajoutés à `tests/sim.js`** : options `chestLog` (log 1/s de la progression, de l'ouvreur, du blocage) et `chestDetail` (bots de l'altitude 2 : vie, distance au coffre, objectif, cible) ; `botAudit.stuckIds` donne maintenant l'objectif, le niveau, la vie et le tier du bot bloqué. Le comportement par défaut du simulateur ne change pas.
+
+### 10.2 Ce qui a changé dans `script.js` (règles du coffre et de l'IA)
+- **Coffre** : `owner` (ouvreur en cours) et `emptyT` (temps de cercle vide) ajoutés. Seul l'ouvreur fait progresser le coffre ; le joueur peut reprendre la main ; un autre bot dans le cercle ne bloque plus l'ouverture d'un bot (il ne bloque que celle du joueur) (v201, v204).
+- **Bot qui ouvre seul** : calme (`botCalm` : aucune cible ennemie visible à moins de 9,5 m, pas de coup reçu depuis 1,2 s), vie > seuil de fuite + 0,12, aucune cible à moins de 6 m, aucun autre bot campant dans l'anneau, fenêtre : pillard 175 s, autres 205 s (v202–v206).
+- **Pause et abandon** : l'ouverture est en pause 0,9 s quand l'ouvreur reçoit un coup ; elle est abandonnée (progression à 0, propriétaire effacé, toast « Ouverture du coffre abandonnée : la progression est retombée à zéro. ») si le cercle reste vide 5 s ou si l'ouvreur meurt ou quitte l'altitude 2 (v204–v205).
+- **Contestation par les bots** : un bot de l'altitude 2 cible l'ouvreur s'il le voit à moins de 18 m (plafond 2 si l'ouvreur est le joueur) et accourt dès que la progression dépasse 0,04 (v197, v201).
+- **La Légende gardienne** (v212, gardée en v221) : la Légende reste dans le cercle du coffre (patrouille 2,2–3,8 m dans l'anneau de 4,2 m) et ne poursuit qu'un ennemi visible à moins de 12 m. Tant qu'elle tient le cercle, personne n'ouvre sans l'éliminer ou l'entraîner au loin.
+- **Abandonné après mesure** : règle « un autre mage à moins de 9 m (v214) ou 7 m (v215) du coffre met l'ouverture en pause » — elle faisait chuter le profil agressif (A 4/12 puis 3/12 victoires, B 2/12) ; Légende qui ne sort plus du cercle sous 8,5 m (v213) ; seuils de vie + 0,25 (v208) ; accès bot à 190/225 s (v207). Toutes ces pistes ont été mesurées sur A et écartées.
+
+### 10.3 Versions : v221 (= v217 = v212 pour le code de combat), v222 (= v221 + correctif de trajectoire des bots, § 10.6), v223–v228 (essais de nerf de `vv` / `vvf`, § 10.9), v229 = version finale (`index.html` pointe `?v=229` = v222 + `vvf` nerfée)
+- Pistes mesurées sur A avant de figer : v192–v204 (mise au point des règles ci-dessus, 4 à 9/12 coffre), v205–v208 (fenêtres et seuils de vie), v209–v212 (Légende gardienne, seuil de poursuite 6 m puis 9,5 m puis 12 m), v213–v216 (Légende bloquée dans le cercle, rayon d'exclusion 9 m ou 7 m), v217–v221 (retour à v212 ; essais de nerf de `vv` / `vvf` non gardés, § 10.5).
+
+### 10.4 Résultats v221 — jeu A (réglage) et jeu B (validation), 12 parties par profil
+| Jeu | Profil | Victoires | Durée des victoires (s) | Niv. 2 médian (s) | Niv. 5 atteint | Vivants 120 s méd. (min–max) | Vivants 240 s méd. (min–max) | Coffre ouvert | Joueur / Bot |
+|---|---|---|---|---|---|---|---|---|---|
+| A | prudent | 7/12 (58 %) | 340,3–458,0 (méd. 380,5) | 31,5 | 10/12 | 16 (13–19) | 9 (4–10) | 7/12 (58 %) | 5 / 2 |
+| A | moyen | 4/12 (33 %) | 365,0–411,3 (méd. 404,1) | 30,6 | 12/12 | 15 (11–18) | 9 (8–13) | 6/12 (50 %) | 4 / 2 |
+| A | agressif | 3/12 (25 %) | 371,0–454,9 (méd. 372,0) | 30,5 | 11/12 | 15,5 (11–18) | 10 (6–12) | 7/12 (58 %) | 6 / 1 |
+| B | prudent | 9/12 (75 %) | 303,1–421,5 (méd. 407,5) | 38,3 | 12/12 | 16 (13–17) | 8 (5–12) | 11/12 (92 %) | 8 / 3 |
+| B | moyen | 4/12 (33 %) | 350,1–431,5 (méd. 385,9) | 31,5 | 11/12 | 15,5 (13–18) | 9 (7–13) | 8/12 (67 %) | 5 / 3 |
+| B | agressif | 4/12 (33 %) | 351,5–391,1 (méd. 378,1) | 39,0 | 12/12 | 15,5 (11–18) | 7 (5–13) | 10/12 (83 %) | 8 / 2 |
+- **Coffre** : A **20/36 (56 %)**, B **29/36 (81 %)**, ensemble **49/72 (68 %)** ; ouvert par un bot 13 fois (5 sur A, 8 sur B), soit 27 % des ouvertures et 18 % des parties. Cible ≈ 1 partie sur 2 : **atteinte sur A (56 %), pas validée sur B (81 %, tirée par le profil prudent à 11/12)**.
+- **Victoires** : A 14/36 (39 % : 7, 4, 3), B 17/36 (47 % : 9, 4, 4), ensemble 31/72 (43 %). Aucun profil saturé, mais baisse par rapport à v188 (54 % ; B 61 % → 47 %, A 47 % → 39 %), surtout en moyen et agressif (A agressif 6/12 → 3/12).
+- **Autres mesures (v188 → v221)** : niveau 2 médian 30,5–39,0 s (identique) ; niveau 5 atteint 68/72 (94 % ; v188 65/72) ; vivants à 120 s médians 15–16 (v188 14–16), à 240 s 7–10 (v188 8–9) ; 2 bots maximum sur le joueur et 1 maximum à l'altitude 0 sur toutes les parties ; 24 soins par la relique ; durées des victoires 5–7 min 38 (v188 : 2 sous 5 min). Grâce de spawn : non remesurée en v221 (code inchangé depuis v188 où elle était à 0 dégât).
+- **Écart connu** : `tests/s3/setA-*.json`, `setB-*.json` contiennent ces lignes v221 (les fichiers v188 ont été remplacés).
+
+### 10.5 Combinaisons imposées sur 20 graines (301–320, profil moyen, `tests/s3/combos-ext.json`)
+| Combinaison | Victoires v188 (3 graines) | Victoires v221 (20 graines) | Durée médiane des victoires | Verdict |
+|---|---|---|---|---|
+| `vv` Lame de vent | 3/3 | **19/20 (95 %)** | 187 s (135–323 s) | anormale : gagne presque toujours, vite |
+| `eee` Lame de Marée | 3/3 | **9/20 (45 %)** | 379 s | saine ; le 3/3 de v188 était un hasard d'échantillon |
+| `vvf` Aile Incendiaire | 3/3 | **15/20 (75 %)** | 321 s (188–335 s) | anormale : gagne trop souvent, souvent sous 5 min |
+- **Doute levé** : `eee` est disculpée ; `vv` et `vvf` sont confirmées trop fortes (même en n'utilisant qu'un seul sort, sans rotation ni coffre volontaire).
+- **Essais de nerf (écartés)** : v218 `vv` 0,42 s / 24 m / 8 dégâts → 18/20 ; v219 `vv` 0,5 s / 16 m / 7 → 16/20 ; v220 `vv` 0,5 s / 12 m / 8 → 19/20 (`vvf` nerfé au passage à 7 dégâts/lame, 2,8 s, 17 m puis 14 m, non retesté). Le nerf des chiffres ne suffit pas : même à 12 m et 16 tirs/s, `vv` gagne 19/20, parce que le pilote survit et que les bots s'éliminent entre eux. **Stats remises à l'identique en v221** ; il faut revoir la mécanique (tir qui traverse, critique renforcé, cadence très rapide) plutôt que les chiffres. Rééquilibrage de `vv` et `vvf` : **à faire**.
+- **Usage des sorts** (audit v221, 1 512 tirs) : `vv` 467 tirs = **30,9 %** (v188 : 25,6 %), puis `ev` 11,1 %, `ff` 10,3 %, `ee` 6,7 %, `fe` 6,5 %, `fv` 5,4 %, `vvf` 4,0 %. Aucune combinaison au-dessus de 50 %.
+
+### 10.6 Audit carte et bots (12 graines 101–112, 380 s, prudent)
+- **v221 (`tests/s3/audit-v221.json`)** : 0 violation d'obstacle, 0 traversée de rampe, mais **1 bot immobile 143,3 s** (v188 : 0 bot coincé, immobilité max 1,7 s ; 181 entrées, 157 sorties) : graine 110, bot 6, novice, altitude 0, à (-41,5 ; 0), objectif `ramp` vers (-56 ; 0) (base de la rampe ouest `r01w`).
+- **Cause** : le bot est juste sous le bord haut de `r01w` (bouche ouest du dessous, r ≈ 41,5). La zone solide de la rampe, vue de l'altitude 0, commence à r = 41,72 (s > 0,08) ; le contournement des rampes ne s'appliquait qu'à partir de s < 1,02 et pas du tout aux bots dont l'objectif est `ramp`. Le bot visait la base (-56 ; 0) droit devant : chaque pas entrait dans la zone solide et était annulé (ni glissement, ni collision : `obsViol` = 0).
+- **Correctif v222** (`script.js`, bloc de contournement des rampes) : le contournement s'amorce 1,4 m avant le bord haut (`sr < 1,02 + 1,4 / longueur de la rampe`) et s'applique à tous les objectifs sauf `climb`. Le bot glisse sur le côté de la rampe, passe par la base et monte. Graine 110 vérifiée seule : bot 6 n'est plus immobile (immobilité max 0 s, 6 entrées / 6 sorties, 0 violation).
+- **Audit v222 (`tests/s3/audit.json`) : 0 bot immobile, immobilité maximale 1,1 s (v188 : 1,7 s), 0 violation d'obstacle, 0 traversée de rampe** ; 165 entrées sous le toit, 146 sorties. Les trajectoires au bord des rampes changent un peu (plus de passages par le dessous sur certaines graines) ; 0 erreur de page pendant l'audit.
+- Les tableaux A / B de v221 sont remplacés par ceux de v222 (§ 10.8) puis de v229 (§ 10.9, version finale).
+
+### 10.7 Ce qui est atteint, ce qui ne l'est pas (v221)
+- **Atteint** : coffre ramené de 90 % à 56 % sur A et 68 % sur l'ensemble ; ouvert par un bot dans 18 % des parties ; niveau 2, niveau 5, vivants et plafonds de ciblage tenus ; 0 violation de carte ; `eee` réhabilitée.
+- **Non atteint** : cible ≈ 1/2 **non validée sur B** (81 %, prudent 11/12) ; **victoires en baisse** (43 % contre 54 %, agressif A 3/12, B moyen et agressif 4/12) ; **`vv` et `vvf` trop fortes** (19/20 et 15/20) sans correctif gardé.
+- **Corrigé en v222** : le bot immobile 143 s de l'audit v221 (contournement des rampes, § 10.6) ; audit v222 : 0 bot immobile, 0 violation.
+- **Non vérifié** : ressenti en vrai jeu (le pilote simulé campe le sommet et ouvre presque tout seul) ; aucune publication, aucun commit.
+
+### 10.8 Relance des mesures A et B sur v222 (correctif de trajectoire des bots) — `tests/s3/setA-*-v222.json`, `setB-*-v222.json`, `set*` v229
+Le correctif v222 change les trajectoires des bots : les tableaux v221 du § 10.4 étaient périmés. Mesures refaites sur v222 (12 graines par profil, même protocole) :
+| Jeu | Profil | Victoires | Durée des victoires (s) | Niv. 2 médian (s) | Niv. 5 atteint | Vivants 120 s méd. (min–max) | Vivants 240 s méd. (min–max) | Coffre ouvert | Joueur / Bot |
+|---|---|---|---|---|---|---|---|---|---|
+| A | prudent | 7/12 (58 %) | 329,6–458,0 (méd. 373,4) | 31,9 | 9/12 | 16 (13–18) | 9 (5–12) | 8/12 (67 %) | 4 / 4 |
+| A | moyen | 6/12 (50 %) | 252,2–369,5 (méd. 342,1) | 32,1 | 12/12 | 16 (11–18) | 8,5 (4–11) | 6/12 (50 %) | 4 / 2 |
+| A | agressif | 4/12 (33 %) | 345,3–410,0 (méd. 355,9) | 31,1 | 11/12 | 16 (10–19) | 8 (6–9) | 8/12 (67 %) | 6 / 2 |
+| B | prudent | 11/12 (92 %) | 288,0–421,5 (méd. 378,0) | 35,1 | 12/12 | 16 (14–17) | 9 (5–11) | 12/12 | 9 / 3 |
+| B | moyen | 5/12 (42 %) | 324,0–403,5 (méd. 368,3) | 31,2 | 11/12 | 15 (13–18) | 8 (4–11) | 8/12 (67 %) | 5 / 3 |
+| B | agressif | 7/12 (58 %) | 363,4–376,8 (méd. 370,5) | 35,0 | 11/12 | 15 (10–18) | 6 (5–13) | 9/12 (75 %) | 6 / 3 |
+- **v222** : coffre **22/36 sur A (61 %)**, **29/36 sur B (81 %)**, **51/72 (71 %)** ; ouvert par un bot 17 fois (24 % des parties) ; **victoires 40/72 (56 %)** (A 17/36, B 23/36) ; niveau 5 : 66/72 (92 %) ; niveau 2 médian 31,1–35,1 s ; vivants médians 15–16 à 120 s et 6–9 à 240 s ; 2 bots max sur le joueur, 1 max à l'altitude 0 ; 0 erreur de page. Une seule victoire sous 5 min (252,2 s).
+- **Écart v221 → v222** : +9 victoires (31 → 40/72), +2 coffres, +4 ouvertures par un bot. Le correctif de trajectoire a donc un effet réel sur les parties ; les tableaux v221 ne doivent plus servir de référence.
+- **Séries archivées** : `setA-*-v221.json`, `setB-*-v221.json` (v221), `setA-*-v222.json`, `setB-*-v222.json` (v222) ; `setA-*.json`, `setB-*.json` = v229 (§ 10.9).
+
+### 10.9 Rééquilibrage de `vv` et `vvf` (v223–v229 ; `tests/s3/combos-ext.json`)
+- **`vvf` Aile Incendiaire — nerf gardé** : recharge 2,4 → 2,8 s, 5 lames × 6 dégâts = 30 par rafale (au lieu de 50), portée 22 → 17 m, vitesse 54 → 46 m/s, critique renforcé + 5 % (au lieu de + 20 %) (v223). Combo imposé (301–320, profil moyen) : **10/20 (50 %)** contre 15/20 avant ; victoires entre 311 et 419 s (aucune sous 5 min). Aucun bot n'utilise `vvf` : le nerf ne touche que le joueur.
+- **`vv` Lame de vent — nerf non gardé, stats d'origine restaurées en v229** : dix réglages mesurés en combo imposé (dégâts par seconde 32 → 8) : 18/20, 16/20, 19/20, 16/20, 15/20, 8/20, 16/20, 14/20, 15/20, puis 19/20 aux stats d'origine. Le taux ne descend vraiment (≤ 70 %) qu'avec ≈ 10 dégâts/s ou moins ; mais ces réglages cassent la rotation : v227 (10,5 dégâts/s) → **A 9/36 victoires (agressif 1/12), B prudent 3/12** ; v228 (16 dégâts/s) → **A 11/36, B prudent 4/12, B moyen 1/12, un cas à 2 bots sur le joueur à l'altitude 0** ; v225 (8 dégâts/s) → A prudent 2/12. **Cause** : `vv` est la seule paire Vent ; trois bots (Nina, Oscar, Yuna) ne jouent que `vv` (paires seulement aux alt. 0 et 1), et le pilote simulé l'utilise aussi dans sa rotation ; baisser `vv` affaiblit surtout ces bots, les parties s'allongent (vivants à 120 s : 18–20) et le pilote meurt plus. **Conclusion** : rééquilibrer `vv` demande d'abord de découpler les bots Vent de `vv` (leur donner une autre paire, ou autoriser un triple Vent à l'alt. 1) ; en l'état, `vv` reste à 19/20 en combo imposé et à 29,8 % des tirs (audit v229, 1 568 tirs). À refaire.
+- **Audit v229** (12 graines 101–112, 380 s, `tests/s3/audit.json`) : **0 bot immobile** (immobilité max 1,1 s), **0 violation d'obstacle, 0 traversée de rampe**, 165 entrées / 146 sorties sous le toit, 0 erreur de page. `vv` 468 tirs (29,8 %), `ev` 200 (12,8 %), `ff` 161 (10,3 %), `fe` 110, `fv` 95, `ee` 78.
+
+#### Résultats de la version finale v229 (= v222 + `vvf` nerfée ; `vv` d'origine), 12 parties par profil
+| Jeu | Profil | Victoires | Durée des victoires (s) | Niv. 2 médian (s) | Niv. 5 atteint | Vivants 120 s méd. (min–max) | Vivants 240 s méd. (min–max) | Coffre ouvert | Joueur / Bot |
+|---|---|---|---|---|---|---|---|---|---|
+| A | prudent | 6/12 (50 %) | 349,3–429,0 (méd. 388,2) | 31,9 | 9/12 | 16 (13–18) | 9 (6–10) | 7/12 (58 %) | 6 / 1 |
+| A | moyen | 4/12 (33 %) | 334,8–398,0 (méd. 368,6) | 32,1 | 12/12 | 16 (11–18) | 9 (4–12) | 8/12 (67 %) | 7 / 1 |
+| A | agressif | 3/12 (25 %) | 371,2–378,6 (méd. 376,0) | 31,1 | 11/12 | 16 (10–19) | 9 (7–11) | 10/12 (83 %) | 7 / 3 |
+| B | prudent | 8/12 (67 %) | 350,0–438,5 (méd. 385,7) | 35,1 | 12/12 | 16 (14–17) | 9 (6–11) | 12/12 | 8 / 4 |
+| B | moyen | 3/12 (25 %) | 367,5–379,5 (méd. 377,0) | 31,2 | 11/12 | 15 (13–18) | 8 (6–11) | 6/12 (50 %) | 3 / 3 |
+| B | agressif | 8/12 (67 %) | 289,7–418,5 (méd. 364,9) | 35,0 | 11/12 | 15 (10–18) | 8 (3–13) | 10/12 (83 %) | 5 / 5 |
+- **Coffre** : A **25/36 (69 %)**, B **28/36 (78 %)**, ensemble **53/72 (74 %)** ; ouvert par un bot 17 fois (24 % des parties). Cible ≈ 1/2 : toujours pas atteinte.
+- **Victoires** : A 13/36 (36 % : 6, 4, 3), B 19/36 (53 % : 8, 3, 8), ensemble **32/72 (44 %)**. Comparé à v222 (56 %), la baisse (−12 points) vient du nerf de `vvf` ; comparé à v188 (54 %), −10 points ; profils sous 42 % : A agressif (25 %) et B moyen (25 %). Une victoire sous 5 min (289,7 s).
+- **Autres mesures** : niveau 2 médian 31,1–35,1 s ; niveau 5 atteint 66/72 (92 %) ; vivants médians 15–16 à 120 s et 8–9 à 240 s ; 2 bots maximum sur le joueur et 1 maximum à l'altitude 0 sur les 72 parties ; 32 soins par la relique ; 0 violation, 0 bot immobile (audit v229).
+- **Verdict** : `vvf` rééquilibrée (10/20) sans casser la carte ; **`vv` non rééquilibrée** (stats d'origine, 19/20 en combo imposé) faute de pouvoir la baisser sans effondrer les victoires ; les deux profils à 25 % (A agressif, B moyen) et le coffre à 74 % restent des écarts à traiter. Non vérifié : ressenti en vrai jeu.
