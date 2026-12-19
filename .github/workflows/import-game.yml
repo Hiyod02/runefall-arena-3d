@@ -1,0 +1,39 @@
+name: Import game files
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-game.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and unpack game files
+        run: |
+          set -euo pipefail
+          curl -fsSL -X POST "https://temp.sh/CEQVG/runefall-arena-3d-v3.2.zip" -o /tmp/game.zip
+          echo "839f8cd57cf34b85824a83e7689602406b53bbe2  /tmp/game.zip" | sha1sum -c -
+          cp /tmp/game.zip runefall-arena-3d-v3.2.zip
+          unzip -o /tmp/game.zip -d .
+          curl -fsSL -X POST "https://temp.sh/rYirq/RAPPORT-FPS.md" -o RAPPORT-FPS.md
+          echo "55c3e198d83e6eee15056c32832c64c63c74ef81  RAPPORT-FPS.md" | sha1sum -c -
+          echo "63c513414e8f0fdf601cfff235b9cc5511583536  README.md" | sha1sum -c -
+          echo "655ead26363839e81c735745b05ac5c69b88f62b  index.html" | sha1sum -c -
+          echo "6a1924186e4c2385b122be6b6373cfb37ebc105f  style.css" | sha1sum -c -
+          echo "3b2308840c8ea29546bf755299b0b510370332a0  script.js" | sha1sum -c -
+          echo "839f8cd57cf34b85824a83e7689602406b53bbe2  runefall-arena-3d-v3.2.zip" | sha1sum -c -
+          ls -la
+      - name: Commit game files
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md index.html style.css script.js chargement.webp vendor/three.module.min.js RAPPORT-FPS.md runefall-arena-3d-v3.2.zip
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "Mise à jour v229 : jeu, README, rapport et zip"; git push; fi
