@@ -24,12 +24,10 @@ jobs:
               sleep 5
             done
             echo "checksum mismatch for $out"
-            head -c 400 "$out" | tr -cd '[:print:]\n'
-            echo
             exit 1
           }
-          fetch "https://tmpfiles.org/dl/1797686449.96a9fb0e9aff524c/wtAsBKESXDkt/readme.md" README.md "2b79a61148d6af896ff9e43cd2768ff9902150f1"
-          fetch "https://tmpfiles.org/dl/1797686451.ba35292197d527e5/wJACBTEVX58q/runefall-arena-3d-v3.2.zip" runefall-arena-3d-v3.2.zip "dedd4db0028a5069f957f92015c9636d360349e9"
+          fetch "https://tmpfiles.org/dl/1797686655.72c326210b860025/wKAMB6EeS54i/readme.md" README.md "2b79a61148d6af896ff9e43cd2768ff9902150f1"
+          fetch "https://tmpfiles.org/dl/1797686657.a8cd13bba4e36165/wYA4BeEiSYPH/runefall-arena-3d-v3.2.zip" runefall-arena-3d-v3.2.zip "dded4db0028a5069f957f92015c9636d360349e9"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add README.md runefall-arena-3d-v3.2.zip
