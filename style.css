@@ -743,7 +743,7 @@ button { font-family: inherit; color: inherit; }
   .dash-btn { width: 62px; height: 62px; }
   .dash-indicator { display: none; }
   #btn-pause { top: calc(80px + var(--safe-top)); left: calc(8px + var(--safe-left)); right: auto; bottom: auto; width: 30px; height: 30px; border-radius: 10px; font-size: 11px; }
-  #reticle { display: none !important; }
+  /* v148 : viseur conservé sur téléphone (constant pendant la partie). */
   #toasts { bottom: 136px; width: min(90vw, 360px); }
   .toast { font-size: 11.5px; padding: 8px 13px; }
   .game-title { margin-top: 6px; }
@@ -882,7 +882,6 @@ body.touch-ui .mobile-help { display: inline; }
 body.touch-ui #hud .joystick { display: block; }
 body.touch-ui #hud #touch-actions { display: flex; }
 body.touch-ui #hud .dash-indicator { display: none; }
-body.touch-ui #reticle { display: none !important; }
 @media (max-height: 560px) and (pointer: coarse) {
   body.touch-ui #hud .joystick { display: block; }
   body.touch-ui #hud #touch-actions { display: flex; }
@@ -1117,7 +1116,7 @@ body.touch-ui #reticle { display: none !important; }
   background: conic-gradient(from -25deg, rgba(255, 62, 86, 0) 0deg, rgba(255, 62, 86, 0.92) 22deg, rgba(255, 150, 160, 0.98) 25deg, rgba(255, 62, 86, 0.92) 28deg, rgba(255, 62, 86, 0) 50deg, transparent 360deg);
   -webkit-mask: radial-gradient(circle, transparent 66%, #000 67%, #000 74%, transparent 75%);
   mask: radial-gradient(circle, transparent 66%, #000 67%, #000 74%, transparent 75%);
-  animation: dmgArcFade 0.9s ease-out both;
+  animation: dmgArcFade 1.15s ease-out both;
 }
 @keyframes dmgArcFade { 0% { opacity: 0.95; } 70% { opacity: 0.8; } 100% { opacity: 0; } }
 
@@ -1600,6 +1599,8 @@ body.touch-ui .mobile-help { display: inline !important; }
 .safe-marker { top: calc(152px + var(--safe-top)); color: #e0d2ff; border-color: rgba(180, 150, 255, 0.5); }
 .safe-marker.danger { color: #ffc2ca; border-color: rgba(255, 100, 125, 0.75); background: rgba(48, 12, 20, 0.8); animation: pulseWarn 0.8s ease-in-out infinite; }
 .marker-arrow { display: inline-block; font-size: 11px; line-height: 1; transition: transform 0.12s linear; }
+.marker-alt { display: inline-block; font-size: 12px; line-height: 1; color: #ffe08a; font-weight: 900; }
+.marker-alt.hidden { display: none !important; }
 
 /* Avertissement de brume (avant rétrécissement / hors zone) : bandeau en haut. */
 #mist-alert {
@@ -1633,6 +1634,8 @@ body.touch-ui .mobile-help { display: inline !important; }
 .dmg-num.fall { color: #ffe08a; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 0 0 10px rgba(255, 190, 70, 0.5); }
 .dmg-num.pulse { color: #ffb27a; }
 .dmg-num.poison { color: #b8f08a; }
+.dmg-num.enemy { color: #fff3c4; font-size: 13px; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 0 0 9px rgba(255, 214, 125, 0.55); }
+.dmg-num.enemy.crit { color: #ffd257; font-size: 16px; }
 .dmg-num small { font-size: 10px; font-weight: 800; opacity: 0.92; margin-right: 3px; letter-spacing: 0.03em; }
 @keyframes dmgFloat { 0% { opacity: 1; margin-top: 6px; } 72% { opacity: 1; } 100% { opacity: 0; margin-top: -34px; } }
 
@@ -1692,8 +1695,16 @@ body.rotate-forced #dmg-numbers, body.rotate-forced #damage-flash, body.rotate-f
   .fps-menu .game-title { gap: 6px; margin: 0; }
   .fps-menu .title-rune { font-size: 22px; }
   .fps-menu .title-arena { font-size: 8px; letter-spacing: 0.14em; }
-  .menu-grid { grid-template-columns: minmax(0, 1fr) 132px; gap: 6px; }
-  .menu-hero { display: none; }
+  .menu-grid { grid-template-columns: 112px minmax(0, 1fr) 116px; gap: 5px; }
+  /* v147 : panneau personnage (Pip, équipement, record) conservé aussi en 640×360, en version compacte. */
+  .menu-hero { display: flex; padding: 4px 4px; gap: 1px; border-radius: 11px; }
+  .menu-hero .hero-stage { height: 64px; min-height: 0; }
+  .menu-hero .hero-info strong { font-size: 10px; }
+  .menu-hero .hero-info span { display: none; }
+  .menu-hero .menu-wallet { font-size: 6.6px; line-height: 1.25; margin-top: 0; white-space: normal; }
+  .menu-hero .menu-wallet strong { font-size: 9px; }
+  .menu-hero .wallet-sep { margin: 0 2px; }
+  .menu-hero .hero-gear { font-size: 6.5px; line-height: 1.2; margin-top: 1px; gap: 0; }
   .menu-mid .section-label { font-size: 7px; margin-bottom: 2px; gap: 6px; }
   .fps-menu .spell-grid { gap: 4px; }
   .fps-menu .spell-card { padding: 5px 6px 5px; gap: 3px; border-radius: 11px; }

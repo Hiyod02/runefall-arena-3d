@@ -43,6 +43,23 @@ const MAX_LEVEL = 12;
    Les bots utilisent la même table via gainXp (gain ×0,62) : leurs niveaux 2 et 3 sont donc eux aussi retardés. */
 const XP_TABLE = [0, 115, 175, 165, 250, 420, 560, 660, 760, 900, 1000, 1100];
 const xpNeed = (level) => XP_TABLE[Math.min(Math.max(1, level), MAX_LEVEL - 1)];
+/* v147 : seul le seuil 1→2 du joueur est abaissé (premier talent avant 1 min en jouant activement).
+   Les bots gardent toute la table XP_TABLE : leurs seuils et leur cadence ne changent pas. */
+const XP_PLAYER_L2 = 90;
+const XP_PLAYER_L3 = 200;
+/* Rééquilibrage : le joueur Gravité demande 560 XP (au lieu de 760) pour passer du niveau 8 au niveau 9,
+   pour atteindre le niveau 9 aussi souvent que la Lance et Spores. Les bots gardent toute la table XP_TABLE. */
+const XP_PLAYER_GRAVITY_L9 = 560;
+/* Sixième ajustement : le joueur Lance demande 785 XP (au lieu de 760) pour passer du niveau 8 au niveau 9,
+   pour réduire l'écart de victoires avec Spores sur les deux jeux de graines fixes. Les bots gardent 760 XP. */
+const XP_PLAYER_LANCE_L9 = 785;
+/* Septième ajustement : le joueur Spores demande 85 XP pour le niveau 2 (au lieu de 90) et 805 XP pour passer du niveau 8 au niveau 9 (au lieu de 760),
+   pour rendre le niveau 9 homogène entre les sorts sur les deux jeux de graines fixes. Les bots gardent toute la table XP_TABLE. */
+const XP_PLAYER_SPORES_L2 = 85;
+const XP_PLAYER_SPORES_L9 = 805;
+const xpNeedFor = (e, level) => (e && e.isPlayer ? (level === 1 ? (e.spell === 'spores' ? XP_PLAYER_SPORES_L2 : XP_PLAYER_L2) : level === 2 ? XP_PLAYER_L3 : (e.spell === 'gravity' && level === 8 ? XP_PLAYER_GRAVITY_L9 : e.spell === 'spores' && level === 8 ? XP_PLAYER_SPORES_L9 : e.spell === 'lance' && level === 8 ? XP_PLAYER_LANCE_L9 : xpNeed(level))) : xpNeed(level));
+/* Bords intérieurs réels des falaises (rayon extérieur de la roche + marge de sécurité du joueur). */
+const CLIFF_RMIN = [35.4 + 0.9, 21.5 + 0.9, 0];
 const MIST_INTERVAL = 45;
 const MIST_SEQ = [58, 50, 43, 37, 32, 28, 23, 17, 11, 6, 2.5, 0];
 
@@ -55,20 +72,20 @@ const ZONES = [
 const SPELLS = {
   lance: {
     key: 'lance', name: 'Lance d’Obsidienne', short: 'Lance', glyph: '➤', tag: 'Projectile rapide',
-    desc: '14 dégâts, tir toutes les 0,45 s. Traverse le premier ennemi touché.',
-    stats: '14 DMG · 0,45 S · PERCE 1 CIBLE', baseDamage: 14, cooldown: 0.45, range: 26,
+    desc: 'Portée 14 m. 14 dégâts, tir toutes les 0,45 s. Traverse le premier ennemi touché.',
+    stats: '14 DMG · 0,45 S · PORTÉE 14 M · PERCE 1 CIBLE', baseDamage: 14, cooldown: 0.45, range: 14,
     accent: 0xc0a8ff, css: '#d9ccff', cloudColor: 0x9a7bff
   },
   spores: {
     key: 'spores', name: 'Brume de Spores', short: 'Spores', glyph: '☁', tag: 'Zone toxique',
-    desc: 'Nuage de 4 s : 9 dégâts/s, ralentit de 15 %. Poison empilable jusqu’à 5 fois.',
+    desc: 'Nuage de 4 s : 9 dégâts/s, ralentit de 30 %. Poison empilable jusqu’à 5 fois.',
     stats: '9 DMG/S · 4 S · POISON ×5', baseDps: 9, cooldown: 1.0, range: 13.5,
     accent: 0x7df29a, css: '#a9ffc4', cloudColor: 0x57df82
   },
   gravity: {
     key: 'gravity', name: 'Orbe de Gravité', short: 'Gravité', glyph: '◉', tag: 'Contrôle de zone',
-    desc: 'Un orbe attire les ennemis pendant 2 s, puis implose pour 38 dégâts.',
-    stats: '38 DMG · ATTRACTION 2 S · ZONE', baseDamage: 38, cooldown: 1.35, range: 11.5,
+    desc: 'Orbe toutes les 1,25 s : attire les ennemis pendant 1,6 s, puis implose pour 42 dégâts et ralentit de 35 % pendant 1,6 s.',
+    stats: '42 DMG · 1,25 S · RALENTIT 35 %', baseDamage: 42, cooldown: 1.25, range: 11.5,
     accent: 0x70d3ff, css: '#b9eaff', cloudColor: 0x6a9bff
   }
 };
@@ -206,7 +223,7 @@ const TALENT_TREES = {
       { key: 'vampiric', name: 'Sève vampirique', icon: 'vampiric', max: 2, req: 'contagion', rarity: 2,
         desc: (e, rk) => `Vous récupérez ${8 * rk} % des dégâts de poison infligés. Soin plafonné à ${Math.round(healCapOf(e))} PV/s.` },
       { key: 'thickMist', name: 'Brume épaisse', icon: 'thickMist', max: 2, req: null, rarity: 0,
-        desc: (e, rk) => `Brume : rayon ${fnum(3.9 * (1 + 0.35 * rk))} m (+${35 * rk} %) et durée ${4 + 2 * rk} s (+${2 * rk} s).` },
+        desc: (e, rk) => `Brume : rayon ${fnum(5.2 * (1 + 0.35 * rk))} m (+${35 * rk} %) et durée ${4 + 2 * rk} s (+${2 * rk} s).` },
       { key: 'mushrooms', name: 'Champignons explosifs', icon: 'mushrooms', max: 2, req: 'thickMist', rarity: 2,
         desc: (e, rk) => `Des champignons poussent dans vos brumes (max ${2 + rk} par brume). Au passage d’un ennemi : ${10 + 6 * rk} dégâts de base (rayon ${fnum(2.3 + 0.3 * rk)} m) et 2 piles de poison.` },
       { key: 'toxicVeil', name: 'Voile toxique', icon: 'toxicVeil', max: 1, req: null, rarity: 1,
@@ -222,17 +239,17 @@ const TALENT_TREES = {
     ],
     talents: [
       { key: 'deepWell', name: 'Puits profond', icon: 'deepWell', max: 2, req: null, rarity: 0,
-        desc: (e, rk) => `Rayon de l’orbe (attraction et implosion) : ${fnum(4.6 * (1 + 0.4 * rk))} m, soit +${40 * rk} %.` },
+        desc: (e, rk) => `Rayon de l’orbe (attraction et implosion) : ${fnum(5.8 * (1 + 0.4 * rk))} m, soit +${40 * rk} %.` },
       { key: 'reverseGravity', name: 'Gravité inversée', icon: 'reverseGravity', max: 1, req: 'deepWell', rarity: 2,
         desc: () => `L’implosion repousse violemment les ennemis (6,5 m). Dégâts +35 % s’ils sont près d’un bord ou d’un mur.` },
       { key: 'twinOrb', name: 'Double orbe', icon: 'twinOrb', max: 1, req: null, rarity: 0,
-        desc: () => `Lance 2 orbes au lieu d’un. Dégâts d’implosion par orbe : −20 % (${fnum(38 * 0.8)} au lieu de 38).` },
+        desc: () => `Lance 2 orbes au lieu d’un. Dégâts d’implosion par orbe : −20 % (${fnum(42 * 0.8)} au lieu de 42).` },
       { key: 'satellites', name: 'Satellites', icon: 'satellites', max: 2, req: 'twinOrb', rarity: 1,
         desc: (e, rk) => `${1 + rk} orbes satellites tournent autour de vous et infligent 9 dégâts de base au contact (toutes les 0,7 s par ennemi).` },
       { key: 'soulMagnet', name: 'Aimant d’âmes', icon: 'soulMagnet', max: 2, req: null, rarity: 1,
-        desc: (e, rk) => `Vos orbes attirent les cristaux dans un rayon de ${6 + 3 * rk} m.${rk >= 2 ? ' Chaque élimination vous rend 5 % de vos PV max.' : ' Rang 2 : chaque élimination rend 5 % de vos PV max.'}` },
+        desc: (e, rk) => `Vos orbes attirent les cristaux dans un rayon de ${fnum(2 + 0.5 * rk)} m.${rk >= 2 ? ' Chaque élimination vous rend 5 % de vos PV max.' : ' Rang 2 : chaque élimination rend 5 % de vos PV max.'}` },
       { key: 'critMass', name: 'Masse critique', icon: 'critMass', max: 3, req: null, rarity: 1,
-        desc: (e, rk) => `Dégâts d’implosion +${15 * rk} % (${fnum(38 * (1 + 0.15 * rk))} au lieu de 38).` }
+        desc: (e, rk) => `Dégâts d’implosion +${15 * rk} % (${fnum(42 * (1 + 0.15 * rk))} au lieu de 42).` }
     ],
     ultimates: ['aetherHole', 'gravNova']
   }
@@ -257,7 +274,7 @@ const ULTIMATES = {
   },
   aetherHole: {
     key: 'aetherHole', spell: 'gravity', name: 'Trou d’Aether', icon: 'hole', cd: 22,
-    desc: (e) => `Attraction géante de 4 s (rayon 10 m) qui aspire les ennemis et les cristaux, puis implosion de ${Math.round(72 * powerScale(e) * (1 + (e.up.critMassPct || 0)))} dégâts (rayon 10,5 m). Recharge : 22 s.`
+    desc: (e) => `Attraction géante de 4 s (rayon 10 m) qui aspire les ennemis, puis implosion de ${Math.round(72 * powerScale(e) * (1 + (e.up.critMassPct || 0)))} dégâts (rayon 10,5 m). Recharge : 22 s.`
   },
   gravNova: {
     key: 'gravNova', spell: 'gravity', name: 'Nova Gravitationnelle', icon: 'nova', cd: 16,
@@ -599,7 +616,7 @@ const dom = {
   resultShards: $('result-shards'), resultLoot: $('result-loot'),
   compass: $('compass'), hitmarker: $('hitmarker'), dmgArcs: $('dmg-arcs'), killfeed: $('killfeed'), lockHint: $('lock-hint'), rotateDevice: $('rotate-device'),
   zoneToast: $('zone-toast'), btnFullscreen: $('btn-fullscreen'), btnMenuFullscreen: $('btn-menu-fullscreen'), menuFullscreenLabel: $('menu-fullscreen-label'),
-  crystalMarker: $('crystal-marker'), crystalMarkerArrow: $('crystal-marker-arrow'), crystalMarkerText: $('crystal-marker-text'),
+  crystalMarker: $('crystal-marker'), crystalMarkerArrow: $('crystal-marker-arrow'), crystalMarkerText: $('crystal-marker-text'), crystalMarkerAlt: $('crystal-marker-alt'),
   safeMarker: $('safe-marker'), safeMarkerArrow: $('safe-marker-arrow'), safeMarkerText: $('safe-marker-text'),
   dmgNumbers: $('dmg-numbers'), damageFlash: $('damage-flash'), mistAlert: $('mist-alert'), mistAlertText: $('mist-alert-text'), hudLastDmg: $('hud-last-dmg'),
   btnJump: $('btn-jump'), btnCollection: $('btn-collection'), btnInventory: $('btn-inventory'), btnSettings: $('btn-settings'), btnTutorial: $('btn-tutorial'),
@@ -1571,7 +1588,7 @@ function showDamageArc(sx, sz) {
   el.style.transform = `rotate(${ang.toFixed(1)}deg)`;
   dom.dmgArcs.appendChild(el);
   while (dom.dmgArcs.children.length > 4) dom.dmgArcs.removeChild(dom.dmgArcs.firstChild);
-  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 900);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1200);
 }
 /* Source lisible d'un dégât reçu : bot (nom), brume, piège, chute, pulse, poison. */
 function damageSourceLabel(source, kind) {
@@ -1579,8 +1596,8 @@ function damageSourceLabel(source, kind) {
   if (kind === 'trap') return 'Piège';
   if (kind === 'pulse') return 'Pulse';
   if (kind === 'fall') return 'Chute';
-  if (kind === 'poison') return source && !source.isPlayer ? `Poison · ${source.name.split(' ')[0]}` : 'Poison';
-  if (source && !source.isPlayer) return `Bot ${source.name.split(' ')[0]}`;
+  if (kind === 'poison') { if (source && !source.isPlayer) return `Poison · ${source.name.split(' ')[0]} · ${SPELLS[source.spell]?.short || 'sort'}`; return 'Poison'; }
+  if (source && !source.isPlayer) return `Bot ${source.name.split(' ')[0]} · ${SPELLS[source.spell]?.short || 'sort'}`;
   if (source && source.isPlayer) return 'Vous';
   return kind === 'test' ? 'Test' : 'Dégâts';
 }
@@ -1623,6 +1640,23 @@ function showDamageNumber(amount, style, label, wx, wz, wy) {
   dom.dmgNumbers.appendChild(el);
   while (dom.dmgNumbers.children.length > 8) dom.dmgNumbers.removeChild(dom.dmgNumbers.firstChild);
   setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1050);
+}
+/* v147 : chiffres de dégâts infligés aux ennemis (flottants au-dessus de la cible touchée). */
+function showEnemyDamageNumber(amount, crit, wx, wz, wy) {
+  if (!dom.dmgNumbers || !player) return;
+  const val = amount >= 10 ? Math.round(amount) : Math.round(amount * 10) / 10;
+  if (!(val > 0)) return;
+  const el = document.createElement('div');
+  el.className = 'dmg-num enemy' + (crit ? ' crit' : '');
+  el.textContent = (crit ? '✦ ' : '') + String(val).replace('.', ',');
+  const v = new THREE.Vector3(wx, wy, wz).project(camera);
+  if (!(v.z < 1 && v.z > -1)) return;
+  const x = clamp((v.x * 0.5 + 0.5) * innerWidth, 40, innerWidth - 40);
+  const y = clamp((-v.y * 0.5 + 0.5) * innerHeight, 60, innerHeight - 120);
+  el.style.left = x.toFixed(0) + 'px'; el.style.top = y.toFixed(0) + 'px';
+  dom.dmgNumbers.appendChild(el);
+  while (dom.dmgNumbers.children.length > 10) dom.dmgNumbers.removeChild(dom.dmgNumbers.firstChild);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 850);
 }
 function addKillFeed(source, target, isPlayerKill, kind) {
   if (!dom.killfeed) return;
@@ -1689,28 +1723,30 @@ function perfReport() {
 const mist = { phase: 0, current: MIST_SEQ[0], from: MIST_SEQ[0], to: MIST_SEQ[0], t: 1, dur: 8, nextShrinkAt: MIST_INTERVAL, firstWarned: false };
 const pulse = { timer: 9, warn: false, warnT: 0, count: 0 };
 const PLAYER_BASE_HP = 130;
-const BOT_BASE_HP = 520;
-/* PV des bots par tier : les novices restent accessibles, les champions et la Légende sont coriaces. */
-const BOT_TIER_HP = { novice: 1.0, adepte: 1.2, champion: 1.5, legende: 1.75 };
+/* v148 : jeu rapide — ennemis bien moins résistants (520 → 80 PV de base) pour des éliminations en quelques tirs. */
+const BOT_BASE_HP = 80;
+/* PV des bots par tier : progression douce pour que même la Légende tombe vite avec les talents. */
+const BOT_TIER_HP = { novice: 1.0, adepte: 1.1, champion: 1.25, legende: 1.4 };
 const BOT_CAST_MULT = { novice: 2.6, adepte: 2.5, champion: 2.35, legende: 2.05 };
-// Les duels entre bots sont moins létaux : les parties durent plus longtemps et les mages de haut niveau
-// restent une vraie menace pour le joueur (les dégâts bots -> joueur ne sont pas réduits).
-const BOT_VS_BOT = 0.21;
-// Les dégâts des bots sur le joueur sont légèrement adoucis pour compenser leurs nouveaux talents
-// (leurs sorts, leurs ultimes et leurs chiffres restent ceux de l'arbre : ils restent dangereux).
-const BOT_TO_PLAYER = 0.28;
+// Les duels entre bots restent moins létaux que contre le joueur, mais avec les PV réduits (v148)
+// les combats entre bots se terminent aussi plus vite.
+const BOT_VS_BOT = 0.02;
+// v148 : ennemis fragiles mais dangereux — les dégâts des bots sur le joueur remontent (0,28 → 1,35)
+// pour que la partie reste disputée sans redonner de PV aux ennemis.
+const BOT_TO_PLAYER = 1.35;
 // Les bots lancent leurs ultimes moins souvent que le joueur : leurs ultimes restent une menace
 // (dégâts et effets complets), mais l'ultime du joueur reste un avantage décisif.
 const BOT_ULT_CD_MULT = 1.6;
 const CRYSTAL_TARGET = [40, 26, 14];
 const CRYSTAL_COLORS = [0x61f0dd, 0x7ca8ff, 0xffc45e];
-const CRYSTAL_MATS = CRYSTAL_COLORS.map((c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.82, flatShading: true }));
-const CRYSTAL_GEO = new THREE.OctahedronGeometry(0.46, 0);
+const CRYSTAL_MATS = CRYSTAL_COLORS.map((c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 1.05, flatShading: true }));
+/* v147 : cristaux plus gros et plus brillants (visibles de loin, faciles à repérer). */
+const CRYSTAL_GEO = new THREE.OctahedronGeometry(0.62, 0);
 /* Halo lumineux et petit faisceau vertical : les cristaux se repèrent de loin (instanciés, 6 appels au total). */
-const CRYSTAL_HALO_GEO = new THREE.SphereGeometry(0.75, 8, 6);
-const CRYSTAL_BEAM_GEO = new THREE.CylinderGeometry(0.05, 0.13, 1, 6, 1, true);
-const CRYSTAL_HALO_MATS = CRYSTAL_COLORS.map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending }));
-const CRYSTAL_BEAM_MATS = CRYSTAL_COLORS.map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+const CRYSTAL_HALO_GEO = new THREE.SphereGeometry(0.95, 8, 6);
+const CRYSTAL_BEAM_GEO = new THREE.CylinderGeometry(0.07, 0.16, 1, 6, 1, true);
+const CRYSTAL_HALO_MATS = CRYSTAL_COLORS.map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }));
+const CRYSTAL_BEAM_MATS = CRYSTAL_COLORS.map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
 markShared(CRYSTAL_GEO, ...CRYSTAL_MATS, CRYSTAL_HALO_GEO, CRYSTAL_BEAM_GEO, ...CRYSTAL_HALO_MATS, ...CRYSTAL_BEAM_MATS);
 /* Cristaux rendus en InstancedMesh (un par altitude) : 3 appels de rendu au lieu d'un par cristal. */
 const PICKUP_CAP = 160; // 40 cristaux fixes + traînées + 19 bots × 4 cristaux de mort
@@ -1746,7 +1782,7 @@ function syncPickupInstances() {
     pickupInstances[alt].setMatrixAt(idx, _pkM);
     // Halo : boule additive douce autour du cristal.
     _pkQ.identity();
-    _pkS.setScalar((p.trailKey ? 2.05 : 1.75) * (0.9 + 0.12 * Math.sin(p.phase * 1.7)));
+    _pkS.setScalar((p.trailKey ? 2.25 : 1.95) * (0.9 + 0.12 * Math.sin(p.phase * 1.7)));
     _pkP.set(p.x, p.baseY + 0.05 + bob, p.z);
     _pkM.compose(_pkP, _pkQ, _pkS);
     haloInstances[alt].setMatrixAt(idx, _pkM);
@@ -1764,10 +1800,15 @@ function syncPickupInstances() {
 
 const levelFactor = (e) => 1 + 0.12 * (e.level - 1);
 const powerScale = (e) => levelFactor(e) * (e.isPlayer ? 1 : ALT_MULT[e.alt]);
-const moveSpeedOf = (e) => ((e.isPlayer ? 10.2 : TIERS[e.tier].speed) * (1 + Math.min(SPEED_CAP, e.b.speedPct)) * (e.slowTime > 0 ? 0.85 : 1) * (e.onRamp ? 0.86 : 1));
-const getCastInterval = (e) => SPELLS[e.spell].cooldown * Math.max(0.32, 1 - playerFocusOf(e)) * (e.isPlayer ? 1 : BOT_CAST_MULT[e.tier]) / (e.frenzyTime > 0 ? 1 + clamp(e.b.frenzyPct, 0, FRENZY_CAP) : 1);
+// Ralentissement : slowMul est la vitesse résiduelle (0,65 = −35 % pour l'implosion de Gravité du joueur, 0,70 = −30 % pour ses brumes, 0,85 = −15 % sinon).
+function slowEntity(t, dur, mul) { if (dur >= t.slowTime || mul < t.slowMul) { t.slowTime = Math.max(t.slowTime, dur); t.slowMul = mul; } }
+const moveSpeedOf = (e) => ((e.isPlayer ? 10.2 : TIERS[e.tier].speed) * (1 + Math.min(SPEED_CAP, e.b.speedPct)) * (e.slowTime > 0 ? (e.slowMul || 0.85) : 1) * (e.onRamp ? 0.86 : 1));
+// Équilibrage : cadence de l'orbe de Gravité du joueur 1,25 s (SPELLS.gravity.cooldown) ; les orbes des bots gardent 1,35 s.
+const spellCooldownOf = (e) => (e.spell === 'gravity' && !e.isPlayer ? 1.35 : SPELLS[e.spell].cooldown);
+const getCastInterval = (e) => spellCooldownOf(e) * Math.max(0.32, 1 - playerFocusOf(e)) * (e.isPlayer ? 1 : BOT_CAST_MULT[e.tier]) / (e.frenzyTime > 0 ? 1 + clamp(e.b.frenzyPct, 0, FRENZY_CAP) : 1);
 const getDashMax = (e) => Math.max(1.3, 3.6 * (1 - playerFocusOf(e)) * (1 - clamp(e.b.dashCdRed, 0, 0.5)));
-const pickupRadiusOf = (e) => (e.isPlayer ? 3.2 : 2.25) * (1 + (e.b.magnetPct || 0));
+/* v147 : aimantation du joueur portée à 5,4 m (les cristaux visés par le marqueur à ~5 m sont attirés). */
+const pickupRadiusOf = (e) => (e.isPlayer ? 5.4 : 2.25) * (1 + (e.b.magnetPct || 0));
 const getEntityById = (id) => combatants.find((c) => c.id === id) || null;
 const healCapOf = (e) => Math.max(HEAL_CAP_MIN, e.maxHp * HEAL_CAP_PCT);
 function healFromTalent(e, amount) {
@@ -1817,7 +1858,9 @@ function refreshSpellDerived(e) {
   u.satDmg = 9;
   u.repulse = r('reverseGravity') ? 1 : 0;
   u.repulsePct = 0.35;
-  u.orbMagnet = r('soulMagnet') ? 6 + 3 * r('soulMagnet') : 0;
+  // v148 : aimant d’âmes réduit (2,5 m / 3 m au lieu de 9 m / 12 m) pour que Gravité ne prenne pas
+  // une avance d’XP excessive sur Lance et Spores.
+  u.orbMagnet = r('soulMagnet') ? 2 + 0.5 * r('soulMagnet') : 0;
   u.soulHeal = r('soulMagnet') >= 2 ? 0.05 : 0;
   u.critMassPct = 0.15 * r('critMass');
 }
@@ -1978,7 +2021,7 @@ function createCombatantBase(id, name, isPlayer, spell, tierKey) {
     alive: true, radius: 0.8, hp: 100, maxHp: 100, xp: 0, kills: 0,
     fireTimer: 0, dashCd: 0, dashCdMax: 3.6, dashCharges: 1, dashT: 0, dashDirX: 0, dashDirZ: -1, dashSpeed: 0, invuln: 0, portalCd: 0, trapCd: 0,
     shield: 0, shieldRecharge: 0, shieldDelay: 0, noDamageT: 0,
-    poisonStacks: 0, poisonTime: 0, poisonTick: 0, poisonSrc: null, poisonDps: 0, poisonLeech: 0, slowTime: 0,
+    poisonStacks: 0, poisonTime: 0, poisonTick: 0, poisonSrc: null, poisonDps: 0, poisonLeech: 0, slowTime: 0, slowMul: 0.85,
     flash: 0, fallDrop: 0, onRamp: null, regenAcc: 0, lastHitBy: null, lastHitT: -99,
     upCount: {}, up: makeUpState(), b: makeBonusState(), bonusStacks: {}, frenzyTime: 0, pendingLevelUps: 0, satHits: new Map(), satMeshes: [],
     ult: null, ultCd: 0, ultActiveT: 0, secondWind: false, secondWindUsed: false, healWindowT: 0, healWindowUsed: 0, levelTimes: {},
@@ -1997,7 +2040,7 @@ function recalcMaxHp(e, healFrac = 0) {
 }
 
 function findSpawnPoint(alt, { avoidPlayer = false, minR, maxR } = {}) {
-  const lo = alt === 0 ? 37.5 : alt === 1 ? 22.3 : 10.8;
+  const lo = alt === 0 ? 37.5 : alt === 1 ? 22.9 : 10.8;
   const hi = alt === 0 ? 53.0 : alt === 1 ? 31.4 : 17.6;
   for (let tries = 0; tries < 80; tries++) {
     const a = Math.random() * TAU;
@@ -2036,6 +2079,7 @@ function createPlayerEntity(spellKey) {
   p.dashCdMax = getDashMax(p); p.dashCharges = p.b.dashMaxCharges || 1;
   if (p.gearDef.shieldCap > 0) { p.b.shieldCap += p.gearDef.shieldCap; p.b.shieldRechargeTime = 8; p.shield = p.b.shieldCap; }
   recalcMaxHp(p, 0); p.hp = p.maxHp;
+  p.invuln = 4.0; // v147 : courte protection de spawn (4 s) pour éviter la mort immobile en début de partie.
   createMageVisual(p);
   p.mesh.position.set(p.x, p.y, p.z);
   p.mesh.visible = false; // FPS : le corps du joueur n'est pas affiché à l'écran
@@ -2135,7 +2179,7 @@ function pointBlockedForPickup(alt, x, z, margin = 0) {
   return false;
 }
 function findCrystalPoint(alt) {
-  const lo = alt === 0 ? 36.4 : alt === 1 ? 21.8 : 3.6;
+  const lo = alt === 0 ? 36.8 : alt === 1 ? 22.9 : 3.6;
   const hi = alt === 0 ? 55.0 : alt === 1 ? 32.2 : 18.8;
   for (let i = 0; i < 40; i++) {
     const a = Math.random() * TAU, r = rand(lo, hi);
@@ -2155,7 +2199,7 @@ function findSafeDropPoint(alt, x, z) {
   return clampToWalkablePoint(alt, x, z, 0.5);
 }
 function spawnPickup(alt, x, z, baseXp, opts = {}) {
-  const size = opts.size || rand(0.85, 1.2);
+  const size = opts.size || rand(1.0, 1.35);
   const p = { id: nextPickupId++, alt, x, z, baseXp, value: (opts.value != null ? opts.value : baseXp) * ALT_XP_MULT[alt], phase: rand(TAU), rot: rand(TAU), baseY: LEVEL_Y[alt] + 0.72, temp: !!opts.temp, expire: opts.temp ? 38 : 0, size, pullX: 0, pullZ: 0, owner: opts.owner || null, trailKey: opts.trailKey || null };
   pickups.push(p);
   return p;
@@ -2202,6 +2246,20 @@ function spawnCrystalCluster(alt, want) {
     if (placed > 0 && pointBlockedForPickup(alt, pt.x, pt.z, 0)) continue;
     if (placed > 0 && pickups.some((p) => p.alt === alt && dist2d(p.x, p.z, pt.x, pt.z) < 2.5)) continue;
     spawnPickup(alt, pt.x, pt.z, crystalBaseXp(alt));
+    placed++;
+  }
+  return placed;
+}
+/* v147 : groupe de cristaux garanti autour du spawn du joueur (visible et ramassable dès les premières secondes). */
+function spawnSpawnCrystals(want) {
+  const spots = [[-4.5, 50.5], [4.5, 50.5], [-8, 47], [8, 47], [0, 53.5], [-6, 54.5], [6, 54.5]];
+  let placed = 0;
+  for (const [ox, oz] of spots) {
+    if (placed >= want) break;
+    const pt = clampToWalkablePoint(0, PLAYER_START.x + ox, PLAYER_START.z + oz, 0.4);
+    if (pointBlockedForPickup(0, pt.x, pt.z, 0)) continue;
+    if (pickups.some((p) => p.alt === 0 && dist2d(p.x, p.z, pt.x, pt.z) < 2.2)) continue;
+    spawnPickup(0, pt.x, pt.z, crystalBaseXp(0));
     placed++;
   }
   return placed;
@@ -2253,6 +2311,8 @@ function resetSession() {
   nextEntityId = 1; nextPickupId = 1; crystalSpawnTimer = 0; endStats = null;
   mist.phase = 0; mist.current = MIST_SEQ[0]; mist.from = MIST_SEQ[0]; mist.to = MIST_SEQ[0]; mist.t = 1; mist.nextShrinkAt = MIST_INTERVAL; mist.firstWarned = false;
   pulse.timer = 9; pulse.warn = false; pulse.warnT = 0; pulse.count = 0;
+  // Correctif de reproductibilité : le tick de brume repart à zéro à chaque partie (sinon sa phase dérive d'une partie à l'autre).
+  mistTickT = 0;
   hideZoneToast();
   if (dom.dmgNumbers) dom.dmgNumbers.innerHTML = '';
   if (dom.hudLastDmg) dom.hudLastDmg.classList.add('hidden');
@@ -2285,7 +2345,9 @@ function setupTutorialScene() {
     const safe = pushOutObstacles(0, pt.x, pt.z, b.radius + 0.6);
     b.x = safe.x; b.z = safe.z; b.y = LEVEL_Y[0]; b.alt = 0; b.onRamp = null; b.dashT = 0;
     b.mesh.position.set(b.x, b.y, b.z);
-    b._dummy = true; b.hp = b.maxHp; b.shield = 0;
+    b._dummy = true; b._dummySpot = { x: safe.x, z: safe.z }; b._dummyDownT = 0;
+    // v148 : mannequins fragiles (2 tirs de Lance, 1 orbe de Gravité) et réapparaissent après 2,2 s.
+    b.maxHp = 24; b.hp = b.maxHp; b.shield = 0;
     if (b.ai) { b.ai.targetId = null; b.ai.think = 999; b.ai.goal = 'wander'; b.ai.goalX = b.x; b.ai.goalZ = b.z; }
     b.fireTimer = 999; b.portalCd = 999;
     if (b.np) {
@@ -2315,7 +2377,7 @@ function startGame(spellKey) {
   for (const def of BOT_ROSTER) { const b = createBotEntity(def); bots.push(b); combatants.push(b); }
   initCrystalTargets();
   for (let alt = 0; alt < 3; alt++) {
-    let placed = 0, guard = 0;
+    let placed = alt === 0 ? spawnSpawnCrystals(Math.min(5, CRYSTAL_BASE_TARGET[0])) : 0, guard = 0;
     while (placed < CRYSTAL_BASE_TARGET[alt] && guard++ < 40) placed += spawnCrystalCluster(alt, Math.min(2 + Math.floor(Math.random() * 2), CRYSTAL_BASE_TARGET[alt] - placed));
     while (placed < CRYSTAL_BASE_TARGET[alt]) { const pt = findCrystalPoint(alt); spawnPickup(alt, pt.x, pt.z, crystalBaseXp(alt)); placed++; }
   }
@@ -2420,15 +2482,19 @@ function flashScreen(kind = 'gold') {
 
 function gainXp(e, amount) {
   if (!e || !e.alive || amount <= 0) return;
-  if (e.isPlayer) amount *= 1 + clamp((e.gearDef?.xpPct || 0) + (e.charKey === 'pip' ? 0.06 : 0), 0, 0.4);
+  // v148 : jeu rapide — XP joueur renforcé pour suivre le rythme des éliminations accélérées (bots inchangés).
+  // Rééquilibrage : XP joueur ×1,333 pour la Lance, ×1,342 pour Spores, ×1,30 pour Gravité, afin de réduire l'écart de victoires et d'homogénéiser le niveau 9.
+  // Seuils du joueur : Spores 1→2 à 85 XP et 8→9 à 805 XP (voir XP_PLAYER_SPORES_L2, XP_PLAYER_SPORES_L9) ; Gravité 8→9 à 560 XP ; Lance 8→9 à 785 XP.
+  // (avant ces correctifs : ×1,25 pour la Lance, ×1,20 pour Spores et Gravité, seuil 8→9 à 760 pour tous).
+  if (e.isPlayer) amount *= (e.spell === 'gravity' ? 1.30 : e.spell === 'spores' ? 1.342 : 1.333) * (1 + clamp((e.gearDef?.xpPct || 0) + (e.charKey === 'pip' ? 0.06 : 0), 0, 0.4));
   else amount *= 0.62;
   e.xp += amount;
   let ups = 0;
   const oldLevel = e.level;
-  while (e.level < MAX_LEVEL && e.xp >= xpNeed(e.level)) {
+  while (e.level < MAX_LEVEL && e.xp >= xpNeedFor(e, e.level)) {
     // Règle d'équilibrage : aucun bot ne passe niveau 9 avant 3 minutes de jeu.
     if (!e.isPlayer && e.level >= 8 && gameTime < BOT_LEVEL_GATE_T) break;
-    e.xp -= xpNeed(e.level); e.level++; ups++;
+    e.xp -= xpNeedFor(e, e.level); e.level++; ups++;
   }
   if (e.level >= MAX_LEVEL) e.xp = 0;
   if (ups > 0) {
@@ -3009,8 +3075,9 @@ function updateHud(force = false) {
   hudWidth('shW', dom.hudShieldFill, (p.shield > 0 ? Math.max(shieldPct, 1.5) : 0) + '%', force);
   hudText('hpT', dom.hudHpText, `${Math.ceil(p.hp)} / ${p.maxHp}${p.shield > 0.5 ? ` (+${Math.round(p.shield)})` : ''}`, force);
   hudClass('hpLow', dom.hpBar, 'low', hpPct < 30, force);
-  hudWidth('xpW', dom.hudXpFill, (p.level >= MAX_LEVEL ? 100 : clamp(p.xp / xpNeed(p.level), 0, 1) * 100).toFixed(1) + '%', force);
-  hudText('xpT', dom.hudXpText, p.level >= MAX_LEVEL ? 'Niveau max' : `${Math.floor(p.xp)} / ${xpNeed(p.level)}`, force);
+  const xpNeedNow = xpNeedFor(p, p.level);
+  hudWidth('xpW', dom.hudXpFill, (p.level >= MAX_LEVEL ? 100 : clamp(p.xp / xpNeedNow, 0, 1) * 100).toFixed(1) + '%', force);
+  hudText('xpT', dom.hudXpText, p.level >= MAX_LEVEL ? 'Niveau max' : `${Math.floor(p.xp)} / ${xpNeedNow}`, force);
   hudText('kills', dom.hudKills, String(killCount), force);
   hudText('alive', dom.hudAlive, String(aliveCount), force);
   hudText('time', dom.hudTime, fmtTime(gameTime), force);
@@ -3105,23 +3172,50 @@ function updateHudMarkers() {
       if (dom.safeMarkerText.textContent !== safeTxt) dom.safeMarkerText.textContent = safeTxt;
     }
   }
-  // --- Cristaux : groupe le plus intéressant (densité, traînée, distance) ---
-  let cryShow = false, cryTxt = '', cryAng = 0;
+  // --- Cristaux : groupe le plus intéressant (densité, traînée, distance), toutes altitudes ---
+  let cryShow = false, cryTxt = '', cryAng = 0, cryAlt = '';
   if (active) {
-    let best = null, bestScore = -Infinity, bestCnt = 0, bestD = 0;
-    for (const p of pickups) {
-      if (p.alt !== player.alt) continue;
-      const d = dist2d(player.x, player.z, p.x, p.z);
-      if (d > 46 || d < 3.6) continue;
-      let cnt = 0;
-      for (const q of pickups) { if (q.alt === p.alt && q !== p && dist2d(q.x, q.z, p.x, p.z) < 5.5) cnt++; }
-      const cluster = cnt + 1;
-      const score = cluster * 9 + (p.trailKey ? 14 : 0) + (p.temp ? -4 : 0) - d * 0.55;
-      if (score > bestScore) { bestScore = score; best = p; bestCnt = cluster; bestD = d; }
+    const bestByAlt = [null, null, null];
+    for (let alt = 0; alt < 3; alt++) {
+      let best = null, bestScore = -Infinity, bestCnt = 0, bestD = 0;
+      for (const p of pickups) {
+        if (p.alt !== alt) continue;
+        const d = dist2d(player.x, player.z, p.x, p.z);
+        if (d > 46) continue;
+        if (alt === player.alt && d < 3.6) continue;
+        let cnt = 0;
+        for (const q of pickups) { if (q.alt === alt && q !== p && dist2d(q.x, q.z, p.x, p.z) < 5.5) cnt++; }
+        const cluster = cnt + 1;
+        const score = cluster * 9 + (p.trailKey ? 14 : 0) + (p.temp ? -4 : 0) - d * 0.55 - (alt === player.alt ? 0 : 6);
+        if (score > bestScore) { bestScore = score; best = p; bestCnt = cluster; bestD = d; }
+      }
+      if (best) bestByAlt[alt] = { p: best, cnt: bestCnt, d: bestD, score: bestScore };
     }
-    if (best) {
-      cryShow = true; cryAng = angleToward(best.x - player.x, best.z - player.z);
-      cryTxt = `Cristaux ×${bestCnt} · ${Math.round(bestD)} m`;
+    let chosenAlt = player.alt, chosen = bestByAlt[player.alt];
+    // v147 : si un groupe d'un autre étage est nettement plus intéressant (ou aucun cristal sur l'étage),
+    // le marqueur y guide avec une flèche ▲ (monter) ou ▼ (descendre) vers la rampe / le portail.
+    for (let alt = 0; alt < 3; alt++) {
+      if (alt === player.alt || !bestByAlt[alt]) continue;
+      if (!chosen || (bestByAlt[alt].score > chosen.score + 18 && bestByAlt[alt].d < 30)) { chosenAlt = alt; chosen = bestByAlt[alt]; }
+    }
+    if (chosen) {
+      cryShow = true;
+      if (chosenAlt === player.alt) {
+        cryAng = angleToward(chosen.p.x - player.x, chosen.p.z - player.z);
+        cryTxt = `Cristaux ×${chosen.cnt} · ${Math.round(chosen.d)} m`;
+      } else {
+        let gx = 0, gz = 0, found = false, bd = Infinity;
+        for (const rp of RAMPS) {
+          if (chosenAlt > player.alt && rp.from === player.alt && rp.to === chosenAlt) { const d = dist2d(player.x, player.z, rp.bx, rp.bz); if (d < bd) { bd = d; gx = rp.bx; gz = rp.bz; found = true; } }
+          if (chosenAlt < player.alt && rp.to === player.alt && rp.from === chosenAlt) { const d = dist2d(player.x, player.z, rp.tx, rp.tz); if (d < bd) { bd = d; gx = rp.tx; gz = rp.tz; found = true; } }
+        }
+        for (const pt of PORTALS) {
+          if (chosenAlt > player.alt && pt.alt === player.alt && pt.toAlt === chosenAlt) { const d = dist2d(player.x, player.z, pt.x, pt.z); if (d < bd) { bd = d; gx = pt.x; gz = pt.z; found = true; } }
+        }
+        cryAng = angleToward(gx - player.x, gz - player.z);
+        cryAlt = chosenAlt > player.alt ? '▲' : '▼';
+        cryTxt = `Cristaux ×${chosen.cnt} · ${chosenAlt > player.alt ? 'monter' : 'descendre'} · ${Math.round(chosen.d)} m`;
+      }
     }
   }
   if (dom.crystalMarker) {
@@ -3129,6 +3223,10 @@ function updateHudMarkers() {
     if (cryShow) {
       dom.crystalMarkerArrow.style.transform = `rotate(${cryAng.toFixed(0)}deg)`;
       if (dom.crystalMarkerText.textContent !== cryTxt) dom.crystalMarkerText.textContent = cryTxt;
+      if (dom.crystalMarkerAlt) {
+        dom.crystalMarkerAlt.textContent = cryAlt;
+        dom.crystalMarkerAlt.classList.toggle('hidden', !cryAlt);
+      }
     }
   }
 }
@@ -3162,7 +3260,7 @@ function surfaceY(alt, x, z) {
   return LEVEL_Y[alt];
 }
 function pushOutObstacles(alt, x, z, radius) {
-  for (let iter = 0; iter < 2; iter++) {
+  for (let iter = 0; iter < 3; iter++) {
     for (const o of OBSTACLES[alt]) {
       const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz), min = o.r + radius;
       if (d < min) {
@@ -3170,12 +3268,28 @@ function pushOutObstacles(alt, x, z, radius) {
       }
     }
   }
+  // v147 : coin entre deux obstacles (exclusions qui se chevauchent) → glissement perpendiculaire pour débloquer.
+  let overlaps = 0, deep = null, deepOver = 0;
+  for (const o of OBSTACLES[alt]) { const over = o.r + radius - Math.hypot(x - o.x, z - o.z); if (over > 0) { overlaps++; if (over > deepOver) { deepOver = over; deep = o; } } }
+  if (overlaps >= 1 && deepOver > 0.02 && deep) {
+    const dx = x - deep.x, dz = z - deep.z, d = Math.hypot(dx, dz) || 1, dist = deep.r + radius + 0.05;
+    const cands = [{ x: deep.x + (-dz / d) * dist, z: deep.z + (dx / d) * dist }, { x: deep.x + (dz / d) * dist, z: deep.z + (-dx / d) * dist }];
+    let best = null, bestScore = -Infinity;
+    for (const c of cands) {
+      let worst = 0;
+      for (const o of OBSTACLES[alt]) worst = Math.max(worst, o.r + radius - Math.hypot(c.x - o.x, c.z - o.z));
+      const rr = Math.hypot(c.x, c.z), out = alt < 2 && rr < CLIFF_RMIN[alt] ? (CLIFF_RMIN[alt] - rr) * 6 : 0;
+      const sc = -worst * 12 - out - (rr > LEVEL_R[alt] - 0.8 ? 6 : 0) - Math.hypot(c.x - x, c.z - z) * 0.1;
+      if (sc > bestScore) { bestScore = sc; best = c; }
+    }
+    if (best) { x = best.x; z = best.z; }
+  }
   return { x, z };
 }
 function clampToWalkablePoint(alt, x, z, margin = 0) {
   let r = Math.hypot(x, z);
-  if (alt === 0) r = clamp(r, LEVEL_INNER[0] + 0.8 + margin, LEVEL_R[0] - 1.1 - margin);
-  else if (alt === 1) r = clamp(r, LEVEL_INNER[1] + 0.9 + margin, LEVEL_R[1] - 1.0 - margin);
+  if (alt === 0) r = clamp(r, CLIFF_RMIN[0] + margin, LEVEL_R[0] - 1.1 - margin);
+  else if (alt === 1) r = clamp(r, CLIFF_RMIN[1] + margin, LEVEL_R[1] - 1.0 - margin);
   else r = Math.min(r, LEVEL_R[2] - 1.0 - margin);
   if (r < 0.001) return { x: 0, z: 0 };
   const a = Math.atan2(z, x); return { x: Math.cos(a) * r, z: Math.sin(a) * r };
@@ -3221,12 +3335,12 @@ function fallToLower(e) {
   if (e.onRamp || e.alt <= 0 || !e.alive) return;
   const oldAlt = e.alt, newAlt = oldAlt - 1;
   let ang = Math.atan2(e.z, e.x), rr = Math.hypot(e.x, e.z);
-  rr = clamp(rr, LEVEL_INNER[newAlt] + 1.3, LEVEL_R[newAlt] - 1.6);
+  rr = clamp(rr, CLIFF_RMIN[newAlt] + 0.3, LEVEL_R[newAlt] - 1.6);
   let nx = Math.cos(ang) * rr, nz = Math.sin(ang) * rr;
   for (let i = 0; i < 12; i++) {
     const cand = pushOutObstacles(newAlt, nx, nz, e.radius + 0.2);
     const cr = Math.hypot(cand.x, cand.z);
-    const okR = cr > LEVEL_INNER[newAlt] + 0.9 && cr < LEVEL_R[newAlt] - 0.9;
+    const okR = cr > CLIFF_RMIN[newAlt] + 0.15 && cr < LEVEL_R[newAlt] - 0.9;
     if (!rampBlocked(newAlt, cand.x, cand.z) && okR) { nx = cand.x; nz = cand.z; break; }
     ang += 0.28; nx = Math.cos(ang) * rr; nz = Math.sin(ang) * rr;
   }
@@ -3313,7 +3427,7 @@ function moveEntityStep(e, dx, dz, dt) {
   let p = pushOutObstacles(e.alt, nx, nz, e.radius);
   let rr = Math.hypot(p.x, p.z);
   if (e.alt === 0) {
-    const rmin = LEVEL_INNER[0] + 0.55, rmax = LEVEL_R[0] - 0.75;
+    const rmin = CLIFF_RMIN[0], rmax = LEVEL_R[0] - 0.75;
     if (rr < rmin) { const k = rmin / Math.max(rr, 0.001); p.x *= k; p.z *= k; rr = rmin; }
     else if (rr > rmax) { const k = rmax / rr; p.x *= k; p.z *= k; }
   } else if (e.alt === 1) {
@@ -3322,7 +3436,7 @@ function moveEntityStep(e, dx, dz, dt) {
       if (e.ai) { const k = (LEVEL_R[1] - 0.9) / rr; p.x *= k; p.z *= k; }
       else { e.x = p.x; e.z = p.z; fallToLower(e); return; }
     }
-    const rmin = LEVEL_INNER[1] + 0.55;
+    const rmin = CLIFF_RMIN[1];
     if (rr < rmin) { const k = rmin / Math.max(rr, 0.001); p.x *= k; p.z *= k; }
   } else if (e.alt === 2) {
     if (rr > LEVEL_R[2] + 0.16) {
@@ -3399,8 +3513,12 @@ function applyDamage(target, rawAmount, source, opts = {}) {
     // Duels entre bots : plus létaux en début de partie (les premiers éliminés tombent avant 2 min),
     // puis adoucis pour que l'arène reste peuplée jusqu'aux dernières minutes.
     const earlyK = clamp((gameTime - 105) / 50, 0, 1);
-    const bvb = BOT_VS_BOT + (0.42 - BOT_VS_BOT) * (1 - earlyK);
-    amount *= target.isPlayer ? BOT_TO_PLAYER : bvb;
+    const bvb = BOT_VS_BOT + (0.04 - BOT_VS_BOT) * (1 - earlyK);
+    if (target.isPlayer) {
+      // v147 : début de partie moins punitif — bots → joueur à 50 % des dégâts à t=0, 100 % à 60 s (bots↔bots inchangés).
+      const spawnGuard = 0.5 + 0.5 * clamp(gameTime / 60, 0, 1);
+      amount *= BOT_TO_PLAYER * spawnGuard;
+    } else amount *= bvb;
   }
   const totalArmor = playerArmorOf(target);
   if (totalArmor > 0) amount *= 1 - totalArmor;
@@ -3431,23 +3549,38 @@ function applyDamage(target, rawAmount, source, opts = {}) {
       flashDamage();
     }
     if (target.b.shieldCap > 0 && target.shield < target.b.shieldCap) target.shieldRecharge = target.b.shieldRechargeTime;
+  } else if (source && source.isPlayer && amount > 0.3) {
+    // v147 : chiffres de dégâts infligés aux ennemis (throttle par cible pour les dégâts continus).
+    const now = performance.now();
+    if (!target._lastDmgNumAt || now - target._lastDmgNumAt > 140) {
+      target._lastDmgNumAt = now;
+      showEnemyDamageNumber(amount, !!opts.crit, target.x, target.z, surfaceY(target.alt, target.x, target.z) + 2.2);
+    }
   }
   if (tut.active) {
-    // Didacticiel : le joueur ne peut pas mourir et les mannequins restent debout pour l'entraînement.
+    // Didacticiel : le joueur ne peut pas mourir ; les mannequins peuvent être mis à terre puis reviennent.
     if (target.isPlayer && target.hp < 1) { target.hp = 1; if (target.shield < 0) target.shield = 0; }
-    else if (!target.isPlayer && target.hp < target.maxHp * 0.25) target.hp = target.maxHp * 0.25;
   }
   if (tut.active && source && source.isPlayer && !target.isPlayer && amount > 0 && tut.casts > tut.hitArmedCast) tutComplete('hit');
+  if (tut.active && target._dummy && target.hp <= 0 && target.alive) {
+    // Mannequin à terre : pas de kill feed ni de compteur, il se relève après 2,2 s.
+    target.hp = 0; target.alive = false; target.mesh.visible = false;
+    if (target.np) { target.np.root.style.display = 'none'; target.np.shown = false; }
+    target._dummyDownT = gameTime + 2.2;
+    spawnRing(target.x, surfaceY(target.alt, target.x, target.z) + 0.14, target.z, 0xffd67d, 0.4, 3.2, 0.45, { opacity: 0.9, additive: true });
+    return amount;
+  }
   if (target.hp <= 0) { target.hp = 0; killEntity(target, source, opts); }
   return amount;
 }
 
-function spawnKillCrystals(target, extra = 0) {
+function spawnKillCrystals(target, extra = 0, owner = null) {
   const n = 2 + (target.level >= 6 ? 1 : 0) + extra;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU, off = rand(0.9, 2.4);
     const pt = findSafeDropPoint(target.alt, target.x + Math.cos(a) * off, target.z + Math.sin(a) * off);
-    spawnPickup(target.alt, pt.x, pt.z, 5 + target.level * 0.8, { temp: true });
+    // v148 : les cristaux d'une élimination du joueur sont marqués à son nom (attirés de plus loin).
+    spawnPickup(target.alt, pt.x, pt.z, 5 + target.level * 0.8, { temp: true, owner });
   }
 }
 
@@ -3513,7 +3646,7 @@ function killEntity(target, source, opts = {}) {
     addKillFeed(null, target, false, opts.kind);
   }
   const extraLoot = source && source.isPlayer && source.b.lootDropChance > 0 && Math.random() < source.b.lootDropChance ? 1 : 0;
-  spawnKillCrystals(target, extraLoot);
+  spawnKillCrystals(target, extraLoot, source && source.isPlayer ? source : null);
   // Contagion : un ennemi qui meurt empoisonné propage son poison aux ennemis proches.
   if (target.poisonStacks > 0 && target.poisonSrc && target.poisonSrc.alive) {
     const src = target.poisonSrc;
@@ -3713,7 +3846,8 @@ function spawnLance(caster, x, y, z, dx, dy, dz, damage) {
   const speed = 38;
   projectiles.push({
     kind: 'lance', owner: caster, ownerId: caster.id, isPlayer: isP, alt: caster.alt, x, z, y, vx: dx * speed, vy: dy * speed, vz: dz * speed, speed,
-    life: canReturn ? 1.7 : 0.88, travel: 0, damage, pierce: 1 + (caster.up.perforation || 0), bounces: caster.up.ricochet || 0,
+    // Équilibrage : portée de la Lance du joueur réduite à 14 m (0,37 s × 38 m/s) ; les bots gardent 0,88 s.
+    life: canReturn ? 1.7 : (isP ? 0.37 : 0.88), travel: 0, damage, pierce: 1 + (caster.up.perforation || 0), bounces: caster.up.ricochet || 0,
     hitSet: new Set(), canReturn, returnAt: 0.55, returnPct: 0.6, returning: false,
     shardsRank: caster.up.shardsRank || 0, radius: 0.36, mesh: g
   });
@@ -3901,7 +4035,9 @@ function spawnCloudFromSource(owner, x, z, alt, opts = {}) {
   const isUlt = !!opts.ult;
   const power = powerScale(owner);
   const pot = 1 + (owner.up.potencyPct || 0);
-  const radius = opts.radius ?? 3.9 * (1 + (owner.up.areaPct || 0));
+  // v148 : rayon de base de la brume du joueur porté à 5,2 m (au lieu de 3,9 m) pour réduire l'écart de victoires avec la Lance ;
+  // les brumes des bots gardent 3,9 m.
+  const radius = opts.radius ?? (owner.isPlayer ? 5.2 : 3.9) * (1 + (owner.up.areaPct || 0));
   const maxTime = opts.timeLeft ?? (4 + (owner.up.cloudTimeBonus || 0));
   const dpsBase = opts.dps ?? SPELLS.spores.baseDps;
   const y = surfaceY(alt, x, z) + 0.16;
@@ -3946,7 +4082,7 @@ function spawnCloudFromSource(owner, x, z, alt, opts = {}) {
   const mushRank = Math.max(0, owner.up.mushrooms || 0);
   clouds.push({
     owner, ownerId: owner.id, isPlayer: owner.isPlayer, alt, x, z, y, radius, timeLeft: maxTime, maxTime, dps: dpsBase * power * pot, leech: owner.up.leechPct || 0,
-    contagion: isC, ult: isUlt, tickT: 0.06, stackT: 0.12, stackInterval: opts.stackInterval || 0.55, stackCount: opts.stackCount || 1,
+    contagion: isC, ult: isUlt, tickT: 0.06, stackT: 0.12, stackInterval: opts.stackInterval || (owner.isPlayer ? 0.45 : 0.55), stackCount: opts.stackCount || 1,
     mushroom: !isC && !isUlt && mushRank > 0, mushRank, mushBase: 10 + 6 * mushRank, mushRadius: 2.3 + 0.3 * mushRank,
     maxMush: 2 + mushRank, mushSpawned: 0, mushT: 0.55, mushInterval: Math.max(0.75, 1.05 - 0.12 * mushRank),
     mesh: g, ring, puffs, spores, phase: rand(TAU), props, puffMat
@@ -3988,7 +4124,8 @@ function tickCloudDamage(c, dt) {
   for (const t of combatants) {
     if (!t.alive || t === c.owner || t.alt !== c.alt) continue;
     if (dist2d(c.x, c.z, t.x, t.z) > c.radius + t.radius * 0.35) continue;
-    t.slowTime = Math.max(t.slowTime, 0.45);
+    // v148 : les brumes du joueur ralentissent de 30 % (les brumes des bots restent à 15 %, comme la Pluie d’Obsidienne).
+    slowEntity(t, 0.45, c.isPlayer ? 0.70 : 0.85);
     const kind = c.ult ? 'toxiccloud' : 'cloud';
           trackDamage(kind, applyDamage(t, c.dps * dt * damageMultFor(c.owner, kind), c.owner, { kind }), c.owner);
     if (state !== 'playing') return;
@@ -4104,9 +4241,13 @@ const ORB_CORE_GEO = new THREE.IcosahedronGeometry(0.46, 1);
 const ORB_SHELL_GEO = new THREE.IcosahedronGeometry(0.78, 1);
 markShared(ORB_CORE_GEO, ORB_SHELL_GEO);
 function spawnGravityOrb(owner, x, z, alt, opts = {}) {
-  const radius = opts.radius ?? 4.6 * (1 + (owner.up.widePct || 0));
-  const damage = opts.damage ?? SPELLS.gravity.baseDamage * powerScale(owner) * (1 + (owner.up.twinDmgPct || 0)) * (1 + (owner.up.critMassPct || 0));
-  const timeLeft = opts.timeLeft ?? 2.0;
+  // v148 : rayon de base de l'orbe du joueur porté à 5,8 m (au lieu de 4,6 m) ; celui des bots garde 4,6 m.
+  const radius = opts.radius ?? (owner.isPlayer ? 5.8 : 4.6) * (1 + (owner.up.widePct || 0));
+  // Équilibrage : l'orbe du joueur inflige 42 dégâts de base (SPELLS.gravity.baseDamage) ; celui des bots garde 38.
+  const damage = opts.damage ?? (owner.isPlayer ? SPELLS.gravity.baseDamage : 38) * powerScale(owner) * (1 + (owner.up.twinDmgPct || 0)) * (1 + (owner.up.critMassPct || 0));
+  // v148 : l'orbe du joueur implose au bout de 1,6 s (au lieu de 2 s) pour réduire l'écart de victoires avec la Lance ;
+  // celui des bots garde 2 s.
+  const timeLeft = opts.timeLeft ?? (owner.isPlayer ? 1.6 : 2.0);
   const y = surfaceY(alt, x, z) + (opts.ult ? 1.7 : 1.3);
   const color = owner.isPlayer ? (opts.ult ? 0xb08cff : 0x7ee9ff) : 0xff7d9a;
   const g = new THREE.Group(); g.position.set(x, y, z);
@@ -4123,7 +4264,8 @@ function spawnGravityOrb(owner, x, z, alt, opts = {}) {
   orbs.push({
     owner, ownerId: owner.id, isPlayer: owner.isPlayer, alt, x, z, y, radius, implodeRadius: opts.implodeRadius ?? radius, timeLeft, maxTime: timeLeft, damage,
     repulsePct: owner.up.repulsePct || 0, repulse: (owner.up.repulse || 0) > 0,
-    magnet: opts.magnet ?? (owner.isPlayer ? owner.up.orbMagnet || 0 : 0), pull: opts.pull ?? 5.7, ult: !!opts.ult,
+    // v148 : attraction de l'orbe du joueur renforcée à 12,0 (au lieu de 5,7) pour dépasser la vitesse des bots ; celle des bots garde 5,7.
+    magnet: opts.magnet ?? (owner.isPlayer ? owner.up.orbMagnet || 0 : 0), pull: opts.pull ?? (owner.isPlayer ? 12.0 : 5.7), ult: !!opts.ult,
     mesh: g, core, shell, ring, color, phase: rand(TAU)
   });
 }
@@ -4148,6 +4290,8 @@ function implodeOrb(i) {
     const nearWall = o.repulse && pointNearBoundary(t.alt, t, 2.2);
     let dmg = o.damage; if (nearWall) dmg *= 1 + o.repulsePct;
     hitWithEffects(owner, t, dmg, { kind: o.ult ? 'aether' : 'gravity' });
+    // Équilibrage : l'implosion de l'orbe du joueur ralentit les ennemis touchés de 35 % pendant 1,6 s.
+    if (t.alive && o.isPlayer && !o.ult) slowEntity(t, 1.6, 0.65);
     if (t.alive && o.repulse && owner && (owner.isPlayer || t.isPlayer)) {
       // Le joueur peut projeter les ennemis dans les murs / hors d'altitude ; les bots repoussent le joueur,
       // mais ne se projettent pas entre eux d'un étage à l'autre.
@@ -4276,7 +4420,7 @@ function updateTelegraphs(dt) {
     // Le dash reste possible et sort de la zone : l’esquive n’est pas bloquée.
     for (const t of combatants) {
       if (!t.alive || t === tg.owner || t.alt !== tg.alt) continue;
-      if (dist2d(t.x, t.z, tg.x, tg.z) <= tg.radius) t.slowTime = Math.max(t.slowTime, 0.12);
+      if (dist2d(t.x, t.z, tg.x, tg.z) <= tg.radius) slowEntity(t, 0.12, 0.85);
     }
     if (tg.t >= tg.dur) { disposeObject3D(tg.mesh); if (tg.mesh.parent) tg.mesh.parent.remove(tg.mesh); telegraphs.splice(i, 1); }
   }
@@ -4465,7 +4609,9 @@ function castAetherHole(e) {
   const pt = clampToWalkablePoint(e.alt, tx, tz, 0);
   const gy = surfaceY(e.alt, pt.x, pt.z);
   const dmg = 72 * powerScale(e) * (1 + (e.up.critMassPct || 0));
-  spawnGravityOrb(e, pt.x, pt.z, e.alt, { radius: 10, implodeRadius: 10.5, timeLeft: 4.0, damage: dmg, pull: 8.6, magnet: 15, ult: true });
+  // v148 : le Trou d’Aether n’aspire plus les cristaux (les cristaux d’élimination reviennent déjà au joueur)
+  // pour équilibrer la montée en XP de Gravité par rapport à Lance et Spores.
+  spawnGravityOrb(e, pt.x, pt.z, e.alt, { radius: 10, implodeRadius: 10.5, timeLeft: 4.0, damage: dmg, pull: 8.6, magnet: 0, ult: true });
   spawnRing(pt.x, gy + 0.2, pt.z, 0xb08cff, 10.5, 1.0, 0.6, { opacity: 0.75, additive: true });
   spawnRing(pt.x, gy + 0.2, pt.z, 0xe6dcff, 1.0, 10.5, 3.6, { opacity: 0.35 });
   if (e.isPlayer) { flashScreen('violet'); cameraShake = Math.min(1, cameraShake + 0.35); }
@@ -4557,7 +4703,7 @@ function updateStatusEffects(dt) {
       }
     }
     if (e.frenzyTime > 0) e.frenzyTime = Math.max(0, e.frenzyTime - dt);
-    if (e.slowTime > 0) e.slowTime = Math.max(0, e.slowTime - dt);
+    if (e.slowTime > 0) { e.slowTime = Math.max(0, e.slowTime - dt); if (e.slowTime <= 0) e.slowMul = 0.85; }
     if (e.flash > 0) e.flash = Math.max(0, e.flash - dt);
     // Soins de talents : budget par seconde (plafond de soin par seconde)
     e.healWindowT = (e.healWindowT || 0) + dt;
@@ -4627,10 +4773,13 @@ function updatePickups(dt) {
       const p = pickups[i];
       if (p.alt !== c.alt) continue;
       const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz);
-      if (d > pr) continue;
+      // v148 : les cristaux laissés par les éliminations du joueur reviennent vers lui dans un rayon de 30 m
+      // (les éliminations à distance, notamment à la Lance, ne laissent plus leur butin derrière).
+      const rad = (p.temp && p.owner === c) ? Math.max(pr, 30) : pr;
+      if (d > rad) continue;
       if (d < 1.02) { collectPickup(i, c); if (state !== 'playing') { syncPickupInstances(); return; } }
       else {
-        const step = Math.min(d - 0.85, 15 * dt);
+        const step = Math.min(d - 0.85, 18 * dt);
         p.x += (dx / d) * step; p.z += (dz / d) * step;
       }
     }
@@ -4745,7 +4894,7 @@ function openChest(e) {
   spawnRing(CHEST.x, LEVEL_Y[2] + 0.2, CHEST.z, 0x8ff5ff, 0.3, 4.5, 0.65, { opacity: 0.8, additive: true });
   e.hp = Math.min(e.maxHp, e.hp + 0.35 * e.maxHp);
   e.shield = Math.max(e.shield, 35);
-  const need = Math.max(0, xpNeed(e.level) - e.xp);
+  const need = Math.max(0, xpNeedFor(e, e.level) - e.xp);
   // Butin du coffre du sommet : Épique/Légendaire, avec une chance de Mythique (jamais payant). Réservé au joueur.
   if (e.isPlayer) {
     sfx('chest'); tutComplete('chest');
@@ -4798,6 +4947,12 @@ function updatePlayer(dt) {
   }
   p.facing = camState.yaw;
   p.aimX = p.x + Math.sin(camState.yaw) * 15; p.aimZ = p.z + Math.cos(camState.yaw) * 15;
+  // v147 : déblocage si le joueur est coincé dans une falaise ou un obstacle (téléportation, dash, chute).
+  if (!p.onRamp) {
+    if (p.alt < 2) { const rr0 = Math.hypot(p.x, p.z); if (rr0 < CLIFF_RMIN[p.alt]) { const k = CLIFF_RMIN[p.alt] / Math.max(rr0, 0.001); p.x *= k; p.z *= k; } }
+    const pushed = pushOutObstacles(p.alt, p.x, p.z, p.radius);
+    if (Math.hypot(pushed.x - p.x, pushed.z - p.z) > 0.001) { p.x = pushed.x; p.z = pushed.z; }
+  }
   if (tut.active && !tut.flags.move && Math.hypot(p.x - tut.x0, p.z - tut.z0) > 3.5) tutComplete('move');
   if (state !== 'playing') return;
   handleEntityInteractions(p);
@@ -4943,6 +5098,7 @@ function botThink(b, ai) {
   for (const t of combatants) {
     if (!t.alive || t === b || t.alt !== b.alt) continue;
     const d = dist2d(b.x, b.z, t.x, t.z);
+    if (t.isPlayer && gameTime < 60 && d > aggro * 0.72) continue; // v147 : bots moins portés sur le joueur la 1re minute
     if (d >= aggro || !botCanSee(b, t)) continue;
     if (t.isPlayer) { if (d < nearPlayerD) { nearPlayerD = d; nearPlayer = t; } }
     else if (d < nearBotD) { nearBotD = d; nearBot = t; }
@@ -4951,7 +5107,9 @@ function botThink(b, ai) {
   if (nearPlayer) {
     let onPlayer = 0;
     if (player && player.alive) for (const ob of bots) if (ob.alive && ob !== b && ob.ai && ob.ai.targetId === player.id) onPlayer++;
-    if (onPlayer >= 2 && nearBot) near = nearBot;
+    const earlyGuard = gameTime < 60; // v147 : la 1re minute, les bots préfèrent se battre entre eux (1 seul max sur le joueur)
+    if (earlyGuard && nearBot && Math.random() < 0.72) near = nearBot;
+    else if (onPlayer >= (earlyGuard ? 1 : 2) && nearBot) near = nearBot;
     else if (nearBot && nearBotD + 3.5 < nearPlayerD && Math.random() < 0.45) near = nearBot;
     else near = nearPlayer;
   } else near = nearBot;
@@ -5285,6 +5443,17 @@ function botMoveAndCast(b, dt) {
 
 function updateBots(dt) {
   for (const b of bots) {
+    if (b._dummy && !b.alive) {
+      // v148 : un mannequin à terre se relève après 2,2 s, au même endroit.
+      if (tut.active && b._dummyDownT && gameTime >= b._dummyDownT) {
+        b.alive = true; b.hp = b.maxHp; b.shield = 0; b.poisonStacks = 0; b.poisonTime = 0; b._dummyDownT = 0;
+        if (b._dummySpot) { b.x = b._dummySpot.x; b.z = b._dummySpot.z; }
+        b.y = LEVEL_Y[0]; b.alt = 0; b.mesh.position.set(b.x, b.y, b.z); b.mesh.visible = true;
+        if (b.np) { b.np.root.style.display = 'flex'; b.np.shown = null; }
+        spawnRing(b.x, b.y + 0.14, b.z, 0xffd67d, 2.2, 0.4, 0.4, { opacity: 0.85 });
+      }
+      continue;
+    }
     if (!b.alive) continue;
     if (tut.active) {
       // Didacticiel : les bots ne font rien. Les mannequins regardent simplement le joueur.
@@ -5440,10 +5609,24 @@ function updateCamera(dt) {
   if (Math.abs(camState.recoil) < 0.0002 && Math.abs(camState.recoilVel) < 0.001) { camState.recoil = 0; camState.recoilVel = 0; }
   // Anti-clipping murs : si la caméra entre dans le volume d'un obstacle, on la repousse doucement vers l'extérieur.
   let camX = player.x + bobX, camZ = player.z;
-  for (const o of OBSTACLES[player.alt]) {
-    if (o.type === 'chest') continue;
-    const odx = camX - o.x, odz = camZ - o.z, od = Math.hypot(odx, odz), minO = o.r + 1.05;
-    if (od < minO && od > 0.001) { const k = minO / od; camX = o.x + odx * k; camZ = o.z + odz * k; }
+  for (let pass = 0; pass < 2; pass++) {
+    for (const o of OBSTACLES[player.alt]) {
+      if (o.type === 'chest') continue;
+      const odx = camX - o.x, odz = camZ - o.z, od = Math.hypot(odx, odz), minO = o.r + 0.3;
+      if (od < minO) { if (od > 0.001) { const k = minO / od; camX = o.x + odx * k; camZ = o.z + odz * k; } else { camX = o.x + minO; } }
+    }
+  }
+  // v147 : la caméra reste toujours hors des falaises (roche) et des bords, même si le joueur y a été téléporté.
+  {
+    const camR = Math.hypot(camX, camZ);
+    if (player.alt < 2) {
+      const lo = CLIFF_RMIN[player.alt] + 0.15, hi = LEVEL_R[player.alt] - (player.alt === 0 ? 0.95 : 0.5);
+      if (camR < lo) { const k = lo / Math.max(camR, 0.001); camX *= k; camZ *= k; }
+      else if (camR > hi) { const k = hi / camR; camX *= k; camZ *= k; }
+    } else {
+      const hi = LEVEL_R[2] - 0.5;
+      if (camR > hi) { const k = hi / camR; camX *= k; camZ *= k; }
+    }
   }
   camera.position.set(camX, (player.y || 0) + (player.airY || 0) + EYE_H + bob + Math.max(0, player.fallDrop || 0) * 0.6, camZ);
   cameraShake = Math.max(0, cameraShake - dt * 2.9);
@@ -6064,7 +6247,7 @@ window.__runefall = {
     return {
       fullscreen: isFullscreen(),
       zoneToast: dom.zoneToast ? { text: dom.zoneToast.textContent, visible: !dom.zoneToast.classList.contains('hidden') && dom.zoneToast.classList.contains('show'), count: document.querySelectorAll('#zone-toast').length } : null,
-      crystalMarker: dom.crystalMarker ? { visible: !dom.crystalMarker.classList.contains('hidden'), text: dom.crystalMarkerText.textContent, rot: dom.crystalMarkerArrow.style.transform } : null,
+      crystalMarker: dom.crystalMarker ? { visible: !dom.crystalMarker.classList.contains('hidden'), text: dom.crystalMarkerText.textContent, rot: dom.crystalMarkerArrow.style.transform, alt: dom.crystalMarkerAlt ? dom.crystalMarkerAlt.textContent : '' } : null,
       safeMarker: dom.safeMarker ? { visible: !dom.safeMarker.classList.contains('hidden'), danger: dom.safeMarker.classList.contains('danger'), text: dom.safeMarkerText.textContent, rot: dom.safeMarkerArrow.style.transform } : null,
       mistAlert: dom.mistAlert ? { shown: dom.mistAlert.classList.contains('show'), danger: dom.mistAlert.classList.contains('danger'), text: dom.mistAlertText.textContent, hudText: dom.hudMist.textContent, hudRadius: dom.hudMistRadius.textContent } : null,
       dmgNums: dom.dmgNumbers ? dom.dmgNumbers.children.length : 0,
@@ -6090,7 +6273,7 @@ window.__runefall = {
   get portals() { return PORTALS; }, get ramps() { return RAMPS; }, get levelY() { return LEVEL_Y; }, get endStats() { return endStats; },
   get settings() { return profile.settings; }, get profile() { return profile; }, get selectedSpell() { return selectedSpell; }, get telegraphs() { return telegraphs; },
   get dmgTotals() { return dmgTotals; }, get cam() { return { yaw: camState.yaw, pitch: camState.pitch, locked: input.locked, fov: camera.fov, rotating: rotatingNow(), touch: isTouchUi() }; },
-  get xpTable() { return XP_TABLE; }, get altXpMult() { return ALT_XP_MULT; }, get botGateT() { return BOT_LEVEL_GATE_T; },
+  get xpTable() { return XP_TABLE; }, get playerL2Xp() { return XP_PLAYER_L2; }, get altXpMult() { return ALT_XP_MULT; }, get botGateT() { return BOT_LEVEL_GATE_T; },
   get tutorial() { return { active: tut.active, step: tut.step, id: (TUTORIAL_STEPS[tut.step] || {}).id || null, guide: _tutGuide.key, done: !!profile.tutorialDone, flags: { ...tut.flags }, steps: TUTORIAL_STEPS.length }; },
   get audio() { return { unlocked: Sfx.isUnlocked(), volume: profile.settings.volume, mute: !!profile.settings.mute }; },
   skipTutorial() { finishTutorial(true); return tut.active; },

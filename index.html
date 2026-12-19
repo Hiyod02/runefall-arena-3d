@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#07131f" />
   <title>Runefall Arena 3D — FPS magique</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=146" />
+  <link rel="stylesheet" href="style.css?v=148" />
 </head>
 <body>
   <canvas id="game-canvas" aria-label="Arène de Runefall Arena 3D en vue première personne"></canvas>
@@ -48,7 +48,7 @@
     </section>
 
     <div id="crystal-marker" class="hud-marker crystal-marker hidden" aria-hidden="true">
-      <span id="crystal-marker-arrow" class="marker-arrow">▲</span><span id="crystal-marker-text">Cristaux · 18 m</span>
+      <span id="crystal-marker-alt" class="marker-alt hidden"></span><span id="crystal-marker-arrow" class="marker-arrow">▲</span><span id="crystal-marker-text">Cristaux · 18 m</span>
     </div>
     <div id="safe-marker" class="hud-marker safe-marker hidden" aria-hidden="true">
       <span id="safe-marker-arrow" class="marker-arrow">▲</span><span id="safe-marker-text">Zone sûre · 12 m</span>
@@ -157,8 +157,8 @@
               <span class="spell-copy">
                 <strong class="spell-name">Orbe de Gravité</strong>
                 <span class="spell-tag">Contrôle de zone</span>
-                <span class="spell-desc">Orbe lancée en cloche : attire 2 s puis implose pour 38 dégâts.</span>
-                <span class="spell-stats">38 DMG · ATTRACTION 2 S</span>
+                <span class="spell-desc">Orbe toutes les 1,25 s : attire 1,6 s, puis implose pour 42 dégâts et ralentit de 35 %.</span>
+                <span class="spell-stats">42 DMG · 1,25 S · RALENTIT 35 %</span>
               </span>
               <span class="spell-check">✓</span>
             </button>
@@ -360,6 +360,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=146"></script>
+  <script type="module" src="script.js?v=148"></script>
 </body>
 </html>
