@@ -1,0 +1,24 @@
+name: Import README and zip
+on:
+  push:
+    paths:
+      - '.github/workflows/import-game.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and commit
+        run: |
+          set -euo pipefail
+          curl -fsSL -o README.md "https://tmpfiles.org/dl/1797686244.be98a1ad79cd9641/wQAeBTEldmdk/readme.md"
+          curl -fsSL -o runefall-arena-3d-v3.2.zip "https://tmpfiles.org/dl/1797686245.581a5f175a52d25d/wOApB5E4dfJE/runefall-arena-3d-v3.2.zip"
+          echo "2b79a61148d6af896ff9e43cd2768ff9902150f1  README.md" | sha1sum -c -
+          echo "dedd4db0028a5069f957f92015c9636d360349e9  runefall-arena-3d-v3.2.zip" | sha1sum -c -
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md runefall-arena-3d-v3.2.zip
+          git commit -m "Corrige la phrase sur le zip dans README.md et régénère le zip"
+          git push
