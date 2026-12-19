@@ -20,7 +20,7 @@ Puis ouvrir http://localhost:8000/ (ou `index.html`).
 - `chargement.webp` — illustration de l'écran de chargement (2048×1152, image d'origine)
 - `vendor/three.module.min.js` — Three.js r160
 
-Le dépôt contient directement les fichiers du jeu, sans archive zip.
+Le dépôt contient directement les fichiers du jeu, ainsi que l'archive `runefall-arena-3d-v3.2.zip`, qui regroupe ces mêmes fichiers (sans `RAPPORT-FPS.md`).
 
 ## Commandes
 
