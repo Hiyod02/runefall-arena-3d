@@ -5841,6 +5841,17 @@ function updateGame(dt) {
   updatePickups(dt);
 }
 
+/* Écran de chargement : retiré après la première image rendue. */
+let loadingScreenDone = false;
+function hideLoadingScreen() {
+  if (loadingScreenDone) return;
+  loadingScreenDone = true;
+  const el = document.getElementById('loading-screen');
+  if (!el) return;
+  el.classList.add('is-hidden');
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 700);
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
   const p0 = performance.now();
@@ -5874,6 +5885,7 @@ function frame(now) {
   }
   { const a = performance.now(); updateLockHint(); perfAdd('lockHint', performance.now() - a); }
   { const a = performance.now(); renderer.render(scene, camera); perfAdd('render', performance.now() - a); }
+  if (!loadingScreenDone) hideLoadingScreen();
   perfAdd('frame', performance.now() - p0);
   perf.frames++;
   if (perf.last) { perf.frameMs += now - perf.last; perf.fpsFrames++; }

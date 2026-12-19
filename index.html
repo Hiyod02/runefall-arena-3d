@@ -6,9 +6,19 @@
   <meta name="theme-color" content="#07131f" />
   <title>Runefall Arena 3D — FPS magique</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=148" />
+  <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
+  <link rel="stylesheet" href="style.css?v=149" />
 </head>
 <body>
+  <!-- Écran de chargement -->
+  <div id="loading-screen" role="status" aria-label="Chargement de Runefall Arena 3D">
+    <img class="loading-art" src="chargement.webp?v=149" alt="" draggable="false" fetchpriority="high" />
+    <div class="loading-foot">
+      <span class="loading-text">Chargement de l'arène…</span>
+      <div class="loading-bar"><i></i></div>
+    </div>
+  </div>
+
   <canvas id="game-canvas" aria-label="Arène de Runefall Arena 3D en vue première personne"></canvas>
 
   <!-- Effets plein écran -->
@@ -360,6 +370,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=148"></script>
+  <script type="module" src="script.js?v=149"></script>
 </body>
 </html>
