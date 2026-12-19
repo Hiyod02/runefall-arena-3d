@@ -13,12 +13,26 @@ jobs:
       - name: Download and commit
         run: |
           set -euo pipefail
-          curl -fsSL -o README.md "https://tmpfiles.org/dl/1797686244.be98a1ad79cd9641/wQAeBTEldmdk/readme.md"
-          curl -fsSL -o runefall-arena-3d-v3.2.zip "https://tmpfiles.org/dl/1797686245.581a5f175a52d25d/wOApB5E4dfJE/runefall-arena-3d-v3.2.zip"
-          echo "2b79a61148d6af896ff9e43cd2768ff9902150f1  README.md" | sha1sum -c -
-          echo "dedd4db0028a5069f957f92015c9636d360349e9  runefall-arena-3d-v3.2.zip" | sha1sum -c -
+          fetch() {
+            url="$1"; out="$2"; want="$3"
+            for i in 1 2 3 4 5; do
+              code=$(curl -sSL -o "$out" -w '%{http_code}' "$url" || true)
+              got=$(sha1sum "$out" | cut -d' ' -f1)
+              size=$(stat -c%s "$out")
+              echo "try $i: http=$code size=$size sha1=$got"
+              if [ "$got" = "$want" ]; then return 0; fi
+              sleep 5
+            done
+            echo "checksum mismatch for $out"
+            head -c 400 "$out" | tr -cd '[:print:]\n'
+            echo
+            exit 1
+          }
+          fetch "https://tmpfiles.org/dl/1797686449.96a9fb0e9aff524c/wtAsBKESXDkt/readme.md" README.md "2b79a61148d6af896ff9e43cd2768ff9902150f1"
+          fetch "https://tmpfiles.org/dl/1797686451.ba35292197d527e5/wJACBTEVX58q/runefall-arena-3d-v3.2.zip" runefall-arena-3d-v3.2.zip "dedd4db0028a5069f957f92015c9636d360349e9"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add README.md runefall-arena-3d-v3.2.zip
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Corrige la phrase sur le zip dans README.md et régénère le zip"
           git push
