@@ -351,7 +351,7 @@ Profil mesuré : prudent, combine les 6 paires puis les 10 triples (rotation ent
 - Documentation et archives (hors jeu) : `README.md`, `FICHE-ITCH.md`, `RAPPORT-FPS.md`, `backups/*/index.html` et `sauvegarde-*/index.html` (titres des versions antérieures : « Runefall Arena 3D » ou « Runefall Arena 3D — FPS »), `tests/iframe-640x360.html` (« Test embed local »).
 - Captures (anciennes) : `captures/v3-01-menu.png` … `v3-09-portrait.png`, `captures/s2-*.png`, `captures/s3-*.png`.
 
-## 10. Reprise de l'équilibrage — coffre du sommet et combinaisons imposées (v192–v229, non publiée)
+## 10. Reprise de l'équilibrage — coffre du sommet et combinaisons imposées (v192–v230, non publiée)
 
 ### 10.1 Point de départ et méthode
 - Constat v188 : coffre ouvert dans 65/72 parties (90 %), dont 44 par un bot ; `vv`, `eee`, `vvf` gagnaient 3/3 sur 3 graines seulement.
@@ -367,7 +367,7 @@ Profil mesuré : prudent, combine les 6 paires puis les 10 triples (rotation ent
 - **La Légende gardienne** (v212, gardée en v221) : la Légende reste dans le cercle du coffre (patrouille 2,2–3,8 m dans l'anneau de 4,2 m) et ne poursuit qu'un ennemi visible à moins de 12 m. Tant qu'elle tient le cercle, personne n'ouvre sans l'éliminer ou l'entraîner au loin.
 - **Abandonné après mesure** : règle « un autre mage à moins de 9 m (v214) ou 7 m (v215) du coffre met l'ouverture en pause » — elle faisait chuter le profil agressif (A 4/12 puis 3/12 victoires, B 2/12) ; Légende qui ne sort plus du cercle sous 8,5 m (v213) ; seuils de vie + 0,25 (v208) ; accès bot à 190/225 s (v207). Toutes ces pistes ont été mesurées sur A et écartées.
 
-### 10.3 Versions : v221 (= v217 = v212 pour le code de combat), v222 (= v221 + correctif de trajectoire des bots, § 10.6), v223–v228 (essais de nerf de `vv` / `vvf`, § 10.9), v229 = version finale (`index.html` pointe `?v=229` = v222 + `vvf` nerfée)
+### 10.3 Versions : v221 (= v217 = v212 pour le code de combat), v222 (= v221 + correctif de trajectoire des bots, § 10.6), v223–v228 (essais de nerf de `vv` / `vvf`, § 10.9), v229 (= v222 + `vvf` nerfée, § 10.9), v230 = version retenue (`index.html` pointe `?v=230` = v229 + bots Vent découplés + `vv` du joueur baissée, § 10.10), v231 (essai intermédiaire de `vv`, écarté, § 10.11)
 - Pistes mesurées sur A avant de figer : v192–v204 (mise au point des règles ci-dessus, 4 à 9/12 coffre), v205–v208 (fenêtres et seuils de vie), v209–v212 (Légende gardienne, seuil de poursuite 6 m puis 9,5 m puis 12 m), v213–v216 (Légende bloquée dans le cercle, rayon d'exclusion 9 m ou 7 m), v217–v221 (retour à v212 ; essais de nerf de `vv` / `vvf` non gardés, § 10.5).
 
 ### 10.4 Résultats v221 — jeu A (réglage) et jeu B (validation), 12 parties par profil
@@ -426,7 +426,7 @@ Le correctif v222 change les trajectoires des bots : les tableaux v221 du § 10.
 - **`vv` Lame de vent — nerf non gardé, stats d'origine restaurées en v229** : dix réglages mesurés en combo imposé (dégâts par seconde 32 → 8) : 18/20, 16/20, 19/20, 16/20, 15/20, 8/20, 16/20, 14/20, 15/20, puis 19/20 aux stats d'origine. Le taux ne descend vraiment (≤ 70 %) qu'avec ≈ 10 dégâts/s ou moins ; mais ces réglages cassent la rotation : v227 (10,5 dégâts/s) → **A 9/36 victoires (agressif 1/12), B prudent 3/12** ; v228 (16 dégâts/s) → **A 11/36, B prudent 4/12, B moyen 1/12, un cas à 2 bots sur le joueur à l'altitude 0** ; v225 (8 dégâts/s) → A prudent 2/12. **Cause** : `vv` est la seule paire Vent ; trois bots (Nina, Oscar, Yuna) ne jouent que `vv` (paires seulement aux alt. 0 et 1), et le pilote simulé l'utilise aussi dans sa rotation ; baisser `vv` affaiblit surtout ces bots, les parties s'allongent (vivants à 120 s : 18–20) et le pilote meurt plus. **Conclusion** : rééquilibrer `vv` demande d'abord de découpler les bots Vent de `vv` (leur donner une autre paire, ou autoriser un triple Vent à l'alt. 1) ; en l'état, `vv` reste à 19/20 en combo imposé et à 29,8 % des tirs (audit v229, 1 568 tirs). À refaire.
 - **Audit v229** (12 graines 101–112, 380 s, `tests/s3/audit.json`) : **0 bot immobile** (immobilité max 1,1 s), **0 violation d'obstacle, 0 traversée de rampe**, 165 entrées / 146 sorties sous le toit, 0 erreur de page. `vv` 468 tirs (29,8 %), `ev` 200 (12,8 %), `ff` 161 (10,3 %), `fe` 110, `fv` 95, `ee` 78.
 
-#### Résultats de la version finale v229 (= v222 + `vvf` nerfée ; `vv` d'origine), 12 parties par profil
+#### Résultats de la version v229 (= v222 + `vvf` nerfée ; `vv` d'origine), 12 parties par profil
 | Jeu | Profil | Victoires | Durée des victoires (s) | Niv. 2 médian (s) | Niv. 5 atteint | Vivants 120 s méd. (min–max) | Vivants 240 s méd. (min–max) | Coffre ouvert | Joueur / Bot |
 |---|---|---|---|---|---|---|---|---|---|
 | A | prudent | 6/12 (50 %) | 349,3–429,0 (méd. 388,2) | 31,9 | 9/12 | 16 (13–18) | 9 (6–10) | 7/12 (58 %) | 6 / 1 |
@@ -438,4 +438,124 @@ Le correctif v222 change les trajectoires des bots : les tableaux v221 du § 10.
 - **Coffre** : A **25/36 (69 %)**, B **28/36 (78 %)**, ensemble **53/72 (74 %)** ; ouvert par un bot 17 fois (24 % des parties). Cible ≈ 1/2 : toujours pas atteinte.
 - **Victoires** : A 13/36 (36 % : 6, 4, 3), B 19/36 (53 % : 8, 3, 8), ensemble **32/72 (44 %)**. Comparé à v222 (56 %), la baisse (−12 points) vient du nerf de `vvf` ; comparé à v188 (54 %), −10 points ; profils sous 42 % : A agressif (25 %) et B moyen (25 %). Une victoire sous 5 min (289,7 s).
 - **Autres mesures** : niveau 2 médian 31,1–35,1 s ; niveau 5 atteint 66/72 (92 %) ; vivants médians 15–16 à 120 s et 8–9 à 240 s ; 2 bots maximum sur le joueur et 1 maximum à l'altitude 0 sur les 72 parties ; 32 soins par la relique ; 0 violation, 0 bot immobile (audit v229).
-- **Verdict** : `vvf` rééquilibrée (10/20) sans casser la carte ; **`vv` non rééquilibrée** (stats d'origine, 19/20 en combo imposé) faute de pouvoir la baisser sans effondrer les victoires ; les deux profils à 25 % (A agressif, B moyen) et le coffre à 74 % restent des écarts à traiter. Non vérifié : ressenti en vrai jeu.
+- **Verdict** : `vvf` rééquilibrée (10/20) sans casser la carte ; **`vv` non rééquilibrée** (stats d'origine, 19/20 en combo imposé) faute de pouvoir la baisser sans effondrer les victoires ; les deux profils à 25 % (A agressif, B moyen) et le coffre à 74 % restent des écarts à traiter (repris en v230, § 10.10). Non vérifié : ressenti en vrai jeu.
+
+### 10.10 v230 — bots Vent découplés de `vv`, `vv` du joueur baissée, relance A / B (`tests/s3/combos-ext.json`, `setA-*.json`, `setB-*.json`, `audit.json`)
+- **Découplage (`script.js`)** : `BOT_VV = { cd 0,34 s, range 24, dmg 11, speed 46, crit 0,20 }` et `botComboOf(e)` : un bot qui lance `vv` (Nina, Oscar, Yuna) reçoit `BOT_VV`, les stats d'origine. `COMBOS.vv` ne règle plus que le sort du joueur (`cd`, `range`, `dmg`, `speed`, `crit`) ; `spellCooldownOf`, `botPrefRangeOf`, `botCastRangeOf`, `botMoveAndCast` et `castSpell` passent par `botComboOf` ; `spawnWindBlade` reçoit portée, vitesse et bonus de critique de l'appelant (`single` remplace l'ancien `opts.range` pour l'Aile Incendiaire).
+- **Vérification du découplage** : avec `COMBOS.vv` remis aux stats d'origine (0,34 s / 24 m / 11 / +20 %), B agressif (201–212) redonne exactement les 12 lignes de v229 (8/12 victoires, mêmes temps, mêmes coffres) → les bots sont inchangés ; seul le sort du joueur change.
+- **Essais `vv` en combo imposé (301–320, profil moyen)** : 0,55 s / 22 m / 8 / crit +10 % → 18/20 ; **0,55 s / 20 m / 8 / crit +10 % → 16/20 (retenu)** ; 0,8 s / 20 m / 8 / crit +10 % → 14/20 ; 0,8 s / 20 m / 7 / crit +10 % → 12/20. **Références mesurées en v230** (mêmes graines) : `ev` Éclats de glace, paire à projectiles inchangée, **15/20** ; `ff` Boule explosive, paire à zone télégraphiée, **2/20**. Le test en combo imposé favorise donc les projectiles précis : `vv` à 16/20 revient au niveau de `ev`, pas au niveau de `ff`.
+- **`vv` retenue (v230)** : cd 0,55 s (au lieu de 0,34), portée 20 m (au lieu de 24), 8 dégâts (au lieu de 11), critique + 10 % (au lieu de + 20 %) → 15,6 dégâts/s moyens contre 37,2 en v229 (−58 %). Combo imposé : **16/20 (80 %)** contre 19/20 en v229 ; victoires entre 180 et 336 s (médiane 264 s), coffre 16/20.
+- **Essais écartés** : 0,8 s / 20 m / 8 / +10 % (14/20) → A 9/36 (4, 3, 2), B 10/36 (6, 3, 1), ensemble 19/72 (26 %), coffre 42/72 ; 0,8 s / 20 m / 7 / +10 % (12/20) → A prudent 4/12, A moyen 0/12 (trop faible pour la rotation), arrêté après A moyen.
+- **Résultats A / B de v230** (12 parties par profil, même protocole) :
+| Jeu | Profil | Victoires | Durée des victoires (s) | Niv. 2 médian (s) | Niv. 5 atteint | Vivants 120 s méd. (min–max) | Vivants 240 s méd. (min–max) | Coffre ouvert | Joueur / Bot |
+|---|---|---|---|---|---|---|---|---|---|
+| A | prudent | 6/12 (50 %) | 342,1–459,5 (méd. 385,0) | 35,2 | 12/12 | 16 (14–20) | 10 (5–14) | 11/12 (92 %) | 7 / 4 |
+| A | moyen | 6/12 (50 %) | 389,0–418,0 (méd. 404,4) | 33,0 | 11/12 | 17,5 (13–20) | 10 (7–12) | 9/12 (75 %) | 3 / 6 |
+| A | agressif | 3/12 (25 %) | 339,0–389,5 (méd. 376,5) | 31,8 | 11/12 | 16 (12–19) | 10 (6–11) | 5/12 (42 %) | 4 / 1 |
+| B | prudent | 4/12 (33 %) | 361,2–456,5 (méd. 427,4) | 31,4 | 11/12 | 16,5 (14–19) | 9 (7–12) | 8/12 (67 %) | 5 / 3 |
+| B | moyen | 4/12 (33 %) | 348,0–408,0 (méd. 377,1) | 37,2 | 11/12 | 17 (14–19) | 8,5 (5–11) | 9/12 (75 %) | 6 / 3 |
+| B | agressif | 1/12 (8 %) | 390,9 (méd. 390,9) | 36,9 | 8/12 | 15,5 (12–19) | 10,5 (6–12) | 4/12 (33 %) | 1 / 3 |
+- **Coffre** : A **25/36 (69 %)**, B **21/36 (58 %)**, ensemble **46/72 (64 %)** ; ouvert par un bot 20 fois (10 sur A, 10 sur B), soit 28 % des parties.
+- **Victoires** : A **15/36 (42 % : 6, 6, 3)**, B **9/36 (25 % : 4, 4, 1)**, ensemble **24/72 (33 %)** contre 32/72 (44 %) en v229. **A tient** (13/36 → 15/36, tous les profils ≥ 3/12) ; **B baisse de moitié** (19 → 9/36) : B agressif 8/12 → 1/12, B prudent 8 → 4, B moyen 3 → 4. Toutes les victoires sont entre 339 et 459,5 s.
+- **Autres mesures** : niveau 2 médian 31,4–37,2 s ; niveau 5 atteint 64/72 (89 %) ; vivants médians 15,5–17,5 à 120 s et 8,5–10,5 à 240 s ; 2 bots maximum sur le joueur et 1 maximum à l'altitude 0 sur les 72 parties ; 33 soins par la relique ; 0 erreur de page.
+- **Audit v230** (12 graines 101–112, 380 s, `tests/s3/audit.json`) : **0 bot immobile** (immobilité max 0,9 s), **0 violation d'obstacle, 0 traversée de rampe**, 146 entrées / 133 sorties, 0 erreur de page. 1 547 tirs dont **`vv` 352 (22,8 %**, contre 29,8 % en v229), `ev` 200, `ff` 190, `fe` 127, `fv` 90, `ee` 83.
+- **Lecture** : le découplage est confirmé (bots inchangés), mais il ne rend pas `vv` indolore pour la rotation : le pilote simulé tire encore `vv` pour 22,8 % de ses tirs, donc baisser `vv` de 58 % lui coûte 20 points de victoires sur B. Entre 16/20 et 14/20 en combo imposé, il n'y a plus de place sans passer sous 30 % de victoires globales (et 12/20 donne A moyen 0/12).
+- **Verdict** : bots Vent découplés de `vv` (fait et vérifié) ; `vv` baissée de 58 % et ramenée au niveau de `ev` (16/20 contre 15/20) mais encore au-dessus de `eee` (9/20) et `vvf` (10/20) ; A tient, **B baisse** ; coffre remonté à 64 % ; reste à traiter le poids de `vv` dans la rotation du pilote simulé, B agressif (1/12) et le coffre. Non vérifié : ressenti en vrai jeu.
+
+### 10.11 Essai v231 — réglage intermédiaire de `vv` (0,45 s / 22 m / 9 dégâts / crit + 15 %), écarté (`tests/s3/setA-*-v231.json`, `setB-*-v231.json`, `combos-ext-v231.json`)
+- **Réglage testé** : entre v229 (0,34 s / 24 m / 11 / +20 %) et v230 (0,55 s / 20 m / 8 / +10 %) : `COMBOS.vv` = cd 0,45 s, portée 22 m, 9 dégâts, critique + 15 % (22,3 dégâts/s ; bots Vent toujours découplés via `BOT_VV`). Mesuré sur A (101–112) et B (201–212), 12 graines par profil, même protocole ; aucune autre modification. `index.html` a été passé à `?v=231` le temps de la mesure, puis remis à `?v=230`.
+- **Combo imposé `vv`** (301–320, profil moyen) : **17/20 (85 %)** contre 19/20 en v229 et 16/20 en v230 ; victoires entre 170,3 et 334,9 s (méd. 212,4 s), coffre 16/20. Reste au-dessus de `ev` (15/20).
+- **Résultats A / B de l'essai v231** (12 parties par profil) :
+| Jeu | Profil | Victoires | Durée des victoires (s) | Niv. 2 médian (s) | Niv. 5 atteint | Vivants 120 s méd. (min–max) | Vivants 240 s méd. (min–max) | Coffre ouvert | Joueur / Bot |
+|---|---|---|---|---|---|---|---|---|---|
+| A | prudent | 3/12 (25 %) | 401,0–432,9 (méd. 415,5) | 34,7 | 9/12 | 16 (14–19) | 9 (7–11) | 6/12 (50 %) | 3 / 3 |
+| A | moyen | 4/12 (33 %) | 354,8–431,0 (méd. 394,0) | 32,7 | 9/12 | 16 (14–19) | 9 (7–12) | 7/12 (58 %) | 4 / 3 |
+| A | agressif | 3/12 (25 %) | 390,5–429,0 (méd. 416,5) | 32,9 | 10/12 | 15,5 (13–19) | 9 (8–11) | 4/12 (33 %) | 3 / 1 |
+| B | prudent | 7/12 (58 %) | 331,5–411,5 (méd. 379,5) | 40,1 | 12/12 | 16,5 (13–19) | 9,5 (5–13) | 8/12 (67 %) | 6 / 2 |
+| B | moyen | 6/12 (50 %) | 372,5–461,0 (méd. 403,7) | 36,4 | 12/12 | 15 (13–19) | 10 (6–13) | 9/12 (75 %) | 5 / 4 |
+| B | agressif | 4/12 (33 %) | 370,4–380,9 (méd. 377,0) | 34,9 | 11/12 | 16 (13–17) | 9 (4–12) | 8/12 (67 %) | 6 / 2 |
+- **Coffre** : A **17/36 (47 %)**, B **25/36 (69 %)**, ensemble **42/72 (58 %)** ; ouvert par un bot 15 fois (7 sur A, 8 sur B), soit 21 % des parties.
+- **Victoires** : A **10/36 (28 % : 3, 4, 3)**, B **17/36 (47 % : 7, 6, 4)**, ensemble **27/72 (37,5 %)**. Comparé à v230 : B remonte de 9 à 17/36 (agressif 1/12 → 4/12), A baisse de 15 à 10/36 ; face à v229 (32/72, A 13, B 19), l'ensemble reste plus bas.
+- **Autres mesures** : niveau 2 médian 32,7–40,1 s ; niveau 5 atteint 63/72 (87,5 %) ; vivants médians 15–16,5 à 120 s et 9–10 à 240 s ; 2 bots maximum sur le joueur et 1 maximum à l'altitude 0 sur les 72 parties ; 31 soins par la relique ; victoires entre 331,5 et 461 s ; 0 erreur de page.
+- **Verdict** : l'intermédiaire rend à B presque sa tenue de v229, mais il abaisse A (jeu de réglage) sous v229 et v230, et `vv` à 17/20 reste au-dessus de `ev` (15/20). **Essai non retenu** : `COMBOS.vv` et `index.html` restent en v230 (`?v=230`). Preuves archivées sous `-v231` ; piste restante : le poids de `vv` dans la rotation du pilote simulé (`tests/sim.js`). Non vérifié : ressenti en vrai jeu.
+
+## 11. Refonte v240 — visée, critique tête, nouveau menu et Grimoire en réseau (non publiée)
+
+Date : 20 décembre 2026. Build local : `index.html?v=240` (`style.css?v=240`, `script.js?v=240&r=3`). Aucun argent réel, aucune publicité, aucune monnaie achetée. Rapport court et mesures : `tests/v240/RAPPORT-v240.md`, `tests/v240/mesures-v240.json`, captures `tests/v240/*.png`. Contrôle après relance : § 11.8. Départs en bas et montée progressive : § 11.9. Fichiers publiés sur GitHub le 20 décembre 2026 (`Hiyod02/runefall-arena-3d`, branche `main`).
+
+### 11.1 Sauvegarde et fichiers
+
+- `backups/v230/` (copie intacte : `index.html`, `style.css`, `script.js`, `README.md`, `RAPPORT-FPS.md`, `vendor/`) et `runefall-arena-3d-v230-sauvegarde.zip` (1 147 263 octets, sha1 `f8e4dfc1db5199f02062eec845654ba8102463e9`). sha1 avant : `script.js` `d83f8d6018197b20321b883a0c7a978996b1b76d`, `style.css` `6a1924186e4c2385b122be6b6373cfb37ebc105f`, `index.html` `f666fb57e67167c8aae1516d064df4007ba3f7d1`.
+- `script.js` (8 688 lignes, sha1 `697d3cbbbd31bb023b960eb6d851643cfa1f7b3b`) : compte et choix d'élément (niveaux 1/4/7), visée clic droit, aide à la visée téléphone, critique tête, personnage 3D du menu, Grimoire, récompenses, missions, boutique en éclats, hooks de test (`aimLock`, `lastHit`, `combatStats`, `progression`, `grimoireState`, `menuInfo`…). Corrigé après relance : plafond 30 % dans `applyDamage` après multiplicateurs, `directShotVy` au point d'impact, `hitHead` sur la trajectoire du projectile.
+- `style.css` (2 390 lignes, sha1 `50c28bdf7534875b905050cfc2d06f940cdd26d3`) : bloc v240 (reticle `aiming`/`locked`, `#aim-marker`, chiffres critiques dorés, menu `.m2-*`, Grimoire, fiche, panneaux, adaptations téléphone).
+- `index.html` (452 lignes, sha1 `3ab7c06369b30b4becfc8d9e3508a4276a3c3cc3`) : `?v=240`, `script.js?v=240&r=3` (casse-cache après correctifs et départs en bas), menu horizontal, Grimoire plein écran, panneaux Récompenses / Missions, paramètres avec aide à la visée.
+- `README.md`, `RAPPORT-FPS.md` (ce § 11), `tests/v240/` (19 captures, `RAPPORT-v240.md`, `mesures-v240.json`, `bots-headshots-v240.json`), `tests/s3/set[AB]-*-v240.json`, `tests/s3/audit-v240.json` (mesures finales), `tests/s3/v240-avant/` (première passe avant correctifs).
+
+### 11.2 Étape 1 — visée PC (fait)
+
+- Clic droit maintenu : FOV 78° → 66,28° (fondu `aimBlend` 0,94 après 650 ms), sensibilité du regard −45 % (lacet −0,1265 rad en visée contre −0,23 rad pour le même mouvement de 100 px), viseur resserré (`reticle.active.enemy.aiming`), baguette recentrée. Relâcher : FOV 78°, `aimBlend` 0.
+- Clic gauche tire en visée (projectiles 0 → 1) ; `contextmenu` annulé en partie (`defaultPrevented = true`). Aucun bonus de dégâts lié à la visée. Capture `tests/v240/aim-pc-1280x720.png`.
+
+### 11.3 Étape 2 — aide à la visée téléphone (fait)
+
+- Forces dans les paramètres : faible 6° / 18 m, normale 7° / 24 m, forte 8° / 30 m (options visibles : « Faible (6° · 18 m) », « Normale (7° · 24 m) », « Forte (8° · 30 m) »). Angles maximaux accrochés mesurés : 5,99° / 6,99° / 7,99°. Portées : faible actif à 17,9 m / inactif à 18,2 m ; normale 23,9 / 24,2 m ; forte 29,9 / 30,2 m.
+- Cible : centre du corps `y + 1,35 m` (point d'accroche exact), jamais la tête — viser `y = 1,98 m` met l'accroche inactive. Viseur décalé de 3,57° : accroche active, tir direct au corps (8,8 dégâts, non critique).
+- Plusieurs cibles : la plus proche du centre du viseur l'emporte (cible à 2,5° choisie devant celle à ~6,3°). Obstacle : arbre entre joueur et cible à 6,3 m, `hasLineOfSight` faux → accroche inactive. Hors écran : le marqueur n'est affiché que si le point projeté est dans l'écran.
+- Réglage activée/désactivée + force : libellé « Activée · Normale » / « Désactivée · Forte » mis à jour, sauvegarde du profil ; forçage de test off/on vérifié.
+- Correctif trouvé au test : `rayHitsHead` utilisait une sphère trop large (l'accroche sautait pour un léger décalage du viseur sur le corps) ; remplacé par une projection du rayon sur le plan de la cible (bande tête 1,70–2,40 m, largeur 0,46 + 0,2 m). Vérifié en direct : reticle `active enemy locked`, marqueur `show` sur le corps. Capture `tests/v240/phone-aim-locked-844x390.png`.
+
+### 11.4 Étape 3 — critique dans la tête (fait)
+
+- Zone tête : bande verticale 1,70–2,40 m, centre 1,98 m, rayon 0,46 m ; le corps reste touché plus large (rayon 0,8 m). Multiplicateur `1,75` (ou `caster.b.critMult`).
+- Cible immobile (Lame de vent, équipement d'obsidienne +10 % commun aux deux tirs) : corps **8,8** (base 8), tête **15,4** (base 8 × 1,75 × 1,10) → rapport exact **1,75**. Chiffre « ✦ 15 » en `.dmg-num.enemy.crit` doré 32 px + étiquette `.crit-tag` « TÊTE ×1,75 », hitmarker `show crit head`, son `headshot`.
+- Cible en mouvement (1,3 m/s latéral) : corps **8,8** (non critique), tête **15,4** (critique, tête ; cible déplacée de 0,17 m pendant le vol).
+- Seuls les tirs directs critiquent : Vapeur brûlante testée avec critiques aléatoires actifs → 4 touches `kind: 'vapeur'`, 0 critique. La brûlure appelle `applyDamage(..., { kind: 'burn', canCrit: false })` ; toutes les zones/DoT sont sans `canCrit` ; seuls `windblade` et `iceshard` passent `canCrit: true`.
+- Bots : `BOT_HEADSHOT_CHANCE = 0.07` par tir direct, projectiles ajustés vers la tête (`directShotVy`), critique plafonné à 30 % des PV max de la cible. Banc dédié après correctifs (§ 11.8) : 13 scénarios × 150 s, **3 381 tirs directs, 271 tirs visant la tête, 2 960 touches, 199 têtes réelles = 199 critiques, 0 critique hors tête, maximum 30,0 % des PV max** (40,5/135 puis 45,3/151 après passage niveau 2), aucune mort en un tir. Détail : `tests/v240/bots-headshots-v240.json`.
+- Captures : `tests/v240/hit-body-1280x720.png`, `tests/v240/headshot-crit-1280x720.png`.
+
+### 11.5 Étape 4 — nouveau menu (fait)
+
+- 1280×720 : 0 débordement, 0 texte coupé, `scrollWidth/Height` = 1280×720. Rectangles : gauche 14–257, héros 273–995 × 68–623 (canvas 3D 722×512), droite 1010–1266, équipements 273–995 × 631–710, JOUER 1010–1266 × 631–710 : aucun chevauchement. Personnage 3D prêt (`ready`), rotation auto mesurée +0,108 rad en 0,9 s (VM lente), glisser 120 px → yaw 0,688 → 3,808 avec inertie.
+- 844×390 et 740×360 (`?touch=1`) : 0 débordement, 0 texte coupé, aucun scroll. En 844×390 : gauche 8–177, héros 184–652, droite 659–836, équipements et JOUER y 330–384 ; canvas 468×254, jamais recouvert.
+- Contenu vérifié : pseudo modifiable et sauvegardé ; badge de niveau et barre d'XP ; éclats et pièces sans aucun bouton d'achat ni « + » ; Grimoire des sorts, Récompenses (12 paliers), Missions (4 objectifs), Héros (6 cartes), Boutique en éclats (mention « Éclats gagnés uniquement en jouant — aucun achat réel, aucune publicité, aucune monnaie achetée. ») ; 3 équipements avec nom court, niveau, rareté ; clic sur Armure → inventaire ouvert sur l'onglet Armure (2 lignes) ; clic réel sur JOUER → partie lancée (`state: playing`, menu masqué, reticle actif) ; paramètres avec aide à la visée.
+- Fin de partie réelle (défaite test) : +33 XP de compte, +14 pièces, texte du résultat « +33 XP de compte · +14 pièces », puis menu : 14 pièces, « 33 / 40 XP », jauge 82,5 %.
+- Captures : `menu-1280x720.png`, `menu-844x390.png`, `menu-740x360.png`, `panel-inventory-1280x720.png`, `panel-rewards-1280x720.png`, `panel-missions-1280x720.png`, `panel-shop-1280x720.png`, `panel-settings-1280x720.png`.
+
+### 11.6 Étape 5 — Grimoire en réseau (fait)
+
+- 17 nœuds : Apprenti (niveau 0) + 3 sorts à 1 élément (niveau 1 : `ff`, `ee`, `vv`) + 3 paires mixtes (niveau 4 : `fe`, `fv`, `ev`) + 10 combinaisons à 3 éléments (niveau 7). 27 arêtes colorées. 17 icônes SVG originales uniques (une par nœud).
+- Disposition : Feu à gauche (rouge/orange), Eau à droite (bleu), Vent en bas (vert/blanc), combinaisons mixtes entre les branches, triples en haut. Emprise 1280×720 : 50–1230 × 87–703 px, échelle 0,748, 0 chevauchement.
+- États : niveau 0 → Apprenti découvert, halo sur `ff`, `ee`, `vv`, 13 nœuds « ??? » ; niveau 7 avec Feu + Eau → 10 nœuds de niveau 7 en halo, fiche `ffv` avec bouton « Choisir Vent — 3e élément » ; après choix → 16 / 16 découverts.
+- Navigation : glisser (70 px → 70 px), molette (0,748 → 0,970), pincement (pointer events), boutons +/−, recentrer (retour 0,748, x 26,45, y 12). Téléphone 844×390 : arbre entier à l'échelle 0,381, fiche dans l'écran.
+- Fiche : recette en pastilles (Feu, Eau, Vent), effet, dégâts (26), recharge (3,4 s), obtention (Niveau 7), état. Exemple « Équilibre d’Éther ».
+- Captures : `grimoire-full-1280x720.png`, `grimoire-lvl0-1280x720.png`, `grimoire-pending-1280x720.png`, `grimoire-sheet-1280x720.png`, `grimoire-sheet-next-1280x720.png`, `grimoire-844x390.png`, `grimoire-sheet-844x390.png`.
+
+### 11.7 Performances et console
+
+- VM sans GPU (rendu logiciel) : images/s affichées non représentatives (PC 2,8 ; téléphone 12,1). Coût CPU par image : PC 1280×720 **8,09 ms** (rendu 6,42, jeu 1,19, personnage de menu 0 hors menu ; 362 appels, 74 763 triangles, ombres 2048, AA) ; téléphone 844×390 `?touch=1` **4,11 ms** (rendu 3,07, jeu 0,44 ; qualité auto `mobileQ = true`, ombres et AA coupés, 480 appels, 79 273 triangles). Budget 16,7 ms respecté côté CPU.
+- Optimisation faite : le personnage 3D du menu n'est plus mis à jour ni rendu pendant une partie (`menuHero` 0,43 → 0 ms en jeu).
+- Console : 0 erreur, 0 exception sur tous les flux testés (menus 1280×720 / 844×390 / 740×360, panneaux, Grimoire, parties PC et téléphone, tête, fin de partie).
+
+### 11.8 Contrôle v240 — relance A/B, audit 101–112 et preuve des tirs tête
+
+- **Première passe v240 (avant correctifs)** : jeux A/B **29/72 (40,3 %)** contre 24/72 (33,3 %) en v230 (A 15, B 14 ; coffre 50/72 ; niveau 5 57/72) ; audit 101–112 : 0 coincé, 0 violation, immobilité max 3,8 s, `vv` 21,7 % des tirs (331/1528). Fichiers : `tests/s3/v240-avant/`.
+- **Défauts trouvés** : (1) à l'altitude 2, un critique de bot faisait **51,45 sur 135 PV = 38,1 %** : le plafond de 30 % était appliqué dans `hitWithEffects` avant `BOT_DMG_ALT` (×1,55) et l'armure ; (2) la visée tête des bots (`directShotVy`) arrivait vers 1,7–1,8 m et la détection tête utilisait le point d'arrivée du pas : à 4,5 m, 0 tête sur 13 tirs visant la tête (classés corps).
+- **Correctifs** : plafond déplacé dans `applyDamage`, après altitude, amortissement des triples (×0,62) et armure ; `directShotVy` vise le centre de la tête (montée 0,73 m) au point d'impact réel (`distance − 1,92 m`, né 0,70 m devant + collision 0,42 + 0,80 m) ; `hitHead` compare la distance latérale à la trajectoire du projectile (`headLineD`) et vérifie que la cible est devant. Tir tête du joueur revérifié à 4,5 m et 8 m : corps 8,8, tête 15,4, rapport 1,75.
+- **Banc bots (13 scénarios × 150 s)** : altitudes 0/1/2, sorts `vv`, `ev`, `eev`, `vvf`, tiers novice/adepte/champion/légende, distances 4,5 à 12 m ; cible fixe à PV remis au max chaque pas, critiques aléatoires désactivées, 2 bots max (1 à l'altitude 0). Totaux : **3 381 tirs directs, 4 228 projectiles, 271 tirs visant la tête (8,0 % mesurés ; réglage 7 %), 2 960 touches, 199 têtes réelles = 199 critiques, 0 critique hors tête, plafond maximum 30,0 % des PV max**. À l'altitude 2 (légende `vv`) : 136 tirs visés tête, 114 têtes ; critique max 40,5/135 au niveau 1 puis 45,3/151 au niveau 2 = 30,0 % exactement (91 des 153 critiques échantillonnés au plafond). Aucune mort en un tir. Fichier : `tests/v240/bots-headshots-v240.json`.
+- **Jeux A/B après correctifs** (même protocole : 12 graines × 3 profils par jeu, maxTime 560 ; script local corrigé, rendu du menu coupé avant simulation, résultat identique vérifié sur la graine 101) : A **10/36** (5, 3, 2), B **15/36** (7, 5, 3) → **25/72 (34,7 %)** contre 24/72 (33,3 %) en v230 (+1 victoire) ; coffre 44/72 contre 46/72 ; niveau 5 61/72 contre 64/72 ; vivants médians 15–17 à 120 s, 8–11 à 240 s ; 2 bots maximum sur le joueur, 1 maximum à l'altitude 0 ; 0 erreur de page. L'écart A/B (A −5, B +6) reste dans la variabilité d'échantillonnage (36 parties par jeu) et le total revient sur v230 : **aucun rééquilibrage des combinaisons ni des bots**. Fichiers : `tests/s3/setA-*-v240.json`, `tests/s3/setB-*-v240.json`.
+- **Audit carte 101–112 après correctifs** : 0 bot coincé, 0 violation d'obstacle ou de rampe, immobilité max 1,1 s, 249 entrées / 216 sorties sous le toit, temps sous le toit 1 560,3 s, `vv` **20,6 %** des tirs (326/1586) contre 22,8 % en v230 (352/1547) et 21,7 % avant correctifs. Fichier : `tests/s3/audit-v240.json`.
+- **Limite du banc** : bots immobilisés à distance fixe, PV remis au max, joueur sans riposte ; cela prouve la trajectoire, la détection tête et le plafond, pas le ressenti en partie réelle.
+
+### 11.9 Départ en bas et montée progressive des bots
+
+- **Tous en bas** : les 19 bots et le joueur commencent à l'altitude 0 (Jardins brisés). `BOT_ROSTER` passe tous les bots à `alt: 0` ; `createBotEntity` les place à l'altitude 0 ; `findSpawnPoint` fait 420 essais puis un balayage de repli pour loger 19 bots au même étage.
+- **Montée par vagues** : `botClimbOpen` ouvre le passage aux terrasses entre 60 s (niveau 8) et 102 s (niveau 1), puis au sommet entre 135 s et 212 s selon le niveau (pas de 6 s et 11 s par niveau). La brume peut forcer la montée avant l'horaire. Un bot n'utilise un portail (`checkPortals`) ou n'accroche une rampe (`moveEntityStep`) que si sa vague est ouverte.
+- **Vérifié sur 300 s** (graine 4 242, joueur maintenu en vie) : 19/19 bots à l'altitude 0 à t=0 ; aucun à l'altitude 2 avant 135 s ; premier bot au sommet à 138,5 s ; tous les survivants au sommet à 212 s. Altitudes (bas / terrasses / sommet) : 60 s 19/0/0, 90 s 9/10/0, 120 s 0/18/0, 150 s 0/11/5, 180 s 0/8/7, 212 s 0/0/14. Espacement au départ : 6,38 m minimum entre bots, 12,42 m avec le joueur, 1,80 m hors obstacles. 0 erreur de page.
+- **Parties de contrôle** (4 graines, profil prudent, 560 s max) : 101 défaite 185,3 s, 102 défaite 303 s, 103 victoire 432,5 s, 104 défaite 289 s ; 0 erreur de page. Les 72 parties A/B et l'audit 101–112 n'ont pas été relancés après ce changement de départ.
+- **Publication** : `index.html`, `script.js`, `style.css`, `README.md`, `RAPPORT-FPS.md` envoyés sur `Hiyod02/runefall-arena-3d` (branche `main`). Sauvegardes, archives zip et `tests/` restent locaux.
+
+### 11.10 Limites
+
+- Pas de test sur vrai téléphone ni GPU réel : gestes tactiles physiques (pincement, glisser) non rejoués ; 60 i/s PC / 30 i/s téléphone non vérifiés sur matériel réel.
+- Banc bots : 13 scénarios de 150 s, 3 381 tirs directs et 199 têtes réelles ; la fréquence de 7 % est un réglage, mesuré à 8,0 % des tirs sur ce banc.
+- Les 72 parties A/B et l'audit 101–112 ont été mesurés avant le changement de départ en bas ; le rééquilibrage éventuel après ce changement reste à mesurer. Le ressenti en vrai jeu reste à valider.

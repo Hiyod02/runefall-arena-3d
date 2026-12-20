@@ -104,8 +104,12 @@ const COMBOS = {
     desc: 'Bombe incendiaire : télégraphe 0,8 s au sol, puis explosion de zone (3,2 m).' },
   ee: { key: 'ee', pair: ['eau', 'eau'], name: 'Jet torrentiel', tag: 'Eau + Eau', icon: 'cbEe', color: 0x3fa9ff, css: '#8fd8ff', snd: 'eau', cd: 0.85, range: 9.5, dmg: 8, push: 3.4, slow: 0.32, slowT: 1.2,
     desc: 'Jet d’eau court (9,5 m) : repousse de 3,4 m et ralentit de 32 % pendant 1,2 s.' },
-  vv: { key: 'vv', pair: ['vent', 'vent'], name: 'Lame de vent', tag: 'Vent + Vent', icon: 'cbVv', color: 0x8ff0c4, css: '#c4ffe4', snd: 'vent', cd: 0.34, range: 24, dmg: 11, // v229 : stats d'origine restaurées. Nerfs essayés en v218–v228 (19/20 → 18, 16, 15, 14, 8/20 en combo imposé) mais chacun cassait la rotation : A 9/36 à 10,5 dégâts/s (v227), A 11/36 et B moyen 1/12 à 16 dégâts/s (v228). Cause : vv est la seule paire Vent, utilisée par 3 bots (Nina, Oscar, Yuna) ; il faut découpler les bots Vent de vv avant de la baisser.
-    desc: 'Trait rapide et précis (24 m) qui traverse une cible ; chance de critique renforcée.' },
+  // v230 : vv ne règle plus que le sort du joueur ; les bots Vent (Nina, Oscar, Yuna) gardent leur propre Lame de vent, aux stats d'origine (BOT_VV).
+  // v229 (stats d'origine : cd 0,34 s / 24 m / 11 dégâts / crit + 20 %) : 19/20 en combo imposé, A 13/36, B 19/36.
+  // v230 : cd 0,55 s / 20 m / 8 dégâts / crit + 10 % → 16/20 en combo imposé, A 15/36, B 9/36 ; essais : 0,55 s / 22 m → 18/20 ; 0,8 s / 20 m → 14/20 (A 9/36, B 10/36) ; 0,8 s / 20 m / 7 dégâts → 12/20 (A moyen 0/12, trop faible).
+  // v231 (essai intermédiaire, écarté) : cd 0,45 s / 22 m / 9 dégâts / crit + 15 % → 17/20 en combo imposé ; A 10/36, B 17/36 (27/72) : B remonte mais A baisse, vv reste au-dessus de ev (15/20). Stats v230 conservées.
+  vv: { key: 'vv', pair: ['vent', 'vent'], name: 'Lame de vent', tag: 'Vent + Vent', icon: 'cbVv', color: 0x8ff0c4, css: '#c4ffe4', snd: 'vent', cd: 0.55, range: 20, dmg: 8, speed: 46, crit: 0.10,
+    desc: 'Trait rapide et précis (20 m) qui traverse une cible ; chance de critique renforcée.' },
   fe: { key: 'fe', pair: ['feu', 'eau'], name: 'Vapeur brûlante', tag: 'Feu + Eau', icon: 'cbFe', color: 0xe8f1f6, css: '#f1f7fa', snd: 'vapeur', cd: 1.15, range: 13, zoneR: 3.0, dmg: 5.5, blind: 1.5, zoneT: 2.2,
     desc: 'Nuage de vapeur (3 m, 2,2 s) : brûle, ralentit et aveugle 1,5 s.' },
   fv: { key: 'fv', pair: ['feu', 'vent'], name: 'Tornade de feu', tag: 'Feu + Vent', icon: 'cbFv', color: 0xff9b3d, css: '#ffc27a', snd: 'tornade', cd: 1.55, range: 13, zoneR: 2.0, dmg: 13, zoneT: 2.6, speed: 7.2,
@@ -175,6 +179,15 @@ function comboOf(e) {
   if (e.isPlayer) return COMBOS[comboKeyOfLoadout(e.loadout, e.selectedSlot3 && e.slot3Unlocked)];
   return COMBOS[e.comboKey] || COMBOS.ff;
 }
+/* v230 : découplage des bots Vent (Nina, Oscar, Yuna ; combo 'vv'). Leur Lame de vent garde les stats d'origine,
+   indépendantes de COMBOS.vv : baisser vv ne change plus la puissance de ces bots. */
+const BOT_VV = { cd: 0.34, range: 24, dmg: 11, speed: 46, crit: 0.20 };
+function botComboOf(e) {
+  if (!e || e.isPlayer) return comboOf(e);
+  const cb = comboOf(e);
+  if (cb.key !== 'vv') return cb;
+  return cb._bot || (cb._bot = Object.assign({}, cb, BOT_VV));
+}
 const TELEGRAPH_T = 0.8;      // télégraphe visible au sol avant toute zone de dégâts
 const SPAWN_GRACE = 15;       // aucune agression des bots sur le joueur
 const POWER_CD = 18;          // recharge de la Surcharge élémentaire (pouvoir majeur)
@@ -233,6 +246,7 @@ const BOT_PERSONA_ORDER = ['prudent', 'agressif', 'pillard'];
 
 /* Niveaux de départ abaissés : aucun bot ne peut atteindre le niveau 9 avant 3 minutes (règle d'équilibrage). */
 /* Refonte session 1 : chaque bot utilise une combinaison d'éléments (les 6 sont représentées à chaque altitude). */
+/* v241 : tous les bots naissent à l'altitude 0 (en bas) et montent par vagues (voir botClimbOpen). */
 const BOT_ROSTER = [
   { name: 'Milo Brindepousse', tier: 'novice', combo: 'ff', level: 1, alt: 0 },
   { name: 'Nina Clairvent', tier: 'novice', combo: 'vv', level: 1, alt: 0 },
@@ -241,18 +255,18 @@ const BOT_ROSTER = [
   { name: 'Gaspard Rosée-d’Aube', tier: 'novice', combo: 'fe', level: 2, alt: 0 },
   { name: 'Zélie Brins-de-Lune', tier: 'novice', combo: 'ev', level: 2, alt: 0 },
   { name: 'Oscar Moussegris', tier: 'novice', combo: 'vv', level: 3, alt: 0 },
-  { name: 'Bastien Œil-de-Comète', tier: 'adepte', combo: 'ee', level: 3, alt: 1 },
-  { name: 'Maëlle Rune-d’Argent', tier: 'adepte', combo: 'fv', level: 4, alt: 1 },
-  { name: 'Sacha Vif-Silex', tier: 'adepte', combo: 'fe', level: 4, alt: 1 },
-  { name: 'Inès Brumebleue', tier: 'adepte', combo: 'ev', level: 5, alt: 1 },
-  { name: 'Raphaël Cœur-d’Ébène', tier: 'adepte', combo: 'ff', level: 5, alt: 1 },
-  { name: 'Yuna Poussière-d’Étoile', tier: 'adepte', combo: 'vv', level: 6, alt: 1 },
-  { name: 'Théa Lame-d’Aurore', tier: 'champion', combo: 'ffv', level: 6, alt: 2 },
-  { name: 'Kael Orage-de-Jade', tier: 'champion', combo: 'fff', level: 7, alt: 2 },
-  { name: 'Noor Voile-d’Ambre', tier: 'champion', combo: 'ffe', level: 7, alt: 2 },
-  { name: 'Loup Rouge-Griffe', tier: 'champion', combo: 'eee', level: 8, alt: 2 },
-  { name: 'Séléna Éclat-de-Givre', tier: 'champion', combo: 'eev', level: 8, alt: 2 },
-  { name: 'Vesper Couronne-des-Cimes', tier: 'legende', combo: 'fev', level: 8, alt: 2 }
+  { name: 'Bastien Œil-de-Comète', tier: 'adepte', combo: 'ee', level: 3, alt: 0 },
+  { name: 'Maëlle Rune-d’Argent', tier: 'adepte', combo: 'fv', level: 4, alt: 0 },
+  { name: 'Sacha Vif-Silex', tier: 'adepte', combo: 'fe', level: 4, alt: 0 },
+  { name: 'Inès Brumebleue', tier: 'adepte', combo: 'ev', level: 5, alt: 0 },
+  { name: 'Raphaël Cœur-d’Ébène', tier: 'adepte', combo: 'ff', level: 5, alt: 0 },
+  { name: 'Yuna Poussière-d’Étoile', tier: 'adepte', combo: 'vv', level: 6, alt: 0 },
+  { name: 'Théa Lame-d’Aurore', tier: 'champion', combo: 'ffv', level: 6, alt: 0 },
+  { name: 'Kael Orage-de-Jade', tier: 'champion', combo: 'fff', level: 7, alt: 0 },
+  { name: 'Noor Voile-d’Ambre', tier: 'champion', combo: 'ffe', level: 7, alt: 0 },
+  { name: 'Loup Rouge-Griffe', tier: 'champion', combo: 'eee', level: 8, alt: 0 },
+  { name: 'Séléna Éclat-de-Givre', tier: 'champion', combo: 'eev', level: 8, alt: 0 },
+  { name: 'Vesper Couronne-des-Cimes', tier: 'legende', combo: 'fev', level: 8, alt: 0 }
 ];
 /* Niveau de départ de chaque bot (sert au classement et aux tests « aucun niveau 9 avant 3 min »). */
 const BOT_LEVEL_GATE_T = 180;
@@ -515,7 +529,8 @@ Object.assign(ICON_PATHS, {
   cbFe: '<path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.2 9.2 3.9 3.9 0 0 1 17 18zM8 6c1-1.2 1-2.2 0-3.4M13 6c1-1.2 1-2.2 0-3.4M18 6c1-1.2 1-2.2 0-3.4"/>',
   cbFv: '<path d="M4 4h16c-1 2-4 3-8 3s-4 .5-5 1.5M6 9h12c-1 2-3.5 2.6-7 2.6-2.4 0-3.2.6-3.8 1.4M9 14h7c-.8 1.8-2.4 2.4-4.4 2.4-1.2 0-2 .7-2.2 1.6M11 19.5c0 1-.8 1.8-2 2"/>',
   cbEv: '<path d="M12 2v20M4 6.5l16 11M20 6.5L4 17.5M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/>',
-  surcharge: '<path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4zM12 6.5v9M7.5 11h9"/>'
+  surcharge: '<path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4zM12 6.5v9M7.5 11h9"/>',
+  apprenti: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2 19 19M19 5l-2.8 2.8M7.8 16.2 5 19"/>'
 });
 const ELEM_ICON = { feu: 'elFeu', eau: 'elEau', vent: 'elVent' };
 
@@ -564,7 +579,25 @@ const CHARACTERS = [
     look: { robe: '#3d2437', robeDark: '#21121d', hat: '#25141f', accent: '#ffb46b', skin: '#f0d6bd', armor: '#d7a34e' } }
 ];
 const CHAR_MAP = Object.fromEntries(CHARACTERS.map((c) => [c.key, c]));
-const DEFAULT_SETTINGS = { sens: 1, invertY: false, fov: 78, shake: true, bob: true, aimAssist: 0.35, quality: 'auto', volume: 0.6, mute: false };
+/* ---- Progression du compte (grimoire) : niveau 0 puis choix d'élément aux niveaux 1, 4 et 7 ---- */
+const ACCOUNT_XP_TABLE = [0, 40, 100, 180, 280, 400, 540, 700, 880, 1080, 1300, 1540, 1800, 2080, 2380, 2700, 3040, 3400, 3780, 4180, 4600];
+const ACCOUNT_MAX_LEVEL = ACCOUNT_XP_TABLE.length - 1;
+const ELEMENT_CHOICE_LEVELS = [1, 4, 7];
+function accountLevelInfo(xp) {
+  const v = Math.max(0, Number(xp) || 0);
+  let level = 0;
+  while (level < ACCOUNT_MAX_LEVEL && v >= ACCOUNT_XP_TABLE[level + 1]) level++;
+  const cur = ACCOUNT_XP_TABLE[level];
+  const next = level < ACCOUNT_MAX_LEVEL ? ACCOUNT_XP_TABLE[level + 1] : null;
+  const frac = next == null ? 1 : clamp((v - cur) / Math.max(1, next - cur), 0, 1);
+  return { level, xp: Math.floor(v), cur, next, frac, max: level >= ACCOUNT_MAX_LEVEL };
+}
+function emptyElementPicks() { return { 1: null, 4: null, 7: null }; }
+function pickedElements(prof = profile) {
+  const ep = (prof && prof.elementPicks) || {};
+  return ELEMENT_CHOICE_LEVELS.map((lvl) => ep[lvl]).filter((e) => ELEMENTS[e]);
+}
+const DEFAULT_SETTINGS = { sens: 1, invertY: false, fov: 78, shake: true, bob: true, aimAssistOn: true, aimAssistStrength: 'normal', quality: 'auto', volume: 0.6, mute: false };
 const SAVE_KEY = 'runefall.profile.v1';
 
 function newItem(slot, family, rarity, id) {
@@ -575,9 +608,10 @@ function starterItems() {
   return [newItem('weapon', 'obsidian', 0, 'start-w'), newItem('armor', 'obsidian', 0, 'start-a'), newItem('hat', 'obsidian', 0, 'start-h')];
 }
 const DEFAULT_PROFILE = {
-  version: 2, tutorialDone: false, selectedSpell: 'lance', selectedCharacter: 'pip', shards: 0, characters: ['pip'],
+  version: 3, tutorialDone: false, selectedSpell: 'lance', selectedCharacter: 'pip', shards: 0, coins: 0, characters: ['pip'],
+  pseudo: 'Apprenti', accountXp: 0, elementPicks: { 1: null, 4: null, 7: null }, claimedMissions: [], claimedRewards: [],
   inventory: [], equipped: { weapon: null, armor: null, hat: null },
-  records: { games: 0, wins: 0, kills: 0, bestLevel: 1, bestTime: 0, bestRank: 20 },
+  records: { games: 0, wins: 0, kills: 0, bestLevel: 1, bestTime: 0, bestRank: 20, chests: 0 },
   combosFound: [],
   settings: { ...DEFAULT_SETTINGS }
 };
@@ -596,12 +630,18 @@ function loadProfile() {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaultProfile();
     const def = defaultProfile();
-    const p = { ...def, ...parsed, version: 2 };
+    const p = { ...def, ...parsed, version: 3 };
     p.settings = { ...DEFAULT_SETTINGS, ...(parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {}) };
     p.settings.sens = clamp(Number(p.settings.sens) || 1, 0.3, 2.5);
     p.settings.fov = clamp(Number(p.settings.fov) || 78, 70, 90);
-    p.settings.aimAssist = clamp(Number(p.settings.aimAssist), 0, 1);
-    if (!Number.isFinite(p.settings.aimAssist)) p.settings.aimAssist = 0.35;
+    // Migration douce : l'ancien curseur aimAssist (0–1, téléphone) devient l'activation + la force.
+    if (typeof parsed.settings?.aimAssistOn !== 'boolean') p.settings.aimAssistOn = parsed.settings?.aimAssist === 0 ? false : true;
+    else p.settings.aimAssistOn = parsed.settings.aimAssistOn;
+    if (!['low', 'normal', 'high'].includes(p.settings.aimAssistStrength)) {
+      const oldA = Number(parsed.settings?.aimAssist);
+      p.settings.aimAssistStrength = Number.isFinite(oldA) ? (oldA < 0.3 ? 'low' : oldA > 0.6 ? 'high' : 'normal') : 'normal';
+    }
+    delete p.settings.aimAssist;
     p.settings.invertY = !!p.settings.invertY; p.settings.shake = p.settings.shake !== false; p.settings.bob = p.settings.bob !== false;
     if (!['auto', 'high', 'low'].includes(p.settings.quality)) p.settings.quality = 'auto';
     p.settings.volume = Number.isFinite(Number(p.settings.volume)) ? clamp(Number(p.settings.volume), 0, 1) : 0.6;
@@ -614,7 +654,16 @@ function loadProfile() {
     p.records.bestLevel = clamp(Math.floor(Number(p.records.bestLevel) || 1), 1, MAX_LEVEL);
     p.records.bestRank = clamp(Math.floor(Number(p.records.bestRank) || 20), 1, 20);
     p.records.bestTime = Math.max(0, Number(p.records.bestTime) || 0);
+    p.records.chests = Math.max(0, Math.floor(Number(p.records.chests) || 0));
     p.shards = Math.max(0, Math.floor(Number(p.shards) || 0));
+    p.coins = Math.max(0, Math.floor(Number(p.coins) || 0));
+    p.accountXp = Math.max(0, Math.floor(Number(p.accountXp) || 0));
+    p.pseudo = typeof parsed.pseudo === 'string' && parsed.pseudo.trim() ? sanitizePseudo(parsed.pseudo) : 'Apprenti';
+    const epIn = parsed.elementPicks && typeof parsed.elementPicks === 'object' ? parsed.elementPicks : {};
+    p.elementPicks = emptyElementPicks();
+    for (const lvl of ELEMENT_CHOICE_LEVELS) p.elementPicks[lvl] = ELEMENTS[epIn[lvl]] ? epIn[lvl] : null;
+    p.claimedMissions = Array.isArray(parsed.claimedMissions) ? parsed.claimedMissions.filter((k) => typeof k === 'string') : [];
+    p.claimedRewards = Array.isArray(parsed.claimedRewards) ? parsed.claimedRewards.filter((k) => typeof k === 'string') : [];
     p.combosFound = Array.isArray(parsed.combosFound) ? parsed.combosFound.filter((k) => typeof k === 'string' && COMBOS[k]) : [];
     p.characters = Array.isArray(parsed.characters) ? parsed.characters.filter((k) => CHAR_MAP[k]) : ['pip'];
     if (!p.characters.includes('pip')) p.characters.unshift('pip');
@@ -641,6 +690,8 @@ function saveProfile() {
 /* ---------- Équipement : statistiques, noms, inventaire ---------- */
 function itemById(id) { return profile.inventory.find((it) => it.id === id) || null; }
 function itemName(it) { return GEAR_BASE_NAMES[it.slot][it.family] + RARITY_SUFFIX[it.rarity]; }
+function itemLevel(it) { return it ? 1 + it.rarity * 3 : 0; }
+function sanitizePseudo(v) { return String(v == null ? '' : v).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Apprenti'; }
 function itemStats(it) {
   const m = GEAR_RARITIES[it.rarity].mult;
   if (it.slot === 'weapon') return { dmg: 6 * m, focus: 1.5 * m };
@@ -784,7 +835,18 @@ const dom = {
   collection: $('collection'), collectionStage: $('collection-stage'), collectionCharName: $('collection-char-name'), collectionCharRarity: $('collection-char-rarity'), collectionCharPassive: $('collection-char-passive'), collectionCharGear: $('collection-char-gear'), collectionGrid: $('collection-grid'), collectionShards: $('collection-shards'),
   inventory: $('inventory'), invEquipped: $('inv-equipped'), invTabs: $('inv-tabs'), invList: $('inv-list'), invCompare: $('inv-compare'), inventoryShards: $('inventory-shards'),
   settings: $('settings'), setSens: $('set-sens'), setFov: $('set-fov'), setAssist: $('set-assist'), setInvert: $('set-invert'), setShake: $('set-shake'), setBob: $('set-bob'), setQuality: $('set-quality-select'), valSens: $('val-sens'), valFov: $('val-fov'), valAssist: $('val-assist'), btnResetSave: $('btn-reset-save'),
-  confirmModal: $('confirm-modal'), confirmKicker: $('confirm-kicker'), confirmTitle: $('confirm-title'), confirmText: $('confirm-text'), confirmYes: $('confirm-yes'), confirmNo: $('confirm-no')
+  confirmModal: $('confirm-modal'), confirmKicker: $('confirm-kicker'), confirmTitle: $('confirm-title'), confirmText: $('confirm-text'), confirmYes: $('confirm-yes'), confirmNo: $('confirm-no'),
+  // v240 : nouveau menu, grimoire, récompenses, missions, aides à la visée, marqueur d'accroche.
+  aimMarker: $('aim-marker'),
+  menuPseudo: $('menu-pseudo'), menuLevel: $('menu-account-level'), menuXpFill: $('menu-account-xp-fill'), menuXpText: $('menu-account-xp-text'), menuCoins: $('menu-coins'),
+  menuHeroCanvas: $('menu-hero-canvas'), menuHeroStage: $('menu-hero-stage'), menuCharName: $('menu-char-name'), menuCharPassive: $('menu-char-passive'), menuGearSlots: $('menu-gear-slots'),
+  btnRewards: $('btn-rewards'), btnMissions: $('btn-missions'), btnShop: $('btn-shop'),
+  grimoire: $('grimoire'), grimoireViewport: $('grimoire-viewport'), grimoireWorld: $('grimoire-world'), grimoireEdges: $('grimoire-edges'), grimoireNodes: $('grimoire-nodes'),
+  grimoireSheet: $('grimoire-sheet'), grimoireSheetBody: $('grimoire-sheet-body'), grimoireSheetClose: $('btn-grimoire-sheet-close'), grimoireProgress: $('grimoire-progress'), grimoireBanner: $('grimoire-banner'),
+  btnGrimoireClose: $('btn-grimoire-close'), btnGrimoireRecenter: $('btn-grimoire-recenter'), btnGrimoireZoomIn: $('btn-grimoire-zoom-in'), btnGrimoireZoomOut: $('btn-grimoire-zoom-out'),
+  rewards: $('rewards'), rewardsList: $('rewards-list'), btnRewardsClose: $('btn-rewards-close'), missions: $('missions'), missionsList: $('missions-list'), btnMissionsClose: $('btn-missions-close'),
+  setAssistOn: $('set-assist-on'), setAssistStrength: $('set-assist-strength'),
+  collectionKicker: $('collection-kicker'), collectionTitle: $('collection-title'), collectionNote: $('collection-note')
 };
 /* =====================================================================
    SONS GÉNÉRÉS (WebAudio, aucun fichier externe)
@@ -848,6 +910,7 @@ const Sfx = (() => {
     spores: () => { noise(0.3, { freq: 520, to: 240, vol: 0.2, q: 0.8 }); tone(190, 0.26, { type: 'sine', to: 120, vol: 0.14 }); },
     gravity: () => { tone(170, 0.34, { type: 'sine', to: 420, vol: 0.2 }); tone(340, 0.3, { type: 'triangle', to: 680, vol: 0.08, delay: 0.04 }); },
     hit: () => { tone(1250, 0.05, { type: 'square', vol: 0.09 }); noise(0.04, { freq: 3200, vol: 0.08 }); },
+    headshot: () => { noise(0.028, { freq: 5200, to: 2400, vol: 0.18, q: 2.4 }); tone(2350, 0.032, { type: 'square', to: 1500, vol: 0.11 }); tone(3200, 0.02, { type: 'triangle', vol: 0.06, delay: 0.012 }); },
     kill: () => { tone(520, 0.1, { type: 'triangle', vol: 0.2 }); tone(780, 0.14, { type: 'triangle', vol: 0.18, delay: 0.08 }); tone(1040, 0.2, { type: 'sine', vol: 0.16, delay: 0.16 }); },
     levelup: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.16, delay: i * 0.075 })); },
     talent: () => { tone(700, 0.1, { type: 'sine', vol: 0.16 }); tone(1050, 0.16, { type: 'sine', vol: 0.14, delay: 0.06 }); },
@@ -1838,14 +1901,20 @@ function updateWeaponView(dt, moving) {
   const swayX = Math.sin(camState.bobT * 0.5) * 0.012 * mv;
   const swayY = Math.abs(Math.cos(camState.bobT)) * 0.01 * mv;
   const g = weaponView.group, bp = weaponView.basePos, br = weaponView.baseRot;
-  g.position.set(bp.x + swayX - kk * 0.022, bp.y - swayY + kk * 0.02, bp.z + kk * 0.11);
-  g.rotation.set(br.x - kk * 0.36, br.y + kk * 0.06, br.z + kk * 0.1);
+  // v240 : en visée précise, la baguette se recentre et reste stable (moins de balancement et de recul visuel).
+  const aim = state === 'playing' ? (camState.aimBlend || 0) : 0;
+  const kMul = 1 - 0.72 * aim, swayMul = 1 - 0.7 * aim;
+  const px = lerp(bp.x, 0.0, aim) + (swayX - kk * 0.022) * swayMul;
+  const py = lerp(bp.y, -0.25, aim) - swayY + kk * 0.02 * kMul;
+  const pz = lerp(bp.z, -0.86, aim) + kk * 0.11 * kMul;
+  g.position.set(px, py, pz);
+  g.rotation.set(lerp(br.x - kk * 0.36, -0.08, aim), lerp(br.y + kk * 0.06, 0.04, aim), lerp(br.z + kk * 0.1, -0.06, aim));
 }
 
 /* Retour visuel : marqueur de touche, arc de direction des dégâts, fil des éliminations. */
-function showHitmarker(crit) {
+function showHitmarker(crit, headshot) {
   const el = dom.hitmarker; if (!el) return;
-  el.classList.remove('show', 'crit'); void el.offsetWidth; el.classList.add('show'); if (crit) el.classList.add('crit');
+  el.classList.remove('show', 'crit', 'head'); void el.offsetWidth; el.classList.add('show'); if (crit) el.classList.add('crit'); if (headshot) el.classList.add('head');
 }
 /* Refonte session 1 : flèche directionnelle franche quand le joueur reçoit des dégâts (0° = devant, +90° = à droite). */
 function showDamageArc(sx, sz, strength = 0) {
@@ -1915,6 +1984,7 @@ function showEnemyDamageNumber(amount, crit, wx, wz, wy) {
   const el = document.createElement('div');
   el.className = 'dmg-num enemy' + (crit ? ' crit' : '');
   el.textContent = (crit ? '✦ ' : '') + String(val).replace('.', ',');
+  if (crit) { const tag = document.createElement('small'); tag.className = 'crit-tag'; tag.textContent = 'TÊTE ×1,75'; el.appendChild(tag); }
   const v = new THREE.Vector3(wx, wy, wz).project(camera);
   if (!(v.z < 1 && v.z > -1)) return;
   const x = clamp((v.x * 0.5 + 0.5) * innerWidth, 40, innerWidth - 40);
@@ -2074,7 +2144,7 @@ const powerScale = (e) => levelFactor(e) * (e.isPlayer ? 1 : ALT_MULT[e.alt]);
 function slowEntity(t, dur, mul) { if (dur >= t.slowTime || mul < t.slowMul) { t.slowTime = Math.max(t.slowTime, dur); t.slowMul = mul; } }
 const moveSpeedOf = (e) => (e.freeze > 0 ? 0 : (e.isPlayer ? 10.2 : TIERS[e.tier].speed) * (1 + Math.min(SPEED_CAP, e.b.speedPct) + (e.relicT > 0 ? RELIC.buffSpeed : 0)) * (e.slowTime > 0 ? (e.slowMul || 0.85) : 1) * (e.onRamp ? 0.86 : 1));
 /* Refonte session 1 : cadence = recharge de la combinaison équipée (réduite par la recharge, multipliée pour les bots). */
-const spellCooldownOf = (e) => comboOf(e).cd;
+const spellCooldownOf = (e) => botComboOf(e).cd;
 const getCastInterval = (e) => spellCooldownOf(e) * Math.max(0.35, 1 - playerFocusOf(e)) * (e.isPlayer ? 1 : BOT_CAST_MULT[e.tier]) / (e.frenzyTime > 0 ? 1 + clamp(e.b.frenzyPct, 0, FRENZY_CAP) : 1);
 const getDashMax = (e) => Math.max(1.3, 3.6 * (1 - playerFocusOf(e)) * (1 - clamp(e.b.dashCdRed, 0, 0.5)));
 /* v147 : aimantation du joueur portée à 5,4 m (les cristaux visés par le marqueur à ~5 m sont attirés). */
@@ -2323,7 +2393,7 @@ function findSpawnPoint(alt, { avoidPlayer = false, minR, maxR } = {}) {
   // Spawns à au moins ~4,5 m du bord extérieur de l'étage, 5,5 m de tout autre bot, 9 m du joueur et hors obstacles.
   const lo = alt === 0 ? 46.5 : alt === 1 ? 28.2 : 13.5;
   const hi = alt === 0 ? 67.5 : alt === 1 ? 38.8 : 21.8;
-  for (let tries = 0; tries < 120; tries++) {
+  for (let tries = 0; tries < 420; tries++) {
     const a = Math.random() * TAU;
     const r = rand(minR ?? lo, maxR ?? Math.max(lo + 0.2, hi));
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -2347,6 +2417,24 @@ function findSpawnPoint(alt, { avoidPlayer = false, minR, maxR } = {}) {
       if (s > -0.08 && s < 1.08 && lat < rp.w / 2 + 1.6) { ok = false; break; }
     }
     if (ok) return { x, z };
+  }
+  // Repli déterministe (19 bots au même étage) : balayage d'anneaux, espacement réduit à 3,8 m.
+  for (let ring = 0; ring < 4; ring++) {
+    const rr2 = lo + (hi - lo) * (0.08 + ring * 0.28);
+    const n = Math.max(12, Math.round((TAU * rr2) / 7.5));
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * TAU + ring * 0.37 + alt * 0.7;
+      const x = Math.cos(a) * rr2, z = Math.sin(a) * rr2;
+      let ok = true;
+      if (avoidPlayer && dist2d(x, z, PLAYER_START.x, PLAYER_START.z) < 6.5) ok = false;
+      if (ok) for (const b of bots) if (b.alt === alt && dist2d(x, z, b.x, b.z) < 3.8) { ok = false; break; }
+      if (ok) for (const o of OBSTACLES[alt]) if (dist2d(x, z, o.x, o.z) < o.r + 1.1) { ok = false; break; }
+      if (ok) for (const p of PORTALS) {
+        if (p.alt === alt && dist2d(x, z, p.x, p.z) < 3.0) { ok = false; break; }
+        if (p.toAlt === alt && dist2d(x, z, p.tx, p.tz) < 2.4) { ok = false; break; }
+      }
+      if (ok) return { x, z };
+    }
   }
   return { x: Math.cos(alt * 2.1) * ((lo + hi) / 2), z: Math.sin(alt * 2.1) * ((lo + hi) / 2) };
 }
@@ -2407,9 +2495,11 @@ function createBotEntity(def) {
   const id = nextEntityId++;
   const b = createCombatantBase(id, def.name, false, def.combo, def.tier);
   b.comboKey = def.combo || 'ff'; b.loadout = (COMBOS[b.comboKey].triple || COMBOS[b.comboKey].pair).slice();
-  b.level = def.level; b.alt = def.alt; b.baseLevel = def.level; b.maxAltReached = def.alt;
-  const sp = findSpawnPoint(def.alt, { avoidPlayer: def.alt === 0 });
-  b.x = sp.x; b.z = sp.z; b.y = LEVEL_Y[def.alt];
+  // v241 : tous les bots, même les champions et la Légende, commencent à l'altitude 0 (en bas).
+  const spawnAlt = 0;
+  b.level = def.level; b.alt = spawnAlt; b.baseLevel = def.level; b.maxAltReached = spawnAlt;
+  const sp = findSpawnPoint(spawnAlt, { avoidPlayer: true });
+  b.x = sp.x; b.z = sp.z; b.y = LEVEL_Y[spawnAlt];
   b.gear = botGearFor(def);
   createMageVisual(b);
   b.maxHp = Math.round(BOT_BASE_HP * (BOT_TIER_HP[b.tier] || 1) * powerScale(b)); b.hp = b.maxHp;
@@ -2636,7 +2726,7 @@ function resetSession() {
   for (const t of TRAPS) { t.cd = 0; }
   for (const tm of TRAP_MESHES) { tm.flash = 0; tm.group.scale.setScalar(1); }
   dom.mistEdge.classList.remove('outside'); dom.vignette.classList.remove('low'); dom.pulseAlert.classList.remove('show');
-  input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.power = false; input.powerPending = false; input.joyX = 0; input.joyY = 0; input.joyId = null;
+  input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.power = false; input.powerPending = false; input.joyX = 0; input.joyY = 0; input.joyId = null; input.aiming = false;
   dom.joystickKnob.style.transform = 'translate(0px, 0px)'; dom.btnFire.classList.remove('pressed');
   if (fogWall) { fogWall.scale.set(mist.current, 1, mist.current); fogPoints.scale.set(mist.current, 1, mist.current); }
 }
@@ -2677,7 +2767,8 @@ function setupTutorialScene() {
 function startGame(spellKey) {
   resetSession();
   state = 'playing';
-  camState.yaw = Math.PI; camState.pitch = -0.03; camState.recoil = 0; camState.recoilVel = 0; camState.bobT = 0; camState.lookId = null;
+  document.body.classList.remove('menu-open');
+  camState.yaw = Math.PI; camState.pitch = -0.03; camState.recoil = 0; camState.recoilVel = 0; camState.bobT = 0; camState.lookId = null; camState.aimBlend = 0;
   player = createPlayerEntity('lance');
   combatants.push(player);
   buildWeaponView();
@@ -2722,7 +2813,10 @@ function showMenu() {
   if (dom.levelup) dom.levelup.classList.add('hidden');
   closeSubPanels();
   dom.menu.classList.remove('hidden');
-  dom.reticle.classList.remove('active', 'enemy');
+  document.body.classList.add('menu-open');
+  dom.reticle.classList.remove('active', 'enemy', 'aiming', 'locked');
+  if (dom.aimMarker) dom.aimMarker.classList.remove('show');
+  aimLockState = { active: false, targetId: null, targetName: '', angleDeg: 0, dist: 0, point: null, dir: null, strength: aimAssistSettings().strength, coneDeg: aimAssistSettings().deg, range: aimAssistSettings().range };
   hideZoneToast();
   if (dom.objectiveMarker) dom.objectiveMarker.classList.add('hidden');
   if (dom.crystalMarker) dom.crystalMarker.classList.add('hidden');
@@ -3134,20 +3228,10 @@ function gearOfProfile() { return { weapon: itemById(profile.equipped.weapon), a
 function gearLabel(it) { return it ? `<b style="color:${GEAR_RARITIES[it.rarity].color}">${itemName(it)}</b>` : '<i>Aucun</i>'; }
 
 function refreshMenuUI() {
-  if (!dom.menuHeroStage) return;
-  const ch = charById(profile.selectedCharacter);
-  const g = gearOfProfile();
-  dom.menuHeroStage.innerHTML = heroSvg(ch.look, g, selectedSpell);
-  dom.menuCharName.textContent = ch.name;
-  dom.menuCharName.style.color = GEAR_RARITIES[ch.rarity].color;
-  dom.menuCharPassive.textContent = ch.passive;
-  dom.menuShards.textContent = String(profile.shards);
-  dom.menuCollectionCount.textContent = `${profile.characters.length}/6`;
-  if (dom.menuCombosCount) dom.menuCombosCount.textContent = `${combosFoundSet() && TRIPLE_COMBO_LIST.filter((k) => combosFoundSet().has(k)).length}/10`;
-  dom.menuInventoryCount.textContent = `${profile.inventory.length} objet${profile.inventory.length > 1 ? 's' : ''}`;
-  const r = profile.records;
-  dom.menuRecord.textContent = r.games ? `${r.wins} victoire${r.wins > 1 ? 's' : ''} / ${r.games} partie${r.games > 1 ? 's' : ''} · niv. ${r.bestLevel}` : 'aucune partie';
-  dom.menuGearSummary.innerHTML = `<span>${gearLabel(g.weapon)}</span><span>${gearLabel(g.armor)}</span><span>${gearLabel(g.hat)}</span>`;
+  refreshAccountUI();
+  initMenuHero3D();
+  buildMenuMage3D();
+  renderMenuGearSlots();
   refreshSpellCards();
 }
 
@@ -3158,8 +3242,9 @@ function askConfirm(kicker, title, text, yesLabel, onYes) {
   confirmAction = onYes; dom.confirmModal.classList.remove('hidden');
 }
 function closeSubPanels() {
-  for (const el of [dom.collection, dom.inventory, dom.settings, dom.combos, dom.confirmModal]) if (el) el.classList.add('hidden');
+  for (const el of [dom.collection, dom.inventory, dom.settings, dom.combos, dom.grimoire, dom.rewards, dom.missions, dom.confirmModal]) if (el) el.classList.add('hidden');
   document.body.classList.remove('sub-open');
+  if (dom.grimoireSheet) dom.grimoireSheet.classList.remove('open');
   confirmAction = null;
 }
 /* Écran simple des combinaisons découvertes (menu) : 10 combinaisons à 3 éléments + rappel des 6 à 2 éléments. */
@@ -3184,19 +3269,484 @@ function renderCombosScreen() {
   html += `<div class="combo-two-line"><span>À 2 éléments (6) :</span>${ELEM_COMBO_LIST.map((k) => { const c = COMBOS[k], ok = found.has(k); return `<b class="${ok ? 'ok' : ''}" style="color:${ok ? c.css : '#8b93a6'}">${ok ? c.name : '???'}</b>`; }).join('')}</div>`;
   dom.combosGrid.innerHTML = html;
 }
-function openPanel(which) {
+/* =====================================================================
+   v240 — GRIMOIRE DES SORTS : arbre en réseau (nœuds, branches, états, fiche)
+   ===================================================================== */
+/* Icônes originales du Grimoire : une silhouette distincte par sort (SVG inline 24×24). */
+const GR_ICONS = {
+  ff: '<circle cx="12" cy="13" r="6"/><path d="M12 4v3M5 7l2 2M19 7l-2 2M12 13v-3M9.5 13.5c0-1.4 1-2.4 2.5-3.2 1.5.8 2.5 1.8 2.5 3.2"/>',
+  ee: '<path d="M3 8c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0M3 13c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0M8 19h8M13 16l3 3-3 3"/>',
+  vv: '<path d="M4 20C6 11 12 5 21 3c-1 8-6 14-15 17M8 17c3-4 6-7 10-9"/><path d="M3 11h4M2 15h3"/>',
+  fe: '<path d="M5 16a3.6 3.6 0 0 1 .4-7.2A5 5 0 0 1 15 8a3.6 3.6 0 0 1 4 3.6 3.5 3.5 0 0 1-3.5 4.4H5z"/><path d="M8 19c1.5-1 3-1 4.5 0M13 21c1-.7 2-.7 3 0"/>',
+  fv: '<path d="M12 2c2 2.4 1 4.4-.5 6.2C9 11 9 14 12 16c-1.4-2.4.6-3.8 2-5.2"/><path d="M5 6c3 1.4 4.6 3.4 5 6M19 6c-3 1.4-4.6 3.4-5 6M4 12h4M16 12h4M3 20c4-2 6-2 9 0s5 2 9 0"/>',
+  ev: '<path d="M12 2l3.2 6.2L12 22 8.8 8.2z"/><path d="M4 10l2.4 4.6L4 19l-2-4.4zM20 10l2 4.6L20 19l-2.4-4.4zM4 13h5M15 13h5"/>',
+  fff: '<path d="M12 3c2.6 3.8 6.2 6.2 6.2 10.4A6.2 6.2 0 0 1 12 20a6.2 6.2 0 0 1-6.2-6.6C5.8 11 9.4 7 12 3z"/><path d="M12 20v-3M9.5 17.5L12 14l2.5 3.5"/><circle cx="12" cy="12" r="1.6"/>',
+  eee: '<path d="M3 18c1.5-6 5.5-10 11-11-1 3.5-2 6-5 8 3-1 5.5-2.6 8-5 .5 5-2.5 8-7 8.6"/><path d="M3 18h18M5 21h14"/>',
+  vvv: '<path d="M13 2 5 13h5l-2 9 9-12h-5z"/><path d="M2 8h5M17 16h5M19 12h3"/>',
+  ffe: '<path d="M5 14a3.4 3.4 0 0 1 .4-6.8A4.8 4.8 0 0 1 15 6.4 3.4 3.4 0 0 1 19 10a3.2 3.2 0 0 1-3 4H5z"/><path d="M8 18l1 2M12 17l1 3M16 18l1 2M10 12c0-1.2.8-1.8 2-2.4 1.2.6 2 1.2 2 2.4"/>',
+  ffv: '<path d="M3 19c3-1 4-4 4-7 0-4 3-7 8-8 1 3-1 5-3 6 3-1 6 0 7 3-3 1-4 4-7 5-3 1-6 2-9 1z"/><path d="M7 17c2-2 4-3 7-4"/><circle cx="16" cy="7" r="1.2"/>',
+  eef: '<path d="M12 21V9M9 21h6"/><path d="M12 9c-2 0-3.5-1.6-3.5-3.5S10 2 12 2s3.5 1.6 3.5 3.5S14 9 12 9zM8 14c-2 0-4-1.2-4-3M16 14c2 0 4-1.2 4-3M6 18c2.2 1 4 1.2 6 1.2s3.8-.2 6-1.2"/>',
+  fev: '<circle cx="12" cy="5" r="2.6"/><circle cx="5" cy="18" r="2.6"/><circle cx="19" cy="18" r="2.6"/><path d="M10.4 7 6.6 15.6M13.6 7l3.8 8.6M7.6 18h8.8"/><circle cx="12" cy="13" r="1.4"/>',
+  eev: '<path d="M5 9a3.2 3.2 0 0 1 .3-6.4A4.6 4.6 0 0 1 14.6 3 3.3 3.3 0 0 1 18.6 6.4 3 3 0 0 1 16 9z"/><path d="M8 12v3M8 17l-1 2M8 17l1 2M12 12v4M12 19l-1 2M12 19l1 2M16 12v3M16 17l-1 2M16 17l1 2"/>',
+  vvf: '<path d="M21 5c-6-2-12 0-15 5 5-1 8 0 10 3-4 0-7 2-8 6 4 0 8-2 10-6 1-2 2-5 3-8z"/><path d="M6 13c3 1 6 3 8 6"/><path d="M19 4c0 1 .6 1.6 1.6 1.6"/>',
+  vve: '<path d="M4 8c4-4 12-4 16 0s0 7-5 7-6-2-10 0"/><path d="M7 12c3-2 8-2 11 1M6 17c3 2 9 2 12-1M9 20c2 1 5 1 7-.5"/><circle cx="17" cy="7" r="1.2"/>'
+};
+Object.assign(ICON_PATHS, GR_ICONS);
+function grimoireIcon(node) { return node.id === 'start' ? 'apprenti' : (GR_ICONS[node.id] ? node.id : 'apprenti'); }
+const GR_WORLD_W = 1640, GR_WORLD_H = 850, GR_OX = 820, GR_OY = 400;
+const GRIMOIRE_NODES = [
+  { id: 'start', key: null, x: 0, y: 60, level: 0, branch: 'start', icon: 'apprenti', color: '#ffd67d' },
+  { id: 'ff', key: 'ff', x: -450, y: 60, level: 1, elem: 'feu', branch: 'feu', color: '#ff9a52' },
+  { id: 'ee', key: 'ee', x: 450, y: 60, level: 1, elem: 'eau', branch: 'eau', color: '#6fc9ff' },
+  { id: 'vv', key: 'vv', x: 0, y: 270, level: 1, elem: 'vent', branch: 'vent', color: '#a9f5d0' },
+  { id: 'fe', key: 'fe', x: 0, y: -70, level: 4, req: ['feu', 'eau'], branch: 'mix', color: '#f1f7fa' },
+  { id: 'fv', key: 'fv', x: -320, y: 185, level: 4, req: ['feu', 'vent'], branch: 'mix', color: '#ffc27a' },
+  { id: 'ev', key: 'ev', x: 320, y: 185, level: 4, req: ['eau', 'vent'], branch: 'mix', color: '#b6f2ff' },
+  { id: 'fff', key: 'fff', x: -720, y: -80, level: 7, elem: 'feu', branch: 'feu', color: '#ff7a45' },
+  { id: 'eee', key: 'eee', x: 720, y: -80, level: 7, elem: 'eau', branch: 'eau', color: '#7cc4ff' },
+  { id: 'vvv', key: 'vvv', x: 0, y: 390, level: 7, elem: 'vent', branch: 'vent', color: '#d6fff0' },
+  // Combinaisons mixtes à 3 éléments (niveau 7) : entre les branches, les plus puissantes en haut.
+  { id: 'eef', key: 'eef', x: 250, y: -325, level: 7, req: ['eau', 'eau', 'feu'], branch: 'mix', color: '#9ceaff' },
+  { id: 'fev', key: 'fev', x: 0, y: -195, level: 7, req: ['feu', 'eau', 'vent'], branch: 'mix', color: '#e6c8ff' },
+  { id: 'ffv', key: 'ffv', x: -250, y: -325, level: 7, req: ['feu', 'feu', 'vent'], branch: 'mix', color: '#ffa64d' },
+  { id: 'ffe', key: 'ffe', x: -565, y: -325, level: 7, req: ['feu', 'feu', 'eau'], branch: 'mix', color: '#ffb27a' },
+  { id: 'vvf', key: 'vvf', x: -380, y: -195, level: 7, req: ['vent', 'vent', 'feu'], branch: 'mix', color: '#ffd08a' },
+  { id: 'eev', key: 'eev', x: 565, y: -325, level: 7, req: ['eau', 'eau', 'vent'], branch: 'mix', color: '#c2f4ff' },
+  { id: 'vve', key: 'vve', x: 380, y: -195, level: 7, req: ['vent', 'vent', 'eau'], branch: 'mix', color: '#c8ecff' }
+];
+const GRIMOIRE_EDGES = [
+  ['start', 'ff', '#ff9a52'], ['start', 'ee', '#6fc9ff'], ['start', 'vv', '#a9f5d0'],
+  ['ff', 'fff', '#ff7a45'], ['ee', 'eee', '#3fa9ff'], ['vv', 'vvv', '#8ff0c4'],
+  ['ff', 'fe', '#ffd0a0'], ['ee', 'fe', '#b8e4ff'], ['ff', 'fv', '#ffb066'], ['vv', 'fv', '#c8ffb0'], ['ee', 'ev', '#8fd8ff'], ['vv', 'ev', '#c4ffe4'],
+  ['fe', 'ffe', '#ffc48a'], ['ff', 'ffe', '#ff9a52'], ['ff', 'ffv', '#ff9a52'], ['fv', 'ffv', '#ffb066'],
+  ['fe', 'eef', '#9ceaff'], ['ee', 'eef', '#6fc9ff'], ['ee', 'eev', '#6fc9ff'], ['ev', 'eev', '#b6f2ff'],
+  ['fv', 'vvf', '#ffc27a'], ['vv', 'vvf', '#a9f5d0'], ['ev', 'vve', '#b6f2ff'], ['vv', 'vve', '#a9f5d0'],
+  ['fe', 'fev', '#e6c8ff'], ['fv', 'fev', '#ffc27a'], ['ev', 'fev', '#b6f2ff']
+];
+const grView = { x: 0, y: 0, scale: 1, fitScale: 0.4, minScale: 0.12, maxScale: 2.4, pointers: new Map(), panning: false, last: null, pinch: 0, lastMid: null, bound: false };
+let grimoireSelected = null;
+function grimoireNode(id) { return GRIMOIRE_NODES.find((n) => n.id === id) || null; }
+function grimoireReq(node) {
+  if (node.level === 0) return [];
+  if (node.req) return node.req;
+  if (node.elem) return node.level === 1 ? [node.elem, node.elem] : [node.elem, node.elem, node.elem];
+  return [];
+}
+function grimoireStateOf(node, prog) {
+  if (node.level === 0) return 'discovered';
+  const reqs = [...new Set(grimoireReq(node))];
+  const complete = reqs.every((e) => prog.chosen.includes(e));
+  if (complete && node.level <= prog.tier) return 'discovered';
+  const missingForNode = reqs.filter((e) => !prog.chosen.includes(e));
+  // Halo : nœud du prochain palier (débloqué par le prochain choix d'école), avec au plus un élément manquant.
+  if (prog.nextLevel != null && node.level === prog.nextLevel && missingForNode.length <= 1) return 'next';
+  return 'locked';
+}
+function grimoireDiscoveredCount() {
+  const prog = accountProgression();
+  return GRIMOIRE_NODES.filter((n) => n.id !== 'start' && grimoireStateOf(n, prog) === 'discovered').length;
+}
+function elementPillsHtml(req, withNames = false) {
+  return req.map((e) => `<span class="gr-pill" style="--ec:${ELEMENTS[e].css}"><i></i>${withNames ? ELEMENTS[e].name : ''}</span>`).join('');
+}
+function grimoireFit() {
+  const vp = dom.grimoireViewport; if (!vp) return;
+  const w = Math.max(1, vp.clientWidth), h = Math.max(1, vp.clientHeight);
+  const s = clamp(Math.min((w - 28) / GR_WORLD_W, (h - 24) / GR_WORLD_H), 0.12, 1.3);
+  grView.fitScale = s; grView.minScale = s * 0.72; grView.scale = s;
+  grView.x = (w - GR_WORLD_W * s) / 2; grView.y = (h - GR_WORLD_H * s) / 2;
+  applyGrimoireTransform();
+}
+function applyGrimoireTransform() {
+  if (dom.grimoireWorld) dom.grimoireWorld.style.transform = `translate(${grView.x.toFixed(2)}px, ${grView.y.toFixed(2)}px) scale(${grView.scale.toFixed(4)})`;
+}
+function zoomGrimoireAt(clientX, clientY, factor) {
+  const vp = dom.grimoireViewport; if (!vp) return;
+  const r = vp.getBoundingClientRect(), px = clientX - r.left, py = clientY - r.top;
+  const wx = (px - grView.x) / grView.scale, wy = (py - grView.y) / grView.scale;
+  grView.scale = clamp(grView.scale * factor, grView.minScale, grView.maxScale);
+  grView.x = px - wx * grView.scale; grView.y = py - wy * grView.scale;
+  applyGrimoireTransform();
+}
+function renderGrimoire(resetView = false) {
+  if (!dom.grimoireNodes || !dom.grimoireWorld) return;
+  const prog = accountProgression();
+  const states = {}; let disc = 0;
+  for (const n of GRIMOIRE_NODES) { states[n.id] = grimoireStateOf(n, prog); if (n.id !== 'start' && states[n.id] === 'discovered') disc++; }
+  const xy = {};
+  for (const n of GRIMOIRE_NODES) xy[n.id] = { x: GR_OX + n.x, y: GR_OY + n.y };
+  dom.grimoireEdges.innerHTML = GRIMOIRE_EDGES.map(([a, b, col]) => {
+    const A = xy[a], B = xy[b]; if (!A || !B) return '';
+    const on = states[a] === 'discovered' && states[b] === 'discovered';
+    const near = on || states[a] === 'next' || states[b] === 'next';
+    return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${col}" stroke-width="${on ? 5 : 3.5}" stroke-linecap="round" opacity="${on ? 0.92 : near ? 0.55 : 0.22}"${near && !on ? ' stroke-dasharray="10 9"' : ''}/>`;
+  }).join('');
+  dom.grimoireNodes.innerHTML = GRIMOIRE_NODES.map((node) => {
+    const com = node.key ? COMBOS[node.key] : null;
+    const st = states[node.id], full = st === 'discovered';
+    const nm = node.id === 'start' ? 'Apprenti' : full ? com.name : '???';
+    const req = grimoireReq(node);
+    const lvlTxt = node.level === 0 ? 'Niv. 0' : `Niv. ${node.level}`;
+    const tag = st === 'next' ? `<span class="gr-node-tag">${prog.pending ? 'À choisir' : 'Prochain choix'}</span>` : '';
+    const per = ELEMENTS[node.elem] ? node.elem : node.branch === 'mix' ? 'mix' : 'start';
+    return `<button class="gr-node is-${st} br-${per}${grimoireSelected === node.id ? ' sel' : ''}" type="button" data-node="${node.id}" style="left:${xy[node.id].x}px;top:${xy[node.id].y}px;--nc:${node.color}" aria-label="${nm} — ${lvlTxt}">
+      <span class="gr-node-ic">${talentIcon(grimoireIcon(node))}</span>
+      <strong class="gr-node-nm">${nm}</strong>
+      <span class="gr-node-pills">${req.length ? elementPillsHtml(req) : '<em>Départ</em>'}</span>
+      <small class="gr-node-lvl">${lvlTxt}</small>
+      ${tag}
+    </button>`;
+  }).join('');
+  for (const b of dom.grimoireNodes.querySelectorAll('.gr-node')) b.addEventListener('click', (e) => { e.stopPropagation(); openGrimoireSheet(b.dataset.node); });
+  if (dom.grimoireProgress) dom.grimoireProgress.textContent = `${disc} / 16 sorts découverts · ${prog.chosen.length} école${prog.chosen.length > 1 ? 's' : ''} choisie${prog.chosen.length > 1 ? 's' : ''}`;
+  if (dom.grimoireBanner) {
+    const schools = prog.chosen.length ? prog.chosen.map((e) => ELEMENTS[e].name).join(' + ') : 'Apprenti';
+    const nextTxt = prog.nextLevel == null ? 'toutes les écoles maîtrisées' : prog.pending ? `choix disponible : ${CHOICE_LABELS[prog.nextLevel]}` : `prochain choix : ${CHOICE_LABELS[prog.nextLevel]} au niveau ${prog.nextLevel}`;
+    dom.grimoireBanner.textContent = `Niveau ${prog.level} · ${schools} · ${nextTxt}`;
+  }
+  if (resetView) { grimoireFit(); requestAnimationFrame(() => { if (state === 'menu' && dom.grimoire && !dom.grimoire.classList.contains('hidden')) grimoireFit(); }); }
+}
+
+function openGrimoire() {
+  if (state !== 'menu' || !dom.grimoire) return;
   closeSubPanels();
   document.body.classList.add('sub-open');
-  if (which === 'collection') { dom.collection.classList.remove('hidden'); renderCollection(); }
+  dom.grimoire.classList.remove('hidden');
+  if (dom.grimoireSheet) dom.grimoireSheet.classList.remove('open');
+  grimoireSelected = null;
+  grView.pointers.clear(); grView.panning = false; grView.pinch = 0; grView.lastMid = null;
+  renderGrimoire(true);
+  requestAnimationFrame(() => { if (dom.grimoire && !dom.grimoire.classList.contains('hidden')) grimoireFit(); });
+}
+function grimoireSheetRefreshSelection() {
+  if (!dom.grimoireNodes) return;
+  for (const b of dom.grimoireNodes.querySelectorAll('.gr-node')) b.classList.toggle('sel', b.dataset.node === grimoireSelected);
+}
+function tryChooseFromSheet(level, elem) {
+  const el = ELEMENTS[elem]; if (!el) return;
+  if (chooseElementAt(level, elem)) {
+    showToast(`${el.name} choisi comme ${CHOICE_LABELS[level]} : de nouveaux sorts s'ouvrent dans le Grimoire.`, 'gold');
+    sfx('levelup');
+    renderGrimoire(false); openGrimoireSheet(grimoireSelected); refreshMenuUI();
+  } else {
+    const prog = accountProgression();
+    if (prog.nextLevel !== level) showToast('Cet élément ne correspond pas au prochain choix.', 'info');
+    else if (prog.chosen.includes(elem)) showToast(`${el.name} est déjà choisi.`, 'info');
+    else showToast(`Atteins d'abord le niveau de compte ${level} pour ce choix.`, 'info');
+  }
+}
+function openGrimoireSheet(nodeId) {
+  const node = grimoireNode(nodeId); if (!node || !dom.grimoireSheetBody) return;
+  grimoireSelected = nodeId; grimoireSheetRefreshSelection();
+  const prog = accountProgression(), st = grimoireStateOf(node, prog);
+  const com = node.key ? COMBOS[node.key] : null;
+  const full = st === 'discovered';
+  const req = grimoireReq(node);
+  const title = node.id === 'start' ? 'Apprenti' : full ? com.name : '???';
+  const stateTxt = node.id === 'start' ? 'Point de départ' : full ? 'Découvert' : st === 'next' ? 'Prochain choix' : 'À découvrir';
+  const stateCls = st === 'discovered' ? 'ok' : st === 'next' ? 'next' : 'locked';
+  const fmtN = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+  const lvlTxt = node.level === 0 ? 'Niveau 0 (départ)' : `Niveau ${node.level} du compte`;
+  const lvlNote = node.level === 1 ? '1er choix d’école' : node.level === 4 ? '2e choix d’école' : node.level === 7 ? '3e choix d’école' : 'aucune école choisie';
+  const recipeHtml = req.length ? `<div class="gr-sheet-pills">${elementPillsHtml(req, true)}</div>` : '<em>Aucune — point de départ</em>';
+  const effectTxt = node.id === 'start'
+    ? 'Tu débutes comme Apprenti : aucune école choisie. Au niveau 1 du compte, choisis ton premier élément (Feu, Eau ou Vent) pour ouvrir ses sorts.'
+    : full ? com.desc
+    : st === 'next' ? `Sort encore inconnu (???) : il s'ouvrira avec le prochain choix d'élément (${CHOICE_LABELS[node.level]}).`
+    : `Sort encore inconnu (???) : il demande le palier de compte ${node.level} et les écoles ${[...new Set(req)].map((e) => ELEMENTS[e].name).join(' + ')}.`;
+  let dmgTxt = '—', cdTxt = '—';
+  if (node.id === 'start') { dmgTxt = '—'; cdTxt = '—'; }
+  else if (full && com) {
+    dmgTxt = fmtN(com.dmg) + (com.key === 'vvf' ? ' × 5 lames' : com.zoneT ? ` (puis ${fmtN(com.dmg)}/tick, ${fmtN(com.zoneT)} s)` : '');
+    cdTxt = fmtN(com.cd) + ' s';
+  } else { dmgTxt = '???'; cdTxt = '???'; }
+  let action = '';
+  if (node.id === 'start') {
+    action = '<p class="gr-sheet-note">Le réseau s\'ouvre à partir d\'ici : chaque branche colorée mène à une école (Feu à gauche, Eau à droite, Vent en bas).</p>';
+  } else if (full) {
+    action = `<div class="gr-sheet-ok">✓ Découvert — ${com.tag}</div>`;
+  } else if (st === 'next') {
+    const missingForNode = [...new Set(req)].filter((e) => !prog.chosen.includes(e));
+    if (prog.pending && missingForNode.length === 1) {
+      const el = missingForNode[0];
+      action = `<button class="gr-choose-btn" type="button" data-choose-level="${node.level}" data-choose-elem="${el}" style="--ec:${ELEMENTS[el].css}">Choisir ${ELEMENTS[el].name} — ${CHOICE_LABELS[node.level]}</button><p class="gr-sheet-note">Choix disponible maintenant (niveau de compte ${prog.level}).</p>`;
+    } else {
+      action = `<p class="gr-sheet-note">Choix disponible au niveau de compte ${prog.nextLevel} (actuel : ${prog.level}${prog.next ? ` — encore ${Math.max(0, prog.next - prog.xp)} XP` : ''}).</p>`;
+    }
+  } else {
+    action = `<p class="gr-sheet-note">Obtenir ce sort : palier de compte ${node.level} et écoles ${[...new Set(req)].map((e) => ELEMENTS[e].name).join(' + ')}.</p>`;
+  }
+  dom.grimoireSheetBody.innerHTML = `
+    <div class="gr-sheet-head" style="--nc:${node.color}">
+      <span class="gr-sheet-ic ${full ? '' : 'sil'}">${talentIcon(grimoireIcon(node))}</span>
+      <div><small>${lvlTxt} · ${lvlNote}</small><h3>${title}</h3><span class="gr-state ${stateCls}">${stateTxt}</span></div>
+    </div>
+    <div class="gr-sheet-block"><span class="gr-k">Recette</span>${recipeHtml}</div>
+    <div class="gr-sheet-block"><span class="gr-k">Effet</span><p class="gr-sheet-desc">${effectTxt}</p></div>
+    <div class="gr-sheet-stats">
+      <div><span>Dégâts</span><strong>${dmgTxt}</strong></div>
+      <div><span>Recharge</span><strong>${cdTxt}</strong></div>
+      <div><span>Obtention</span><strong>${node.level === 0 ? 'Niveau 0' : 'Niveau ' + node.level}</strong></div>
+    </div>
+    <div class="gr-sheet-action">${action}</div>`;
+  for (const b of dom.grimoireSheetBody.querySelectorAll('[data-choose-level]')) b.addEventListener('click', () => tryChooseFromSheet(Number(b.dataset.chooseLevel), b.dataset.chooseElem));
+  dom.grimoireSheet.classList.add('open');
+}
+function initGrimoireInteractions() {
+  if (grView.bound) return; grView.bound = true;
+  const vp = dom.grimoireViewport; if (!vp) return;
+  if (dom.btnGrimoireClose) dom.btnGrimoireClose.addEventListener('click', closePanel);
+  if (dom.grimoireSheetClose) dom.grimoireSheetClose.addEventListener('click', () => { dom.grimoireSheet.classList.remove('open'); grimoireSelected = null; grimoireSheetRefreshSelection(); });
+  if (dom.btnGrimoireRecenter) dom.btnGrimoireRecenter.addEventListener('click', grimoireFit);
+  if (dom.btnGrimoireZoomIn) dom.btnGrimoireZoomIn.addEventListener('click', () => { const r = vp.getBoundingClientRect(); zoomGrimoireAt(r.left + r.width / 2, r.top + r.height / 2, 1.28); });
+  if (dom.btnGrimoireZoomOut) dom.btnGrimoireZoomOut.addEventListener('click', () => { const r = vp.getBoundingClientRect(); zoomGrimoireAt(r.left + r.width / 2, r.top + r.height / 2, 0.78); });
+  vp.addEventListener('pointerdown', (e) => {
+    if (e.target.closest && (e.target.closest('.gr-node') || e.target.closest('button'))) return;
+    if ((e.pointerType || 'mouse') === 'mouse' && e.button !== 0) return;
+    grView.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { vp.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    if (grView.pointers.size === 1) { grView.last = { x: e.clientX, y: e.clientY }; grView.panning = true; }
+    else if (grView.pointers.size === 2) {
+      const pts = [...grView.pointers.values()];
+      grView.pinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      grView.lastMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }; grView.panning = false;
+    }
+  });
+  vp.addEventListener('pointermove', (e) => {
+    if (!grView.pointers.has(e.pointerId)) return;
+    grView.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (grView.pointers.size === 1 && grView.panning) {
+      const dx = e.clientX - grView.last.x, dy = e.clientY - grView.last.y;
+      grView.x += dx; grView.y += dy; grView.last = { x: e.clientX, y: e.clientY }; applyGrimoireTransform();
+    } else if (grView.pointers.size >= 2) {
+      const pts = [...grView.pointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      if (grView.pinch > 0 && dist > 0) {
+        zoomGrimoireAt(mid.x, mid.y, dist / grView.pinch);
+        grView.x += mid.x - grView.lastMid.x; grView.y += mid.y - grView.lastMid.y; applyGrimoireTransform();
+      }
+      grView.pinch = dist; grView.lastMid = mid;
+    }
+  });
+  const end = (e) => {
+    grView.pointers.delete(e.pointerId);
+    if (grView.pointers.size === 1) { const p = [...grView.pointers.values()][0]; grView.last = { x: p.x, y: p.y }; grView.panning = true; grView.pinch = 0; }
+    else if (grView.pointers.size === 0) { grView.panning = false; grView.pinch = 0; grView.lastMid = null; }
+  };
+  vp.addEventListener('pointerup', end); vp.addEventListener('pointercancel', end); vp.addEventListener('lostpointercapture', end);
+  vp.addEventListener('wheel', (e) => { e.preventDefault(); zoomGrimoireAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0013)); }, { passive: false });
+}
+
+function openPanel(which, mode) {
+  closeSubPanels();
+  document.body.classList.add('sub-open');
+  if (which === 'collection') { collectionMode = mode === 'shop' ? 'shop' : 'heroes'; dom.collection.classList.remove('hidden'); renderCollection(); }
   else if (which === 'inventory') { dom.inventory.classList.remove('hidden'); renderInventory(); }
-  else if (which === 'combos') { dom.combos.classList.remove('hidden'); renderCombosScreen(); }
+  else if (which === 'combos') { openGrimoire(); return; }
+  else if (which === 'grimoire') { openGrimoire(); return; }
+  else if (which === 'rewards') { dom.rewards.classList.remove('hidden'); renderRewards(); }
+  else if (which === 'missions') { dom.missions.classList.remove('hidden'); renderMissions(); }
   else { dom.settings.classList.remove('hidden'); syncSettingsUI(); }
 }
 function closePanel() { closeSubPanels(); refreshMenuUI(); }
 
+/* =====================================================================
+   v240 — MENU PRINCIPAL : COMPTE, MONNAIES, ÉQUIPEMENTS, HÉROS 3D
+   ===================================================================== */
+const CHOICE_LABELS = { 1: '1er élément', 4: '2e élément', 7: '3e élément' };
+const CHOICE_ORDINAL = { 1: '1er', 4: '2e', 7: '3e' };
+function accountProgression(prof = profile) {
+  const info = accountLevelInfo(prof.accountXp);
+  const raw = prof.elementPicks || {};
+  const picks = { 1: null, 4: null, 7: null };
+  for (const lvl of ELEMENT_CHOICE_LEVELS) picks[lvl] = ELEMENTS[raw[lvl]] ? raw[lvl] : null;
+  const chosen = ELEMENT_CHOICE_LEVELS.map((l) => picks[l]).filter(Boolean);
+  let nextLevel = null;
+  for (const lvl of ELEMENT_CHOICE_LEVELS) if (!picks[lvl]) { nextLevel = lvl; break; }
+  const pending = nextLevel != null && info.level >= nextLevel;
+  const missing = ELEM_ORDER.filter((e) => !chosen.includes(e));
+  const tierLevels = [0, 1, 4, 7];
+  const tier = tierLevels[chosen.length];
+  return { ...info, picks, chosen, nextLevel, pending, missing, tier };
+}
+function chooseElementAt(level, elem) {
+  const prog = accountProgression();
+  if (level !== prog.nextLevel || !prog.pending || !ELEMENTS[elem] || prog.chosen.includes(elem)) return false;
+  profile.elementPicks[level] = elem; saveProfile(); return true;
+}
+function awardAccountProgress(victory, kills, level) {
+  const xpGain = 25 + kills * 5 + level * 8 + (victory ? 50 : 0);
+  const coinGain = 12 + kills * 3 + level * 2 + (victory ? 25 : 0);
+  const before = accountLevelInfo(profile.accountXp).level;
+  profile.accountXp += xpGain; profile.coins += coinGain;
+  const after = accountLevelInfo(profile.accountXp).level;
+  return { xpGain, coinGain, levelBefore: before, levelAfter: after };
+}
+function refreshAccountUI() {
+  const prog = accountProgression();
+  if (dom.menuLevel) dom.menuLevel.textContent = String(prog.level);
+  if (dom.menuXpFill) dom.menuXpFill.style.width = (prog.frac * 100).toFixed(1) + '%';
+  if (dom.menuXpText) dom.menuXpText.textContent = prog.max ? `${prog.xp} XP · niveau max` : `${prog.xp} / ${prog.next} XP`;
+  if (dom.menuPseudo && document.activeElement !== dom.menuPseudo) dom.menuPseudo.value = profile.pseudo || 'Apprenti';
+  if (dom.menuCoins) dom.menuCoins.textContent = String(profile.coins || 0);
+  if (dom.menuShards) dom.menuShards.textContent = String(profile.shards || 0);
+  const ch = charById(profile.selectedCharacter);
+  if (dom.menuCharName) { dom.menuCharName.textContent = ch.name; dom.menuCharName.style.color = GEAR_RARITIES[ch.rarity].color; }
+  if (dom.menuCharPassive) dom.menuCharPassive.textContent = ch.passive;
+  if (dom.menuCollectionCount) dom.menuCollectionCount.textContent = `${profile.characters.length} / 6`;
+  if (dom.menuCombosCount) dom.menuCombosCount.textContent = `${grimoireDiscoveredCount()} / 16 connus`;
+  const tEl = $('menu-next-choice-title'), dEl = $('menu-next-choice-desc'), cEl = $('menu-next-choice');
+  if (tEl && dEl) {
+    if (prog.nextLevel == null) { tEl.textContent = 'Toutes les écoles'; dEl.textContent = 'Les trois éléments sont choisis : tout le Grimoire est ouvert.'; }
+    else if (prog.pending) { tEl.textContent = `Niveau ${prog.level} · Choix disponible`; dEl.textContent = `Choisis ton ${CHOICE_ORDINAL[prog.nextLevel]} élément dans le Grimoire.`; }
+    else { tEl.textContent = `Niveau ${prog.nextLevel} · ${CHOICE_LABELS[prog.nextLevel]}`; dEl.textContent = `Encore ${Math.max(0, prog.next - prog.xp)} XP de compte avant le prochain choix d'école.`; }
+  }
+  if (cEl) cEl.classList.toggle('pending', !!prog.pending);
+  const rwEl = $('menu-rewards-count'), msEl = $('menu-missions-count');
+  if (rwEl) { const n = REWARD_TIERS.filter((t) => rewardTierInfo(t).claimable).length; rwEl.textContent = n ? `${n} à récupérer` : `Niveau ${prog.level}`; }
+  if (msEl) { const n = MISSIONS.filter((m) => { const s = missionState(m); return s.done && !s.claimed; }).length; msEl.textContent = n ? `${n} à récupérer` : 'Objectifs de l\'arène'; }
+}
+const M2_SLOT_SVG = {
+  weapon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-9 9-5 1 1-5z"/><path d="M6 18l-2 2M12 9l3 3"/><circle cx="17.5" cy="5.5" r="2.2"/></svg>',
+  armor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3l4 2 4-2 4 3-2 5-2-1v11H8V10l-2 1-2-5z"/><path d="M12 8v10"/></svg>',
+  hat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c0-2 3.5-3 8-3s8 1 8 3-3.5 2.5-8 2.5S4 20 4 18z"/><path d="M7 16c0-5 2.5-8 6-11 1 4 3.5 6.5 4 11"/><path d="M5 16h14"/></svg>'
+};
+function shortItemName(it) {
+  const base = { weapon: { obsidian: 'Bâton d’Obsidienne', spores: 'Bâton de Spores', gravity: 'Bâton de Gravité' }, armor: { obsidian: 'Robe', spores: 'Cape', gravity: 'Cuirasse' }, hat: { obsidian: 'Chapeau', spores: 'Capuche', gravity: 'Diadème' } };
+  return (base[it.slot] && base[it.slot][it.family]) || SLOT_LABELS[it.slot];
+}
+function renderMenuGearSlots() {
+  if (!dom.menuGearSlots) return;
+  dom.menuGearSlots.innerHTML = ITEM_SLOTS.map((slot) => {
+    const it = itemById(profile.equipped[slot]);
+    const rar = it ? GEAR_RARITIES[it.rarity] : GEAR_RARITIES[0];
+    const slotName = slot === 'hat' ? 'Anneau / Chapeau' : SLOT_LABELS[slot];
+    return `<button class="m2-gear-slot" type="button" data-slot="${slot}" style="--rc:${rar.color}" aria-label="${slotName} équipé : ${it ? itemName(it) : 'aucun'} — ouvrir l'inventaire">
+      <span class="m2-gear-ico">${M2_SLOT_SVG[slot]}</span>
+      <span class="m2-gear-txt"><small>${slotName}</small><strong>${it ? shortItemName(it) : 'Aucun'}</strong><em>${it ? `${rar.label} · Niv. ${itemLevel(it)}` : '—'}</em></span>
+    </button>`;
+  }).join('');
+  for (const btn of dom.menuGearSlots.querySelectorAll('.m2-gear-slot')) btn.addEventListener('click', () => { if (state === 'menu') openInventorySlot(btn.dataset.slot); });
+}
+function openInventorySlot(slot) {
+  invFilter = ITEM_SLOTS.includes(slot) ? slot : 'all';
+  const eq = itemById(profile.equipped[invFilter]);
+  invSelected = eq ? eq.id : null;
+  closeSubPanels(); document.body.classList.add('sub-open'); dom.inventory.classList.remove('hidden'); renderInventory();
+}
+
+/* Personnage 3D du menu : rendu Three.js dédié (canvas du menu), rotation lente + pivot au doigt/souris, socle lumineux. */
+const menuHero3D = { ready: false, renderer: null, scene: null, camera: null, mageHolder: null, mage: null, pedHalo: null, sig: '', yaw: 0.4, vel: 0, dragging: false, lastX: 0, userT: 0, w: 0, h: 0, failed: false };
+function initMenuHero3D() {
+  if (menuHero3D.ready || menuHero3D.failed || !dom.menuHeroCanvas) return;
+  try {
+    const r = new THREE.WebGLRenderer({ canvas: dom.menuHeroCanvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    r.setClearColor(0x000000, 0); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12;
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(33, 1, 0.1, 80); cam.position.set(0, 2.2, 8.8); cam.lookAt(0, 1.7, 0);
+    scene.add(new THREE.HemisphereLight(0xbfe6ff, 0x1c1a36, 1.55));
+    const key = new THREE.DirectionalLight(0xffe8c8, 2.5); key.position.set(3.5, 6, 6); scene.add(key);
+    const rim = new THREE.DirectionalLight(0x75b9ff, 1.6); rim.position.set(-5, 3, -4); scene.add(rim);
+    const rim2 = new THREE.PointLight(0xffc66e, 1.1, 14); rim2.position.set(3, 1.2, -3); scene.add(rim2);
+    const root = new THREE.Group(); scene.add(root);
+    // Socle lumineux (anneaux cyan/doré + halo).
+    const ped = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.72, 1.95, 0.34, 28), new THREE.MeshLambertMaterial({ color: 0x152c42, emissive: 0x0e3550, emissiveIntensity: 0.55, flatShading: true })); base.position.y = 0.17; ped.add(base);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.62, 0.12, 28), new THREE.MeshLambertMaterial({ color: 0x244a66, emissive: 0x17466a, emissiveIntensity: 0.7, flatShading: true })); top.position.y = 0.40; ped.add(top);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.055, 8, 48), new THREE.MeshBasicMaterial({ color: 0x8ff4ff })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.37; ped.add(ring);
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.028, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.85 })); ring2.rotation.x = Math.PI / 2; ring2.position.y = 0.46; ped.add(ring2);
+    const glowDisc = new THREE.Mesh(new THREE.CircleGeometry(1.5, 36), new THREE.MeshBasicMaterial({ color: 0x6fe6ff, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false })); glowDisc.rotation.x = -Math.PI / 2; glowDisc.position.y = 0.47; ped.add(glowDisc);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x67d9ff, transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.set(0, 0.65, 0); halo.scale.set(6.2, 2.4, 1); ped.add(halo);
+    root.add(ped);
+    const holder = new THREE.Group(); holder.position.y = 0.46; root.add(holder);
+    Object.assign(menuHero3D, { renderer: r, scene, camera: cam, mageHolder: holder, pedHalo: halo, ready: true });
+    bindMenuHeroDrag(); resizeMenuHero3D();
+  } catch (err) { menuHero3D.failed = true; menuHero3D.ready = false; }
+}
+function gearColorOf(slot, fallbackHex) { const it = itemById(profile.equipped[slot]); return it ? new THREE.Color(GEAR_RARITIES[it.rarity].color).getHex() : fallbackHex; }
+function buildMenuMage3D() {
+  if (!menuHero3D.ready) return;
+  const sig = `${profile.selectedCharacter}|${profile.equipped.weapon}|${profile.equipped.armor}|${profile.equipped.hat}`;
+  if (sig === menuHero3D.sig && menuHero3D.mage) return;
+  menuHero3D.sig = sig;
+  const holder = menuHero3D.mageHolder;
+  if (menuHero3D.mage) { holder.remove(menuHero3D.mage); disposeObject3D(menuHero3D.mage); }
+  const ch = charById(profile.selectedCharacter), look = ch.look;
+  const armorCol = gearColorOf('armor', new THREE.Color(look.armor).getHex());
+  const hatCol = new THREE.Color(look.hat).lerp(new THREE.Color(gearColorOf('hat', 0x8d8271)), 0.4).getHex();
+  const weaponCol = gearColorOf('weapon', 0x8d8271);
+  const cRobe = _tint(new THREE.Color(look.robe).getHex(), 1.045), cHat = _tint(hatCol, 1.045), cArmor = _tint(armorCol, 1.07);
+  const cAccent = _tint(new THREE.Color(look.accent).getHex(), 1.3), cDark = _tint(new THREE.Color(look.robeDark).getHex());
+  const cFace = _tint(new THREE.Color(look.skin).getHex()), cGem = _tint(armorCol, 1.55), cEye = _tint(0xfff2bd, 1.35);
+  const cShaft = _tint(weaponCol, 0.55), cWeapon = _tint(weaponCol, 1.15), cWeaponRing = _tint(weaponCol, 1.1);
+  const g = new THREE.Group();
+  const parts = [
+    { geo: ACTOR_GEO.robe, col: cRobe, y: 0.92 }, { geo: ACTOR_GEO.belt, col: cDark, y: 0.92 }, { geo: ACTOR_GEO.chestTrim, col: cAccent, y: 1.48 },
+    { geo: ACTOR_GEO.armorPlate, col: cArmor, y: 1.42, z: 0.42 },
+    { geo: GEO.ico1, col: cArmor, x: -0.72, y: 1.72, z: 0.02, sx: 1.15, sy: 0.8, sz: 1.15 }, { geo: GEO.ico1, col: cArmor, x: 0.72, y: 1.72, z: 0.02, sx: 1.15, sy: 0.8, sz: 1.15 },
+    { geo: GEO.octa, col: cGem, x: -0.72, y: 1.74, z: 0.38, sx: 0.22, sy: 0.34, sz: 0.22 }, { geo: GEO.octa, col: cGem, x: 0.72, y: 1.74, z: 0.38, sx: 0.22, sy: 0.34, sz: 0.22 },
+    { geo: GEO.octa, col: cAccent, y: 1.42, z: 0.56, sx: 0.26, sy: 0.38, sz: 0.16 },
+    { geo: GEO.sphere, col: cFace, y: 1.98, sx: 0.72, sy: 0.72, sz: 0.72 }, { geo: ACTOR_GEO.mask, col: cDark, y: 2.0, z: 0.28 },
+    { geo: GEO.sphere, col: cEye, x: -0.11, y: 2.0, z: 0.36, sx: 0.085, sy: 0.07, sz: 0.05 }, { geo: GEO.sphere, col: cEye, x: 0.11, y: 2.0, z: 0.36, sx: 0.085, sy: 0.07, sz: 0.05 },
+    { geo: ACTOR_GEO.hatBrim, col: cHat, y: 2.3 }, { geo: ACTOR_GEO.hatCone, col: cHat, x: 0.04, y: 2.86, rz: -0.12 }, { geo: ACTOR_GEO.hatRing, col: cAccent, y: 2.42, rx: Math.PI / 2 }
+  ];
+  const bodyMesh = new THREE.Mesh(mergeActorParts(parts), ACTOR_LIT_MAT); g.add(bodyMesh);
+  const staff = new THREE.Group(); staff.position.set(0.74, 0.86, 0.14); staff.rotation.z = -0.12;
+  staff.add(new THREE.Mesh(mergeActorParts([
+    { geo: ACTOR_GEO.staffShaft, col: cShaft, y: 0.95 }, { geo: ACTOR_GEO.staffRing, col: cWeaponRing, y: 2.02, rx: Math.PI / 2 }, { geo: ACTOR_GEO.staffCone, col: cWeapon, y: 1.72 }
+  ]), ACTOR_LIT_MAT));
+  const orbCol = new THREE.Color(look.accent).getHex();
+  const orb = new THREE.Mesh(ACTOR_GEO.orb, sharedBasicMat(orbCol, {})); orb.position.set(0, 2.22, 0); orb.scale.set(1, 1.5, 1); staff.add(orb);
+  const orbGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: orbCol, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); orbGlow.position.set(0, 2.22, 0); orbGlow.scale.set(1.6, 1.6, 1); staff.add(orbGlow);
+  g.add(staff);
+  const footRing = new THREE.Mesh(GEO.ringUnit, sharedBasicMat(0x8ff4ff, { transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })); footRing.rotation.x = -Math.PI / 2; footRing.position.y = 0.06; footRing.scale.set(1.2, 1.2, 1); g.add(footRing);
+  g.scale.setScalar(0.98);
+  holder.add(g); menuHero3D.mage = g;
+}
+function resizeMenuHero3D() {
+  if (!menuHero3D.ready) return;
+  const cv = dom.menuHeroCanvas; const w = Math.max(40, cv.clientWidth), h = Math.max(40, cv.clientHeight);
+  if (w === menuHero3D.w && h === menuHero3D.h) return;
+  menuHero3D.w = w; menuHero3D.h = h;
+  menuHero3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+  menuHero3D.renderer.setSize(w, h, false);
+  menuHero3D.camera.aspect = w / h; menuHero3D.camera.updateProjectionMatrix();
+  const aspect = w / h;
+  menuHero3D.camera.position.set(0, 2.2, aspect < 1.2 ? 10.6 : 8.8);
+  menuHero3D.camera.lookAt(0, 1.7, 0);
+}
+function bindMenuHeroDrag() {
+  const cv = dom.menuHeroCanvas; if (!cv) return;
+  cv.addEventListener('pointerdown', (e) => { if (state !== 'menu') return; e.preventDefault(); menuHero3D.dragging = true; menuHero3D.lastX = e.clientX; menuHero3D.userT = performance.now(); try { cv.setPointerCapture(e.pointerId); } catch { /* ignore */ } });
+  cv.addEventListener('pointermove', (e) => { if (!menuHero3D.dragging) return; const dx = e.clientX - menuHero3D.lastX; menuHero3D.lastX = e.clientX; menuHero3D.yaw += dx * 0.008; menuHero3D.vel = dx * 0.008 * 60; menuHero3D.userT = performance.now(); });
+  const end = () => { menuHero3D.dragging = false; menuHero3D.userT = performance.now(); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
+}
+function updateMenuHero3D(dt) {
+  // Rendu du personnage 3D uniquement quand le menu est visible (aucun coût pendant une partie).
+  if (!menuHero3D.ready || state !== 'menu' || document.body.classList.contains('rotate-forced')) return;
+  resizeMenuHero3D();
+  if (!menuHero3D.dragging) {
+    menuHero3D.yaw += menuHero3D.vel * dt; menuHero3D.vel *= Math.exp(-dt * 3.5);
+    if (performance.now() - menuHero3D.userT > 1800) menuHero3D.yaw += dt * 0.36; // rotation lente automatique
+  }
+  menuHero3D.mageHolder.rotation.y = menuHero3D.yaw;
+  if (menuHero3D.mage) menuHero3D.mage.position.y = Math.sin(performance.now() * 0.0016) * 0.035;
+  if (menuHero3D.pedHalo) menuHero3D.pedHalo.material.opacity = 0.32 + 0.08 * Math.sin(performance.now() * 0.0018);
+  menuHero3D.renderer.render(menuHero3D.scene, menuHero3D.camera);
+}
+
 /* ---------- Collection : 6 personnages, déblocage aux éclats ---------- */
 let collectionSelected = null;
+let collectionMode = 'heroes';
 function renderCollection() {
+  const shop = collectionMode === 'shop';
+  if (dom.collectionKicker) dom.collectionKicker.textContent = shop ? 'BOUTIQUE' : 'HÉROS';
+  if (dom.collectionTitle) dom.collectionTitle.textContent = shop ? 'Boutique en éclats' : 'Héros & tenues';
+  if (dom.collectionNote) {
+    dom.collectionNote.classList.toggle('hidden', !shop);
+    dom.collectionNote.textContent = shop ? 'Éclats gagnés uniquement en jouant — aucun achat réel, aucune publicité, aucune monnaie achetée.' : '';
+  }
   const selKey = collectionSelected && CHAR_MAP[collectionSelected] ? collectionSelected : profile.selectedCharacter;
   const ch = charById(selKey);
   const g = gearOfProfile();
@@ -3319,7 +3869,9 @@ function syncSettingsUI() {
   const s = profile.settings;
   dom.setSens.value = s.sens; dom.valSens.textContent = Number(s.sens).toFixed(2).replace('.', ',');
   dom.setFov.value = s.fov; dom.valFov.textContent = s.fov + '°';
-  dom.setAssist.value = s.aimAssist; dom.valAssist.textContent = Math.round(s.aimAssist * 100) + ' %';
+  if (dom.setAssistOn) dom.setAssistOn.checked = s.aimAssistOn !== false;
+  if (dom.setAssistStrength) dom.setAssistStrength.value = AIM_STRENGTH[s.aimAssistStrength] ? s.aimAssistStrength : 'normal';
+  if (dom.valAssist) dom.valAssist.textContent = `${s.aimAssistOn !== false ? 'Activée' : 'Désactivée'} · ${(AIM_STRENGTH[s.aimAssistStrength] || AIM_STRENGTH.normal).label}`;
   dom.setInvert.checked = s.invertY; dom.setShake.checked = s.shake; dom.setBob.checked = s.bob; dom.setQuality.value = s.quality;
   if (dom.setVolume) { dom.setVolume.value = s.volume; dom.valVolume.textContent = Math.round(s.volume * 100) + ' %'; dom.setMute.checked = !!s.mute; }
 }
@@ -3344,6 +3896,7 @@ function endGame(victory, cause) {
   const shBase = 14, shRank = Math.round((20 - rank) * 2.2), shKills = kills * 5, shLevel = level * 3, shWin = victory ? 40 : 0;
   const shardGain = Math.max(5, shBase + shRank + shKills + shLevel + shWin);
   profile.shards += shardGain;
+  const accGain = awardAccountProgress(victory, kills, level); // v240 : XP de compte + pièces gagnées en jouant uniquement
   const maxAlt = clamp(player.maxAltReached || 0, 0, 2);
   const lootCount = 1 + (victory ? 1 : 0) + (kills >= 5 ? 1 : 0);
   const loot = [];
@@ -3364,7 +3917,7 @@ function endGame(victory, cause) {
   dom.resultLevel.textContent = String(level);
   dom.resultTime.textContent = fmtTime(time);
   if (dom.resultShards) dom.resultShards.textContent = `+${shardGain} ◆`;
-  if (dom.resultShardsDetail) dom.resultShardsDetail.textContent = `Calcul : base ${shBase} + classement ${shRank} + élims ${shKills} + niveau ${shLevel}${shWin ? ` + victoire ${shWin}` : ''} = ${shardGain} éclats`;
+  if (dom.resultShardsDetail) dom.resultShardsDetail.textContent = `Calcul : base ${shBase} + classement ${shRank} + élims ${shKills} + niveau ${shLevel}${shWin ? ` + victoire ${shWin}` : ''} = ${shardGain} éclats · +${accGain.xpGain} XP de compte · +${accGain.coinGain} pièces${accGain.levelAfter > accGain.levelBefore ? ` · Niveau de compte ${accGain.levelAfter} !` : ''}`;
   if (dom.resultLoot) {
     dom.resultLoot.textContent = lootBest ? `${itemName(lootBest)} (${GEAR_RARITIES[lootBest.rarity].label})${loot.length > 1 ? ` +${loot.length - 1}` : ''}` : 'Aucun';
     dom.resultLoot.style.color = lootBest ? GEAR_RARITIES[lootBest.rarity].color : '';
@@ -3375,6 +3928,85 @@ function endGame(victory, cause) {
   if (dom.levelup) dom.levelup.classList.add('hidden');
   dom.pause.classList.add('hidden');
   dom.result.classList.remove('hidden');
+  dom.reticle.classList.remove('active', 'enemy', 'aiming', 'locked');
+  if (dom.aimMarker) dom.aimMarker.classList.remove('show');
+}
+
+/* =====================================================================
+   v240 — RÉCOMPENSES & MISSIONS (gagnées uniquement en jouant)
+   ===================================================================== */
+const MISSIONS = [
+  { id: 'play1', name: 'Premier pas dans l’arène', desc: 'Jouer 1 partie', target: 1, reward: 20, value: (p) => p.records.games },
+  { id: 'kills10', name: 'Chasseur de mages', desc: 'Éliminer 10 mages', target: 10, reward: 30, value: (p) => p.records.kills },
+  { id: 'level5', name: 'Ascension', desc: 'Atteindre le niveau 5 en une partie', target: 5, reward: 40, value: (p) => p.records.bestLevel },
+  { id: 'win1', name: 'Maître de l’arène', desc: 'Gagner 1 partie', target: 1, reward: 60, value: (p) => p.records.wins }
+];
+function missionState(m, prof = profile) {
+  const v = Math.min(m.target, Math.max(0, Math.floor(Number(m.value(prof)) || 0)));
+  const claimed = (prof.claimedMissions || []).includes(m.id);
+  return { id: m.id, name: m.name, desc: m.desc, target: m.target, reward: m.reward, value: v, done: v >= m.target, claimed };
+}
+function claimMission(id) {
+  const m = MISSIONS.find((x) => x.id === id); if (!m) return 0;
+  const st = missionState(m); if (!st.done || st.claimed) return 0;
+  profile.claimedMissions.push(id); profile.shards += m.reward; saveProfile(); return m.reward;
+}
+const REWARD_TIERS = (() => {
+  const out = [];
+  const special = {
+    1: ['Premier élément', 'Choisis ton 1er élément dans le Grimoire : ses sorts à 1 élément s’ouvrent.', 20],
+    4: ['Deuxième élément', 'Choisis ton 2e élément : les paires mixtes s’ouvrent.', 35],
+    7: ['Troisième élément', 'Choisis ton 3e élément : les 10 combinaisons à 3 éléments s’ouvrent.', 50]
+  };
+  for (let lv = 1; lv <= 12; lv++) {
+    const sp = special[lv];
+    out.push({ key: 'lvl' + lv, level: lv, name: sp ? `Niveau ${lv} — ${sp[0]}` : `Palier de compte ${lv}`, desc: sp ? sp[1] : 'Récompense de progression du compte.', shards: sp ? sp[2] : 10 + lv * 2 });
+  }
+  return out;
+})();
+function rewardTierInfo(t, prog = accountProgression()) {
+  const claimed = (profile.claimedRewards || []).includes(t.key);
+  const reached = prog.level >= t.level;
+  return { ...t, reached, claimed, claimable: reached && !claimed };
+}
+function claimReward(key) {
+  const t = REWARD_TIERS.find((x) => x.key === key); if (!t) return 0;
+  const st = rewardTierInfo(t); if (!st.claimable) return 0;
+  profile.claimedRewards.push(key); profile.shards += t.shards; saveProfile(); return t.shards;
+}
+function renderRewards() {
+  if (!dom.rewardsList) return;
+  const prog = accountProgression();
+  if ($('rewards-shards')) $('rewards-shards').textContent = String(profile.shards);
+  dom.rewardsList.innerHTML = REWARD_TIERS.map((t) => {
+    const st = rewardTierInfo(t, prog);
+    const cls = st.claimed ? 'claimed' : st.claimable ? 'claimable' : st.reached ? 'claimed' : 'locked';
+    return `<article class="rm-row ${cls}">
+      <span class="rm-badge">Niv. ${t.level}</span>
+      <div class="rm-copy"><strong>${t.name}</strong><small>${t.desc}</small></div>
+      <span class="rm-reward">◆ ${t.shards}</span>
+      <button class="rm-btn" type="button" data-reward="${t.key}" ${st.claimable ? '' : 'disabled'}>${st.claimed ? 'Récupéré' : st.reached ? 'Récupérer' : 'Niveau ' + t.level}</button>
+    </article>`;
+  }).join('');
+  for (const b of dom.rewardsList.querySelectorAll('[data-reward]')) b.addEventListener('click', () => {
+    const v = claimReward(b.dataset.reward); if (v > 0) { showToast(`Récompense récupérée : +${v} éclats.`, 'gold'); renderRewards(); refreshMenuUI(); }
+  });
+}
+function renderMissions() {
+  if (!dom.missionsList) return;
+  if ($('missions-shards')) $('missions-shards').textContent = String(profile.shards);
+  dom.missionsList.innerHTML = MISSIONS.map((m) => {
+    const st = missionState(m), pct = Math.round(st.value / st.target * 100);
+    return `<article class="rm-row ${st.claimed ? 'claimed' : st.done ? 'claimable' : 'locked'}">
+      <span class="rm-badge">${st.value} / ${st.target}</span>
+      <div class="rm-copy"><strong>${m.name}</strong><small>${m.desc}</small><div class="rm-bar"><i style="width:${pct}%"></i></div></div>
+      <span class="rm-reward">◆ ${m.reward}</span>
+      <button class="rm-btn" type="button" data-mission="${m.id}" ${st.done && !st.claimed ? '' : 'disabled'}>${st.claimed ? 'Récupéré' : st.done ? 'Récupérer' : 'En cours'}</button>
+    </article>`;
+  }).join('');
+  for (const b of dom.missionsList.querySelectorAll('[data-mission]')) b.addEventListener('click', () => {
+    const v = claimMission(b.dataset.mission); if (v > 0) { showToast(`Mission accomplie : +${v} éclats.`, 'gold'); renderMissions(); refreshMenuUI(); }
+  });
 }
 
 /* ---------- HUD ---------- */
@@ -3768,6 +4400,8 @@ function moveEntityStep(e, dx, dz, dt) {
     if (r.from === e.alt && c.s > 0 && c.s <= RAMP_ATTACH_BOTTOM) {
       if (e.isPlayer && tutorialBlocksClimb()) {
         // La rampe s'ouvre seulement à l'étape « Monter à l'altitude 1 ».
+      } else if (!e.isPlayer && !botClimbOpen(e)) {
+        // v241 : un bot n'accroche une rampe que lorsque sa vague de montée est ouverte.
       } else {
         const s = clamp(c.s, 0, 1); const lat = clamp(c.latSigned, -(r.w / 2 - 0.38), r.w / 2 - 0.38);
         e.onRamp = r; e.x = r.bx + r.hx * (s * r.len) + r.hz * lat; e.z = r.bz + r.hz * (s * r.len) - r.hx * lat; e.y = lerp(r.y0, r.y1, s);
@@ -3892,20 +4526,45 @@ function applyBlind(target, time, source) {
 }
 
 const dmgTotals = {};
+let lastHitInfo = null; // preuve/tests : dernier coup infligé (dégâts, critique, tête)
+let noRandomCrit = false; // tests : désactive les critiques aléatoires (le critique tête reste garanti)
+const combatStats = { headshotsDealt: 0, headshotsTaken: 0, critsDealt: 0, critsTaken: 0, hitsDealt: 0, hitsTaken: 0, maxCritDealt: 0, maxCritTaken: 0, maxCritTakenPct: 0 };
 function trackDamage(kind, dealt, caster) { if (dealt > 0 && (!caster || caster.isPlayer)) dmgTotals[kind] = (dmgTotals[kind] || 0) + dealt; }
 function hitWithEffects(caster, target, baseAmount, opts = {}) {
   if (!target.alive || !caster) return 0;
-  let amount = baseAmount, crit = false;
+  let amount = baseAmount, crit = false, headshot = false;
   const kind = opts.kind || 'other';
   caster._lastHitDist = dist2d(caster.x, caster.z, target.x, target.z);
   amount *= damageMultFor(caster, kind);
   if (caster.pw && caster.pw.givre && target.freeze > 0) amount *= 1.25; // Givre profond
-  const critChance = playerCritOf(caster) + (opts.critBonus || 0);
-  if (opts.canCrit !== false && critChance > 0 && Math.random() < critChance) { amount *= (caster.b.critMult || 1.75); crit = true; }
-  const dealt = applyDamage(target, amount, caster, { ...opts, crit });
+  // v240 : seuls les tirs directs (canCrit: true) critiquent. Touche à la tête = critique garanti ×1,75 (× du multiplicateur critique du lanceur).
+  // Les dégâts de zone, le poison et les brûlures dans le temps arrivent sans canCrit et ne critiquent jamais.
+  const allowCrit = opts.canCrit === true;
+  if (allowCrit) {
+    if (opts.headshot) {
+      headshot = true; crit = true;
+      amount *= (caster.b.critMult || 1.75);
+    } else {
+      const critChance = playerCritOf(caster) + (opts.critBonus || 0);
+      if (!noRandomCrit && critChance > 0 && Math.random() < critChance) { amount *= (caster.b.critMult || 1.75); crit = true; }
+    }
+  }
+  // v240 : le plafond de 30 % des PV max pour un critique de bot est appliqué dans applyDamage, APRÈS les multiplicateurs
+  // (altitude, amortissement des triples, armure), sinon le critique final pouvait dépasser 30 % (38,1 % mesuré à l'altitude 2).
+  const dealt = applyDamage(target, amount, caster, { ...opts, crit, headshot });
   trackDamage(kind, dealt, caster);
-  if (dealt > 0 && caster.isPlayer && target !== caster) { showHitmarker(crit); sfx('hit', { minGap: 55 }); }
-  if (crit && target.alive) spawnRing(target.x, surfaceY(target.alt, target.x, target.z) + 1.4, target.z, 0xffe18a, 0.3, 1.8, 0.3, { opacity: 0.9, additive: true });
+  if (dealt > 0) {
+    lastHitInfo = { at: gameTime, targetId: target.id, target: target.name, kind, base: baseAmount, amount: +dealt.toFixed(3), crit, headshot, casterIsPlayer: !!caster.isPlayer, caster: caster.name, targetAlive: target.alive };
+    if (headshot) { if (caster.isPlayer) combatStats.headshotsDealt++; else if (target.isPlayer) combatStats.headshotsTaken++; }
+    if (crit) { if (caster.isPlayer) combatStats.critsDealt++; else if (target.isPlayer) combatStats.critsTaken++; }
+    if (caster.isPlayer) { combatStats.hitsDealt++; if (crit) combatStats.maxCritDealt = Math.max(combatStats.maxCritDealt, dealt); }
+    else if (target.isPlayer) {
+      combatStats.hitsTaken++;
+      if (crit) { combatStats.maxCritTaken = Math.max(combatStats.maxCritTaken, dealt); combatStats.maxCritTakenPct = Math.max(combatStats.maxCritTakenPct, +(dealt / Math.max(1, target.maxHp)).toFixed(3)); }
+    }
+  }
+  if (dealt > 0 && caster.isPlayer && target !== caster) { showHitmarker(crit, headshot); sfx(headshot ? 'headshot' : 'hit', { minGap: 55 }); }
+  if (crit && target.alive) spawnRing(target.x, surfaceY(target.alt, target.x, target.z) + (headshot ? 2.0 : 1.4), target.z, 0xffe18a, 0.3, headshot ? 2.3 : 1.8, 0.3, { opacity: 0.9, additive: true });
   if (target.alive && dealt > 0) {
     if (opts.ignite && caster.pw && caster.pw.braise) applyIgnite(target, caster, 5 * powerScale(caster) * (caster.isPlayer ? 1 : 0.6), 2.5);
     if (opts.freeze != null && !(caster.isPlayer === false && target.isPlayer && gameTime < SPAWN_GRACE)) applyFreeze(target, opts.freeze, caster);
@@ -3941,6 +4600,9 @@ function applyDamage(target, rawAmount, source, opts = {}) {
   }
   const totalArmor = playerArmorOf(target);
   if (totalArmor > 0) amount *= 1 - totalArmor;
+  // Bots : un critique (tête) reste rare et ne peut jamais tuer en un seul tir : au plus 30 % des PV max de la cible.
+  // Appliqué ici sur le montant final (après BOT_DMG_ALT, amortissement triple et armure) pour que la perte de PV réelle soit bornée.
+  if (opts.crit && source && !source.isPlayer) amount = Math.min(amount, Math.max(1, target.maxHp * 0.30));
   let absorbed = 0;
   if (target.shield > 0) {
     absorbed = Math.min(target.shield, amount);
@@ -3967,7 +4629,7 @@ function applyDamage(target, rawAmount, source, opts = {}) {
         if (dmgKind !== 'burn') showDamageArc(wx, wz, amount);
         else if (!target._lastBurnArcT || gameTime - target._lastBurnArcT > 1.0) { target._lastBurnArcT = gameTime; showDamageArc(wx, wz, amount); }
       }
-      if (dmgKind !== 'burn' || !target._lastBurnNumT || gameTime - target._lastBurnNumT > 0.5) { if (dmgKind === 'burn') target._lastBurnNumT = gameTime; showDamageNumber(amount, dmgKind, label, wx, wz, wy); }
+      if (dmgKind !== 'burn' || !target._lastBurnNumT || gameTime - target._lastBurnNumT > 0.5) { if (dmgKind === 'burn') target._lastBurnNumT = gameTime; showDamageNumber(amount, opts.headshot ? 'headshot' : dmgKind, label + (opts.headshot ? ' · Tête' : (opts.crit ? ' · Critique' : '')), wx, wz, wy); }
       flashDamage();
     }
     if (target.b.shieldCap > 0 && target.shield < target.b.shieldCap) target.shieldRecharge = target.b.shieldRechargeTime;
@@ -4120,29 +4782,90 @@ function rayGroundTarget(ox, oy, oz, dir, alt, maxRange) {
   if (hx === undefined) { hx = ox + (dx / hl) * maxRange; hz = oz + (dz / hl) * maxRange; }
   return clampToWalkablePoint(alt, hx, hz, 0);
 }
-function aimAssistDir(e, dir) {
-  // Aide légère et réglable (téléphone uniquement) : attire le tir vers l'ennemi le plus proche du centre de l'écran.
-  if (!e.isPlayer || !isTouchUi()) return dir;
-  const assist = clamp(profile.settings.aimAssist, 0, 1);
-  if (assist <= 0.01) return dir;
-  let best = null, bestAng = 0.16 + assist * 0.09;
-  const oy = (e.y || 0) + (e.airY || 0) + EYE_H;
-  for (const t of combatants) {
-    if (!t.alive || t === e || t.alt !== e.alt) continue;
-    const tx = t.x - e.x, ty = (t.y + 1.1) - oy, tz = t.z - e.z;
-    const td = Math.hypot(tx, ty, tz);
-    if (td > 28 || td < 1.2) continue;
-    if (!hasLineOfSight(e.alt, e.x, e.z, t.x, t.z)) continue;
-    const dot = clamp((tx * dir.x + ty * dir.y + tz * dir.z) / td, -1, 1);
-    const ang = Math.acos(dot);
-    if (ang < bestAng) { bestAng = ang; best = { x: tx / td, y: ty / td, z: tz / td }; }
-  }
-  if (!best) return dir;
-  const k = assist * clamp(1 - bestAng / 0.3, 0.25, 1);
-  const x = lerp(dir.x, best.x, k), y = lerp(dir.y, best.y, k), z = lerp(dir.z, best.z, k);
-  const l = Math.hypot(x, y, z) || 1;
-  return { x: x / l, y: y / l, z: z / l };
+/* =====================================================================
+   v240 — AIDE À LA VISÉE (TÉLÉPHONE) & ZONES DE TÊTE
+   ===================================================================== */
+const AIM_STRENGTH = { low: { deg: 6, range: 18, label: 'Faible' }, normal: { deg: 7, range: 24, label: 'Normale' }, high: { deg: 8, range: 30, label: 'Forte' } };
+const HEAD_MIN_Y = 1.70, HEAD_MAX_Y = 2.40, HEAD_CENTER_Y = 1.98, HEAD_HIT_RADIUS = 0.46;
+const DIRECT_AIM_COMBOS = new Set(['vv', 'ev', 'eev', 'vvf']); // sorts directs : l'accroche téléphone vise le centre du corps
+const BOT_HEADSHOT_CHANCE = 0.07; // les bots visent la tête rarement (critique plafonné pour ne jamais tuer en un tir)
+let aimLockState = { active: false, targetId: null, targetName: '', angleDeg: 0, dist: 0, point: null, dir: null, strength: 'normal', coneDeg: 7, range: 24 };
+let pilotAssistOverride = null; // tests : force l'aide ('on'|'off') sans dépendre de l'appareil
+function aimAssistSettings() {
+  const s = profile.settings;
+  const strength = AIM_STRENGTH[s.aimAssistStrength] ? s.aimAssistStrength : 'normal';
+  const on = pilotAssistOverride != null ? pilotAssistOverride === 'on' : s.aimAssistOn !== false;
+  return { on, strength, ...AIM_STRENGTH[strength] };
 }
+function rayHitsHead(o, d, t) {
+  // Vrai si le viseur passe dans la bande de la tête au niveau de la cible (et non sur le corps).
+  // On projette le rayon sur le plan horizontal de la cible : le centre du corps (1,35 m) reste hors de la zone tête (≥ 1,70 m).
+  const ty = (t.y || 0) + (t.airY || 0);
+  const hl = Math.hypot(d.x, d.z);
+  if (hl < 1e-4) return false;
+  const along = ((t.x - o.x) * d.x + (t.z - o.z) * d.z) / hl;
+  if (along <= 0.2) return false;
+  const lam = along / hl;
+  const yAt = o.y + d.y * lam;
+  const px = o.x + d.x * lam, pz = o.z + d.z * lam;
+  const lat = Math.hypot(px - t.x, pz - t.z);
+  return lat <= HEAD_HIT_RADIUS + 0.2 && yAt >= ty + HEAD_MIN_Y - 0.05 && yAt <= ty + HEAD_MAX_Y + 0.3;
+}
+function computeAimLock(origin, dir, cfg, forPlayer) {
+  // Cône autour du viseur (6–8°), portée réglée, même étage, ligne de vue libre (murs/poteaux), cible la plus proche du centre.
+  // L'aide vise le centre du corps (jamais la tête) et se coupe dès que le viseur monte sur la tête (pour laisser le critique tête manuel).
+  let best = null;
+  for (const t of combatants) {
+    if (!t.alive || t === forPlayer || t.alt !== forPlayer.alt) continue;
+    const ty = (t.y || 0) + (t.airY || 0);
+    const bx = t.x, by = ty + 1.35, bz = t.z;
+    const vx = bx - origin.x, vy = by - origin.y, vz = bz - origin.z;
+    const dist = Math.hypot(vx, vy, vz);
+    if (dist < 1.2 || dist > cfg.range) continue;
+    if (!hasLineOfSight(forPlayer.alt, forPlayer.x, forPlayer.z, t.x, t.z)) continue;
+    const dot = clamp((vx * dir.x + vy * dir.y + vz * dir.z) / dist, -1, 1);
+    const ang = Math.acos(dot);
+    if (ang > cfg.coneRad) continue;
+    if (rayHitsHead(origin, dir, t)) continue; // le joueur relève lui-même sur la tête : l'aide se retire
+    if (!best || ang < best.ang) best = { target: t, ang, dist, point: { x: bx, y: by, z: bz }, vx, vy, vz };
+  }
+  if (!best) return null;
+  const l = Math.hypot(best.vx, best.vy, best.vz) || 1;
+  best.dir = { x: best.vx / l, y: best.vy / l, z: best.vz / l };
+  return best;
+}
+function playerEyeOrigin(e = player) { return { x: e.x, y: (e.y || 0) + (e.airY || 0) + EYE_H, z: e.z }; }
+function getAimLockForPlayer(dir) {
+  if (!player || !player.alive) return null;
+  const cfg = aimAssistSettings();
+  if (!cfg.on) return null;
+  if (pilotAssistOverride == null && !isTouchUi()) return null;
+  cfg.coneRad = cfg.deg * Math.PI / 180;
+  return computeAimLock(playerEyeOrigin(), dir, cfg, player);
+}
+function refreshAimLock() {
+  const dir = dirFromYawPitch(camState.yaw, camState.pitch);
+  const cfg = aimAssistSettings();
+  const lock = state === 'playing' && player && player.alive ? getAimLockForPlayer(dir) : null;
+  if (lock) {
+    aimLockState = { active: true, targetId: lock.target.id, targetName: lock.target.name, angleDeg: +(lock.ang * 180 / Math.PI).toFixed(2), dist: +lock.dist.toFixed(2), point: lock.point, dir: lock.dir, strength: cfg.strength, coneDeg: cfg.deg, range: cfg.range };
+  } else {
+    aimLockState = { active: false, targetId: null, targetName: '', angleDeg: 0, dist: 0, point: null, dir: null, strength: cfg.strength, coneDeg: cfg.deg, range: cfg.range };
+  }
+  return aimLockState;
+}
+function directShotVy(caster, info, speed) {
+  if (caster.isPlayer) return (info.dir ? info.dir.y : 0) * speed;
+  if (info.botHead) {
+    // v240 : tir de bot ajusté vers le centre de la tête (1,98 m) au point d'impact réel.
+    // Le projectile naît 0,70 m devant le bot et touche dès que son centre est à 0,42 + 0,80 m de la cible :
+    // on retire ces 1,92 m de la distance pour que la montée (0,73 m depuis 1,25 m) arrive dans la bande 1,70–2,40 m à toute portée.
+    const impactDist = Math.max(1.6, (info.dist || 8) - 1.92);
+    return (0.73 / impactDist) * speed;
+  }
+  return 0;
+}
+function aimAssistDir(e, dir) { return dir; } // v240 : remplacé par l'accroche (computeAimLock), réservée aux sorts directs
 /* ---------- Éléments : choix de l'ordre (R / F au clavier, boutons tactiles) ---------- */
 const discoveredCombos = new Set();
 let objectiveChest = false; // objectif choisi par le joueur (touche C ou clic sur le marqueur d'objectif) : le coffre du sommet
@@ -4229,14 +4952,17 @@ function cycleElement(slot) {
 
 function castSpell(caster, tx, tz, aimDir = null) {
   if (!caster || !caster.alive) return;
-  const combo = comboOf(caster);
+  const combo = botComboOf(caster);
   caster.fireTimer = getCastInterval(caster);
   // ---- Direction de tir ----
   let info;
   if (caster.isPlayer) {
     const yaw = camState.yaw;
     let dir = aimDir || dirFromYawPitch(yaw, camState.pitch);
-    dir = aimAssistDir(caster, dir);
+    if (DIRECT_AIM_COMBOS.has(combo.key)) {
+      const lock = getAimLockForPlayer(dir);
+      if (lock) dir = lock.dir; // accroche douce (téléphone) : le tir direct part au centre du corps
+    }
     const hl = Math.hypot(dir.x, dir.z) || 0.0001;
     info = { dir, ux: dir.x / hl, uz: dir.z / hl, eyeY: (caster.y || 0) + (caster.airY || 0) + EYE_H, yaw };
     tut.casts++; tutComplete('fire');
@@ -4244,7 +4970,7 @@ function castSpell(caster, tx, tz, aimDir = null) {
     let dx = tx - caster.x, dz = tz - caster.z;
     let d = Math.hypot(dx, dz);
     if (d < 0.01) { dx = Math.sin(caster.facing); dz = Math.cos(caster.facing); d = 1; }
-    info = { dir: null, ux: dx / d, uz: dz / d, eyeY: (caster.y || 0) + 1.28, dist: d };
+    info = { dir: null, ux: dx / d, uz: dz / d, eyeY: (caster.y || 0) + 1.28, dist: d, botHead: DIRECT_AIM_COMBOS.has(combo.key) && Math.random() < BOT_HEADSHOT_CHANCE };
   }
   caster.facing = Math.atan2(info.ux, info.uz);
   caster.aimX = caster.x + info.ux * 15; caster.aimZ = caster.z + info.uz * 15;
@@ -4320,7 +5046,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
           if (Math.acos(clamp(dot, -1, 1)) > half + Math.atan2(t.radius, Math.max(d, 1))) continue;
         }
         if (!hasLineOfSight(alt, caster.x, caster.z, t.x, t.z)) continue;
-        const dealt = hitWithEffects(caster, t, dmgBase, { kind: 'eau', canCrit: true });
+        const dealt = hitWithEffects(caster, t, dmgBase, { kind: 'eau', canCrit: false });
         if (dealt > 0 && t.alive) {
           // v151 : recul poussé par moveEntity (pas de téléportation à travers ou dans un poteau / une rampe / un rocher).
           moveEntity(t, (dx / (d || 1)) * push, (dz / (d || 1)) * push, 0.35);
@@ -4341,7 +5067,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       const stepA = power ? 0.10 : 0.09;
       for (let i = 0; i < count; i++) {
         const a = baseA + (count > 1 ? lerp(-stepA * (count - 1) / 2, stepA * (count - 1) / 2, i / (count - 1)) : 0);
-        spawnWindBlade(caster, Math.sin(a), Math.cos(a), alt, combo.dmg * scale * (power ? 1.35 : 1) * (echo ? 0.75 : 1), power);
+        spawnWindBlade(caster, Math.sin(a), Math.cos(a), alt, combo.dmg * scale * (power ? 1.35 : 1) * (echo ? 0.75 : 1), power, { range: combo.range, speed: combo.speed || 46, critBonus: combo.crit != null ? combo.crit : 0.20, vy: directShotVy(caster, info, combo.speed || 46) });
       }
       break;
     }
@@ -4385,7 +5111,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       const dmgBase = combo.dmg * scale * (power ? 1.4 : 1) * (echo ? 0.75 : 1);
       for (let i = 0; i < count; i++) {
         const a = yaw0 + (count > 1 ? lerp(-spread, spread, i / (count - 1)) : 0);
-        spawnIceShard(caster, a, alt, dmgBase, freezeT, power);
+        spawnIceShard(caster, a, alt, dmgBase, freezeT, power, { vy: directShotVy(caster, info, 34) });
       }
       break;
     }
@@ -4451,7 +5177,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       const dmg = combo.dmg * scale * (power ? 1.35 : 1) * (echo ? 0.75 : 1);
       for (let i = 0; i < count; i++) {
         const a = yaw0 + (count > 1 ? lerp(-spread, spread, i / (count - 1)) : 0);
-        spawnIceShard(caster, a, alt, dmg, combo.freeze + (power ? 0.25 : 0), power, { range: combo.range, color: combo.color, speed: 38 });
+        spawnIceShard(caster, a, alt, dmg, combo.freeze + (power ? 0.25 : 0), power, { range: combo.range, color: combo.color, speed: 38, vy: directShotVy(caster, info, 38) });
       }
       break;
     }
@@ -4463,7 +5189,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
         scheduleUlt(delay, () => {
           if (!c || !c.alive || state !== 'playing') return;
           const a = yaw0 + (i - (count - 1) / 2) * 0.035;
-          spawnWindBlade(c, Math.sin(a), Math.cos(a), alt, dmg, power, { range: combo.range, color: combo.color, speed: 46, size: 1.2, ignite: true }); // v223 : 46 m/s au lieu de 54
+          spawnWindBlade(c, Math.sin(a), Math.cos(a), alt, dmg, power, { range: combo.range, color: combo.color, speed: 46, size: 1.2, ignite: true, single: true, vy: directShotVy(c, info, 46) }); // v223 : 46 m/s au lieu de 54 ; v230 : single = pas de perforation (opts.range ne l'implique plus) ; v240 : vy suit le tangage
         });
       }
       break;
@@ -4502,7 +5228,7 @@ function stormDashNow(caster, ux, uz, alt, dmg, range, power) {
       if (dist2d(caster.x, caster.z, t.x, t.z) > 2.0 + t.radius) continue;
       if (!hasLineOfSight(alt, caster.x, caster.z, t.x, t.z)) continue;
       hitSet.add(t.id);
-      const dealt = hitWithEffects(caster, t, dmg, { kind: 'vent', canCrit: true });
+      const dealt = hitWithEffects(caster, t, dmg, { kind: 'vent', canCrit: false });
       if (dealt > 0 && t.alive) moveEntity(t, ux * 2.4, uz * 2.4, 0.28);
       if (state !== 'playing') return;
     }
@@ -4601,7 +5327,7 @@ function geyserErupt(owner, x, z, alt, radius, dmg, power, echo) {
     if (!t.alive || t.alt !== alt || t === owner) continue;
     if (dist2d(x, z, t.x, t.z) > radius + t.radius * 0.4) continue;
     if (!hasLineOfSight(alt, x, z, t.x, t.z)) continue;
-    const dealt = hitWithEffects(owner, t, dmg, { kind: 'eau', canCrit: true });
+    const dealt = hitWithEffects(owner, t, dmg, { kind: 'eau', canCrit: false });
     if (dealt > 0 && t.alive) launchEntity(t, alt, 0.85, 2.6);
     if (state !== 'playing') return;
   }
@@ -4628,7 +5354,7 @@ function etherExplode(owner, x, z, alt, radius, dmg, push) {
     if (!t.alive || t.alt !== alt || t === owner) continue;
     if (dist2d(x, z, t.x, t.z) > radius + t.radius * 0.45) continue;
     if (!hasLineOfSight(alt, x, z, t.x, t.z)) continue;
-    const dealt = hitWithEffects(owner, t, dmg, { kind: 'ether', canCrit: true });
+    const dealt = hitWithEffects(owner, t, dmg, { kind: 'ether', canCrit: false });
     if (dealt > 0) hits++;
     if (t.alive) { const dx = t.x - x, dz = t.z - z, dl = Math.hypot(dx, dz) || 1; moveEntity(t, (dx / dl) * push, (dz / dl) * push, 0.35); }
     if (state !== 'playing') return;
@@ -4703,7 +5429,8 @@ function spawnWindBlade(caster, dx, dz, alt, dmg, power, opts = {}) {
   const x = caster.x + dx * 0.7, z = caster.z + dz * 0.7;
   g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(dx, dz); projectilesGroup.add(g);
   const speed = opts.speed || 46;
-  projectiles.push({ kind: 'windblade', owner: caster, alt, x, z, y, vx: dx * speed, vz: dz * speed, speed, life: (opts.range || COMBOS.vv.range) / speed, damage: dmg, pierce: opts.range ? 0 : (1 + ((caster.pw && caster.pw.rafale) ? 2 : 0) + (power && !opts.range ? 1 : 0)), radius: 0.42 * size, color: col, hitSet: new Set(), mesh: g, isPlayer: isP, ignite: !!opts.ignite, burnT: opts.ignite ? 1.6 : 0 });
+  // v230 : portée et bonus de critique portés par l'appelant (stats du joueur ou BOT_VV pour les bots) ; single = lame sans perforation (Aile Incendiaire).
+  projectiles.push({ kind: 'windblade', owner: caster, alt, x, z, y, vy: opts.vy || 0, vx: dx * speed, vz: dz * speed, speed, life: (opts.range || COMBOS.vv.range) / speed, damage: dmg, pierce: opts.single ? 0 : (1 + ((caster.pw && caster.pw.rafale) ? 2 : 0) + (power ? 1 : 0)), radius: 0.42 * size, color: col, hitSet: new Set(), mesh: g, isPlayer: isP, ignite: !!opts.ignite, burnT: opts.ignite ? 1.6 : 0, critBonus: opts.critBonus != null ? opts.critBonus : (opts.ignite ? 0.05 : 0.20) });
 }
 function spawnIceShard(caster, a, alt, dmg, freeze, power, opts = {}) {
   const isP = caster.isPlayer, col = opts.color || COMBOS.ev.color;
@@ -4716,7 +5443,7 @@ function spawnIceShard(caster, a, alt, dmg, freeze, power, opts = {}) {
   const x = caster.x + dx * 0.7, z = caster.z + dz * 0.7;
   g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(dx, dz); projectilesGroup.add(g);
   const speed = opts.speed || 34;
-  projectiles.push({ kind: 'iceshard', owner: caster, alt, x, z, y, vx: dx * speed, vz: dz * speed, speed, life: (opts.range || COMBOS.ev.range) / speed, damage: dmg, freeze, radius: 0.42, color: col, hitSet: new Set(), mesh: g, isPlayer: isP });
+  projectiles.push({ kind: 'iceshard', owner: caster, alt, x, z, y, vy: opts.vy || 0, vx: dx * speed, vz: dz * speed, speed, life: (opts.range || COMBOS.ev.range) / speed, damage: dmg, freeze, radius: 0.42, color: col, hitSet: new Set(), mesh: g, isPlayer: isP });
 }
 
 function findRicochetTarget(pr, owner) {
@@ -4788,7 +5515,8 @@ function updateProjectiles(dt) {
     pr.life -= dt;
     const px0 = pr.x, pz0 = pr.z;
     pr.x += pr.vx * dt; pr.z += pr.vz * dt;
-    if (pr.life <= 0 || projOutOfBounds(pr.alt, pr.x, pr.z)) { removeProjectileAt(i); continue; }
+    if (pr.vy) pr.y += pr.vy * dt; // v240 : les projectiles directs suivent le tangage (tir en tête possible)
+    if (pr.life <= 0 || projOutOfBounds(pr.alt, pr.x, pr.z) || pr.y > LEVEL_Y[pr.alt] + 18 || pr.y < LEVEL_Y[pr.alt] - 1.5) { removeProjectileAt(i); continue; }
     let dead = false;
     for (const o of OBSTACLES[pr.alt]) {
       const hitO = closestOnSegment2d(px0, pz0, pr.x, pr.z, o.x, o.z);
@@ -4816,10 +5544,17 @@ function updateProjectiles(dt) {
         if (!target.alive || target === pr.owner || target.alt !== pr.alt || pr.hitSet.has(target.id)) continue;
         const hitT = closestOnSegment2d(px0, pz0, pr.x, pr.z, target.x, target.z);
         if (hitT.d > pr.radius + target.radius) continue;
-        const ty = target.y || 0;
+        const ty = (target.y || 0) + (target.airY || 0);
         if (pr.y < ty - 0.3 || pr.y > ty + 3.2) continue;
+        // v240 : zone tête distincte du corps (bande verticale 1,70–2,40 m + rayon de tête plus étroit).
+        // La distance latérale est mesurée sur la trajectoire du projectile (et non sur le seul point d'arrivée du pas) :
+        // un tir cadré sur la tête reste tête à toute portée, sans trou de détection quand le corps est effleuré en premier.
+        const sdx = pr.x - px0, sdz = pr.z - pz0, sl = Math.hypot(sdx, sdz) || 1e-6;
+        const headLineD = Math.abs((target.x - px0) * sdz - (target.z - pz0) * sdx) / sl;
+        const headAhead = ((target.x - px0) * sdx + (target.z - pz0) * sdz) >= -0.05;
+        const hitHead = headAhead && pr.y >= ty + HEAD_MIN_Y && pr.y <= ty + HEAD_MAX_Y && headLineD <= pr.radius + HEAD_HIT_RADIUS;
         pr.hitSet.add(target.id);
-        const dealt = hitWithEffects(pr.owner, target, pr.damage, { kind: isIce ? 'glace' : 'vent', critBonus: isIce ? 0 : (pr.ignite ? 0.05 : 0.20), freeze: isIce ? pr.freeze : null }); // v229 : critique renforcé + 20 % pour la Lame de vent (vv), + 5 % pour l'Aile Incendiaire (vvf, lames enflammées)
+        const dealt = hitWithEffects(pr.owner, target, pr.damage, { kind: isIce ? 'glace' : 'vent', canCrit: true, headshot: hitHead, critBonus: isIce ? 0 : pr.critBonus, freeze: isIce ? pr.freeze : null }); // v230 : bonus de critique fixé au lancement (vv joueur : +10 %, bots Vent : +20 % via BOT_VV, Aile Incendiaire : +5 %) ; v240 : critique garanti si tête
         if (dealt > 0 && pr.ignite && target.alive) applyIgnite(target, pr.owner, 3.2 * powerScale(pr.owner) * (pr.owner.isPlayer ? 1 : 0.6), 1.6);
         if (dealt > 0) spawnRing(target.x, Math.min(pr.y, ty + 1.6), target.z, pr.color, 0.25, 1.25, 0.24, { opacity: 0.85, additive: true });
         if (state !== 'playing') break;
@@ -4846,7 +5581,7 @@ function aoeDamage(owner, alt, x, z, radius, baseAmount, opts = {}) {
     if (dist2d(x, z, t.x, t.z) > radius + t.radius * 0.45) continue;
     // v151 : les poteaux (et tout obstacle plein) coupent aussi les zones : pas de dégâts à travers un fût.
     if (opts.useLos && !hasLineOfSight(alt, x, z, t.x, t.z)) continue;
-    hitWithEffects(owner, t, baseAmount, { kind: opts.kind || 'aoe', canCrit: opts.canCrit !== false });
+    hitWithEffects(owner, t, baseAmount, { kind: opts.kind || 'aoe', canCrit: false }); // v240 : les dégâts de zone ne critiquent jamais
     hits++;
     if (opts.poisonStack && owner && owner.alive && t.alive) applyPoison(t, opts.poisonStack, owner, 2.5);
     if (state !== 'playing') break;
@@ -5400,7 +6135,7 @@ function updateZones(dt) {
           if (Math.abs(along) > 1.8 || lat > z.r + t.radius * 0.4) continue;
           if (!hasLineOfSight(z.alt, z.x, z.z, t.x, t.z)) continue;
           z.hit.add(t.id);
-          const dealt = hitWithEffects(z.owner, t, z.dmg, { kind: 'eau', canCrit: true });
+          const dealt = hitWithEffects(z.owner, t, z.dmg, { kind: 'eau', canCrit: false });
           if (dealt > 0 && t.alive) {
             moveEntity(t, z.ux * z.push, z.uz * z.push, 0.35);
             if (t.alive) slowEntity(t, z.slowT, 1 - z.slow);
@@ -5872,8 +6607,8 @@ function updatePickups(dt) {
    13. ENTRÉES, JOUEUR, DASH, PORTAILS, PIÈGES, COFFRE, BRUME, PULSES
    ===================================================================== */
 /* ---------- Caméra FPS : lacet (yaw) et tangage (pitch). yaw = PI regarde vers -Z (centre de l'île). ---------- */
-const camState = { yaw: Math.PI, pitch: 0, bobT: 0, recoil: 0, recoilVel: 0, lookId: null, lastLX: 0, lastLY: 0, lastPauseAt: 0, pendingUnlock: false };
-const input = { keys: new Set(), fire: false, autoFire: false, firePending: false, power: false, powerPending: false, joyX: 0, joyY: 0, joyId: null, simX: 0, simZ: 0, jump: false, locked: false };
+const camState = { yaw: Math.PI, pitch: 0, bobT: 0, recoil: 0, recoilVel: 0, lookId: null, lastLX: 0, lastLY: 0, lastPauseAt: 0, pendingUnlock: false, aimBlend: 0 };
+const input = { keys: new Set(), fire: false, autoFire: false, firePending: false, power: false, powerPending: false, joyX: 0, joyY: 0, joyId: null, simX: 0, simZ: 0, jump: false, locked: false, aiming: false };
 const tmpVec = new THREE.Vector3();
 let mistTickT = 0;
 
@@ -5958,6 +6693,7 @@ function requestDash() {
 
 function checkPortals(e) {
   if (e.portalCd > 0) return false;
+  if (!e.isPlayer && !botClimbOpen(e)) return false; // v241 : pas de portail avant la vague de montée du bot
   if (e.isPlayer && tutorialBlocksClimb()) return false;
   for (const p of PORTALS) {
     if (p.alt !== e.alt) continue;
@@ -6324,8 +7060,8 @@ function updatePulse(dt) {
    ===================================================================== */
 /* Refonte session 1 : portée de vue, portées de combat et ciblage dérivés de la combinaison d'éléments du bot. */
 function botSightOf(b) { const tier = TIERS[b.tier]; return 15 + tier.aggression * 6 + (b.alt === 2 ? 4 : 0); }
-function botPrefRangeOf(b) { const c = comboOf(b); return Math.max(5.0, c.range * 0.55) + (c.zoneR ? 1.5 : 0); }
-function botCastRangeOf(b) { return comboOf(b).range; }
+function botPrefRangeOf(b) { const c = botComboOf(b); return Math.max(5.0, c.range * 0.55) + (c.zoneR ? 1.5 : 0); }
+function botCastRangeOf(b) { return botComboOf(b).range; }
 const PLAYER_TARGET_CAP = [1, 2, 2]; // un seul bot vise le joueur à l'altitude 0 ; deux aux altitudes supérieures
 function countBotsOnPlayer(except) {
   if (!player || !player.alive) return 0;
@@ -6376,6 +7112,18 @@ function botCanSee(b, t) {
   const d = dist2d(b.x, b.z, t.x, t.z);
   if (d > botSightOf(b)) return false;
   return hasLineOfSight(b.alt, b.x, b.z, t.x, t.z);
+}
+
+/* v241 : montée progressive des bots depuis le bas. Chaque bot naît à l'altitude 0 ; il monte d'abord aux
+   terrasses (60 s pour un niveau 8, jusqu'à 102 s pour un niveau 1), puis au sommet (135 s à 212 s).
+   La brume peut forcer la montée avant l'horaire si l'étage devient mortel. */
+const BOT_CLIMB_ALT1_T = 60, BOT_CLIMB_ALT1_STEP = 6;
+const BOT_CLIMB_ALT2_T = 135, BOT_CLIMB_ALT2_STEP = 11;
+function botClimbOpen(b) {
+  const lv = clamp(8 - (b.level || 1), 0, 7);
+  if (b.alt === 0) return gameTime >= BOT_CLIMB_ALT1_T + lv * BOT_CLIMB_ALT1_STEP;
+  if (b.alt === 1) return gameTime >= BOT_CLIMB_ALT2_T + lv * BOT_CLIMB_ALT2_STEP;
+  return false;
 }
 
 function botThink(b, ai) {
@@ -6491,9 +7239,8 @@ function botThink(b, ai) {
   // Seuils adaptés à la nouvelle taille : alt. 0 condamnée quand la brume entre sous les terrasses (r < 42 + 6),
   // alt. 1 quand elle atteint le garde-corps du sommet (r < 25 + 1,5).
   const floorDoomed = (b.alt === 0 && (mist.current < 49 || mistOutside)) || (b.alt === 1 && mist.current < 26.5);
-  // Refonte session 3 : un bot très blessé à l'altitude 0 monte chercher le soin des terrasses (relique).
-  const seekTerraceHeal = hpFrac < 0.28 && RELIC.active && !mistOutside;
-  const mustClimb = b.alt < 2 && (floorDoomed || (b.alt === 0 && b.level >= 3) || (b.alt === 0 && seekTerraceHeal && b.level >= 2) || (b.alt === 1 && b.level >= 8) || (panicking && !mistOutside && b.alt === 0 && b.level >= 2));
+  // v241 : tous les bots partent du bas et ne montent qu'à l'heure de leur vague (ou si la brume condamne l'étage).
+  const mustClimb = b.alt < 2 && (floorDoomed || botClimbOpen(b));
   if (ai.goal === 'flee' && mistOutside) {
     if (mustClimb) ai.goal = 'climb';
     else { const pt = clampToWalkablePoint(b.alt, b.x * 0.55, b.z * 0.55, 1.0); ai.goalX = pt.x; ai.goalZ = pt.z; }
@@ -6835,7 +7582,7 @@ function botMoveAndCast(b, dt) {
   // Un bot gelé ou aveuglé ne tire pas.
   const target = ai.targetId ? getEntityById(ai.targetId) : null;
   if (target && target.alive && target.alt === b.alt && b.fireTimer <= 0 && (ai.reactT || 0) <= 0 && b.freeze <= 0 && !(b.blind > 0)) {
-    const combo = comboOf(b);
+    const combo = botComboOf(b);
     const d = dist2d(b.x, b.z, target.x, target.z);
     // Refonte session 3 : un champion du sommet n'utilise sa combinaison à 3 éléments contre le joueur
     // qu'après l'avoir annoncée (1,4 s) : le joueur comprend le danger et peut fuir.
@@ -6874,6 +7621,7 @@ function updateBots(dt) {
       continue;
     }
     if (!b.alive) continue;
+    if (b._driftVx || b._driftVz) { b.x += (b._driftVx || 0) * dt; b.z += (b._driftVz || 0) * dt; b.y = surfaceY(b.alt, b.x, b.z); b.mesh.position.set(b.x, b.y, b.z); } // tests : cible mobile
     if (freezeBots) continue; // bots figés (captures/tests uniquement)
     // Source Bouillante : projeté en l'air, le bot retombe sans pouvoir agir.
     if (b.launchT > 0) {
@@ -7045,7 +7793,12 @@ function updateCamera(dt) {
   }
   // ---- Caméra FPS : aux yeux du joueur, lacet + tangage ----
   const st = profile.settings;
-  if (Math.abs(camera.fov - st.fov) > 0.01) { camera.fov = st.fov; camera.updateProjectionMatrix(); }
+  // v240 : clic droit maintenu = visée précise (léger zoom, retour progressif en relâchant).
+  const aimingNow = input.aiming && state === 'playing' && player.alive && !isTouchUi();
+  camState.aimBlend = (camState.aimBlend || 0) + ((aimingNow ? 1 : 0) - (camState.aimBlend || 0)) * (1 - Math.exp(-dt * 14));
+  if (camState.aimBlend < 0.002) camState.aimBlend = 0;
+  const targetFov = st.fov * (1 - 0.16 * camState.aimBlend);
+  if (Math.abs(camera.fov - targetFov) > 0.01) { camera.fov = targetFov; camera.updateProjectionMatrix(); }
   const mv = getMoveInput();
   const moving = state === 'playing' && player.alive && (mv.len > 0.1 || player.dashT > 0);
   const grounded = player.grounded !== false;
@@ -7240,23 +7993,43 @@ function drawMinimap() {
 /* =====================================================================
    16. BOUCLE DE JEU, ÉVÉNEMENTS & DÉMARRAGE
    ===================================================================== */
-const _retCache = { show: null, enemy: null };
+const _retCache = { show: null, enemy: null, aiming: null, locked: null, marker: null };
+const _aimVec = new THREE.Vector3();
 function updateReticle() {
   const show = state === 'playing' && !!player && player.alive;
   if (show !== _retCache.show) { _retCache.show = show; dom.reticle.classList.toggle('active', show); }
+  const lock = show ? refreshAimLock() : null; // v240 : accroche douce téléphone (corps uniquement, cône 6–8°, ligne de vue)
+  const locked = !!(show && lock && lock.active);
+  const aiming = !!(show && input.aiming && !isTouchUi());
   let onEnemy = false;
   if (show) {
     const dir = dirFromYawPitch(camState.yaw, camState.pitch);
     const oy = (player.y || 0) + (player.airY || 0) + EYE_H;
     for (const b of bots) {
       if (!b.alive || b.alt !== player.alt) continue;
-      const ox = b.x - player.x, oyv = ((b.y || 0) + 1.15) - oy, oz = b.z - player.z, od = Math.hypot(ox, oyv, oz) || 1;
+      const ox = b.x - player.x, oyv = ((b.y || 0) + (b.airY || 0) + 1.15) - oy, oz = b.z - player.z, od = Math.hypot(ox, oyv, oz) || 1;
       if (od > 30) continue;
       const dot = (ox * dir.x + oyv * dir.y + oz * dir.z) / od;
       if (dot > 0.9962 && hasLineOfSight(player.alt, player.x, player.z, b.x, b.z)) { onEnemy = true; break; }
     }
   }
   if (onEnemy !== _retCache.enemy) { _retCache.enemy = onEnemy; dom.reticle.classList.toggle('enemy', onEnemy); }
+  if (aiming !== _retCache.aiming) { _retCache.aiming = aiming; dom.reticle.classList.toggle('aiming', aiming); }
+  if (locked !== _retCache.locked) { _retCache.locked = locked; dom.reticle.classList.toggle('locked', locked); }
+  // Marqueur d'accroche : petit losange à quatre coins autour de la cible visée (au centre du corps).
+  const mk = dom.aimMarker;
+  if (mk) {
+    let mx = 0, my = 0, ok = false;
+    if (locked && lock.point) {
+      _aimVec.set(lock.point.x, lock.point.y, lock.point.z).project(camera);
+      if (_aimVec.z < 1 && _aimVec.z > -1) {
+        mx = (_aimVec.x * 0.5 + 0.5) * innerWidth; my = (-_aimVec.y * 0.5 + 0.5) * innerHeight;
+        ok = mx > -40 && mx < innerWidth + 40 && my > -40 && my < innerHeight + 40;
+      }
+    }
+    if (ok !== _retCache.marker) { _retCache.marker = ok; mk.classList.toggle('show', ok); }
+    if (ok) mk.style.transform = `translate(${mx.toFixed(1)}px, ${my.toFixed(1)}px)`;
+  }
 }
 
 function updateTrackedVelocities(dt) {
@@ -7274,6 +8047,7 @@ function updateGame(dt) {
   if (state !== 'playing') return;
   updateTrackedVelocities(dt);
   gameTime += dt;
+  refreshAimLock();
   updateMist(dt); if (state !== 'playing') return;
   updatePulse(dt); if (state !== 'playing') return;
   updateStatusEffects(dt); if (state !== 'playing') return;
@@ -7337,6 +8111,7 @@ function frame(now) {
     }
   }
   { const a = performance.now(); updateLockHint(); perfAdd('lockHint', performance.now() - a); }
+  { const a = performance.now(); updateMenuHero3D(dt); perfAdd('menuHero', performance.now() - a); }
   { const a = performance.now(); renderer.render(scene, camera); perfAdd('render', performance.now() - a); }
   if (!loadingScreenDone) hideLoadingScreen();
   perfAdd('frame', performance.now() - p0);
@@ -7346,17 +8121,17 @@ function frame(now) {
 }
 
 function clearInput() {
-  input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.power = false; input.powerPending = false; input.jump = false;
+  input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.power = false; input.powerPending = false; input.jump = false; input.aiming = false;
   input.joyId = null; input.joyX = 0; input.joyY = 0; input.simX = 0; input.simZ = 0;
   if (dom.joystickKnob) dom.joystickKnob.style.transform = 'translate(0px, 0px)';
   if (dom.btnFire) dom.btnFire.classList.remove('pressed');
-  camState.lookId = null;
+  camState.lookId = null; camState.aimBlend = 0;
 }
 
 /* Regard : souris (delta en pixels) ou doigt (delta écran) → lacet / tangage. */
 function applyLookDelta(dx, dy, scale) {
   if (state !== 'playing' || rotatingNow()) return;
-  const s = profile.settings.sens * scale, inv = profile.settings.invertY ? -1 : 1;
+  const s = profile.settings.sens * scale * (1 - 0.45 * (camState.aimBlend || 0)), inv = profile.settings.invertY ? -1 : 1; // visée précise : sensibilité réduite de 45 %
   camState.yaw = normAngle(camState.yaw - dx * s);
   camState.pitch = clamp(camState.pitch - dy * s * inv, -1.42, 1.42);
   if (tut.active && !tut.flags.look) { tut.lookAcc += Math.abs(dx) + Math.abs(dy); if (tut.lookAcc > 240) tutComplete('look'); }
@@ -7528,6 +8303,8 @@ function bindEvents() {
     if (b && !b.disabled) { Sfx.unlock(); sfx('click'); }
   }, true);
   window.addEventListener('keydown', (e) => {
+    // Champs de saisie du menu (pseudo) : le clavier reste dans le champ, Échap le libère.
+    if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { if (e.code === 'Escape') e.target.blur(); return; }
     // Confirmation ouverte (passer le didacticiel, recyclage…) : Entrée valide, Échap annule, le jeu n'obéit pas aux autres touches.
     if (dom.confirmModal && !dom.confirmModal.classList.contains('hidden')) {
       if (e.code === 'Escape') { e.preventDefault(); hideConfirm(); return; }
@@ -7577,28 +8354,41 @@ function bindEvents() {
   window.addEventListener('blur', () => clearInput());
   document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') togglePause(true); });
 
-  // Souris : clic dans le jeu = capture (pointer lock) + tir maintenu ; mouvement capturé = regard.
+  // Souris : clic gauche = capture (pointer lock) + tir ; clic droit maintenu = visée précise (v240) ; mouvement capturé = regard.
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
     if (state === 'playing' && input.locked && !rotatingNow()) applyLookDelta(e.movementX || 0, e.movementY || 0, 0.0023);
   });
   dom.canvas.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button === 0 && state === 'playing') {
+    if ((e.pointerType || 'mouse') !== 'mouse' || state !== 'playing') return;
+    if (e.button === 0) {
       pressFire();
+      if (!input.locked) requestPointerLock();
+    } else if (e.button === 2) {
+      e.preventDefault(); input.aiming = true;
       if (!input.locked) requestPointerLock();
     }
   });
   // Filet de sécurité souris : sous pointer lock, certains navigateurs/iframes ne délivrent pas pointerdown au canvas.
   document.addEventListener('mousedown', (e) => {
-    if (e.button !== 0 || state !== 'playing' || isTouchUi()) return;
+    if (state !== 'playing' || isTouchUi()) return;
     if (e.target !== dom.canvas && document.pointerLockElement !== dom.canvas) return;
-    pressFire();
-    if (!input.locked) requestPointerLock();
+    if (e.button === 0) {
+      pressFire();
+      if (!input.locked) requestPointerLock();
+    } else if (e.button === 2) {
+      e.preventDefault(); input.aiming = true;
+      if (!input.locked) requestPointerLock();
+    }
   });
-  window.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse' && e.button === 0) input.fire = false; });
-  window.addEventListener('pointercancel', (e) => { if (e.pointerType === 'mouse') input.fire = false; });
-  window.addEventListener('mouseup', (e) => { if (e.button === 0 && !isTouchUi()) input.fire = false; });
-  dom.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  window.addEventListener('pointerup', (e) => {
+    if ((e.pointerType || 'mouse') !== 'mouse') return;
+    if (e.button === 0) input.fire = false; else if (e.button === 2) input.aiming = false;
+  });
+  window.addEventListener('pointercancel', (e) => { if ((e.pointerType || 'mouse') === 'mouse') { input.fire = false; input.aiming = false; } });
+  window.addEventListener('mouseup', (e) => { if (isTouchUi()) return; if (e.button === 0) input.fire = false; else if (e.button === 2) input.aiming = false; });
+  // v240 : le menu contextuel du navigateur ne s'ouvre jamais en partie (capture pour tout le document).
+  document.addEventListener('contextmenu', (e) => { if (state === 'playing' || e.target === dom.canvas) { e.preventDefault(); e.stopPropagation(); } }, true);
   document.addEventListener('pointerlockchange', () => {
     const nowLocked = document.pointerLockElement === dom.canvas;
     const wasLocked = input.locked;
@@ -7646,15 +8436,27 @@ function bindEvents() {
   dom.btnReplay.addEventListener('click', () => startGame());
   dom.btnMenu.addEventListener('click', () => showMenu());
 
-  // Panneaux du menu : Collection, Inventaire, Paramètres, confirmations.
-  dom.btnCollection.addEventListener('click', () => { if (state === 'menu') openPanel('collection'); });
-  if (dom.btnCombos) dom.btnCombos.addEventListener('click', () => { if (state === 'menu') openPanel('combos'); });
-  dom.btnInventory.addEventListener('click', () => { if (state === 'menu') openPanel('inventory'); });
+  // Panneaux du menu : Grimoire, Héros, Boutique, Récompenses, Missions, Inventaire, Paramètres, confirmations.
+  dom.btnCollection.addEventListener('click', () => { if (state === 'menu') openPanel('collection', 'heroes'); });
+  if (dom.btnCombos) dom.btnCombos.addEventListener('click', () => { if (state === 'menu') openGrimoire(); });
+  if (dom.btnShop) dom.btnShop.addEventListener('click', () => { if (state === 'menu') openPanel('collection', 'shop'); });
+  if (dom.btnRewards) dom.btnRewards.addEventListener('click', () => { if (state === 'menu') openPanel('rewards'); });
+  if (dom.btnMissions) dom.btnMissions.addEventListener('click', () => { if (state === 'menu') openPanel('missions'); });
+  if (dom.btnInventory) dom.btnInventory.addEventListener('click', () => { if (state === 'menu') openPanel('inventory'); });
   dom.btnSettings.addEventListener('click', () => { if (state === 'menu') openPanel('settings'); });
-  dom.btnTutorial.addEventListener('click', () => { if (state !== 'menu') return; tut.force = true; startGame(); });
+  dom.btnTutorial.addEventListener('click', () => { if (state !== 'menu') return; tut.force = true; closeSubPanels(); startGame(); });
+  initGrimoireInteractions();
+  if (dom.btnRewardsClose) dom.btnRewardsClose.addEventListener('click', closePanel);
+  if (dom.btnMissionsClose) dom.btnMissionsClose.addEventListener('click', closePanel);
+  if (dom.menuPseudo) {
+    const commitPseudo = () => { const v = sanitizePseudo(dom.menuPseudo.value); profile.pseudo = v; dom.menuPseudo.value = v; saveProfile(); };
+    dom.menuPseudo.addEventListener('change', commitPseudo);
+    dom.menuPseudo.addEventListener('blur', commitPseudo);
+    dom.menuPseudo.addEventListener('keydown', (e) => { if (e.code === 'Enter') { e.preventDefault(); dom.menuPseudo.blur(); } });
+  }
   dom.btnTutoSkip.addEventListener('click', (e) => { e.stopPropagation(); askSkipTutorial(); });
   if (dom.btnTutoNext) dom.btnTutoNext.addEventListener('click', (e) => { e.stopPropagation(); if (tut.active && ((TUTORIAL_STEPS[tut.step] || {}).id === 'briefing')) finishTutorial(false); });
-  dom.btnCollectionClose.addEventListener('click', () => { collectionSelected = null; closePanel(); });
+  dom.btnCollectionClose.addEventListener('click', () => { collectionSelected = null; collectionMode = 'heroes'; closePanel(); });
   if (dom.btnCombosClose) dom.btnCombosClose.addEventListener('click', closePanel);
   dom.btnInventoryClose.addEventListener('click', () => { invSelected = null; closePanel(); });
   dom.btnSettingsClose.addEventListener('click', closePanel);
@@ -7674,9 +8476,12 @@ function bindEvents() {
     profile.settings.fov = clamp(Number(dom.setFov.value) || 78, 70, 90);
     dom.valFov.textContent = profile.settings.fov + '°'; applyFov(); saveProfile();
   });
-  dom.setAssist.addEventListener('input', () => {
-    profile.settings.aimAssist = clamp(Number(dom.setAssist.value) || 0, 0, 1);
-    dom.valAssist.textContent = Math.round(profile.settings.aimAssist * 100) + ' %'; saveProfile();
+  const syncAssistLabel = () => { if (dom.valAssist) dom.valAssist.textContent = `${profile.settings.aimAssistOn !== false ? 'Activée' : 'Désactivée'} · ${(AIM_STRENGTH[profile.settings.aimAssistStrength] || AIM_STRENGTH.normal).label}`; };
+  if (dom.setAssistOn) dom.setAssistOn.addEventListener('change', () => {
+    profile.settings.aimAssistOn = dom.setAssistOn.checked; syncAssistLabel(); saveProfile();
+  });
+  if (dom.setAssistStrength) dom.setAssistStrength.addEventListener('change', () => {
+    profile.settings.aimAssistStrength = AIM_STRENGTH[dom.setAssistStrength.value] ? dom.setAssistStrength.value : 'normal'; syncAssistLabel(); saveProfile();
   });
   dom.setInvert.addEventListener('change', () => { profile.settings.invertY = dom.setInvert.checked; saveProfile(); });
   dom.setShake.addEventListener('change', () => { profile.settings.shake = dom.setShake.checked; saveProfile(); });
@@ -7694,8 +8499,8 @@ function bindEvents() {
     askConfirm('RÉINITIALISATION', 'Effacer la sauvegarde ?', 'Personnages débloqués, inventaire, équipement, éclats, records et réglages seront remis à zéro. Action définitive.', 'Tout effacer', () => {
       resetProfile();
       selectedSpell = 'lance';
-      invSelected = null; collectionSelected = null; invFilter = 'all';
-      closePanel(); refreshMenuUI(); refreshSpellCards();
+      invSelected = null; collectionSelected = null; collectionMode = 'heroes'; invFilter = 'all';
+      closeSubPanels(); renderGrimoire(false); refreshMenuUI(); refreshSpellCards();
       applyQuality();
       showToast('Sauvegarde réinitialisée.', 'good');
     });
@@ -7711,6 +8516,27 @@ function bindEvents() {
 /* Crochet de test interne (sans interface) : lecture d'état et avance rapide pour vérifier une partie. */
 window.__runefall = {
   get state() { return state; }, get time() { return gameTime; }, get player() { return player; }, get bots() { return bots; },
+  // v240 : hooks de test (visée, critique tête, compte, grimoire, menu 3D).
+  get aimLock() { return { ...aimLockState, settings: { ...aimAssistSettings() } }; },
+  get lastHit() { return lastHitInfo ? { ...lastHitInfo } : null; },
+  get combatStats() { return { ...combatStats }; },
+  setRandomCrit(v) { noRandomCrit = !v; return !noRandomCrit; },
+  forceAimAssist(v) { pilotAssistOverride = v === 'on' ? 'on' : v === 'off' ? 'off' : null; return { ...refreshAimLock() }; },
+  refreshAim() { return { ...refreshAimLock() }; },
+  fireOnce() { if (!player || !player.alive) return null; const combo = comboOf(player).key; castSpell(player, null, null); triggerWeaponKick(); return { combo, lock: { ...aimLockState } }; },
+  setBotDrift(i, vx, vz) { const b = bots[i]; if (!b) return null; b._driftVx = Number(vx) || 0; b._driftVz = Number(vz) || 0; return { x: b.x, z: b.z }; },
+  stopBotDrift() { for (const b of bots) { b._driftVx = 0; b._driftVz = 0; } return true; },
+  get progression() { const p = accountProgression(); return { level: p.level, xp: p.xp, next: p.next, frac: p.frac, picks: { ...p.picks }, chosen: [...p.chosen], nextLevel: p.nextLevel, pending: p.pending, missing: [...p.missing], tier: p.tier }; },
+  addAccountXp(n) { profile.accountXp = Math.max(0, profile.accountXp + Math.round(Number(n) || 0)); saveProfile(); refreshMenuUI(); if (dom.grimoire && !dom.grimoire.classList.contains('hidden')) renderGrimoire(false); return accountProgression().level; },
+  setAccountLevel(level) { const l = clamp(Math.floor(Number(level) || 0), 0, ACCOUNT_MAX_LEVEL); profile.accountXp = ACCOUNT_XP_TABLE[l]; saveProfile(); refreshMenuUI(); if (dom.grimoire && !dom.grimoire.classList.contains('hidden')) renderGrimoire(false); return l; },
+  chooseElement(level, elem) { const ok = chooseElementAt(level, elem); if (ok) { refreshMenuUI(); if (dom.grimoire && !dom.grimoire.classList.contains('hidden') && state === 'menu') { renderGrimoire(false); if (grimoireSelected) openGrimoireSheet(grimoireSelected); } } return ok; },
+  resetAccountChoices() { profile.elementPicks = emptyElementPicks(); profile.accountXp = 0; saveProfile(); refreshMenuUI(); if (dom.grimoire && !dom.grimoire.classList.contains('hidden')) renderGrimoire(false); return true; },
+  setPseudo(v) { profile.pseudo = sanitizePseudo(v); saveProfile(); refreshMenuUI(); return profile.pseudo; },
+  claimMissionById(id) { const v = claimMission(id); if (state === 'menu') { renderMissions(); refreshMenuUI(); } return v; },
+  claimRewardByKey(key) { const v = claimReward(key); if (state === 'menu') { renderRewards(); refreshMenuUI(); } return v; },
+  grimoireState() { const prog = accountProgression(); return { count: GRIMOIRE_NODES.length, discovered: grimoireDiscoveredCount(), nodes: GRIMOIRE_NODES.map((n) => ({ id: n.id, name: n.key && COMBOS[n.key] ? COMBOS[n.key].name : 'Apprenti', level: n.level, state: grimoireStateOf(n, prog), x: n.x, y: n.y })), view: { x: grView.x, y: grView.y, scale: grView.scale, fit: grView.fitScale } }; },
+  grimoireOpenSheet(id) { if (state === 'menu') openGrimoireSheet(id); return grimoireSelected; },
+  menuInfo() { const rect = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right), bottom: Math.round(b.bottom) }; }; return { hero3d: { ready: menuHero3D.ready, failed: menuHero3D.failed, yaw: menuHero3D.yaw, w: menuHero3D.w, h: menuHero3D.h }, heroCanvas: rect(dom.menuHeroCanvas), heroStage: rect(dom.menuHeroStage), play: rect(dom.btnCombat), gear: rect(dom.menuGearSlots), hero: rect(document.querySelector('.m2-hero')), left: rect(document.querySelector('.m2-left')), right: rect(document.querySelector('.m2-right')), top: rect(document.querySelector('.m2-top')), overlayScroll: { w: dom.menu.scrollWidth, cw: dom.menu.clientWidth, h: dom.menu.scrollHeight, ch: dom.menu.clientHeight } }; },
   get aliveCount() { return aliveCount; }, get kills() { return killCount; }, get pendingLevelUps() { return pendingLevelUps; },
   get currentOffer() { return currentOffer; }, get offerMode() { return offerMode; }, get offerGuardUntil() { return offerGuardUntil; }, get input() { return input; },
   get mist() { return { phase: mist.phase, current: mist.current, target: mist.to, nextShrinkAt: mist.nextShrinkAt, firstWarned: !!mist.firstWarned, t: mist.t }; },
@@ -7753,7 +8579,7 @@ window.__runefall = {
   get settings() { return profile.settings; }, get profile() { return profile; }, get selectedSpell() { return selectedSpell; }, get telegraphs() { return telegraphs; },
   get camPos() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
   camSync(dt = 1 / 60) { updateCamera(dt); return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
-  get dmgTotals() { return dmgTotals; }, get cam() { return { yaw: camState.yaw, pitch: camState.pitch, locked: input.locked, fov: camera.fov, rotating: rotatingNow(), touch: isTouchUi() }; },
+  get dmgTotals() { return dmgTotals; }, get cam() { return { yaw: camState.yaw, pitch: camState.pitch, locked: input.locked, fov: camera.fov, rotating: rotatingNow(), touch: isTouchUi(), aiming: input.aiming, aimBlend: camState.aimBlend }; },
   get xpTable() { return { bots: XP_TABLE, player: XP_PLAYER_TABLE }; }, get playerL2Xp() { return XP_PLAYER_TABLE[1]; }, get xpPlayerMult() { return XP_PLAYER_MULT; }, get altXpMult() { return ALT_XP_MULT; }, get botGateT() { return BOT_LEVEL_GATE_T; },
   get discoveredCombos() { return [...discoveredCombos]; }, get spawnGrace() { return SPAWN_GRACE; }, get botDmgAlt() { return BOT_DMG_ALT; }, get comboDefs() { return COMBOS; },
   get champAlert() { return { ...champAlert }; },

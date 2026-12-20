@@ -7,9 +7,9 @@
   <title>Runefall Arena 3D — FPS magique</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
-  <link rel="stylesheet" href="style.css?v=229" />
+  <link rel="stylesheet" href="style.css?v=240" />
 </head>
-<body>
+<body class="menu-open">
   <!-- Écran de chargement -->
   <div id="loading-screen" role="status" aria-label="Chargement de Runefall Arena 3D">
     <img class="loading-art" src="chargement.webp?v=149" alt="" draggable="false" fetchpriority="high" />
@@ -36,6 +36,7 @@
   <div id="zone-toast" class="hidden" aria-live="polite"></div>
   <div id="nameplates" aria-hidden="true"></div>
   <div id="reticle" aria-hidden="true"></div>
+  <div id="aim-marker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div id="lock-hint" class="hidden">Cliquez dans l'arène pour capturer la souris et tirer</div>
 
   <!-- HUD de partie allégé (v150) : vie, XP et niveau, vivants, temps, brume, altitude, dash, éléments + recharge, objectif + distance -->
@@ -129,68 +130,123 @@
     <button id="btn-fullscreen" class="icon-btn glass icon-btn-fs" type="button" aria-label="Passer en plein écran" title="Plein écran">⛶</button>
   </div>
 
-  <!-- Menu principal (paysage) -->
-  <div id="menu" class="overlay menu-overlay">
-    <div class="menu-inner fps-menu">
-      <header class="menu-head">
-        <div class="eyebrow"><span></span>FPS MAGIQUE · 20 MAGES · 3 ALTITUDES · 3 ÉLÉMENTS · 16 COMBINAISONS · COFFRE DU SOMMET<span></span></div>
-        <h1 class="game-title"><span class="title-rune">Runefall</span><span class="title-arena">Arena <em>3D</em> · Première personne</span></h1>
+  <!-- v240 : Menu principal horizontal — personnage 3D au centre, tout visible sans défilement -->
+  <div id="menu" class="overlay menu-overlay m2-overlay">
+    <div class="m2-menu" id="menu-inner">
+      <header class="m2-top">
+        <div class="m2-id">
+          <div class="m2-id-row">
+            <label class="m2-pseudo-wrap" title="Modifier mon pseudo">
+              <input id="menu-pseudo" class="m2-pseudo" type="text" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Mon pseudo" value="Apprenti" />
+              <span class="m2-pencil" aria-hidden="true">✎</span>
+            </label>
+            <span class="m2-level-badge" title="Niveau du compte"><small>NIV.</small><strong id="menu-account-level">0</strong></span>
+          </div>
+          <div class="m2-xp" aria-label="Expérience du compte">
+            <div class="m2-xp-bar"><i id="menu-account-xp-fill"></i></div>
+            <span id="menu-account-xp-text">0 / 40 XP</span>
+          </div>
+        </div>
+        <div class="m2-top-right">
+          <div class="m2-wallet" aria-label="Monnaies gagnées en jouant uniquement">
+            <span class="m2-cur m2-coin" title="Pièces gagnées en jouant"><i class="m2-cur-ico">●</i><strong id="menu-coins">0</strong><small>pièces</small></span>
+            <span class="m2-cur m2-shard" title="Éclats gagnés en jouant"><i class="m2-cur-ico">◆</i><strong id="menu-shards">0</strong><small>éclats</small></span>
+          </div>
+          <button id="btn-menu-fullscreen" class="m2-icon-btn" type="button" aria-label="Passer en plein écran" title="Plein écran">⛶</button>
+          <button id="btn-settings" class="m2-icon-btn m2-settings" type="button" aria-label="Paramètres" title="Paramètres">⚙</button>
+        </div>
       </header>
 
-      <div class="menu-grid">
-        <section class="menu-hero glass-panel" aria-label="Personnage équipé">
-          <div class="hero-stage" id="menu-hero-stage"></div>
-          <div class="hero-info">
-            <strong id="menu-char-name">Pip l'Apprenti</strong>
-            <span id="menu-char-passive">+6 % d'XP gagnée.</span>
-          </div>
-          <div class="menu-wallet">
-            <span class="shard-dot">◆</span><strong id="menu-shards">0</strong> éclats
-            <span class="wallet-sep">·</span> Record : <b id="menu-record">—</b>
-          </div>
-          <div class="hero-gear" id="menu-gear-summary"></div>
-        </section>
-
-        <section class="menu-mid">
-          <div class="section-label"><span>Trois éléments, trois emplacements, seize combinaisons</span></div>
-          <div class="elem-menu" id="elem-menu">
-            <article class="elem-card elem-feu"><span class="elem-card-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c2.2 3.1 5.4 5.3 5.4 9.4A5.4 5.4 0 0 1 12 17a5.4 5.4 0 0 1-5.4-5.6C6.6 9 5.4 7.6 6.8 5c.2 1.4 1 2.3 2 2.8C8.9 5.9 10.3 4 12 2z" fill="currentColor"/><path d="M12 13.2c1.3 1.5 2 2.3 2 3.6a2 2 0 0 1-4 0c0-1.3.7-2.1 2-3.6z" fill="#fff3c4"/></svg></span><strong>Feu</strong><small>Zone, explosion, brûlure</small></article>
-            <article class="elem-card elem-eau"><span class="elem-card-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6C8.8 6.6 5.8 9.8 5.8 13.6a6.2 6.2 0 0 0 12.4 0c0-3.8-3-7-6.2-11z" fill="currentColor"/><path d="M9.2 13.8c.2 1.8 1.2 2.9 2.8 3.2" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/></svg></span><strong>Eau</strong><small>Repousse, ralentit, gèle</small></article>
-            <article class="elem-card elem-vent"><span class="elem-card-glyph"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M3 8h10.2a2.6 2.6 0 1 0-2.5-3.3"/><path d="M3 12.4h15.2a2.8 2.8 0 1 1-2.7 3.5"/><path d="M3 16.8h8.4a2.2 2.2 0 1 1-2.1 2.8"/></svg></span><strong>Vent</strong><small>Rapide, précis, perforant</small></article>
-          </div>
-          <div class="combo-menu" id="combo-menu">
-            <span><b>Feu + Feu</b> Boule explosive</span>
-            <span><b>Eau + Eau</b> Jet torrentiel</span>
-            <span><b>Vent + Vent</b> Lame de vent</span>
-            <span><b>Feu + Eau</b> Vapeur brûlante</span>
-            <span><b>Feu + Vent</b> Tornade de feu</span>
-            <span><b>Eau + Vent</b> Éclats de glace</span>
-          </div>
-          <p class="menu-tip">En jeu : <b>R</b> change l'élément 1, <b>F</b> l'élément 2, <b>G</b> active puis change le 3e emplacement (débloqué au niveau 5 ou par le coffre du sommet) — ou touchez les emplacements. <b>C</b> (ou un tap sur l'objectif) vise le coffre du sommet. Chaque niveau propose 3 cartes au bas de l'écran, sans arrêter le combat. <b>E</b> lance la Surcharge une fois débloquée.</p>
-        </section>
-
-        <section class="menu-side">
-          <button id="btn-combat" class="combat-btn" type="button">
-            <span class="combat-glow"></span>
-            <span class="combat-label">COMBAT</span>
-            <span class="combat-sub">Entrer dans l'arène</span>
+      <nav class="m2-left" aria-label="Navigation du menu">
+        <div class="m2-left-main">
+          <button id="btn-combos" class="m2-nav m2-nav-grimoire" type="button">
+            <span class="m2-nav-ico" aria-hidden="true">✦</span>
+            <span class="m2-nav-txt"><strong>Grimoire des sorts</strong><small id="menu-combos-count">0 / 16 connus</small></span>
           </button>
-          <div class="menu-nav">
-            <button id="btn-collection" class="nav-btn" type="button"><span>Collection</span><small id="menu-collection-count">1/6</small></button>
-            <button id="btn-combos" class="nav-btn" type="button"><span>Combinaisons</span><small id="menu-combos-count">0/10</small></button>
-            <button id="btn-inventory" class="nav-btn" type="button"><span>Inventaire</span><small id="menu-inventory-count">3 objets</small></button>
-            <button id="btn-settings" class="nav-btn" type="button"><span>Paramètres</span><small>Contrôles</small></button>
-            <button id="btn-tutorial" class="nav-btn" type="button"><span>Didacticiel</span><small>Rejouer l'aide</small></button>
-            <button id="btn-menu-fullscreen" class="nav-btn" type="button"><span>Plein écran</span><small id="menu-fullscreen-label">Activer</small></button>
-          </div>
-        </section>
-      </div>
+          <button id="btn-rewards" class="m2-nav" type="button">
+            <span class="m2-nav-ico" aria-hidden="true">◆</span>
+            <span class="m2-nav-txt"><strong>Récompenses</strong><small id="menu-rewards-count">Niveau 0</small></span>
+          </button>
+          <button id="btn-missions" class="m2-nav" type="button">
+            <span class="m2-nav-ico" aria-hidden="true">✓</span>
+            <span class="m2-nav-txt"><strong>Missions</strong><small id="menu-missions-count">0 à récupérer</small></span>
+          </button>
+        </div>
+        <div class="m2-left-bottom">
+          <button id="btn-collection" class="m2-nav m2-nav-alt" type="button">
+            <span class="m2-nav-ico" aria-hidden="true">♞</span>
+            <span class="m2-nav-txt"><strong>Héros</strong><small id="menu-collection-count">1 / 6</small></span>
+          </button>
+          <button id="btn-shop" class="m2-nav m2-nav-alt" type="button">
+            <span class="m2-nav-ico" aria-hidden="true">◈</span>
+            <span class="m2-nav-txt"><strong>Boutique</strong><small>en éclats gagnés</small></span>
+          </button>
+        </div>
+      </nav>
 
-      <p class="controls-line">
-        <span class="desktop-help"><b>ZQSD / WASD / Flèches</b> bouger · <b>Souris</b> regarder · <b>Clic</b> tirer · <b>R / F / G</b> éléments · <b>C</b> objectif coffre · <b>E</b> Surcharge · <b>Maj</b> dash · <b>Espace</b> saut · <b>1 / 2 / 3</b> cartes · <b>Échap</b> pause</span>
-        <span class="mobile-help"><b>Joystick gauche</b> bouger · <b>Glisser à droite</b> regarder · <b>Boutons</b> TIR / DASH / SAUT · <b>Emplacements</b> éléments</span>
-      </p>
+      <section class="m2-hero" aria-label="Personnage équipé en 3D">
+        <div class="m2-hero-stage" id="menu-hero-stage">
+          <canvas id="menu-hero-canvas" aria-label="Personnage équipé en 3D — glisser pour pivoter"></canvas>
+          <div class="m2-hero-hint" aria-hidden="true">Glisse pour pivoter</div>
+        </div>
+        <div class="m2-hero-meta">
+          <strong id="menu-char-name">Pip l'Apprenti</strong>
+          <span id="menu-char-passive">+6 % d'XP gagnée.</span>
+        </div>
+      </section>
+
+      <aside class="m2-right" aria-label="Progression du compte">
+        <div class="m2-next" id="menu-next-choice">
+          <small>PROCHAIN CHOIX D'ÉCOLE</small>
+          <strong id="menu-next-choice-title">Niveau 1</strong>
+          <span id="menu-next-choice-desc">Choisis ton premier élément dans le Grimoire.</span>
+        </div>
+        <p class="m2-controls"><b>Clic droit maintenu</b> : visée précise<br /><b>Clic gauche</b> : tirer · <b>Échap</b> : pause</p>
+      </aside>
+
+      <section class="m2-gear" id="menu-gear-slots" aria-label="Équipements équipés"></section>
+
+      <button id="btn-combat" class="m2-play" type="button" aria-label="Jouer">
+        <span class="m2-play-ico" aria-hidden="true">▶</span>
+        <span class="m2-play-txt"><strong>JOUER</strong><small>Entrer dans l'arène</small></span>
+      </button>
     </div>
+  </div>
+
+  <!-- v240 : Grimoire des sorts — arbre en réseau plein écran -->
+  <div id="grimoire" class="grimoire-overlay hidden" role="dialog" aria-label="Grimoire des sorts">
+    <header class="gr-head">
+      <div class="gr-head-left">
+        <div class="modal-kicker">GRIMOIRE DES SORTS</div>
+        <h2>Arbre des écoles & combinaisons</h2>
+      </div>
+      <div class="gr-head-mid">
+        <div id="grimoire-banner" class="gr-banner">Niveau 0 · Apprenti</div>
+        <div id="grimoire-progress" class="gr-progress">0 / 16 sorts découverts</div>
+      </div>
+      <div class="gr-head-actions">
+        <button id="btn-grimoire-zoom-out" class="gr-tool" type="button" aria-label="Zoom arrière">−</button>
+        <button id="btn-grimoire-zoom-in" class="gr-tool" type="button" aria-label="Zoom avant">+</button>
+        <button id="btn-grimoire-recenter" class="gr-tool gr-tool-wide" type="button">Recentrer</button>
+        <button id="btn-grimoire-close" class="gr-tool gr-tool-close" type="button">Retour</button>
+      </div>
+    </header>
+    <div id="grimoire-viewport" class="gr-viewport" aria-label="Carte de l'arbre des sorts : glisser pour déplacer, molette ou pincement pour zoomer">
+      <div id="grimoire-world" class="gr-world">
+        <svg id="grimoire-edges" class="gr-edges" viewBox="0 0 1640 850" aria-hidden="true"></svg>
+        <div id="grimoire-nodes" class="gr-nodes"></div>
+      </div>
+      <div class="gr-hint">Glisse pour déplacer · molette ou pincement pour zoomer</div>
+      <div class="gr-legend">
+        <span><i class="gr-dot disc"></i>Découvert</span>
+        <span><i class="gr-dot next"></i>Prochain choix (halo)</span>
+        <span><i class="gr-dot locked"></i>??? à venir</span>
+      </div>
+    </div>
+    <aside id="grimoire-sheet" class="gr-sheet" aria-live="polite">
+      <button id="btn-grimoire-sheet-close" class="gr-sheet-close" type="button" aria-label="Fermer la fiche">✕</button>
+      <div id="grimoire-sheet-body"></div>
+    </aside>
   </div>
 
   <!-- Pause : résumé des pouvoirs de la partie -->
@@ -216,7 +272,7 @@
     </div>
   </div>
 
-  <!-- Combinaisons découvertes (écran simple du menu) -->
+  <!-- Ancien écran des combinaisons (conservé masqué : le Grimoire le remplace) -->
   <div id="combos" class="overlay panel-overlay hidden" role="dialog" aria-label="Combinaisons découvertes">
     <div class="panel-shell glass combos-shell">
       <header class="panel-head">
@@ -227,13 +283,14 @@
     </div>
   </div>
 
-  <!-- Collection -->
-  <div id="collection" class="overlay panel-overlay hidden" role="dialog" aria-label="Collection des personnages">
+  <!-- Collection / Héros / Boutique -->
+  <div id="collection" class="overlay panel-overlay hidden" role="dialog" aria-label="Héros et tenues">
     <div class="panel-shell glass">
       <header class="panel-head">
-        <div><div class="modal-kicker">COLLECTION</div><h2>Personnages & tenues</h2></div>
+        <div><div class="modal-kicker" id="collection-kicker">HÉROS</div><h2 id="collection-title">Héros & tenues</h2></div>
         <div class="panel-head-right"><span class="shards-pill">◆ <strong id="collection-shards">0</strong> éclats</span><button id="btn-collection-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
+      <p class="collection-note hidden" id="collection-note"></p>
       <div class="collection-body">
         <section class="collection-hero">
           <div class="hero-stage" id="collection-stage"></div>
@@ -272,6 +329,28 @@
     </div>
   </div>
 
+  <!-- Récompenses de compte -->
+  <div id="rewards" class="overlay panel-overlay hidden" role="dialog" aria-label="Récompenses de compte">
+    <div class="panel-shell glass rm-shell">
+      <header class="panel-head">
+        <div><div class="modal-kicker">RÉCOMPENSES DE COMPTE</div><h2>Paliers & écoles</h2></div>
+        <div class="panel-head-right"><span class="shards-pill">◆ <strong id="rewards-shards">0</strong> éclats</span><button id="btn-rewards-close" class="btn-ghost small" type="button">Retour</button></div>
+      </header>
+      <div id="rewards-list" class="rm-list"></div>
+    </div>
+  </div>
+
+  <!-- Missions -->
+  <div id="missions" class="overlay panel-overlay hidden" role="dialog" aria-label="Missions">
+    <div class="panel-shell glass rm-shell">
+      <header class="panel-head">
+        <div><div class="modal-kicker">MISSIONS</div><h2>Objectifs de l'arène</h2></div>
+        <div class="panel-head-right"><span class="shards-pill">◆ <strong id="missions-shards">0</strong> éclats</span><button id="btn-missions-close" class="btn-ghost small" type="button">Retour</button></div>
+      </header>
+      <div id="missions-list" class="rm-list"></div>
+    </div>
+  </div>
+
   <!-- Paramètres -->
   <div id="settings" class="overlay panel-overlay hidden" role="dialog" aria-label="Paramètres">
     <div class="panel-shell glass settings-shell">
@@ -282,12 +361,21 @@
       <div class="settings-grid">
         <div class="set-help" aria-label="Aide des contrôles">
           <strong>Commandes</strong>
-          <span class="desktop-help">PC : <b>ZQSD / WASD</b> bouger · <b>Souris</b> regarder · <b>Clic</b> capturer et tirer · <b>Maj</b> dash · <b>Espace</b> saut · <b>Échap</b> pause</span>
-          <span class="mobile-help">Téléphone : <b>Joystick</b> bouger · <b>Glisser</b> regarder · <b>Boutons</b> TIR / DASH / SAUT</span>
+          <span class="desktop-help">PC : <b>ZQSD / WASD</b> bouger · <b>Souris</b> regarder · <b>Clic gauche</b> tirer · <b>Clic droit maintenu</b> visée précise (zoom, sensibilité réduite, baguette centrée) · <b>Maj</b> dash · <b>Espace</b> saut · <b>Échap</b> pause</span>
+          <span class="mobile-help">Téléphone : <b>Joystick</b> bouger · <b>Glisser</b> regarder · <b>TIR / DASH / SAUT</b> · l'aide accroche le <b>corps</b> des ennemis dans le viseur ; relève le viseur sur la tête pour un critique.</span>
         </div>
         <label class="set-row"><span>Sensibilité souris / tactile <b id="val-sens">1,0</b></span><input id="set-sens" type="range" min="0.3" max="2.5" step="0.05" value="1" /></label>
         <label class="set-row"><span>Champ de vision <b id="val-fov">78°</b></span><input id="set-fov" type="range" min="70" max="90" step="1" value="78" /></label>
-        <label class="set-row"><span>Aide à la visée (tactile) <b id="val-assist">35 %</b></span><input id="set-assist" type="range" min="0" max="1" step="0.05" value="0.35" /></label>
+        <div class="set-row"><span>Aide à la visée (téléphone) <b id="val-assist">Activée · Normale</b></span>
+          <div class="set-assist-row">
+            <label class="set-toggle"><input id="set-assist-on" type="checkbox" checked /><span>Aide activée (accroche le corps)</span></label>
+            <select id="set-assist-strength" aria-label="Force de l'aide à la visée">
+              <option value="low">Faible (6° · 18 m)</option>
+              <option value="normal" selected>Normale (7° · 24 m)</option>
+              <option value="high">Forte (8° · 30 m)</option>
+            </select>
+          </div>
+        </div>
         <label class="set-row"><span>Volume des sons <b id="val-volume">60 %</b></span><input id="set-volume" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
         <div class="set-toggles">
           <label class="set-toggle"><input id="set-mute" type="checkbox" /><span>Sons coupés (muet)</span></label>
@@ -298,7 +386,7 @@
         <label class="set-row set-quality-row"><span>Qualité graphique</span>
           <select id="set-quality-select"><option value="auto">Automatique (selon l'appareil)</option><option value="high">Haute</option><option value="low">Basse (mobile)</option></select>
         </label>
-        <div class="set-actions"><button id="btn-reset-save" class="btn-danger" type="button">Réinitialiser la sauvegarde</button></div>
+        <div class="set-actions"><button id="btn-tutorial" class="btn-ghost" type="button">Rejouer le didacticiel</button><button id="btn-reset-save" class="btn-danger" type="button">Réinitialiser la sauvegarde</button></div>
       </div>
     </div>
   </div>
@@ -359,6 +447,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=229"></script>
+  <script type="module" src="script.js?v=240&r=3"></script>
 </body>
 </html>
