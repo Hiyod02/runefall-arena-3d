@@ -7,8 +7,29 @@ import * as THREE from './vendor/three.module.min.js';
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
-const rand = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
-const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+/* Hasard de jeu (combat, IA, cartes, butin, placements) : PRNG dédié, jamais Math.random global.
+   Three.js consomme Math.random pour ses UUID d'objets ; les effets visuels ont leur propre flux vrand.
+   Ainsi, ajouter ou modifier un effet ne change jamais le déroulé d'une partie simulée (tests/sim.js règle setGameSeed). */
+let gameState = ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0) || 0x1a2b3c4d;
+const grandom = () => {
+  gameState = (gameState + 0x6D2B79F5) | 0;
+  let t = Math.imul(gameState ^ (gameState >>> 15), 1 | gameState);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+function seedGame(s) { gameState = (Number(s) >>> 0) || 0x1a2b3c4d; }
+const rand = (a = 1, b) => (b === undefined ? grandom() * a : a + grandom() * (b - a));
+const pick = (arr) => arr[Math.floor(grandom() * arr.length)];
+/* PRNG dédié aux effets visuels (particules, phases, secousse, bruit audio, apparence des cristaux).
+   Flux séparé du hasard de jeu : ajouter ou modifier un effet ne change jamais le déroulé d'une partie simulée. */
+let fxState = ((Date.now() ^ 0x5bd1e995) >>> 0) || 0x9e3779b9;
+const fxNext = () => {
+  fxState = (fxState + 0x6D2B79F5) | 0;
+  let t = Math.imul(fxState ^ (fxState >>> 15), 1 | fxState);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const vrand = (a = 1, b) => (b === undefined ? fxNext() * a : a + fxNext() * (b - a));
 const dist2d = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
@@ -50,10 +71,13 @@ const xpNeed = (level) => XP_TABLE[Math.min(Math.max(1, level), MAX_LEVEL - 1)];
 /* Refonte session 1 : courbe du joueur régulière (palier ~tous les 30 à 45 s en jouant activement).
    XP_PLAYER_MULT ajuste l'XP reçue par le joueur ; paliers réglés par simulation (tests/sim.js, graines fixes). */
 const XP_PLAYER_MULT = 1.0;
+/* Vague 242 : multiplicateur de dégâts du joueur sur les bots (réglé par simulations sur le jeu A 101–112). */
+const PLAYER_DMG_VS_BOTS = 1.0;
 // Refonte session 2 : paliers 2 à 5 adoucis (195 / 270 / 380 / 360) pour retrouver niveau 2 ≈ 30 s, un niveau toutes les 30–45 s
 // et un 3e emplacement (niveau 5) accessible vers 2 min–2 min 30 dans une partie normale.
-const XP_PLAYER_TABLE = [0, 195, 270, 380, 360, 450, 480, 510, 540, 570, 600, 630];
-const xpNeedFor = (e, level) => (e && e.isPlayer ? XP_PLAYER_TABLE[Math.min(Math.max(1, level), MAX_LEVEL - 1)] : xpNeed(level));
+/* Vague 242 : barème joueur indexé sur le niveau atteint (0→1 = 240 XP : 1er élément en 30–60 s ; 1→2 = 270 ; 2→3 = 380 ; 3→4 = 360 ; 4→5 = 450 ; 5→6 = 480 ; 6→7 = 510). */
+const XP_PLAYER_TABLE = [0, 240, 220, 300, 330, 340, 360, 400, 480, 540, 600, 660];
+const xpNeedFor = (e, level) => (e && e.isPlayer ? XP_PLAYER_TABLE[Math.min(Math.max(1, level + 1), MAX_LEVEL - 1)] : xpNeed(level));
 /* Bords intérieurs bloquants par altitude : aucun à l'alt. 0 (dessous ouvert), garde-corps de la terrasse à l'alt. 1
    (r 25,4 + marge de sécurité), aucun à l'alt. 2 (le bord du sommet fait tomber sur les terrasses). */
 const CLIFF_RMIN = [0, 25.4 + 0.8, 0];
@@ -157,10 +181,36 @@ const ELEMENT_ICON_SVG = {
   vent: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M3 8.5h10.5a2.8 2.8 0 1 0-2.6-3.8M3 12.5h15.5a2.9 2.9 0 1 1-2.7 3.9M3 16.5h8.5a2.4 2.4 0 1 1-2.3 3.2"/></svg>'
 };
 function dominantElemOf(e) {
-  if (!e) return 'feu';
-  if (e.isPlayer) return COMBO_DOM[comboOf(e).key] || 'feu';
-  return COMBO_DOM[e.comboKey] || COMBO_DOM[comboOf(e).key] || 'feu';
+  if (!e) return null;
+  // Progression exacte : l'élément dominant vient du 1er élément choisi (aucun élément au niveau 0).
+  if (Array.isArray(e.loadout) && e.loadout.length) return ELEMENTS[e.loadout[0]] ? e.loadout[0] : null;
+  return e.isPlayer ? null : (COMBO_DOM[e.comboKey] || null);
 }
+/* Vague 242 : attaque de base (niveau 0) et sorts à 1 élément (niveaux 1 à 3). */
+const BASIC_SPELLS = {
+  base: { key: 'base', name: 'Éclat d’apprenti', tag: 'Attaque de base', icon: 'apprenti', color: 0xffe2b0, css: '#ffe2b0', snd: 'vent', cd: 0.55, range: 15, dmg: 9,
+    desc: 'Tir neutre court (15 m) : 9 dégâts. Faible mais utilisable pour ramasser les premiers cristaux.' },
+  feu: { key: 'feu', name: 'Jet de flamme', tag: 'Feu', icon: 'cbFf', color: 0xff8a3a, css: '#ffb066', snd: 'feu', cd: 0.5, range: 14, dmg: 11,
+    desc: 'Projectile de feu rapide (14 m) : 11 dégâts.' },
+  eau: { key: 'eau', name: 'Goutte vive', tag: 'Eau', icon: 'elEau', color: 0x6fc9ff, css: '#8fd8ff', snd: 'eau', cd: 0.55, range: 15, dmg: 10,
+    desc: 'Projectile d’eau (15 m) : 10 dégâts.' },
+  vent: { key: 'vent', name: 'Lame de vent', tag: 'Vent', icon: 'elVent', color: 0xa9f5d0, css: '#c4ffe4', snd: 'vent', cd: 0.48, range: 16, dmg: 9,
+    desc: 'Projectile de vent rapide (16 m) : 9 dégâts.' }
+};
+const COMBO_ASSET_FILE = { ff: 'feu-feu', ee: 'eau-eau', vv: 'vent-vent', fe: 'feu-eau', fv: 'feu-vent', ev: 'eau-vent', fff: 'feu-feu-feu', eee: 'eau-eau-eau', vvv: 'vent-vent-vent', ffe: 'feu-feu-eau', ffv: 'feu-feu-vent', eef: 'feu-eau-eau', eev: 'eau-eau-vent', vvf: 'feu-vent-vent', vve: 'eau-vent-vent', fev: 'feu-eau-vent' };
+function comboAsset(key) {
+  if (BASIC_SPELLS[key] && key !== 'base') return `assets/icons/element-${key}.webp`;
+  if (key === 'base') return 'assets/ui/montee-niveau.webp';
+  return `assets/icons/${COMBO_ASSET_FILE[key] || 'feu-eau-vent'}.webp`;
+}
+function imgTag(src, cls = '', alt = '') { return `<img class="${cls}" src="${src}" alt="${alt}" draggable="false" loading="lazy" />`; }
+function comboKeyResolved(loadout) {
+  if (!loadout || !loadout.length) return 'base';
+  if (loadout.length === 1) return ELEMENTS[loadout[0]] ? loadout[0] : 'base';
+  if (loadout.length === 2) return comboKeyFromPair(loadout[0], loadout[1]);
+  return comboKeyFromTriple(loadout[0], loadout[1], loadout[2]);
+}
+function comboDefByKey(key) { return BASIC_SPELLS[key] || COMBOS[key] || BASIC_SPELLS.base; }
 function comboKeyFromPair(a, b) {
   const pair = [ELEMENTS[a] ? a : 'feu', ELEMENTS[b] ? b : 'feu'].sort((m, n) => ELEM_ORDER.indexOf(m) - ELEM_ORDER.indexOf(n)).join('+');
   return COMBO_BY_PAIR[pair] || 'ff';
@@ -169,15 +219,11 @@ function comboKeyFromTriple(a, b, c) {
   const triple = [ELEMENTS[a] ? a : 'feu', ELEMENTS[b] ? b : 'feu', ELEMENTS[c] ? c : 'feu'].sort((m, n) => ELEM_ORDER.indexOf(m) - ELEM_ORDER.indexOf(n)).join('+');
   return COMBO_BY_TRIPLE[triple] || 'fff';
 }
-function comboKeyOfLoadout(loadout, useThird) {
-  if (!loadout) return 'ff';
-  if (useThird && loadout.length >= 3) return comboKeyFromTriple(loadout[0], loadout[1], loadout[2]);
-  return comboKeyFromPair(loadout[0], loadout[1]);
-}
+function comboKeyOfLoadout(loadout, useThird) { return comboKeyResolved(loadout); }
 function comboOf(e) {
-  if (!e) return COMBOS.ff;
-  if (e.isPlayer) return COMBOS[comboKeyOfLoadout(e.loadout, e.selectedSlot3 && e.slot3Unlocked)];
-  return COMBOS[e.comboKey] || COMBOS.ff;
+  if (!e) return BASIC_SPELLS.base;
+  if (e.isPlayer) return comboDefByKey(comboKeyResolved(e.loadout));
+  return COMBOS[e.comboKey] || BASIC_SPELLS[e.comboKey] || BASIC_SPELLS.base;
 }
 /* v230 : découplage des bots Vent (Nina, Oscar, Yuna ; combo 'vv'). Leur Lame de vent garde les stats d'origine,
    indépendantes de COMBOS.vv : baisser vv ne change plus la puissance de ces bots. */
@@ -188,6 +234,8 @@ function botComboOf(e) {
   if (cb.key !== 'vv') return cb;
   return cb._bot || (cb._bot = Object.assign({}, cb, BOT_VV));
 }
+/* Vague 242 : au niveau 0, un bot n'a aucun élément : il utilise l'attaque de base. */
+function botBaseWeak(e) { return !e.isPlayer && (!e.loadout || e.loadout.length === 0); }
 const TELEGRAPH_T = 0.8;      // télégraphe visible au sol avant toute zone de dégâts
 const SPAWN_GRACE = 15;       // aucune agression des bots sur le joueur
 const POWER_CD = 18;          // recharge de la Surcharge élémentaire (pouvoir majeur)
@@ -248,25 +296,25 @@ const BOT_PERSONA_ORDER = ['prudent', 'agressif', 'pillard'];
 /* Refonte session 1 : chaque bot utilise une combinaison d'éléments (les 6 sont représentées à chaque altitude). */
 /* v241 : tous les bots naissent à l'altitude 0 (en bas) et montent par vagues (voir botClimbOpen). */
 const BOT_ROSTER = [
-  { name: 'Milo Brindepousse', tier: 'novice', combo: 'ff', level: 1, alt: 0 },
-  { name: 'Nina Clairvent', tier: 'novice', combo: 'vv', level: 1, alt: 0 },
-  { name: 'Tao Mousseleine', tier: 'novice', combo: 'ee', level: 1, alt: 0 },
-  { name: 'Lila Petiteflamme', tier: 'novice', combo: 'fv', level: 2, alt: 0 },
-  { name: 'Gaspard Rosée-d’Aube', tier: 'novice', combo: 'fe', level: 2, alt: 0 },
-  { name: 'Zélie Brins-de-Lune', tier: 'novice', combo: 'ev', level: 2, alt: 0 },
-  { name: 'Oscar Moussegris', tier: 'novice', combo: 'vv', level: 3, alt: 0 },
-  { name: 'Bastien Œil-de-Comète', tier: 'adepte', combo: 'ee', level: 3, alt: 0 },
-  { name: 'Maëlle Rune-d’Argent', tier: 'adepte', combo: 'fv', level: 4, alt: 0 },
-  { name: 'Sacha Vif-Silex', tier: 'adepte', combo: 'fe', level: 4, alt: 0 },
-  { name: 'Inès Brumebleue', tier: 'adepte', combo: 'ev', level: 5, alt: 0 },
-  { name: 'Raphaël Cœur-d’Ébène', tier: 'adepte', combo: 'ff', level: 5, alt: 0 },
-  { name: 'Yuna Poussière-d’Étoile', tier: 'adepte', combo: 'vv', level: 6, alt: 0 },
-  { name: 'Théa Lame-d’Aurore', tier: 'champion', combo: 'ffv', level: 6, alt: 0 },
-  { name: 'Kael Orage-de-Jade', tier: 'champion', combo: 'fff', level: 7, alt: 0 },
-  { name: 'Noor Voile-d’Ambre', tier: 'champion', combo: 'ffe', level: 7, alt: 0 },
-  { name: 'Loup Rouge-Griffe', tier: 'champion', combo: 'eee', level: 8, alt: 0 },
-  { name: 'Séléna Éclat-de-Givre', tier: 'champion', combo: 'eev', level: 8, alt: 0 },
-  { name: 'Vesper Couronne-des-Cimes', tier: 'legende', combo: 'fev', level: 8, alt: 0 }
+  { name: 'Milo Brindepousse', tier: 'novice', combo: 'ff', level: 0, alt: 0 },
+  { name: 'Nina Clairvent', tier: 'novice', combo: 'vv', level: 0, alt: 0 },
+  { name: 'Tao Mousseleine', tier: 'novice', combo: 'ee', level: 0, alt: 0 },
+  { name: 'Lila Petiteflamme', tier: 'novice', combo: 'fv', level: 0, alt: 0 },
+  { name: 'Gaspard Rosée-d’Aube', tier: 'novice', combo: 'fe', level: 0, alt: 0 },
+  { name: 'Zélie Brins-de-Lune', tier: 'novice', combo: 'ev', level: 0, alt: 0 },
+  { name: 'Oscar Moussegris', tier: 'novice', combo: 'vv', level: 0, alt: 0 },
+  { name: 'Bastien Œil-de-Comète', tier: 'adepte', combo: 'ee', level: 0, alt: 0 },
+  { name: 'Maëlle Rune-d’Argent', tier: 'adepte', combo: 'fv', level: 0, alt: 0 },
+  { name: 'Sacha Vif-Silex', tier: 'adepte', combo: 'fe', level: 0, alt: 0 },
+  { name: 'Inès Brumebleue', tier: 'adepte', combo: 'ev', level: 0, alt: 0 },
+  { name: 'Raphaël Cœur-d’Ébène', tier: 'adepte', combo: 'ff', level: 0, alt: 0 },
+  { name: 'Yuna Poussière-d’Étoile', tier: 'adepte', combo: 'vv', level: 0, alt: 0 },
+  { name: 'Théa Lame-d’Aurore', tier: 'champion', combo: 'ffv', level: 0, alt: 0 },
+  { name: 'Kael Orage-de-Jade', tier: 'champion', combo: 'fff', level: 0, alt: 0 },
+  { name: 'Noor Voile-d’Ambre', tier: 'champion', combo: 'ffe', level: 0, alt: 0 },
+  { name: 'Loup Rouge-Griffe', tier: 'champion', combo: 'eee', level: 0, alt: 0 },
+  { name: 'Séléna Éclat-de-Givre', tier: 'champion', combo: 'eev', level: 0, alt: 0 },
+  { name: 'Vesper Couronne-des-Cimes', tier: 'legende', combo: 'fev', level: 0, alt: 0 }
 ];
 /* Niveau de départ de chaque bot (sert au classement et aux tests « aucun niveau 9 avant 3 min »). */
 const BOT_LEVEL_GATE_T = 180;
@@ -324,7 +372,7 @@ const ARMOR_CAP = 0.45, FOCUS_CAP = 0.35, FRENZY_CAP = 0.8, CRIT_CHANCE_CAP = 0.
 const HEAL_CAP_MIN = 4, HEAL_CAP_PCT = 0.04;
 function rollRarity(level = 1) {
   const w = level >= 6 ? RARITY_WEIGHTS_LATE : RARITY_WEIGHTS_EARLY;
-  let r = Math.random() * 100;
+  let r = grandom() * 100;
   for (let i = 0; i < w.length; i++) { if (r < w[i]) return i; r -= w[i]; }
   return 0;
 }
@@ -557,6 +605,19 @@ const GEAR_BASE_NAMES = {
   hat: { obsidian: 'Chapeau d’Obsidienne', spores: 'Capuche de Spores', gravity: 'Diadème de Gravité' }
 };
 const RARITY_SUFFIX = ['', ' runique', ' éclatant', ' souverain', ' mythique'];
+/* Vague 242 : assets du Drive (WebP) — équipements, raretés, portraits, monnaies. */
+const EQUIP_ASSET = {
+  weapon: { obsidian: 'baton-obsidienne', spores: 'baton-spores', gravity: 'baton-gravite' },
+  armor: { obsidian: 'robe-obsidienne', spores: 'cape-spores', gravity: 'cuirasse-gravite' },
+  hat: { obsidian: 'chapeau-obsidienne', spores: 'capuche-spores', gravity: 'diademe-gravite' }
+};
+const RARITY_ASSET = ['commun', 'rare', 'epique', 'legendaire', 'mythique'];
+const HERO_PORTRAIT = { pip: 'pip', mira: 'mira', goran: 'goran', seveNoire: 'seve', kael: 'kael', reine: 'reine' };
+function equipAsset(it) { return it && EQUIP_ASSET[it.slot] && EQUIP_ASSET[it.slot][it.family] ? `assets/equip/${EQUIP_ASSET[it.slot][it.family]}.webp` : null; }
+function rarityAsset(r) { return `assets/rarity/${RARITY_ASSET[r] || 'commun'}.webp`; }
+function heroPortraitAsset(key) { return `assets/heroes/${HERO_PORTRAIT[key] || 'pip'}.webp`; }
+const SHARD_ICO = '<img class="cur-ico-img" src="assets/ui/monnaie-eclats.webp" alt="éclats" draggable="false" />';
+const COIN_ICO = '<img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="pièces" draggable="false" />';
 const MYTHIC_EFFECTS = {
   weapon: 'Perce-vent : +10 % de dégâts aux cibles à moins de 8 m.',
   armor: 'Égide : bouclier de 20 points au début du combat, recharge après 8 s sans dégâts.',
@@ -601,7 +662,7 @@ const DEFAULT_SETTINGS = { sens: 1, invertY: false, fov: 78, shake: true, bob: t
 const SAVE_KEY = 'runefall.profile.v1';
 
 function newItem(slot, family, rarity, id) {
-  return { id: id || 'it' + Date.now().toString(36) + (itemSeq++).toString(36) + Math.floor(Math.random() * 1296).toString(36), slot, family, rarity: clamp(rarity | 0, 0, 4) };
+  return { id: id || 'it' + Date.now().toString(36) + (itemSeq++).toString(36) + Math.floor(grandom() * 1296).toString(36), slot, family, rarity: clamp(rarity | 0, 0, 4) };
 }
 let itemSeq = 1;
 function starterItems() {
@@ -753,11 +814,11 @@ function unlockCharacter(key) {
 function selectCharacter(key) { if (!profile.characters.includes(key)) return false; profile.selectedCharacter = key; saveProfile(); return true; }
 const LOOT_TABLES = [[[0, 70], [1, 30]], [[1, 65], [2, 35]], [[2, 72], [3, 28]]];
 const CHEST_TABLE = [[2, 62], [3, 31], [4, 7]];
-function rollTable(table) { let r = Math.random() * 100; for (const [rar, w] of table) { if (r < w) return rar; r -= w; } return table[0][0]; }
+function rollTable(table) { let r = grandom() * 100; for (const [rar, w] of table) { if (r < w) return rar; r -= w; } return table[0][0]; }
 function rollGearItem(alt, table) {
   const slot = pick(ITEM_SLOTS);
   const ownFamily = familyForSpell(selectedSpell);
-  const family = Math.random() < 0.45 ? ownFamily : pick(Object.keys(GEAR_FAMILIES));
+  const family = grandom() < 0.45 ? ownFamily : pick(Object.keys(GEAR_FAMILIES));
   const rarity = rollTable(table || LOOT_TABLES[clamp(alt, 0, 2)]);
   const it = newItem(slot, family, rarity); profile.inventory.push(it); saveProfile(); return it;
 }
@@ -810,7 +871,8 @@ const dom = {
   hudTime: $('hud-time'), hudAlive: $('hud-alive'), hudKills: $('hud-kills'), hudMist: $('hud-mist'), hudMistRadius: $('hud-mist-radius'),
   hudSpellMini: $('hud-spell-mini'), mistLine: document.querySelector('.mist-line'), minimap: $('minimap'), altChips: [...document.querySelectorAll('.alt-chip')],
   dashIndicator: $('dash-indicator'), dashRingFill: $('dash-ring-fill'), dashText: $('dash-text'),
-  joystick: $('joystick'), joystickKnob: $('joystick-knob'), btnFire: $('btn-fire'), btnDash: $('btn-dash'), touchDashCd: $('touch-dash-cd'),
+  joystick: $('joystick'), joystickKnob: $('joystick-knob'), aimJoystick: $('aim-joystick'), aimJoystickKnob: $('aim-joystick-knob'), btnFire: $('btn-fire'), btnDash: $('btn-dash'), touchDashCd: $('touch-dash-cd'),
+  edgeChest: $('edge-chest'), edgeSafe: $('edge-safe'), edgeChestArrow: $('edge-chest-arrow'), edgeSafeArrow: $('edge-safe-arrow'), edgeChestDist: $('edge-chest-dist'),
   reticle: $('reticle'), nameplates: $('nameplates'), toasts: $('toasts'), vignette: $('vignette'), mistEdge: $('mist-edge'), pulseAlert: $('pulse-alert'),
   talentLevel: $('talent-level'), talentCards: $('talent-cards'), talentQueue: $('talent-queue'), levelCards: $('level-cards'),
   elemGlyph1: $('elem-glyph-1'), elemGlyph2: $('elem-glyph-2'), elemGlyph3: $('elem-glyph-3'), elemName1: $('elem-name-1'), elemName2: $('elem-name-2'), elemName3: $('elem-name-3'), slotElem1: $('slot-elem-1'), slotElem2: $('slot-elem-2'), slotElem3: $('slot-elem-3'),
@@ -889,7 +951,7 @@ const Sfx = (() => {
   function noise(dur, opts = {}) {
     const c = ctx; if (!c) return;
     try {
-      if (!noiseBuf) { noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.5), c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      if (!noiseBuf) { noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.5), c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = vrand() * 2 - 1; }
       const t0 = c.currentTime + (opts.delay || 0);
       const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
       const f = c.createBiquadFilter(); f.type = opts.filter || 'bandpass'; f.frequency.setValueAtTime(opts.freq || 1200, t0);
@@ -944,7 +1006,11 @@ const Sfx = (() => {
     givre: () => { [2093, 2637, 3136].forEach((f, i) => tone(f, 0.1, { type: 'triangle', vol: 0.1, delay: i * 0.05 })); noise(0.2, { freq: 4200, to: 2200, vol: 0.1 }); },
     aile: () => { [660, 880, 1100, 1320, 1540].forEach((f, i) => tone(f, 0.07, { type: 'sawtooth', vol: 0.08, delay: i * 0.05 })); noise(0.3, { freq: 1600, to: 3800, vol: 0.14 }); },
     brume: () => { noise(0.8, { freq: 900, to: 450, vol: 0.18, q: 0.4 }); tone(523, 0.5, { type: 'sine', to: 392, vol: 0.1 }); tone(784, 0.4, { type: 'sine', to: 587, vol: 0.06, delay: 0.12 }); },
-    ether: () => { tone(523, 0.5, { type: 'sine', to: 784, vol: 0.14 }); tone(784, 0.5, { type: 'triangle', to: 1047, vol: 0.1, delay: 0.12 }); tone(1047, 0.4, { type: 'sine', vol: 0.08, delay: 0.24 }); }
+    ether: () => { tone(523, 0.5, { type: 'sine', to: 784, vol: 0.14 }); tone(784, 0.5, { type: 'triangle', to: 1047, vol: 0.1, delay: 0.12 }); tone(1047, 0.4, { type: 'sine', vol: 0.08, delay: 0.24 }); },
+    // Vague 242 : trois temps distincts par sort (anticipation, voyage, impact) — timbre et hauteur propres à chaque sort.
+    spellant: (o = {}) => { const dl = o.delay || 0, f = o.f || 520; tone(f, 0.12, { type: o.type || 'triangle', to: f * 1.55, vol: 0.10, delay: dl }); noise(0.08, { freq: f * 0.7, to: f * 1.5, vol: 0.05, delay: dl }); },
+    spellgo: (o = {}) => { const dl = o.delay || 0, f = o.f || 520; noise(0.16, { freq: o.f2 || 1200, to: (o.f2 || 1200) * 0.5, vol: 0.09, q: 0.9, delay: dl }); tone(f * 1.3, 0.1, { type: 'sine', to: f * 0.85, vol: 0.055, delay: dl }); },
+    spellhit: (o = {}) => { const dl = o.delay || 0, f = o.f || 520; noise(0.24, { freq: o.f2 || 1200, to: Math.max(90, (o.f2 || 1200) * 0.18), vol: 0.17, delay: dl }); tone(f * 0.55, 0.22, { type: 'sine', to: Math.max(50, f * 0.28), vol: 0.12, delay: dl }); }
   };
   function play(name, opts = {}) {
     const v = vol(); if (v <= 0.001) return;
@@ -957,7 +1023,7 @@ const Sfx = (() => {
     const fn = LIB[name]; if (!fn) return;
     curPan = opts.pan || 0;
     master.gain.value = clamp(v * (opts.volMul ?? 1), 0, 1);
-    try { fn(); } catch { /* audio indisponible */ }
+    try { fn(opts); } catch { /* audio indisponible */ }
     curPan = 0;
   }
   return { play, unlock, isUnlocked: () => unlocked };
@@ -972,36 +1038,55 @@ function sfxAt(name, x, z, alt, baseVol = 0.6) {
   const pan = (-dx * Math.cos(camState.yaw) + dz * Math.sin(camState.yaw)) / (d || 1);
   Sfx.play(name, { volMul: att * baseVol, pan: pan * 0.8, minGap: 75 });
 }
+/* Vague 242 : sons d'anticipation / voyage / impact par sort. Volume baissé pour les bots lointains. */
+const SPELL_SFX = {
+  base: { f: 440, f2: 1200, type: 'sine', hit: 0.16 }, feu: { f: 260, f2: 900, type: 'sawtooth', hit: 0.18 }, eau: { f: 520, f2: 1600, type: 'sine', hit: 0.18 }, vent: { f: 880, f2: 2800, type: 'triangle', hit: 0.15 },
+  ff: { f: 200, f2: 700, type: 'sawtooth', hit: 0.8 }, ee: { f: 430, f2: 1500, type: 'sine', hit: 0.16 }, vv: { f: 980, f2: 3200, type: 'triangle', hit: 0.15 }, fe: { f: 360, f2: 1300, type: 'sine', hit: 0.8 }, fv: { f: 300, f2: 1100, type: 'sawtooth', hit: 0.8 }, ev: { f: 1100, f2: 2400, type: 'triangle', hit: 0.17 },
+  fff: { f: 120, f2: 520, type: 'sawtooth', hit: 0.8 }, eee: { f: 350, f2: 1100, type: 'sine', hit: 0.8 }, vvv: { f: 1040, f2: 3400, type: 'triangle', hit: 0.45 }, ffe: { f: 280, f2: 1000, type: 'sawtooth', hit: 0.8 }, ffv: { f: 240, f2: 860, type: 'sawtooth', hit: 0.8 }, eef: { f: 470, f2: 1900, type: 'sine', hit: 0.8 }, eev: { f: 1320, f2: 3000, type: 'triangle', hit: 0.45 }, vvf: { f: 760, f2: 2600, type: 'triangle', hit: 0.15 }, vve: { f: 620, f2: 1500, type: 'sine', hit: 0.8 }, fev: { f: 700, f2: 2000, type: 'sine', hit: 1.2 }
+};
+function spellSfx(caster, combo, phase) {
+  if (!caster || !combo) return;
+  const c = SPELL_SFX[combo.key] || SPELL_SFX.base;
+  const name = phase === 'ant' ? 'spellant' : phase === 'go' ? 'spellgo' : 'spellhit';
+  const delay = phase === 'ant' ? 0 : phase === 'go' ? 0.09 : (c.hit || 0.2);
+  if (caster.isPlayer) { Sfx.play(name, { f: c.f, f2: c.f2, type: c.type, delay }); return; }
+  if (!player) return;
+  const dx = caster.x - player.x, dz = caster.z - player.z, d = Math.hypot(dx, dz);
+  if (d > 32) return; // bot lointain : volume baissé jusqu'à zéro
+  const att = clamp(1 - d / 32, 0, 1);
+  const pan = (-dx * Math.cos(camState.yaw) + dz * Math.sin(camState.yaw)) / (d || 1);
+  Sfx.play(name, { f: c.f, f2: c.f2, type: c.type, delay, volMul: 0.15 + att * 0.45, pan: pan * 0.8, minGap: 80 });
+}
 
 /* =====================================================================
    DIDACTICIEL EN JEU (première partie ou rejoué depuis le menu)
    ===================================================================== */
-/* Refonte session 3 : didacticiel en 8 étapes courtes (< 60 s), une action par étape. */
+/* Vague 242 : didacticiel refait pour la vue du dessus et la progression (8 étapes courtes, < 60 s, Passer, rejouable). */
 const TUTORIAL_STEPS = [
   { id: 'move', title: 'Se déplacer',
-    pc: 'Déplacez-vous avec ZQSD, WASD ou les flèches. Avancez de quelques pas.',
-    touch: 'Poussez le joystick à gauche pour marcher. Avancez de quelques pas.' },
-  { id: 'combine', title: 'Combiner deux éléments',
-    pc: 'Changez d’élément : R modifie l’emplacement 1, F l’emplacement 2. Choisissez autre chose que Feu + Feu (Eau, Vent ou un mélange).',
-    touch: 'Touchez un emplacement d’élément en bas à gauche pour changer de combinaison. Choisissez autre chose que Feu + Feu.' },
+    pc: 'Vue du dessus : déplacez-vous avec ZQSD, WASD ou les flèches. Avancez de quelques pas.',
+    touch: 'Vue du dessus : poussez le joystick GAUCHE pour marcher. Avancez de quelques pas.' },
+  { id: 'look', title: 'Viser au sol',
+    pc: 'Déplacez la souris : le réticule vise le sol et votre mage regarde vers ce point. Clique droit maintenu = visée précise.',
+    touch: 'Joystick DROIT : inclinez-le pour orienter la visée et tirer. Glissez aussi le doigt sur l’écran pour tourner la caméra.' },
   { id: 'fire', title: 'Tirer',
-    pc: 'Visez le mannequin doré (flèche) et maintenez le clic gauche pour tirer votre nouvelle combinaison.',
-    touch: 'Visez le mannequin doré (flèche) et maintenez TIR pour tirer votre nouvelle combinaison.' },
-  { id: 'hit', title: 'Toucher la cible',
-    pc: 'Touchez le mannequin : il ne bouge pas et ne riposte pas. Chaque combinaison a son effet (explosion, gel, tornade…).',
-    touch: 'Touchez le mannequin : il ne bouge pas et ne riposte pas. Chaque combinaison a son effet (explosion, gel, tornade…).' },
-  { id: 'talent', title: 'Choisir une carte sans s’arrêter',
-    pc: 'Ramassez les cristaux bleus autour de vous pour monter au niveau 2. Les 3 cartes s’affichent en bas SANS arrêter le jeu : cliquez-en une ou tapez 1, 2 ou 3.',
-    touch: 'Ramassez les cristaux bleus autour de vous pour monter au niveau 2. Les 3 cartes s’affichent en bas sans arrêter le jeu : touchez celle que vous voulez.' },
-  { id: 'climb', title: 'Monter d’altitude',
-    pc: 'L’arène a 3 altitudes. Suivez la flèche : montez à l’altitude 1 par la rampe lumineuse ou le portail.',
-    touch: 'L’arène a 3 altitudes. Suivez la flèche : montez à l’altitude 1 par la rampe lumineuse ou le portail.' },
-  { id: 'beam', title: 'Voir le faisceau du coffre',
-    pc: 'Le faisceau doré qui monte au-dessus du sommet montre le coffre. Tournez la caméra vers le faisceau pour le repérer.',
-    touch: 'Le faisceau doré qui monte au-dessus du sommet montre le coffre. Glissez le doigt pour tourner la caméra vers le faisceau.' },
-  { id: 'under', title: 'Fuir par le dessous',
-    pc: 'La brume se referme : pour fuir, descendez des terrasses (bord extérieur) et mettez-vous à l’abri sous la montagne. Suivez la flèche.',
-    touch: 'La brume se referme : pour fuir, descendez des terrasses (bord extérieur) et mettez-vous à l’abri sous la montagne. Suivez la flèche.' },
+    pc: 'Clic gauche (maintenu) pour tirer l’attaque de base sur le mannequin doré. Vous n’avez encore aucun élément : c’est normal.',
+    touch: 'Maintiens TIR (ou joystick droit) pour tirer l’attaque de base sur le mannequin doré.' },
+  { id: 'crystal', title: 'Ramassez des cristaux',
+    pc: 'Ramassez les cristaux bleus autour de vous : ils donnent de l’XP pour passer niveau 1.',
+    touch: 'Ramassez les cristaux bleus autour de vous : ils donnent de l’XP pour passer niveau 1.' },
+  { id: 'element', title: 'Choisir son 1er élément (niveau 1)',
+    pc: 'Niveau 1 : les 3 cartes ÉLÉMENT s’affichent en BAS, sans pause. Choisissez Feu, Eau ou Vent (clic ou touche 1, 2, 3).',
+    touch: 'Niveau 1 : les 3 cartes ÉLÉMENT s’affichent en BAS, sans pause. Touchez Feu, Eau ou Vent.' },
+  { id: 'talent', title: 'Choisir une carte de bonus',
+    pc: 'Niveau 2 : les cartes de bonus s’affichent aussi en bas. Cliquez-en une ou tapez 1, 2 ou 3, le combat continue.',
+    touch: 'Niveau 2 : les cartes de bonus s’affichent aussi en bas. Touchez celle que vous voulez, le combat continue.' },
+  { id: 'beam', title: 'Repérer le coffre du sommet',
+    pc: 'Le faisceau doré marque le coffre au sommet. Une flèche en bord d’écran l’indique en permanence : tournez la caméra vers lui.',
+    touch: 'Le faisceau doré marque le coffre au sommet. La flèche « Coffre » en bord d’écran l’indique : tournez la caméra vers lui.' },
+  { id: 'under', title: 'Brume et abri',
+    pc: 'La brume violette se referme du bord vers le centre. Suivez l’indicateur vert « Zone sûre » et mettez-vous à l’abri sous la montagne.',
+    touch: 'La brume violette se referme du bord vers le centre. Suivez l’indicateur vert « Zone sûre » et mettez-vous à l’abri sous la montagne.' },
 ];
 const TUT_CLIMB_STEP = TUTORIAL_STEPS.findIndex((s) => s.id === 'climb');
 const tut = { active: false, step: 0, flags: {}, x0: 0, z0: 0, lookAcc: 0, force: false, crystalsSpawned: false, casts: 0, hitArmedCast: 0 };
@@ -1016,8 +1101,8 @@ function startTutorial(force) {
 }
 function enterTutorialStep(id) {
   if (!tut.active) return;
-  if (id === 'hit') tut.hitArmedCast = tut.casts;
-  if (id === 'talent' && !tut.crystalsSpawned) { tut.crystalsSpawned = true; spawnTutorialCrystals(); }
+  if (id === 'fire') tut.hitArmedCast = tut.casts;
+  if (id === 'crystal' && !tut.crystalsSpawned) { tut.crystalsSpawned = true; spawnTutorialCrystals(); }
   if (id === 'briefing') {
     // Le bouton final se clique à la souris : on libère la capture sans mettre en pause.
     exitPointerLock();
@@ -1096,15 +1181,15 @@ function updateTutorialGuide(force = false) {
   if (!tut.active || state !== 'playing' || !player) { dom.tutoGuide.classList.add('hidden'); _tutGuide.key = ''; return; }
   const step = TUTORIAL_STEPS[Math.min(tut.step, TUTORIAL_STEPS.length - 1)];
   let target = null, label = '';
-  if (step.id === 'fire' || step.id === 'hit' || step.id === 'combine') {
+  if (step.id === 'fire') {
     let bd = Infinity;
     for (const b of bots) {
       if (!b.alive || !b._dummy || b.alt !== player.alt) continue;
       const d = dist2d(player.x, player.z, b.x, b.z);
       if (d < bd) { bd = d; target = b; label = `Mannequin · ${Math.max(1, Math.round(d))} m`; }
     }
-  } else if (step.id === 'talent') {
-    if (player.level < 2) {
+  } else if (step.id === 'crystal' || step.id === 'element') {
+    if (player.loadout.length < 1) {
       let best = null, bestScore = Infinity, bestD = 0;
       for (const p of pickups) {
         if (p.alt !== player.alt) continue;
@@ -1170,8 +1255,8 @@ function spawnTutorialCrystals() {
     spots.push(pushOutObstacles(player.alt, pt.x, pt.z, 1.0));
   }
   while (spots.length < 4) spots.push({ x: player.x, z: player.z });
-  // 4 cristaux à 70 XP : le niveau 2 (195 XP) est atteint en quelques secondes.
-  for (const s of spots) { const pk = spawnPickup(player.alt, s.x, s.z, 70, { size: 1.18 }); pk._tutorial = true; }
+  // 4 cristaux à 125 XP : niveau 1 (195 XP) puis niveau 2 (465 XP) atteints en quelques secondes → cartes élément puis bonus.
+  for (const s of spots) { const pk = spawnPickup(player.alt, s.x, s.z, 125, { size: 1.18 }); pk._tutorial = true; }
   syncPickupInstances();
   spawnRing(player.x, player.y + 0.15, player.z, 0x8ff5ff, 0.6, 4.2, 0.6, { opacity: 0.6, additive: true });
   showToast('De nouveaux cristaux apparaissent autour de vous !', 'good');
@@ -1209,20 +1294,20 @@ const rendererAA = !!( _glAttrs && _glAttrs.antialias );
 renderer.setPixelRatio(targetPixelRatio());
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.16;
+renderer.toneMappingExposure = 1.26;
 renderer.shadowMap.enabled = !MOBILE_Q;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x081722, 0.0058);
+scene.fog = new THREE.FogExp2(0x43265c, 0.0042); // brume violette crépusculaire
 const camera = new THREE.PerspectiveCamera(46, 1, 0.16, 260);
 
-// Ciel : dégradé procédural + étoiles (aucune image externe)
+// Ciel : dégradé procédural crépusculaire bleu nuit → violet → orange (aucune image externe)
 (function buildSky() {
   const c = document.createElement('canvas'); c.width = 32; c.height = 512;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#030914'); grad.addColorStop(0.42, '#0a2135'); grad.addColorStop(0.68, '#16405a'); grad.addColorStop(1, '#07141f');
+  grad.addColorStop(0, '#070d28'); grad.addColorStop(0.3, '#141c4a'); grad.addColorStop(0.52, '#402a6e'); grad.addColorStop(0.7, '#a44d6e'); grad.addColorStop(0.84, '#ef8a4b'); grad.addColorStop(1, '#ffc070');
   g.fillStyle = grad; g.fillRect(0, 0, 32, 512);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   scene.background = tex;
@@ -1254,10 +1339,10 @@ scene.add(skyGroup);
 })();
 
 // Lumières
-const hemi = new THREE.HemisphereLight(0xa8dcf5, 0x26213e, 1.45);
+const hemi = new THREE.HemisphereLight(0xffd6b8, 0x352a5e, 1.62);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffe8c8, 2.35);
-sun.position.set(38, 58, 26);
+const sun = new THREE.DirectionalLight(0xffc48a, 2.65);
+sun.position.set(46, 44, 30);
 sun.target.position.set(0, 6, 0);
 scene.add(sun, sun.target);
 // Ombres configurées même en basse qualité pour pouvoir basculer la qualité sans recharger la page.
@@ -1266,13 +1351,17 @@ sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -86; sun.shadow.camera.right = 86; sun.shadow.camera.top = 86; sun.shadow.camera.bottom = -86;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 176;
 sun.shadow.bias = -0.0008;
-const rimLight = new THREE.DirectionalLight(0x7b9cff, 0.75);
+const rimLight = new THREE.DirectionalLight(0xa98cff, 0.95);
 rimLight.position.set(-42, 26, -36);
 scene.add(rimLight);
 
 // Groupes de scène
 const envGroup = new THREE.Group();
 const staticEnvGroup = new THREE.Group(); // décor fixe fusionné au démarrage (moins d'appels de rendu)
+/* Vague 242 : toits des altitudes 1 (terrasses) et 2 (sommet). Ils passent en fondu quand le joueur est dessous
+   (jardins sous les terrasses ; terrasses/jardins sous le sommet) pour voir personnage, poteaux et bots. */
+const roofGroup = new THREE.Group();
+const roofFadeMats = [];
 const pickupsGroup = new THREE.Group();
 const actorsGroup = new THREE.Group();
 const projectilesGroup = new THREE.Group();
@@ -1282,7 +1371,7 @@ const fxGroup = new THREE.Group();
 const mushroomsGroup = new THREE.Group();
 const satellitesGroup = new THREE.Group();
 const zonesGroup = new THREE.Group();
-scene.add(envGroup, pickupsGroup, actorsGroup, projectilesGroup, zonesGroup, cloudsGroup, orbsGroup, fxGroup, mushroomsGroup, satellitesGroup);
+scene.add(envGroup, roofGroup, pickupsGroup, actorsGroup, projectilesGroup, zonesGroup, cloudsGroup, orbsGroup, fxGroup, mushroomsGroup, satellitesGroup);
 
 // Textures procédurales
 function makeGlowTexture(inner = 'rgba(255,255,255,1)', outer = 'rgba(255,255,255,0)') {
@@ -1332,6 +1421,7 @@ const OBSTACLES = [[], [], []];
 const TRAP_MESHES = [];
 const portalMeshes = [];
 const beaconMeshes = []; // faisceaux de lumière verticaux : portails et rampes visibles de loin
+let spawnBotMaxLevel = 0; // niveau maximal des bots au spawn (mesure de preuve : doit rester 0)
 let chestGroup = null, chestLid = null, chestBeam = null, chestGlow = null;
 let chestRingGroup = null, chestProgressRing = null, chestCircleRing = null, chestFillDisc = null, pendingChestOffer = false;
 let fogWall = null, fogPoints = null;
@@ -1351,27 +1441,48 @@ function addMesh(parent, geo, material, x, y, z, sx = 1, sy = 1, sz = 1) {
   parent.add(m); return m;
 }
 
+/* Vague 242 : sols texturés légèrement (CanvasTexture procédurale, aucun fichier externe) — jardins verts, terrasses violettes, sommet doré. */
+function makeGroundTexture(kind, repeat) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const pal = kind === 'grass' ? ['#2f9a6c', '#3fb37a', '#277a5b', '#6fd6a0'] : kind === 'purple' ? ['#5b4a98', '#7360b8', '#463a7c', '#9a86e0'] : kind === 'gold' ? ['#b98a43', '#d9a856', '#8f6a32', '#ffe08a'] : ['#4a5678', '#5d6d94', '#3a4464', '#8e9cc4'];
+  g.fillStyle = pal[0]; g.fillRect(0, 0, 256, 256);
+  const rng = mulberry32(kind === 'grass' ? 771 : kind === 'purple' ? 882 : kind === 'gold' ? 993 : 664);
+  for (let i = 0; i < 1000; i++) { g.fillStyle = pal[1 + (i % 3)]; g.globalAlpha = 0.08 + 0.16 * rng(); const s = 2 + 6 * rng(); g.fillRect(rng() * 256, rng() * 256, s * 2.2, s); }
+  g.globalAlpha = kind === 'gold' ? 0.24 : 0.14; g.strokeStyle = kind === 'grass' ? '#d6ffe8' : kind === 'purple' ? '#eadfff' : '#fff3c4'; g.lineWidth = 2;
+  for (let k = 0; k < 4; k++) {
+    const cx = 64 + (k % 2) * 128, cy = 64 + Math.floor(k / 2) * 128;
+    g.beginPath(); g.arc(cx, cy, 26, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(cx, cy - 26); g.lineTo(cx + 26, cy); g.lineTo(cx, cy + 26); g.lineTo(cx - 26, cy); g.closePath(); g.stroke();
+  }
+  g.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.repeat.set(repeat, repeat);
+  return tex;
+}
 function buildIslandTiers() {
   const rockDeep = mat(0x272b42), rock = mat(0x3d4160), rockLight = mat(0x565b7e);
   /* ---- Niveau 0 (v151) : assiette pleine de rayon 72. Jardins herbeux au-delà de r 42 ; sol de pierre froide sous la structure. ---- */
   const base0 = addMesh(staticEnvGroup, new THREE.CylinderGeometry(72, 58, 5, 28, 1), rock, 0, -2.5, 0);
   base0.receiveShadow = true;
   addMesh(staticEnvGroup, new THREE.ConeGeometry(58, 24, 16, 1), rockDeep, 0, -17, 0).rotation.x = Math.PI;
-  const lawn0 = addMesh(staticEnvGroup, new THREE.RingGeometry(42.03, 72, 72, 1), mat(0x2f906d), 0, 0.02, 0);
+  const lawn0 = addMesh(staticEnvGroup, new THREE.RingGeometry(42.03, 72, 72, 1), mat(0xffffff, { map: makeGroundTexture('grass', 10), flatShading: false }), 0, 0.02, 0);
   lawn0.rotation.x = -Math.PI / 2;
-  const floor0 = addMesh(staticEnvGroup, new THREE.CircleGeometry(42.01, 64), mat(0x39465f), 0, 0.03, 0);
+  const floor0 = addMesh(staticEnvGroup, new THREE.CircleGeometry(42.01, 64), mat(0xffffff, { map: makeGroundTexture('stone', 8), flatShading: false }), 0, 0.03, 0);
   floor0.rotation.x = -Math.PI / 2;
   const rim0 = addMesh(staticEnvGroup, new THREE.TorusGeometry(71.45, 0.55, 5, 72), mat(0x4c8d73), 0, 0.12, 0); rim0.rotation.x = Math.PI / 2;
   const lip0 = addMesh(staticEnvGroup, new THREE.TorusGeometry(42.06, 0.2, 5, 64), mat(0x7d8cb0), 0, 0.09, 0); lip0.rotation.x = Math.PI / 2;
 
   /* ---- Niveau 1 : terrasse en anneau (r 25..42) portée par la colonnade ; dessous ouvert, dalle à 6,9 m. ---- */
   const T_DECK = 7.52, T_BOT = 6.9, T_TH = T_DECK - T_BOT;
-  const ring1 = addMesh(staticEnvGroup, new THREE.RingGeometry(25, 42, 72, 1), mat(0x5c4c95), 0, T_DECK, 0); ring1.rotation.x = -Math.PI / 2;
+  const roof1Mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeGroundTexture('purple', 7), roughness: 0.82, metalness: 0.06, side: THREE.DoubleSide });
+  roofFadeMats.push({ m: roof1Mat, base: 1, tier: 1, basic: false, faded: false });
+  const ring1 = addMesh(roofGroup, new THREE.RingGeometry(25, 42, 72, 1), roof1Mat, 0, T_DECK, 0); ring1.rotation.x = -Math.PI / 2;
   const under1 = addMesh(staticEnvGroup, new THREE.RingGeometry(25, 42, 72, 1), mat(0x463e73), 0, T_BOT, 0); under1.rotation.x = Math.PI / 2; under1.castShadow = false;
   addMesh(staticEnvGroup, new THREE.CylinderGeometry(42, 42, T_TH, 72, 1, true), mat(0x473f72), 0, (T_DECK + T_BOT) / 2, 0);
   addMesh(staticEnvGroup, new THREE.CylinderGeometry(25, 25, T_TH, 64, 1, true), mat(0x473f72), 0, (T_DECK + T_BOT) / 2, 0);
   // Liseré lumineux à plat sur le bord extérieur : aucun relief, les rampes arrivent au ras de la dalle sans rien traverser.
-  const rim1 = addMesh(staticEnvGroup, new THREE.RingGeometry(41.25, 41.75, 72, 1), basic(0xa88fe8, { transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), 0, T_DECK + 0.012, 0); rim1.rotation.x = -Math.PI / 2; rim1.castShadow = false; rim1.receiveShadow = false;
+  const rim1Mat = basic(0xa88fe8, { transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+  roofFadeMats.push({ m: rim1Mat, base: 0.55, tier: 1, basic: true });
+  const rim1 = addMesh(roofGroup, new THREE.RingGeometry(41.25, 41.75, 72, 1), rim1Mat, 0, T_DECK + 0.012, 0); rim1.rotation.x = -Math.PI / 2; rim1.castShadow = false; rim1.receiveShadow = false;
   // Garde-corps du bord intérieur (le puits central donne sur le dessous de la montagne).
   const railM = mat(0x8b7bd0);
   const railTop = addMesh(staticEnvGroup, new THREE.TorusGeometry(25.42, 0.11, 5, 72), mat(0xc7b3ff), 0, 8.42, 0); railTop.rotation.x = Math.PI / 2; railTop.castShadow = false;
@@ -1380,10 +1491,14 @@ function buildIslandTiers() {
 
   /* ---- Niveau 2 : sommet (disque r 25) porté par les grands poteaux ; dessous ouvert, dalle à 14,7 m. ---- */
   const S_DECK = 15.52, S_BOT = 14.7, S_TH = S_DECK - S_BOT;
-  const top2 = addMesh(staticEnvGroup, new THREE.CircleGeometry(25, 64), mat(0xb5873d), 0, S_DECK, 0); top2.rotation.x = -Math.PI / 2;
+  const roof2Mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeGroundTexture('gold', 4), roughness: 0.78, metalness: 0.1, side: THREE.DoubleSide });
+  roofFadeMats.push({ m: roof2Mat, base: 1, tier: 2, basic: false, faded: false });
+  const top2 = addMesh(roofGroup, new THREE.CircleGeometry(25, 64), roof2Mat, 0, S_DECK, 0); top2.rotation.x = -Math.PI / 2;
   const under2 = addMesh(staticEnvGroup, new THREE.CircleGeometry(25, 64), mat(0x4b3f66), 0, S_BOT, 0); under2.rotation.x = Math.PI / 2; under2.castShadow = false;
   addMesh(staticEnvGroup, new THREE.CylinderGeometry(25, 25, S_TH, 64, 1, true), mat(0x7a5a2a), 0, (S_DECK + S_BOT) / 2, 0);
-  const rim2 = addMesh(staticEnvGroup, new THREE.RingGeometry(24.3, 24.78, 64, 1), basic(0xffc66b, { transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }), 0, S_DECK + 0.012, 0); rim2.rotation.x = -Math.PI / 2; rim2.castShadow = false; rim2.receiveShadow = false;
+  const rim2Mat = basic(0xffc66b, { transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
+  roofFadeMats.push({ m: rim2Mat, base: 0.6, tier: 2, basic: true });
+  const rim2 = addMesh(roofGroup, new THREE.RingGeometry(24.3, 24.78, 64, 1), rim2Mat, 0, S_DECK + 0.012, 0); rim2.rotation.x = -Math.PI / 2; rim2.castShadow = false; rim2.receiveShadow = false;
   addMesh(staticEnvGroup, new THREE.CylinderGeometry(3.3, 3.7, 0.25, 18), mat(0xd9ad5b), 0, 15.6, 0);
 
   // Anneaux runiques lumineux au sol (jardins, dessous de la montagne, terrasses, sommet)
@@ -1391,11 +1506,12 @@ function buildIslandTiers() {
   const runeMatU = basic(0x86f2ff, { transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
   const runeMat1 = basic(0xd6bdff, { transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide });
   const runeMat2 = basic(0xfff0c4, { transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
-  const rr = (inner, outer, y, m) => { const r = addMesh(staticEnvGroup, new THREE.RingGeometry(inner, outer, 64, 1), m, 0, y, 0); r.rotation.x = -Math.PI / 2; r.castShadow = false; r.receiveShadow = false; return r; };
+  roofFadeMats.push({ m: runeMat1, base: 0.26, tier: 1, basic: true }, { m: runeMat2, base: 0.42, tier: 2, basic: true });
+  const rr = (inner, outer, y, m, parent = staticEnvGroup) => { const r = addMesh(parent, new THREE.RingGeometry(inner, outer, 64, 1), m, 0, y, 0); r.rotation.x = -Math.PI / 2; r.castShadow = false; r.receiveShadow = false; return r; };
   rr(64.5, 64.75, 0.085, runeMat0); rr(58.5, 58.66, 0.085, runeMat0); rr(52.8, 52.96, 0.085, runeMat0);
   rr(37.2, 37.52, 0.09, runeMatU); rr(30.0, 30.2, 0.09, runeMatU); // dessous : tracé cyan plus marqué
-  rr(33.4, 33.65, 7.545, runeMat1); rr(27.6, 27.78, 7.545, runeMat1);
-  rr(20.4, 20.7, 15.55, runeMat2); rr(12.3, 12.5, 15.55, runeMat2); rr(6.3, 6.44, 15.55, runeMat2);
+  rr(33.4, 33.65, 7.545, runeMat1, roofGroup); rr(27.6, 27.78, 7.545, runeMat1, roofGroup);
+  rr(20.4, 20.7, 15.55, runeMat2, roofGroup); rr(12.3, 12.5, 15.55, runeMat2, roofGroup); rr(6.3, 6.44, 15.55, runeMat2, roofGroup);
   // Petits blocs de roche décoratifs : bord de l'assiette, rive des dalles et rognons sous les dalles.
   const drng = mulberry32(4411);
   for (let i = 0; i < 34; i++) {
@@ -1473,7 +1589,7 @@ function buildPortalMesh(p) {
   const beamCore = addMesh(g, new THREE.CylinderGeometry(0.12, 0.24, 30, 6, 1, true), basic(0xffffff, { transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, 15.4, 0);
   beamCore.castShadow = false; beamCore.receiveShadow = false; beamCore.renderOrder = 2;
   envGroup.add(g);
-  portalMeshes.push({ portal: p, group: g, ring, ring2, glow, floorRing, floorDisc, beam, beamCore, phase: rand(TAU) });
+  portalMeshes.push({ portal: p, group: g, ring, ring2, glow, floorRing, floorDisc, beam, beamCore, phase: vrand(TAU) });
 }
 
 function buildTrapMesh(t) {
@@ -1499,7 +1615,7 @@ function buildTrapMesh(t) {
   }
   staticEnvGroup.add(sg);
   envGroup.add(g);
-  trapMeshesPush(t, { group: g, ring, cross, core, phase: rand(TAU), flash: 0 });
+  trapMeshesPush(t, { group: g, ring, cross, core, phase: vrand(TAU), flash: 0 });
 }
 function trapMeshesPush(t, obj) { TRAP_MESHES.push(obj); }
 
@@ -1914,6 +2030,7 @@ function updateWeaponView(dt, moving) {
 /* Retour visuel : marqueur de touche, arc de direction des dégâts, fil des éliminations. */
 function showHitmarker(crit, headshot) {
   const el = dom.hitmarker; if (!el) return;
+  if (!isTouchUi()) el.style.transform = `translate(${input.mousePx.x.toFixed(1)}px, ${input.mousePx.y.toFixed(1)}px)`;
   el.classList.remove('show', 'crit', 'head'); void el.offsetWidth; el.classList.add('show'); if (crit) el.classList.add('crit'); if (headshot) el.classList.add('head');
 }
 /* Refonte session 1 : flèche directionnelle franche quand le joueur reçoit des dégâts (0° = devant, +90° = à droite). */
@@ -1968,7 +2085,7 @@ function showDamageNumber(amount, style, label, wx, wz, wy) {
       x = clamp((v.x * 0.5 + 0.5) * innerWidth, 70, innerWidth - 70);
       y = clamp((-v.y * 0.5 + 0.5) * innerHeight, 76, innerHeight - 130);
     }
-  } else { x += rand(-72, 72); y += rand(-12, 24); }
+  } else { x += vrand(-72, 72); y += vrand(-12, 24); }
   // Jamais posé sur le viseur : on décale vers le bas si le point est au centre.
   if (Math.abs(x - innerWidth / 2) < 52 && Math.abs(y - innerHeight / 2) < 38) y += 46;
   el.style.left = x.toFixed(0) + 'px'; el.style.top = y.toFixed(0) + 'px';
@@ -1982,9 +2099,9 @@ function showEnemyDamageNumber(amount, crit, wx, wz, wy) {
   const val = amount >= 10 ? Math.round(amount) : Math.round(amount * 10) / 10;
   if (!(val > 0)) return;
   const el = document.createElement('div');
-  el.className = 'dmg-num enemy' + (crit ? ' crit' : '');
+  el.className = 'dmg-num enemy' + (crit ? ' crit precision' : '');
   el.textContent = (crit ? '✦ ' : '') + String(val).replace('.', ',');
-  if (crit) { const tag = document.createElement('small'); tag.className = 'crit-tag'; tag.textContent = 'TÊTE ×1,75'; el.appendChild(tag); }
+  if (crit) { const tag = document.createElement('small'); tag.className = 'crit-tag'; tag.textContent = 'PRÉCISION ×1,75'; el.appendChild(tag); }
   const v = new THREE.Vector3(wx, wy, wz).project(camera);
   if (!(v.z < 1 && v.z > -1)) return;
   const x = clamp((v.x * 0.5 + 0.5) * innerWidth, 40, innerWidth - 40);
@@ -2047,7 +2164,7 @@ let simQuiet = false; // simulations (tests/sim.js) : pas de nœuds DOM à chaqu
 let freezeBots = false; // captures/tests : fige l'IA des bots (mannequins)
 let fallingLances = [], beams = [], ultTimers = [], telegraphs = [];
 let offerMode = 'normal', offerGuardUntil = 0, armTimer = 0, flashTimer = 0;
-let pendingLevelUps = 0, currentOffer = [], killCount = 0, aliveCount = 20, playerRank = 20;
+let pendingLevelUps = 0, pendingElemChoices = 0, currentOffer = [], killCount = 0, aliveCount = 20, playerRank = 20;
 let nextEntityId = 1, nextPickupId = 1, crystalSpawnTimer = 0, gameSpeed = 1;
 let endStats = null, lastFrame = performance.now(), uiAccum = 0, minimapAccum = 0, lastHudSeconds = -1;
 /* Mesure de performance (dev / rapport) : temps par section de frame et i/s réels (rAF). */
@@ -2222,7 +2339,12 @@ const ACTOR_GEO = {
   staffRing: markShared(new THREE.TorusGeometry(0.22, 0.05, 5, 12)),
   staffCone: markShared(new THREE.ConeGeometry(0.07, 0.36, 4)),
   orb: markShared(new THREE.OctahedronGeometry(0.25, 0)),
-  bubble: markShared(new THREE.IcosahedronGeometry(1.22, 1))
+  bubble: markShared(new THREE.IcosahedronGeometry(1.22, 1)),
+  // Vague 243 : bloc de glace, croûte au sol et pointes pour l'ennemi figé (Pluie de Givre / Éclats de glace).
+  iceShell: markShared(new THREE.CylinderGeometry(0.98, 1.18, 3.0, 6)),
+  iceCrust: markShared(new THREE.CircleGeometry(1.26, 20)),
+  iceSpike: markShared(new THREE.ConeGeometry(0.15, 0.8, 4)),
+  decalDisc: markShared(new THREE.CircleGeometry(1, 22))
 };
 const ACTOR_LIT_MAT = markShared(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 const _basicMatCache = new Map();
@@ -2284,7 +2406,7 @@ function createMageVisual(e) {
   // Refonte session 3 : la robe et le chapeau d'un bot prennent la couleur de son élément dominant (lisible de loin),
   // teintée par son rang ; le bâton et l'anneau au sol portent aussi l'élément.
   const domKey = isPlayer ? null : dominantElemOf(e);
-  const domHex = domKey ? ELEMENTS[domKey].hex : 0xff7a2e;
+  const domHex = domKey ? ELEMENTS[domKey].hex : 0xffd27a;
   const botPrimary = new THREE.Color(tier.hex).lerp(new THREE.Color(domHex), 0.68).getHex();
   const primary = isPlayer ? (charLook ? charLook.robe : '#2c8f92') : botPrimary;
   const accentCol = isPlayer && charLook ? new THREE.Color(charLook.accent).getHex() : comboOf(e).color;
@@ -2325,7 +2447,9 @@ function createMageVisual(e) {
     bodyParts.push({ geo: ACTOR_GEO.crownBase, col: cGold, y: 2.62 });
     for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; bodyParts.push({ geo: ACTOR_GEO.crownSpike, col: cGold, x: Math.cos(a) * 0.36, y: 2.82, z: Math.sin(a) * 0.36 }); }
   }
-  const bodyMesh = new THREE.Mesh(mergeActorParts(bodyParts), ACTOR_LIT_MAT);
+  // Vague 243 : matériau propre à chaque combattant (gel -> corps semi-transparent bleuté, brume -> lanceur translucide).
+  const actorMat = ACTOR_LIT_MAT.clone();
+  const bodyMesh = new THREE.Mesh(mergeActorParts(bodyParts), actorMat); markShared(bodyMesh.geometry);
   bodyMesh.castShadow = true; bodyMesh.receiveShadow = true; body.add(bodyMesh);
   // Bâton : tige + anneau + pointe fusionnés ; orbe et halo séparés (animés).
   const staff = new THREE.Group();
@@ -2334,7 +2458,7 @@ function createMageVisual(e) {
     { geo: ACTOR_GEO.staffShaft, col: cShaft, y: 0.95 },
     { geo: ACTOR_GEO.staffRing, col: cWeaponRing, y: 2.02, rx: Math.PI / 2 },
     { geo: ACTOR_GEO.staffCone, col: cWeapon, y: 1.72 }
-  ]), ACTOR_LIT_MAT);
+  ]), actorMat); markShared(staffMesh.geometry);
   staffMesh.castShadow = true; staffMesh.receiveShadow = true; staff.add(staffMesh);
   const orbCol = isPlayer ? accentCol : domHex;
   const orbS = isPlayer ? 1 : 1.3;
@@ -2356,18 +2480,51 @@ function createMageVisual(e) {
   // Bulle de bouclier runique
   const bubble = addMesh(g, ACTOR_GEO.bubble, new THREE.MeshBasicMaterial({ color: 0x7de9ff, transparent: true, opacity: 0.24, wireframe: true, depthWrite: false }), 0, 1.3, 0);
   bubble.visible = false; bubble.castShadow = false;
+  // Vague 243 : bloc de glace fissuré + croûte au sol, visibles seulement quand un ennemi est gelé.
+  let iceBlock = null, iceCrackMat = null;
+  if (!isPlayer) {
+    iceBlock = new THREE.Group(); iceBlock.visible = false;
+    const iceMat = new THREE.MeshBasicMaterial({ color: 0xaeeaff, transparent: true, opacity: 0.30, depthWrite: false });
+    const shell = new THREE.Mesh(ACTOR_GEO.iceShell, iceMat); shell.position.y = 1.55; iceBlock.add(shell);
+    iceCrackMat = new THREE.MeshBasicMaterial({ color: 0x1d5688, transparent: true, opacity: 0.85, depthWrite: false });
+    // Fissures sur le dessus du bloc (bien lisibles en vue du dessus) et sur les faces.
+    const cracks = [[0.05, 3.085, 0.05, 0.6, 0, 1.35, 0.12], [-0.18, 3.09, -0.1, -0.5, 0, 1.15, 0.1], [0.2, 3.095, -0.2, 1.3, 0, 0.75, 0.09], [-0.3, 3.095, 0.24, 2.2, 0, 0.6, 0.08], [0.34, 3.09, 0.3, -1.05, 0, 0.52, 0.07]];
+    for (const [cx, cy, cz, ry, rz, len, w] of cracks) {
+      const bar = new THREE.Mesh(GEO.box, iceCrackMat);
+      bar.scale.set(w, 0.025, len); bar.position.set(cx, cy, cz); bar.rotation.y = ry; bar.rotation.z = rz; iceBlock.add(bar);
+    }
+    for (let i = 0; i < 5; i++) {
+      const a = i / 5 * TAU + 0.4, bar = new THREE.Mesh(GEO.box, iceCrackMat);
+      bar.scale.set(0.09, 0.95, 0.025); bar.position.set(Math.sin(a) * 1.06, 1.35 + (i % 2) * 0.45, Math.cos(a) * 1.06);
+      bar.rotation.y = a; bar.rotation.z = (i % 2 ? 1 : -1) * 0.55; iceBlock.add(bar);
+    }
+    const crustMat = new THREE.MeshBasicMaterial({ color: 0xcff6ff, transparent: true, opacity: 0.55, depthWrite: false });
+    const crust = new THREE.Mesh(ACTOR_GEO.iceCrust, crustMat); crust.rotation.x = -Math.PI / 2; crust.position.y = 0.085; iceBlock.add(crust);
+    const crustRing = new THREE.Mesh(GEO.ringUnit, new THREE.MeshBasicMaterial({ color: 0x8fe9ff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+    crustRing.rotation.x = -Math.PI / 2; crustRing.position.y = 0.1; crustRing.scale.setScalar(1.45); iceBlock.add(crustRing);
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU + 0.25, spk = new THREE.Mesh(ACTOR_GEO.iceSpike, crustMat);
+      spk.position.set(Math.sin(a) * 1.22, 0.34, Math.cos(a) * 1.22); spk.rotation.set(Math.cos(a) * 0.55, 0, -Math.sin(a) * 0.55); spk.scale.setScalar(0.75 + (i % 2) * 0.35); iceBlock.add(spk);
+    }
+    g.add(iceBlock);
+  }
   // Flash de coup
-  g.userData = { body, staff, orb, orbGlow, groundRing, bubble };
+  g.userData = { body, bodyMesh, staff, staffMesh, orb, orbGlow, groundRing, bubble, bodyMat: actorMat, iceBlock, iceCrackMat };
+  g.scale.setScalar(1.14); // personnages plus grands et lisibles en vue du dessus
   actorsGroup.add(g);
+  // Ombre au sol (blob) sous chaque personnage : permet de lire son altitude et sa position au sol.
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.86, 20), new THREE.MeshBasicMaterial({ color: 0x06030f, transparent: true, opacity: 0.46, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.position.set(e.x, surfaceY(e.alt, e.x, e.z) + 0.085, e.z); blob.renderOrder = 1; blob.castShadow = false;
+  actorsGroup.add(blob); e.blobShadow = blob;
   e.mesh = g; e.visual = g.userData; e.colorCss = isPlayer ? '#8ff5ff' : (ELEMENTS[domKey] ? ELEMENTS[domKey].css : tier.css);
   g.userData.dom = domKey;
 }
 
 function createCombatantBase(id, name, isPlayer, spell, tierKey) {
   return {
-    id, name, isPlayer, spell, tier: tierKey, level: 1, alt: 0, x: 0, z: 0, y: 0, aimX: 0, aimZ: 0, facing: 0,
-    // Refonte session 1 : éléments, pouvoirs, effets dans le temps (un seul DoT, gel, aveuglement, Surcharge).
-    loadout: ['feu', 'feu'], comboKey: 'ff', pw: {}, pwState: { echoN: 0 }, dot: null, freeze: 0, freezeImmune: 0, blind: 0, powerCd: 0, ultUnlocked: false,
+    id, name, isPlayer, spell, tier: tierKey, level: 0, alt: 0, x: 0, z: 0, y: 0, aimX: 0, aimZ: 0, facing: 0,
+    // Vague 242 : niveau 0 au départ, aucun élément imposé ; les choix arrivent aux niveaux 1, 4 et 7.
+    loadout: [], comboKey: 'base', pw: {}, pwState: { echoN: 0 }, dot: null, freeze: 0, freezeImmune: 0, blind: 0, powerCd: 0, ultUnlocked: false,
     alive: true, radius: 0.8, hp: 100, maxHp: 100, xp: 0, kills: 0,
     fireTimer: 0, dashCd: 0, dashCdMax: 3.6, dashCharges: 1, dashT: 0, dashDirX: 0, dashDirZ: -1, dashSpeed: 0, invuln: 0, portalCd: 0, trapCd: 0,
     shield: 0, shieldRecharge: 0, shieldDelay: 0, noDamageT: 0,
@@ -2394,7 +2551,7 @@ function findSpawnPoint(alt, { avoidPlayer = false, minR, maxR } = {}) {
   const lo = alt === 0 ? 46.5 : alt === 1 ? 28.2 : 13.5;
   const hi = alt === 0 ? 67.5 : alt === 1 ? 38.8 : 21.8;
   for (let tries = 0; tries < 420; tries++) {
-    const a = Math.random() * TAU;
+    const a = grandom() * TAU;
     const r = rand(minR ?? lo, maxR ?? Math.max(lo + 0.2, hi));
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (avoidPlayer && dist2d(x, z, PLAYER_START.x, PLAYER_START.z) < 9) continue;
@@ -2441,10 +2598,10 @@ function findSpawnPoint(alt, { avoidPlayer = false, minR, maxR } = {}) {
 
 function createPlayerEntity(spellKey) {
   const p = createCombatantBase(nextEntityId++, 'Vous', true, spellKey, 'joueur');
-  p.level = 1; p.alt = 0; p.x = PLAYER_START.x; p.z = PLAYER_START.z; p.y = LEVEL_Y[0];
+  p.level = 0; p.alt = 0; p.x = PLAYER_START.x; p.z = PLAYER_START.z; p.y = LEVEL_Y[0];
   p.aimX = 0; p.aimZ = 40; p.facing = Math.PI;
-  p.loadout = ['feu', 'feu']; p.comboKey = comboKeyFromPair(p.loadout[0], p.loadout[1]);
-  // Refonte session 2 : 3e emplacement (débloqué au niveau 5 ou par le coffre), relique temporaire, bouclier temporaire du coffre.
+  p.loadout = []; p.comboKey = 'base'; // niveau 0 : aucun élément, attaque de base seulement
+  // Refonte session 2 : 3e emplacement (débloqué par le choix du niveau 7), relique temporaire, bouclier temporaire du coffre.
   p.slot3Unlocked = false; p.selectedSlot3 = false; p.relicT = 0; p.tempShield = 0; p.tempShieldT = 0; p.launchT = 0;
   p.fireTimer = 0; p.dashCharges = 1; p.dashCdMax = 3.6;
   // Équipement et personnage choisis dans le menu : bonus plafonnés.
@@ -2456,7 +2613,8 @@ function createPlayerEntity(spellKey) {
   p.invuln = 1.2; // grâce de spawn : les bots n'agressent pas le joueur pendant SPAWN_GRACE (15 s)
   createMageVisual(p);
   p.mesh.position.set(p.x, p.y, p.z);
-  p.mesh.visible = false; // FPS : le corps du joueur n'est pas affiché à l'écran
+  p.mesh.visible = true; // vue du dessus : le personnage est visible en entier
+  if (p.blobShadow) p.blobShadow.visible = true;
   p.airY = 0; p.jumpV = 0; p.grounded = true;
   return p;
 }
@@ -2476,9 +2634,11 @@ function addNameplate(e) {
   const root = document.createElement('div'); root.className = 'nameplate';
   const name = document.createElement('div'); name.className = 'np-name'; name.style.color = tier.css;
   const domEl = dominantElemOf(e);
-  const elem = document.createElement('span'); elem.className = 'np-elem np-elem-' + domEl; elem.style.color = ELEMENTS[domEl].css; elem.innerHTML = ELEMENT_ICON_SVG[domEl];
+  const elem = document.createElement('span'); elem.className = 'np-elem ' + (domEl ? 'np-elem-' + domEl : 'np-elem-none'); elem.style.color = domEl ? ELEMENTS[domEl].css : '#ffe2b0';
+  elem.innerHTML = domEl ? ELEMENT_ICON_SVG[domEl] : '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3l6 9-6 9-6-9z"/></svg>';
   name.appendChild(elem);
   const lvl = document.createElement('span'); lvl.className = 'np-level'; lvl.textContent = `Nv ${e.level}`;
+  root.dataset.entityId = String(e.id);
   name.appendChild(lvl);
   if (e.tier === 'legende') { const c = document.createElement('span'); c.className = 'np-crown'; c.textContent = '♛'; name.appendChild(c); }
   name.appendChild(document.createTextNode(e.name));
@@ -2494,10 +2654,12 @@ function addNameplate(e) {
 function createBotEntity(def) {
   const id = nextEntityId++;
   const b = createCombatantBase(id, def.name, false, def.combo, def.tier);
-  b.comboKey = def.combo || 'ff'; b.loadout = (COMBOS[b.comboKey].triple || COMBOS[b.comboKey].pair).slice();
+  // Vague 242 : tous les bots suivent la même progression que le joueur (niveau 0, choix d'élément aux niveaux 1, 4, 7).
+  b.elemPlan = (COMBOS[def.combo].triple || COMBOS[def.combo].pair).slice(); b.targetComboKey = def.combo;
+  b.comboKey = 'base'; b.loadout = [];
   // v241 : tous les bots, même les champions et la Légende, commencent à l'altitude 0 (en bas).
   const spawnAlt = 0;
-  b.level = def.level; b.alt = spawnAlt; b.baseLevel = def.level; b.maxAltReached = spawnAlt;
+  b.level = 0; b.alt = spawnAlt; b.baseLevel = 0; b.maxAltReached = spawnAlt;
   const sp = findSpawnPoint(spawnAlt, { avoidPlayer: true });
   b.x = sp.x; b.z = sp.z; b.y = LEVEL_Y[spawnAlt];
   b.gear = botGearFor(def);
@@ -2508,7 +2670,7 @@ function createBotEntity(def) {
   const tier = TIERS[def.tier];
   b.persona = def.tier === 'legende' ? 'prudent' : BOT_PERSONA_ORDER[(id - 2) % 3];
   b.ai = {
-    think: rand(1.0, 2.2), targetId: null, lastTargetId: null, reactT: 0, goal: 'crystal', goalX: sp.x, goalZ: sp.z, strafeDir: Math.random() < 0.5 ? -1 : 1,
+    think: rand(1.0, 2.2), targetId: null, lastTargetId: null, reactT: 0, goal: 'crystal', goalX: sp.x, goalZ: sp.z, strafeDir: grandom() < 0.5 ? -1 : 1,
     strafeT: rand(0.6, 1.6), wanderT: 0, dashCheckT: 0, retreatT: 0, climbT: 0, inaccuracy: tier.inaccuracy, aggr: tier.aggression, dashChance: tier.dashChance,
     lastGoalX: sp.x, lastGoalZ: sp.z, stuckT: 0, rampId: null,
     persona: b.persona, trackX: null, trackZ: null, lastSeenX: null, lastSeenZ: null, lastSeenT: -99, gardenSince: null, underSince: null
@@ -2561,25 +2723,25 @@ function findCrystalPoint(alt) {
   const lo = alt === 0 ? 8 : alt === 1 ? 27.6 : 4.4;
   const hi = alt === 0 ? 69 : alt === 1 ? 39.6 : 22.2;
   for (let i = 0; i < 40; i++) {
-    const a = Math.random() * TAU, r = alt === 0 ? Math.sqrt(rand(lo * lo, hi * hi)) : rand(lo, hi);
+    const a = grandom() * TAU, r = alt === 0 ? Math.sqrt(rand(lo * lo, hi * hi)) : rand(lo, hi);
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (!pointBlockedForPickup(alt, x, z)) return { x, z };
   }
-  const fa = Math.random() * TAU;
+  const fa = grandom() * TAU;
   return findSafeDropPoint(alt, Math.cos(fa) * ((lo + hi) / 2), Math.sin(fa) * ((lo + hi) / 2));
 }
 /* Point de dépôt sûr : ni dans un obstacle, une rampe, un portail ou un piège, ni collé au bord. */
 function findSafeDropPoint(alt, x, z) {
   for (let i = 0; i < 20; i++) {
-    const a = i === 0 ? 0 : Math.random() * TAU, r = i === 0 ? 0 : rand(0.7, 2.8);
+    const a = i === 0 ? 0 : grandom() * TAU, r = i === 0 ? 0 : rand(0.7, 2.8);
     const pt = clampToWalkablePoint(alt, x + Math.cos(a) * r, z + Math.sin(a) * r, 0.5);
     if (!pointBlockedForPickup(alt, pt.x, pt.z, 0.2)) return pt;
   }
   return clampToWalkablePoint(alt, x, z, 0.5);
 }
 function spawnPickup(alt, x, z, baseXp, opts = {}) {
-  const size = opts.size || rand(1.0, 1.35);
-  const p = { id: nextPickupId++, alt, x, z, baseXp, value: (opts.value != null ? opts.value : baseXp) * ALT_XP_MULT[alt], phase: rand(TAU), rot: rand(TAU), baseY: LEVEL_Y[alt] + 0.72, temp: !!opts.temp, expire: opts.temp ? 38 : 0, size, pullX: 0, pullZ: 0, owner: opts.owner || null, trailKey: opts.trailKey || null };
+  const size = opts.size || vrand(1.0, 1.35);
+  const p = { id: nextPickupId++, alt, x, z, baseXp, value: (opts.value != null ? opts.value : baseXp) * ALT_XP_MULT[alt], phase: vrand(TAU), rot: vrand(TAU), baseY: LEVEL_Y[alt] + 0.72, temp: !!opts.temp, expire: opts.temp ? 38 : 0, size, pullX: 0, pullZ: 0, owner: opts.owner || null, trailKey: opts.trailKey || null };
   pickups.push(p);
   return p;
 }
@@ -2696,7 +2858,7 @@ function resetSession() {
   for (const k in dmgTotals) delete dmgTotals[k];
   currentOffer = []; offerMode = 'normal'; offerGuardUntil = 0; clearTimeout(armTimer);
   combatants = []; bots = []; player = null;
-  gameTime = 0; killCount = 0; aliveCount = 20; playerRank = 20; pendingLevelUps = 0; currentOffer = [];
+  gameTime = 0; killCount = 0; aliveCount = 20; playerRank = 20; pendingLevelUps = 0; pendingElemChoices = 0; currentOffer = [];
   nextEntityId = 1; nextPickupId = 1; crystalSpawnTimer = 0; endStats = null;
   if (dom.levelCards) dom.levelCards.classList.add('hidden');
   if (dom.talentCards) { dom.talentCards.innerHTML = ''; dom.talentCards.classList.remove('arming'); }
@@ -2714,7 +2876,7 @@ function resetSession() {
   if (dom.mistAlert) dom.mistAlert.classList.remove('show', 'danger');
   if (dom.damageFlash) dom.damageFlash.classList.remove('show');
   CHEST.opened = false; CHEST.by = null; CHEST.openT = 0; CHEST.prog = 0; CHEST.byName = null; CHEST.startedBy = null; CHEST.paused = false; CHEST.pausedSoftT = 0; CHEST.owner = null; CHEST.emptyT = 0;
-  pendingChestOffer = false; pendingLevelUps = 0;
+  pendingChestOffer = false; pendingLevelUps = 0; pendingElemChoices = 0;
   RELIC.active = true; RELIC.cooldown = 0; RELIC.t = 0;
   CRYSTAL_RAIN.active = false; CRYSTAL_RAIN.done = false; CRYSTAL_RAIN.t = 0; CRYSTAL_RAIN.spawnT = 0; CRYSTAL_RAIN.count = 0; CRYSTAL_RAIN.alt = 1;
   resetCrystalRainBeam();
@@ -2727,7 +2889,9 @@ function resetSession() {
   for (const tm of TRAP_MESHES) { tm.flash = 0; tm.group.scale.setScalar(1); }
   dom.mistEdge.classList.remove('outside'); dom.vignette.classList.remove('low'); dom.pulseAlert.classList.remove('show');
   input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.power = false; input.powerPending = false; input.joyX = 0; input.joyY = 0; input.joyId = null; input.aiming = false;
+  input.aimJoyId = null; input.aimJoyX = 0; input.aimJoyY = 0; input.aimFiring = false; camState.topReady = false; camState.yaw = Math.PI; camState.pitch = 0; camState.aimBlend = 0;
   dom.joystickKnob.style.transform = 'translate(0px, 0px)'; dom.btnFire.classList.remove('pressed');
+  if (dom.aimJoystickKnob) dom.aimJoystickKnob.style.transform = 'translate(0px, 0px)';
   if (fogWall) { fogWall.scale.set(mist.current, 1, mist.current); fogPoints.scale.set(mist.current, 1, mist.current); }
 }
 
@@ -2772,11 +2936,12 @@ function startGame(spellKey) {
   player = createPlayerEntity('lance');
   combatants.push(player);
   buildWeaponView();
-  for (const def of BOT_ROSTER) { const b = createBotEntity(def); bots.push(b); combatants.push(b); }
+  spawnBotMaxLevel = 0;
+  for (const def of BOT_ROSTER) { const b = createBotEntity(def); spawnBotMaxLevel = Math.max(spawnBotMaxLevel, b.level || 0); bots.push(b); combatants.push(b); }
   initCrystalTargets();
   for (let alt = 0; alt < 3; alt++) {
     let placed = alt === 0 ? spawnSpawnCrystals(Math.min(5, CRYSTAL_BASE_TARGET[0])) : 0, guard = 0;
-    while (placed < CRYSTAL_BASE_TARGET[alt] && guard++ < 40) placed += spawnCrystalCluster(alt, Math.min(2 + Math.floor(Math.random() * 2), CRYSTAL_BASE_TARGET[alt] - placed));
+    while (placed < CRYSTAL_BASE_TARGET[alt] && guard++ < 40) placed += spawnCrystalCluster(alt, Math.min(2 + Math.floor(grandom() * 2), CRYSTAL_BASE_TARGET[alt] - placed));
     while (placed < CRYSTAL_BASE_TARGET[alt]) { const pt = findCrystalPoint(alt); spawnPickup(alt, pt.x, pt.z, crystalBaseXp(alt)); placed++; }
   }
   spawnTrailCrystals();
@@ -2840,7 +3005,7 @@ function togglePause(force) {
   } else if (state === 'paused') {
     if (force === true) return;
     state = 'playing'; dom.pause.classList.add('hidden'); dom.btnPause.textContent = '⏸'; lastFrame = performance.now(); updateTutorialUI();
-    if (!isTouchUi()) requestPointerLock();
+    /* vue du dessus : pas de capture souris */
   }
 }
 
@@ -2900,18 +3065,32 @@ function gainXp(e, amount) {
     for (let lv = oldLevel + 1; lv <= e.level; lv++) e.levelTimes[lv] = gameTime;
     if (e.isPlayer) {
       pendingLevelUps += ups;
+      // Progression exacte : choix d'élément aux niveaux 1, 4 et 7 uniquement ; petits bonus aux autres niveaux.
+      for (let lv = oldLevel + 1; lv <= e.level; lv++) if (lv === 1 || lv === 4 || lv === 7) pendingElemChoices++;
       sfx('levelup');
       recalcMaxHp(e, 0.12);
-      // Refonte session 2 : le 3e emplacement se débloque au niveau 5 (ou plus tôt via le coffre du sommet).
-      if (e.level >= 5 && !e.slot3Unlocked) unlockSlot3(e, 'level');
       // Cartes de niveau sans pause : le combat continue (state reste 'playing' et les entrées ne sont pas vidées).
       if (state === 'playing') {
         if (!currentOffer.length) presentTalentOffer(); else updateTalentQueueLabel();
       }
     } else {
+      for (let lv = oldLevel + 1; lv <= e.level; lv++) botProgressOnLevel(e, lv);
       recalcMaxHp(e, 0.15);
       if (e.np) e.np.lvl.textContent = `Nv ${e.level}`;
     }
+  }
+}
+/* Vague 242 : même progression pour les bots — 1er élément au niveau 1, 2e au niveau 4, 3e au niveau 7 ; bonus ailleurs. */
+function botProgressOnLevel(b, lv) {
+  const plan = b.elemPlan || [];
+  if (lv === 1 && plan[0]) { b.loadout = [plan[0]]; b.comboKey = comboKeyResolved(b.loadout); }
+  else if (lv === 4 && plan[1]) { b.loadout = [plan[0], plan[1]]; b.comboKey = comboKeyResolved(b.loadout); }
+  else if (lv === 7 && plan[2]) { b.loadout = [plan[0], plan[1], plan[2]]; b.comboKey = comboKeyResolved(b.loadout); }
+  else if (lv >= 2) botPickForLevel(b, lv);
+  const dom = dominantElemOf(b);
+  if (dom && b.visual) { b.colorCss = ELEMENTS[dom].css; b.visual.orb.material.color.setHex(ELEMENTS[dom].hex); b.visual.orbGlow.material.color.setHex(ELEMENTS[dom].hex); }
+  if (dom && b.np && b.np.elem && b.np.domEl !== dom) {
+    b.np.domEl = dom; b.np.elem.className = 'np-elem np-elem-' + dom; b.np.elem.style.color = ELEMENTS[dom].css; b.np.elem.innerHTML = ELEMENT_ICON_SVG[dom];
   }
 }
 
@@ -2951,13 +3130,19 @@ function applyBonusPick(e, key, ri) {
 /* Les bots choisissent aussi un talent à chaque niveau (logique simplifiée : arbre + quelques bonus). */
 function botPickForLevel(b, newLevel) {
   const tree = TALENT_TREES[b.spell];
+  // Vague 242 : les bots utilisent les combinaisons (pas les arbres de sorts historiques) → bonus simples à chaque niveau.
+  if (!tree) {
+    const keys0 = BOT_BONUS_KEYS.filter((k) => (b.bonusStacks[k] || 0) < 3);
+    if (keys0.length) applyBonusPick(b, pick(keys0), rollRarity(Math.max(6, b.level)));
+    return;
+  }
   if (newLevel >= 9 && !b.ult) {
     b.ult = pick(tree.ultimates);
     b.ultCd = rand(3, 7);
     return;
   }
   const avail = tree.talents.filter((t) => canTakeTalent(b, t));
-  if (avail.length && Math.random() < 0.82) {
+  if (avail.length && grandom() < 0.82) {
     applySpellTalent(b, pick(avail).key);
     return;
   }
@@ -2991,10 +3176,10 @@ function buildTalentOffer(p) {
   if (!p.ultUnlocked && lv >= 5) { const c = makePowerCard(p, 'surcharge', ids); if (c) cards.push(c); }
   // Soin d'urgence quand les PV sont bas.
   const hpFrac = p.hp / p.maxHp;
-  if (hpFrac < 0.62 && Math.random() < (hpFrac < 0.4 ? 1 : 0.5)) { const h = makeHealCard(p, ids); if (h) cards.push(h); }
+  if (hpFrac < 0.62 && grandom() < (hpFrac < 0.4 ? 1 : 0.5)) { const h = makeHealCard(p, ids); if (h) cards.push(h); }
   // Au moins un pouvoir élémentaire (nouvel effet, pas un pourcentage) tant qu'il en reste.
   const elemPool = ELEMENT_POWER_KEYS.filter((k) => (p.pw[k] || 0) < POWER_DEFS[k].max && !ids.has('p_' + k));
-  if (cards.length < 3 && elemPool.length && Math.random() < 0.85) { const c = makePowerCard(p, pick(elemPool), ids); if (c) cards.push(c); }
+  if (cards.length < 3 && elemPool.length && grandom() < 0.85) { const c = makePowerCard(p, pick(elemPool), ids); if (c) cards.push(c); }
   // Compléter par tirage pondéré parmi les pouvoirs disponibles.
   let guard = 0;
   while (cards.length < 3 && guard++ < 40) {
@@ -3005,7 +3190,7 @@ function buildTalentOffer(p) {
       if (k === 'secondWind' && hpFrac > 0.7) w *= 0.35;
       return Math.max(0.01, w);
     });
-    let r = Math.random() * weights.reduce((a, b) => a + b, 0), idx = 0;
+    let r = grandom() * weights.reduce((a, b) => a + b, 0), idx = 0;
     for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) { idx = i; break; } }
     const c = makePowerCard(p, pool[idx], ids); if (c) cards.push(c);
   }
@@ -3037,22 +3222,37 @@ function armTalentGuard() {
 function updateTalentQueueLabel() {
   if (dom.talentQueue) dom.talentQueue.textContent = pendingLevelUps > 1 ? `Encore ${pendingLevelUps - 1} choix` : '';
 }
-/* Coffre du sommet (refonte session 2) : 3 cartes de récompense au choix, en bas, sans pause. */
+/* Vague 242 : choix d'élément EN PARTIE (niveaux 1, 4 et 7) — 3 cartes en bas, sans pause, clic/tap/1-2-3. */
+function buildElementOffer(p) {
+  const idx = clamp(p.loadout.length, 0, 2);
+  const ordinal = ['1er élément', '2e élément', '3e élément'][idx];
+  const hints = [
+    'Débloque ton attaque élémentaire (niveaux 1 à 3).',
+    'Débloque les combinaisons à 2 éléments (niveaux 4 à 6).',
+    'Débloque les 10 combinaisons à 3 éléments (niveau 7 et plus).'
+  ];
+  const descs = {
+    feu: 'Dégâts directs, brûlures et explosions.',
+    eau: 'Projectiles rapides, ralentissement et contrôle.',
+    vent: 'Tirs perforants, vitesse et mobilité.'
+  };
+  // Un élément déjà possédé n'est jamais reproposé : le 2e et le 3e choix sont de vrais nouveaux éléments.
+  return ELEM_ORDER.filter((key) => !(p.loadout || []).includes(key)).map((key) => ({
+    id: 'elem_' + idx + '_' + key, cat: 'elem', key, name: ELEMENTS[key].name, icon: key === 'feu' ? 'cbFf' : key === 'eau' ? 'elEau' : 'elVent',
+    rarity: 1, desc: `${descs[key]} ${hints[idx]}`, catLabel: `${ordinal} · emplacement ${idx + 1}`, pips: { n: idx + 1, max: 3 }, asset: `assets/icons/element-${key}.webp`
+  }));
+}
+/* Coffre du sommet : 3 cartes de bonus rare au choix, en bas, sans pause. Jamais d'élément gratuit. */
 function buildChestOffer(p) {
   const cards = [], ids = new Set();
-  // 1) 3e emplacement s'il est verrouillé, sinon un pouvoir élémentaire rare.
-  if (!p.slot3Unlocked) {
-    cards.push({ id: 'chest_slot3', cat: 'slot3', key: 'slot3', name: '3e emplacement d’élément', icon: 'elVent', rarity: 3, desc: 'Débloque tout de suite le 3e emplacement : 10 combinaisons à 3 éléments (Feu + Eau + Vent, etc.).', catLabel: 'Déblocage immédiat', pips: null });
-  } else {
-    const pool = ELEMENT_POWER_KEYS.filter((k) => (p.pw[k] || 0) < POWER_DEFS[k].max);
-    if (pool.length) { const c = makePowerCard(p, pick(pool), ids); if (c) { c.rarity = 3; c.catLabel = 'Pouvoir élémentaire rare'; cards.push(c); } }
-  }
+  // 1) Pouvoir élémentaire rare (bonus lié aux sorts déjà débloqués, jamais un nouvel élément).
+  const pool = ELEMENT_POWER_KEYS.filter((k) => (p.pw[k] || 0) < POWER_DEFS[k].max);
+  if (pool.length) { const c = makePowerCard(p, pick(pool), ids); if (c) { c.rarity = 3; c.catLabel = 'Pouvoir rare du coffre'; c.id = 'chest_' + c.id; cards.push(c); } }
   // 2) Dash élémentaire renforcé.
-  if ((p.pw.dashElem || 0) < 2) cards.push({ id: 'chest_dash', cat: 'dash', key: 'dashElem', name: 'Dash élémentaire renforcé', icon: 'spectral', rarity: 3, desc: `Votre dash libère une onde élémentaire plus puissante (rang ${(p.pw.dashElem || 0) + 1}/2 : rayon et dégâts accrus).`, catLabel: 'Dash renforcé', pips: { n: (p.pw.dashElem || 0) + 1, max: 2 } });
-  // 3) Niveau gratuit.
-  cards.push({ id: 'chest_level', cat: 'level', key: 'level', name: 'Niveau gratuit', icon: 'surcharge', rarity: 3, desc: 'Gagnez immédiatement un niveau (et son choix de carte de niveau).', catLabel: 'Niveau +1', pips: null });
+  if ((p.pw.dashElem || 0) < 2) cards.push({ id: 'chest_dash', cat: 'dash', key: 'dashElem', name: 'Dash élémentaire renforcé', icon: 'spectral', rarity: 3, desc: `Votre dash libère une onde élémentaire plus puissante (rang ${(p.pw.dashElem || 0) + 1}/2 : rayon et dégâts accrus).`, catLabel: 'Bonus rare · dash', pips: { n: (p.pw.dashElem || 0) + 1, max: 2 } });
+  // 3) Soin doré du coffre (jamais un élément, jamais un niveau qui offrirait un élément).
   let g = 0;
-  while (cards.length < 3 && g++ < 4) { const h = makeHealCard(p, ids, true, '_chest' + cards.length); if (h) { h.rarity = 3; h.catLabel = 'Soin de secours'; cards.push(h); } }
+  while (cards.length < 3 && g++ < 5) { const h = makeHealCard(p, ids, true, '_chest' + cards.length); if (h) { h.rarity = 3; h.catLabel = 'Soin rare du coffre'; cards.push(h); } }
   return cards.slice(0, 3);
 }
 /* Cartes de niveau SANS PAUSE : state reste 'playing', le combat continue, les entrées ne sont pas vidées. */
@@ -3067,10 +3267,17 @@ function presentTalentOffer(mode = 'normal') {
   } else {
     if (pendingLevelUps <= 0) return;
     offerMode = 'normal';
-    currentOffer = buildTalentOffer(player);
-    if (dom.talentKicker) dom.talentKicker.textContent = 'NIVEAU';
-    dom.talentLevel.textContent = String(player.level);
-    updateTalentQueueLabel();
+    if (pendingElemChoices > 0) {
+      currentOffer = buildElementOffer(player);
+      if (dom.talentKicker) dom.talentKicker.textContent = 'ÉLÉMENT';
+      dom.talentLevel.textContent = String(player.level);
+      if (dom.talentQueue) dom.talentQueue.textContent = `Choix d’élément ${Math.min(3, player.loadout.length + 1)}/3`;
+    } else {
+      currentOffer = buildTalentOffer(player);
+      if (dom.talentKicker) dom.talentKicker.textContent = 'NIVEAU';
+      dom.talentLevel.textContent = String(player.level);
+      updateTalentQueueLabel();
+    }
   }
   renderTalentOffer();
   dom.levelCards.classList.remove('hidden');
@@ -3090,13 +3297,28 @@ function renderTalentOffer() {
     btn.type = 'button'; btn.className = `talent-card rarity-${R.css}`; btn.dataset.index = String(i); btn.dataset.cat = card.cat;
     btn.style.animationDelay = `${i * 0.06}s`;
     const pips = card.pips ? `<span>Rang ${card.pips.n}/${card.pips.max}</span><span class="tc-pips">${Array.from({ length: card.pips.max }, (_, k) => `<i class="${k < card.pips.n ? 'on' : ''}"></i>`).join('')}</span>` : '<span>Soin immédiat</span>';
-    btn.innerHTML = `<span class="tc-key">${i + 1}</span><span class="tc-rarity">${R.label}</span><span class="tc-glyph">${talentIcon(card.icon)}</span><div class="tc-name">${card.name}</div><div class="tc-cat">${card.catLabel}</div><p class="tc-desc">${card.desc}</p><div class="tc-foot">${pips}</div>`;
+    btn.innerHTML = `<span class="tc-key">${i + 1}</span><span class="tc-rarity">${R.label}</span><span class="tc-glyph">${card.asset ? imgTag(card.asset, 'tc-ico-img', card.name) : talentIcon(card.icon)}</span><div class="tc-name">${card.name}</div><div class="tc-cat">${card.catLabel}</div><p class="tc-desc">${card.desc}</p><div class="tc-foot">${pips}</div>`;
     btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); chooseTalent(i); });
     dom.talentCards.appendChild(btn);
   });
 }
 
 function applyCard(p, card) {
+  if (card.cat === 'elem') {
+    // Choix d'élément en partie : l'élément choisi remplit le prochain emplacement (1, 4 ou 7).
+    const idx = p.loadout.length;
+    if (idx >= 3 || !ELEMENTS[card.key]) return;
+    p.loadout[idx] = card.key;
+    p.comboKey = comboKeyResolved(p.loadout);
+    p.slot3Unlocked = p.loadout.length >= 3; p.selectedSlot3 = p.loadout.length >= 3;
+    pendingElemChoices = Math.max(0, pendingElemChoices - 1);
+    const cb = comboOf(p);
+    if (idx === 0) showToast(`Premier élément : ${ELEMENTS[card.key].name} — ${cb.name}.`, 'gold');
+    else { showToast(`${idx === 1 ? 'Deuxième' : 'Troisième'} élément : ${ELEMENTS[card.key].name} — ${cb.name} !`, 'gold'); rememberCombo(cb); announceCombo(cb); }
+    sfx('levelup'); flashScreen('gold'); tutComplete('element');
+    updateHud(true);
+    return;
+  }
   if (card.cat === 'power') {
     applyPowerCard(p, card.key);
     if (card.key === 'surcharge') { showToast('Surcharge élémentaire débloquée : touche E ou bouton Surcharge !', 'gold'); flashScreen('gold'); }
@@ -3129,7 +3351,7 @@ function resolveTalentChoice(index, force = false) {
     else {
       dom.levelCards.classList.add('hidden');
       dom.talentCards.classList.remove('arming', 'pop');
-      if (wantsPointerLock() && state === 'playing') requestPointerLock();
+      /* vue du dessus : pas de capture souris */
     }
   } else {
     pendingLevelUps = Math.max(0, pendingLevelUps - 1);
@@ -3140,10 +3362,12 @@ function resolveTalentChoice(index, force = false) {
       currentOffer = []; offerMode = 'normal';
       dom.levelCards.classList.add('hidden');
       dom.talentCards.classList.remove('arming', 'pop');
-      if (wantsPointerLock() && state === 'playing') requestPointerLock();
+      /* vue du dessus : pas de capture souris */
     }
   }
-  tutComplete('talent');
+  // Vague 243 : le choix d'un élément (étape « element ») ne valide plus l'étape « talent » par le même clic
+  // quand une carte de bonus est déjà en attente (avant, l'étape bonus était sautée et l'offre restait affichée).
+  if (card.cat !== 'elem') tutComplete('talent');
   if (tut.active) updateTutorialUI();
   updateHud(true);
   return true;
@@ -3153,7 +3377,8 @@ function chooseTalent(index) { return resolveTalentChoice(index, false); }
 function getBuildTags(e) {
   const tags = [];
   const combo = comboOf(e);
-  tags.push(`${(combo.triple || combo.pair).map((k) => ELEMENTS[k].name).join(' + ')} · ${combo.name}`);
+  const cEls = combo.triple || combo.pair || [combo.key];
+  tags.push(`${cEls.map((k) => (ELEMENTS[k] ? ELEMENTS[k].name : 'Neutre')).join(' + ')} · ${combo.name}`);
   for (const key of Object.keys(POWER_DEFS)) if ((e.pw[key] || 0) > 0) tags.push(`${POWER_DEFS[key].name}${POWER_DEFS[key].max > 1 ? ' ×' + e.pw[key] : ''}`);
   return tags;
 }
@@ -3163,7 +3388,8 @@ function renderTreeScreen() {
   if (!player || !dom.treeBonuses) return;
   const p = player, combo = comboOf(p);
   dom.treeLevel.textContent = `Niveau ${p.level}`;
-  let html = `<span class="tree-bonus" style="border-color:${combo.css};color:${combo.css}">${talentIcon(combo.icon)}${(combo.triple || combo.pair).map((k) => ELEMENTS[k].name).join(' + ')} · ${combo.name}</span>`;
+  const cEls = combo.triple || combo.pair || [combo.key];
+  let html = `<span class="tree-bonus" style="border-color:${combo.css};color:${combo.css}">${talentIcon(combo.icon)}${cEls.map((k) => (ELEMENTS[k] ? ELEMENTS[k].name : 'Neutre')).join(' + ')} · ${combo.name}</span>`;
   for (const key of Object.keys(POWER_DEFS)) {
     const n = p.pw[key] || 0;
     if (n > 0) {
@@ -3381,7 +3607,9 @@ function renderGrimoire(resetView = false) {
     const near = on || states[a] === 'next' || states[b] === 'next';
     return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${col}" stroke-width="${on ? 5 : 3.5}" stroke-linecap="round" opacity="${on ? 0.92 : near ? 0.55 : 0.22}"${near && !on ? ' stroke-dasharray="10 9"' : ''}/>`;
   }).join('');
-  dom.grimoireNodes.innerHTML = GRIMOIRE_NODES.map((node) => {
+  // Vague 242 : étiquettes des trois branches (Feu à gauche, Eau à droite, Vent en bas), à la couleur de leur élément.
+  const branchLabels = `<div class="gr-branch-label gr-bl-feu" style="left:140px;top:448px"><i></i>FEU</div><div class="gr-branch-label gr-bl-eau" style="left:1396px;top:448px"><i></i>EAU</div><div class="gr-branch-label gr-bl-vent" style="left:916px;top:684px"><i></i>VENT</div>`;
+  dom.grimoireNodes.innerHTML = branchLabels + GRIMOIRE_NODES.map((node) => {
     const com = node.key ? COMBOS[node.key] : null;
     const st = states[node.id], full = st === 'discovered';
     const nm = node.id === 'start' ? 'Apprenti' : full ? com.name : '???';
@@ -3389,8 +3617,10 @@ function renderGrimoire(resetView = false) {
     const lvlTxt = node.level === 0 ? 'Niv. 0' : `Niv. ${node.level}`;
     const tag = st === 'next' ? `<span class="gr-node-tag">${prog.pending ? 'À choisir' : 'Prochain choix'}</span>` : '';
     const per = ELEMENTS[node.elem] ? node.elem : node.branch === 'mix' ? 'mix' : 'start';
+    const nodeAsset = node.id === 'start' ? 'assets/ui/montee-niveau.webp' : (full && node.key) ? comboAsset(node.key) : (st === 'next' && req.length === 1 ? `assets/icons/element-${req[0]}.webp` : null);
+    const nodeIc = nodeAsset ? imgTag(nodeAsset, 'gr-ico-img', nm) : `<b class="gr-ico-q">?</b>`;
     return `<button class="gr-node is-${st} br-${per}${grimoireSelected === node.id ? ' sel' : ''}" type="button" data-node="${node.id}" style="left:${xy[node.id].x}px;top:${xy[node.id].y}px;--nc:${node.color}" aria-label="${nm} — ${lvlTxt}">
-      <span class="gr-node-ic">${talentIcon(grimoireIcon(node))}</span>
+      <span class="gr-node-ic">${nodeIc}</span>
       <strong class="gr-node-nm">${nm}</strong>
       <span class="gr-node-pills">${req.length ? elementPillsHtml(req) : '<em>Départ</em>'}</span>
       <small class="gr-node-lvl">${lvlTxt}</small>
@@ -3476,9 +3706,11 @@ function openGrimoireSheet(nodeId) {
   } else {
     action = `<p class="gr-sheet-note">Obtenir ce sort : palier de compte ${node.level} et écoles ${[...new Set(req)].map((e) => ELEMENTS[e].name).join(' + ')}.</p>`;
   }
+  const sheetAsset = node.id === 'start' ? 'assets/ui/montee-niveau.webp' : (full && node.key) ? comboAsset(node.key) : (st === 'next' && req.length === 1 ? `assets/icons/element-${req[0]}.webp` : null);
+  const sheetIc = sheetAsset ? imgTag(sheetAsset, 'gr-ico-img', title) : `<b class="gr-ico-q">?</b>`;
   dom.grimoireSheetBody.innerHTML = `
     <div class="gr-sheet-head" style="--nc:${node.color}">
-      <span class="gr-sheet-ic ${full ? '' : 'sil'}">${talentIcon(grimoireIcon(node))}</span>
+      <span class="gr-sheet-ic ${full ? '' : 'sil'}">${sheetIc}</span>
       <div><small>${lvlTxt} · ${lvlNote}</small><h3>${title}</h3><span class="gr-state ${stateCls}">${stateTxt}</span></div>
     </div>
     <div class="gr-sheet-block"><span class="gr-k">Recette</span>${recipeHtml}</div>
@@ -3621,8 +3853,9 @@ function renderMenuGearSlots() {
     const it = itemById(profile.equipped[slot]);
     const rar = it ? GEAR_RARITIES[it.rarity] : GEAR_RARITIES[0];
     const slotName = slot === 'hat' ? 'Anneau / Chapeau' : SLOT_LABELS[slot];
+    const ico = equipAsset(it);
     return `<button class="m2-gear-slot" type="button" data-slot="${slot}" style="--rc:${rar.color}" aria-label="${slotName} équipé : ${it ? itemName(it) : 'aucun'} — ouvrir l'inventaire">
-      <span class="m2-gear-ico">${M2_SLOT_SVG[slot]}</span>
+      <span class="m2-gear-ico">${ico ? imgTag(ico, 'gear-ico-img', it ? itemName(it) : '') : M2_SLOT_SVG[slot]}</span>
       <span class="m2-gear-txt"><small>${slotName}</small><strong>${it ? shortItemName(it) : 'Aucun'}</strong><em>${it ? `${rar.label} · Niv. ${itemLevel(it)}` : '—'}</em></span>
     </button>`;
   }).join('');
@@ -3764,9 +3997,9 @@ function renderCollection() {
     const btn = document.createElement('button'); btn.type = 'button';
     btn.className = 'char-card' + (active ? ' active' : '') + (owned ? ' owned' : ' locked') + (collectionSelected === c.key ? ' selected' : '');
     btn.dataset.char = c.key; btn.style.setProperty('--rc', cr.color);
-    btn.innerHTML = `<span class="cc-portrait">${heroSvg(c.look, g, selectedSpell).replace('class="hero-svg"', 'class="hero-svg mini"')}</span>` +
+    btn.innerHTML = `<span class="cc-portrait" style="--rc:${cr.color}"><img class="cc-portrait-img" src="${heroPortraitAsset(c.key)}" alt="${c.name}" draggable="false" loading="lazy" /><img class="cc-rar-badge" src="${rarityAsset(c.rarity)}" alt="${cr.label}" draggable="false" loading="lazy" /></span>` +
       `<span class="cc-body"><span class="cc-rar">${cr.label}</span><strong>${c.name}</strong><span class="cc-passive">${c.passive}</span>` +
-      `<span class="cc-state">${active ? '✓ Équipé' : owned ? 'Débloqué — cliquer pour équiper' : `◆ ${c.cost} éclats pour débloquer`}</span></span>`;
+      `<span class="cc-state">${active ? '✓ Équipé' : owned ? 'Débloqué — cliquer pour équiper' : `${SHARD_ICO} ${c.cost} éclats pour débloquer`}</span></span>`;
     btn.addEventListener('click', () => {
       collectionSelected = c.key;
       if (!owned) {
@@ -3815,7 +4048,7 @@ function renderInventory() {
     const it = itemById(profile.equipped[slot]);
     if (!it) return `<div class="eq-slot empty"><span class="eq-slot-label">${SLOT_LABELS[slot]}</span><span class="eq-slot-name">Aucun</span></div>`;
     const rar = GEAR_RARITIES[it.rarity];
-    return `<div class="eq-slot" style="--rc:${rar.color}"><span class="eq-slot-label">${SLOT_LABELS[slot]}</span><strong class="eq-slot-name">${itemName(it)}</strong><span class="eq-slot-rar">${rar.label} · ${GEAR_FAMILIES[it.family].label}</span><span class="eq-slot-stats">${itemStatLines(it).map((l) => `${l.label} <b>${l.text}</b>`).join(' · ')}</span></div>`;
+    return `<div class="eq-slot" style="--rc:${rar.color};background-image:linear-gradient(165deg, color-mix(in srgb, ${rar.color} 16%, rgba(10, 16, 32, 0.92)), rgba(8, 10, 26, 0.95))"><span class="eq-slot-ico">${imgTag(equipAsset(it), 'equip-ico-img', itemName(it))}<img class="rar-badge" src="${rarityAsset(it.rarity)}" alt="${rar.label}" draggable="false" /></span><span class="eq-slot-label">${SLOT_LABELS[slot]}</span><strong class="eq-slot-name">${itemName(it)}</strong><span class="eq-slot-rar">${rar.label} · ${GEAR_FAMILIES[it.family].label}</span><span class="eq-slot-stats">${itemStatLines(it).map((l) => `${l.label} <b>${l.text}</b>`).join(' · ')}</span></div>`;
   }).join('');
   dom.invEquipped.innerHTML = `<h3>Équipé</h3>${eq}<h3>Bonus totaux <small>(plafonnés)</small></h3><div class="eq-totals">${gearBonusesSummary().map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
   for (const tab of dom.invTabs.querySelectorAll('.inv-tab')) tab.classList.toggle('active', tab.dataset.slot === invFilter);
@@ -3828,7 +4061,7 @@ function renderInventory() {
     const tile = document.createElement('button'); tile.type = 'button';
     tile.className = 'inv-item' + (invSelected === it.id ? ' selected' : '') + (isEquipped(it) ? ' equipped' : '');
     tile.dataset.id = it.id; tile.style.setProperty('--rc', rar.color);
-    tile.innerHTML = `<span class="ii-dot" style="background:${rar.color}"></span><span class="ii-main"><strong>${itemName(it)}</strong><small>${SLOT_LABELS[it.slot]} · ${fam.label} · ${rar.label}${isEquipped(it) ? ' · équipé' : ''}</small></span><span class="ii-mult">×${String(rar.mult).replace('.', ',')}</span>`;
+    tile.innerHTML = `<span class="ii-ico" style="border-color:${rar.color}">${imgTag(equipAsset(it), 'equip-ico-img', itemName(it))}<img class="rar-badge" src="${rarityAsset(it.rarity)}" alt="${rar.label}" draggable="false" /></span><span class="ii-dot" style="background:${rar.color}"></span><span class="ii-main"><strong>${itemName(it)}</strong><small>${SLOT_LABELS[it.slot]} · ${fam.label} · ${rar.label}${isEquipped(it) ? ' · équipé' : ''}</small></span><span class="ii-mult">×${String(rar.mult).replace('.', ',')}</span>`;
     tile.addEventListener('click', () => { invSelected = it.id; renderInventory(); });
     dom.invList.appendChild(tile);
   }
@@ -3844,12 +4077,12 @@ function renderInventoryCompare() {
     const arrow = l.delta > 0.001 ? '▲' : l.delta < -0.001 ? '▼' : '=';
     return `<div class="cmp-row ${cls}"><span class="cmp-label">${l.label}</span><span class="cmp-new">${l.text} <i>${arrow}</i></span><small>Porté : ${l.cur}</small></div>`;
   }).join('');
-  dom.invCompare.innerHTML = `<div class="cmp-head" style="--rc:${rar.color}"><span class="cmp-rar">${rar.label} · ${fam.label}</span><strong>${itemName(it)}</strong><small>${SLOT_LABELS[it.slot]} · puissance ×${String(rar.mult).replace('.', ',')}</small></div>
+  dom.invCompare.innerHTML = `<div class="cmp-head" style="--rc:${rar.color}"><span class="cmp-ico">${imgTag(equipAsset(it), 'equip-ico-img', itemName(it))}<img class="rar-badge" src="${rarityAsset(it.rarity)}" alt="${rar.label}" draggable="false" /></span><span class="cmp-rar">${rar.label} · ${fam.label}</span><strong>${itemName(it)}</strong><small>${SLOT_LABELS[it.slot]} · puissance ×${String(rar.mult).replace('.', ',')}</small></div>
     <div class="cmp-stats">${lines}</div>
     ${it.rarity === 4 ? `<div class="cmp-mythic"><b>Effet mythique</b>${MYTHIC_EFFECTS[it.slot]}</div>` : ''}
     <div class="cmp-actions">
       <button id="inv-equip" class="btn-primary small" type="button" ${eqd ? 'disabled' : ''}>${eqd ? 'Équipé' : 'Équiper'}</button>
-      <button id="inv-recycle" class="btn-danger small" type="button" ${eqd ? 'disabled' : ''}>Recycler · ◆ ${recycleValue(it)}</button>
+      <button id="inv-recycle" class="btn-danger small" type="button" ${eqd ? 'disabled' : ''}>Recycler · ${SHARD_ICO} ${recycleValue(it)}</button>
     </div>
     ${eqd ? '<small class="cmp-note">Objet porté : remplacez-le pour pouvoir le recycler.</small>' : ''}`;
   const eqBtn = $('inv-equip'), rcBtn = $('inv-recycle');
@@ -3984,7 +4217,7 @@ function renderRewards() {
     return `<article class="rm-row ${cls}">
       <span class="rm-badge">Niv. ${t.level}</span>
       <div class="rm-copy"><strong>${t.name}</strong><small>${t.desc}</small></div>
-      <span class="rm-reward">◆ ${t.shards}</span>
+      <span class="rm-reward">${SHARD_ICO} ${t.shards}</span>
       <button class="rm-btn" type="button" data-reward="${t.key}" ${st.claimable ? '' : 'disabled'}>${st.claimed ? 'Récupéré' : st.reached ? 'Récupérer' : 'Niveau ' + t.level}</button>
     </article>`;
   }).join('');
@@ -4000,7 +4233,7 @@ function renderMissions() {
     return `<article class="rm-row ${st.claimed ? 'claimed' : st.done ? 'claimable' : 'locked'}">
       <span class="rm-badge">${st.value} / ${st.target}</span>
       <div class="rm-copy"><strong>${m.name}</strong><small>${m.desc}</small><div class="rm-bar"><i style="width:${pct}%"></i></div></div>
-      <span class="rm-reward">◆ ${m.reward}</span>
+      <span class="rm-reward">${SHARD_ICO} ${m.reward}</span>
       <button class="rm-btn" type="button" data-mission="${m.id}" ${st.done && !st.claimed ? '' : 'disabled'}>${st.claimed ? 'Récupéré' : st.done ? 'Récupérer' : 'En cours'}</button>
     </article>`;
   }).join('');
@@ -4071,32 +4304,36 @@ function updateHud(force = false) {
   hudVar('dashDeg', dom.dashRingFill, '--cd', cdDeg, force);
   hudVar('dashDegT', dom.touchDashCd, '--cd', cdDeg, force);
   hudText('dashText', dom.dashText, maxCharges > 1 ? (dashAvail ? `Prêt ×${p.dashCharges}` : `${p.dashCd.toFixed(1)} s`) : (p.dashCd > 0 ? `${p.dashCd.toFixed(1)} s` : 'Prêt'), force);
-  // --- Éléments équipés (3 emplacements : le 3e se débloque au niveau 5 ou via le coffre) et combinaison ---
+  // --- Éléments : un emplacement s'ouvre au niveau 1, le 2e au niveau 4, le 3e au niveau 7 ---
+  const unlockLv = [1, 4, 7];
   for (let i = 0; i < 3; i++) {
     const gEl = i === 0 ? dom.elemGlyph1 : i === 1 ? dom.elemGlyph2 : dom.elemGlyph3;
     const nEl = i === 0 ? dom.elemName1 : i === 1 ? dom.elemName2 : dom.elemName3;
     const sEl = i === 0 ? dom.slotElem1 : i === 1 ? dom.slotElem2 : dom.slotElem3;
     if (!gEl) continue;
-    let key, label, css;
-    if (i === 2 && !p.slot3Unlocked) { key = 'locked'; label = 'Niv. 5'; css = '#8b93a6'; }
-    else { const el = ELEMENTS[p.loadout[i] || 'vent']; key = el.key; label = el.name; css = el.css; }
-    const thirdOn = i === 2 ? !!(p.selectedSlot3 && p.slot3Unlocked) : !(p.selectedSlot3 && p.slot3Unlocked);
+    const chosen = ELEMENTS[p.loadout[i]] || null;
+    const key = chosen ? chosen.key : 'lock' + i;
+    const label = chosen ? chosen.name : `Niv. ${unlockLv[i]}`;
+    const css = chosen ? chosen.css : '#8b93a6';
     if (force || hudCache['elG' + i] !== key) {
       hudCache['elG' + i] = key;
-      if (key === 'locked') { gEl.textContent = '🔒'; gEl.style.color = css; nEl.textContent = label; }
-      else { gEl.innerHTML = talentIcon(ELEM_ICON[key]); gEl.style.color = css; nEl.textContent = label; }
+      if (!chosen) { gEl.innerHTML = '<span class="elem-lock">🔒</span>'; nEl.textContent = label; }
+      else { gEl.innerHTML = imgTag(`assets/icons/element-${chosen.key}.webp`, 'elem-ico-img', chosen.name); nEl.textContent = label; }
+      gEl.style.color = css;
       if (sEl) { sEl.style.setProperty('--ec', css); sEl.classList.remove('swap'); void sEl.offsetWidth; sEl.classList.add('swap'); }
     }
-    if (sEl && (force || hudCache['elThird' + i] !== thirdOn || hudCache['elLock' + i] !== (i === 2 && !p.slot3Unlocked))) {
-      hudCache['elThird' + i] = thirdOn; hudCache['elLock' + i] = i === 2 && !p.slot3Unlocked;
-      sEl.classList.toggle('third-on', i === 2 && thirdOn);
-      sEl.classList.toggle('inactive', i < 2 && !thirdOn);
-      sEl.classList.toggle('locked', i === 2 && !p.slot3Unlocked);
+    if (sEl) {
+      const isLocked = !chosen;
+      if (force || hudCache['elLock' + i] !== isLocked) {
+        hudCache['elLock' + i] = isLocked;
+        sEl.classList.toggle('locked', isLocked);
+        sEl.classList.remove('inactive', 'third-on');
+      }
     }
   }
   if (force || hudCache.comboKey !== combo.key) {
     hudCache.comboKey = combo.key;
-    dom.comboGlyph.innerHTML = talentIcon(combo.icon); dom.comboGlyph.style.color = combo.css;
+    dom.comboGlyph.innerHTML = imgTag(comboAsset(combo.key), 'combo-ico-img', combo.name);
     dom.comboName.textContent = combo.name; dom.comboName.style.color = combo.css;
     dom.comboCdFill.style.background = combo.css;
   }
@@ -4108,7 +4345,7 @@ function updateHud(force = false) {
   // --- Surcharge (pouvoir majeur, E / bouton) ---
   if (dom.btnPower) {
     let cls, txt;
-    if (!p.ultUnlocked) { cls = 'locked'; txt = 'Niv. 5'; }
+    if (!p.ultUnlocked) { cls = 'locked'; txt = 'Bonus'; }
     else if (p.powerCharges > 0) { cls = 'active'; txt = `${p.powerCharges} tir${p.powerCharges > 1 ? 's' : ''}`; }
     else if (p.powerCd > 0.05) { cls = 'cool'; txt = `${p.powerCd.toFixed(1)} s`; }
     else { cls = 'ready'; txt = 'Prêt · E'; }
@@ -4205,6 +4442,52 @@ function updateHudMarkers() {
         }
       }
     }
+  }
+  // --- Indicateurs en bord d'écran : coffre du sommet (toujours visible tant qu'il est fermé) et direction sûre (brume) ---
+  if (dom.edgeChest || dom.edgeSafe) {
+    const place = (el, arrowEl, deg, vis) => {
+      if (!el) return;
+      el.classList.toggle('hidden', !vis);
+      if (!vis) return;
+      const rad = deg * Math.PI / 180, cx = innerWidth * 0.5, cy = innerHeight * 0.5;
+      const smallH = innerHeight < 480;
+      const rx = innerWidth * 0.5 - (smallH ? 62 : 70);
+      // Marge haute plus grande pour ne jamais recouvrir le bandeau HUD ni l'objectif.
+      const topPad = smallH ? 96 : 124, botPad = smallH ? 64 : 74;
+      const ry = (innerHeight - topPad - botPad) * 0.5, yMid = (innerHeight + topPad - botPad) * 0.5;
+      const x = cx + Math.sin(rad) * rx, y = yMid - Math.cos(rad) * ry;
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+      if (arrowEl) arrowEl.style.transform = `rotate(${deg.toFixed(0)}deg)`;
+    };
+    let showChestEdge = false, chestAng = 0, chestTxt = '';
+    let showSafeEdge = false, safeAng = 0;
+    if (active) {
+      const r = Math.hypot(player.x, player.z);
+      const left = Math.max(0, mist.nextShrinkAt - gameTime);
+      const nextR = mist.phase < MIST_SEQ.length - 1 ? MIST_SEQ[mist.phase + 1] : mist.current;
+      const outside = r > mist.current;
+      const preWarn = mist.phase === 0 && left <= 10 && r > nextR - 1.5;
+      if (outside || preWarn || (left <= 12 && r > mist.current - 6)) { showSafeEdge = true; safeAng = angleToward(-player.x, -player.z); }
+      if (!CHEST.opened) {
+        const dC = Math.round(dist2d(player.x, player.z, CHEST.x, CHEST.z));
+        const nearTop = player.alt === 2 && dC < 8;
+        if (!nearTop) {
+          showChestEdge = true;
+          if (player.alt === 2) chestAng = angleToward(CHEST.x - player.x, CHEST.z - player.z);
+          else {
+            let gx = CHEST.x, gz = CHEST.z, bd = Infinity;
+            for (const rp of RAMPS) { if (rp.from === player.alt) { const dd = dist2d(player.x, player.z, rp.bx, rp.bz); if (dd < bd) { bd = dd; gx = rp.bx; gz = rp.bz; } } }
+            for (const pt of PORTALS) { if (pt.alt === player.alt && pt.toAlt === player.alt + 1) { const dd = dist2d(player.x, player.z, pt.x, pt.z); if (dd < bd) { bd = dd; gx = pt.x; gz = pt.z; } } }
+            chestAng = angleToward(gx - player.x, gz - player.z);
+          }
+          chestTxt = `Coffre ${dC} m${player.alt < 2 ? ' ▲' : ''}`;
+        }
+      }
+    }
+    place(dom.edgeChest, dom.edgeChestArrow, chestAng, showChestEdge);
+    if (showChestEdge && dom.edgeChestDist && dom.edgeChestDist.textContent !== chestTxt) dom.edgeChestDist.textContent = chestTxt;
+    place(dom.edgeSafe, dom.edgeSafeArrow, safeAng, showSafeEdge);
+    if (dom.edgeSafe) dom.edgeSafe.classList.toggle('danger', showSafeEdge && danger);
   }
   dom.objectiveMarker.classList.toggle('hidden', !show);
   dom.objectiveMarker.classList.toggle('danger', danger);
@@ -4512,6 +4795,8 @@ function applyFreeze(target, time, source) {
   target.freezeImmune = time + 2.2;
   target.slowTime = 0; target.slowMul = 0.85;
   spawnRing(target.x, surfaceY(target.alt, target.x, target.z) + 0.12, target.z, 0x9feaff, 0.35, 1.9, 0.45, { opacity: 0.85, additive: true });
+  spawnRing(target.x, surfaceY(target.alt, target.x, target.z) + 0.16, target.z, 0xe6fbff, 0.25, 1.25, 0.35, { opacity: 0.9, additive: true });
+  addBurst(target.x, surfaceY(target.alt, target.x, target.z) + 1.1, target.z, 0xcff6ff, 0.5, 1.9, 0.32, 0.85);
 }
 /* Aveuglement : les bots perdent leur cible et tirent au hasard ; le joueur voit un voile de vapeur (#steam-overlay). */
 function applyBlind(target, time, source) {
@@ -4536,17 +4821,20 @@ function hitWithEffects(caster, target, baseAmount, opts = {}) {
   const kind = opts.kind || 'other';
   caster._lastHitDist = dist2d(caster.x, caster.z, target.x, target.z);
   amount *= damageMultFor(caster, kind);
+  // Vague 242, équilibrage : le joueur commence niveau 0 (sans combo) ; léger bonus de dégâts contre les bots pour tenir la cible 20–40 % de victoires.
+  if (caster.isPlayer && !target.isPlayer) amount *= PLAYER_DMG_VS_BOTS;
   if (caster.pw && caster.pw.givre && target.freeze > 0) amount *= 1.25; // Givre profond
-  // v240 : seuls les tirs directs (canCrit: true) critiquent. Touche à la tête = critique garanti ×1,75 (× du multiplicateur critique du lanceur).
-  // Les dégâts de zone, le poison et les brûlures dans le temps arrivent sans canCrit et ne critiquent jamais.
+  // Vague 242 : critique de PRÉCISION (plus de critique tête). Seuls les tirs directs (canCrit: true) peuvent critiquer :
+  // un tir direct au CENTRE de la cible (opts.precision) inflige ×1,75 ; un tir sur le bord ne critique pas (joueur).
+  // Les zones, le poison et les brûlures arrivent sans canCrit et ne critiquent jamais. Les bots critiques rarement (6 %).
   const allowCrit = opts.canCrit === true;
   if (allowCrit) {
-    if (opts.headshot) {
-      headshot = true; crit = true;
-      amount *= (caster.b.critMult || 1.75);
-    } else {
-      const critChance = playerCritOf(caster) + (opts.critBonus || 0);
-      if (!noRandomCrit && critChance > 0 && Math.random() < critChance) { amount *= (caster.b.critMult || 1.75); crit = true; }
+    if (opts.precision && caster.isPlayer) {
+      crit = true; headshot = false;
+      amount *= PRECISION_CRIT_MULT;
+    } else if (!caster.isPlayer && !noRandomCrit && grandom() < BOT_PRECISION_CRIT_CHANCE) {
+      crit = true; headshot = false;
+      amount *= Math.min(caster.b.critMult || PRECISION_CRIT_MULT, PRECISION_CRIT_MULT);
     }
   }
   // v240 : le plafond de 30 % des PV max pour un critique de bot est appliqué dans applyDamage, APRÈS les multiplicateurs
@@ -4554,7 +4842,7 @@ function hitWithEffects(caster, target, baseAmount, opts = {}) {
   const dealt = applyDamage(target, amount, caster, { ...opts, crit, headshot });
   trackDamage(kind, dealt, caster);
   if (dealt > 0) {
-    lastHitInfo = { at: gameTime, targetId: target.id, target: target.name, kind, base: baseAmount, amount: +dealt.toFixed(3), crit, headshot, casterIsPlayer: !!caster.isPlayer, caster: caster.name, targetAlive: target.alive };
+    lastHitInfo = { at: gameTime, targetId: target.id, target: target.name, kind, base: +baseAmount.toFixed(3), amount: +dealt.toFixed(3), crit, precision: !!opts.precision, precisionD: opts.precisionD != null ? +opts.precisionD.toFixed(3) : null, targetRadius: target.radius, headshot, casterIsPlayer: !!caster.isPlayer, caster: caster.name, targetAlive: target.alive };
     if (headshot) { if (caster.isPlayer) combatStats.headshotsDealt++; else if (target.isPlayer) combatStats.headshotsTaken++; }
     if (crit) { if (caster.isPlayer) combatStats.critsDealt++; else if (target.isPlayer) combatStats.critsTaken++; }
     if (caster.isPlayer) { combatStats.hitsDealt++; if (crit) combatStats.maxCritDealt = Math.max(combatStats.maxCritDealt, dealt); }
@@ -4563,8 +4851,8 @@ function hitWithEffects(caster, target, baseAmount, opts = {}) {
       if (crit) { combatStats.maxCritTaken = Math.max(combatStats.maxCritTaken, dealt); combatStats.maxCritTakenPct = Math.max(combatStats.maxCritTakenPct, +(dealt / Math.max(1, target.maxHp)).toFixed(3)); }
     }
   }
-  if (dealt > 0 && caster.isPlayer && target !== caster) { showHitmarker(crit, headshot); sfx(headshot ? 'headshot' : 'hit', { minGap: 55 }); }
-  if (crit && target.alive) spawnRing(target.x, surfaceY(target.alt, target.x, target.z) + (headshot ? 2.0 : 1.4), target.z, 0xffe18a, 0.3, headshot ? 2.3 : 1.8, 0.3, { opacity: 0.9, additive: true });
+  if (dealt > 0 && caster.isPlayer && target !== caster) { showHitmarker(crit, false); sfx(crit ? 'headshot' : 'hit', { minGap: 55 }); }
+  if (crit && target.alive) spawnRing(target.x, surfaceY(target.alt, target.x, target.z) + 1.3, target.z, 0xffe18a, 0.3, 1.9, 0.32, { opacity: 0.95, additive: true });
   if (target.alive && dealt > 0) {
     if (opts.ignite && caster.pw && caster.pw.braise) applyIgnite(target, caster, 5 * powerScale(caster) * (caster.isPlayer ? 1 : 0.6), 2.5);
     if (opts.freeze != null && !(caster.isPlayer === false && target.isPlayer && gameTime < SPAWN_GRACE)) applyFreeze(target, opts.freeze, caster);
@@ -4629,7 +4917,7 @@ function applyDamage(target, rawAmount, source, opts = {}) {
         if (dmgKind !== 'burn') showDamageArc(wx, wz, amount);
         else if (!target._lastBurnArcT || gameTime - target._lastBurnArcT > 1.0) { target._lastBurnArcT = gameTime; showDamageArc(wx, wz, amount); }
       }
-      if (dmgKind !== 'burn' || !target._lastBurnNumT || gameTime - target._lastBurnNumT > 0.5) { if (dmgKind === 'burn') target._lastBurnNumT = gameTime; showDamageNumber(amount, opts.headshot ? 'headshot' : dmgKind, label + (opts.headshot ? ' · Tête' : (opts.crit ? ' · Critique' : '')), wx, wz, wy); }
+      if (dmgKind !== 'burn' || !target._lastBurnNumT || gameTime - target._lastBurnNumT > 0.5) { if (dmgKind === 'burn') target._lastBurnNumT = gameTime; showDamageNumber(amount, opts.crit ? 'headshot' : dmgKind, label + (opts.crit ? ' · Précision' : ''), wx, wz, wy); }
       flashDamage();
     }
     if (target.b.shieldCap > 0 && target.shield < target.b.shieldCap) target.shieldRecharge = target.b.shieldRechargeTime;
@@ -4661,7 +4949,7 @@ function applyDamage(target, rawAmount, source, opts = {}) {
 function spawnKillCrystals(target, extra = 0, owner = null) {
   const n = 2 + (target.level >= 6 ? 1 : 0) + extra;
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * TAU, off = rand(0.9, 2.4);
+    const a = grandom() * TAU, off = rand(0.9, 2.4);
     const pt = findSafeDropPoint(target.alt, target.x + Math.cos(a) * off, target.z + Math.sin(a) * off);
     // v148 : les cristaux d'une élimination du joueur sont marqués à son nom (attirés de plus loin).
     spawnPickup(target.alt, pt.x, pt.z, 5 + target.level * 0.8, { temp: true, owner });
@@ -4695,6 +4983,7 @@ function killEntity(target, source, opts = {}) {
   const rankAtDeath = aliveCount;
   target.alive = false; target.hp = 0; aliveCount = Math.max(0, aliveCount - 1);
   target.dashT = 0; target.onRamp = null; target.mesh.visible = false;
+  if (target.blobShadow) target.blobShadow.visible = false;
   if (target.np) { target.np.root.remove(); target.np = null; }
   const sy = surfaceY(target.alt, target.x, target.z);
   const deathColor = target.isPlayer ? 0x8ff5ff : (TIERS[target.tier]?.hex || 0xffffff);
@@ -4720,7 +5009,7 @@ function killEntity(target, source, opts = {}) {
       if ((source.up.soulHeal || 0) > 0) source.hp = Math.min(source.maxHp, source.hp + source.up.soulHeal * source.maxHp);
       // Butin : une élimination peut déposer un objet d'équipement de l'altitude (Commun/Rare en bas...).
       source.killsLooted = source.killsLooted || 0;
-      if (Math.random() < 0.24) {
+      if (grandom() < 0.24) {
         const it = rollGearItem(target.alt); source.killsLooted++;
         showToast(`Butin : ${itemName(it)} (${GEAR_RARITIES[it.rarity].label})`, 'gold');
       }
@@ -4730,7 +5019,7 @@ function killEntity(target, source, opts = {}) {
   } else {
     addKillFeed(null, target, false, opts.kind);
   }
-  const extraLoot = source && source.isPlayer && source.b.lootDropChance > 0 && Math.random() < source.b.lootDropChance ? 1 : 0;
+  const extraLoot = source && source.isPlayer && source.b.lootDropChance > 0 && grandom() < source.b.lootDropChance ? 1 : 0;
   spawnKillCrystals(target, extraLoot, source && source.isPlayer ? source : null);
   // Contagion : un ennemi qui meurt empoisonné propage son poison aux ennemis proches.
   if (target.poisonStacks > 0 && target.poisonSrc && target.poisonSrc.alive) {
@@ -4787,7 +5076,7 @@ function rayGroundTarget(ox, oy, oz, dir, alt, maxRange) {
    ===================================================================== */
 const AIM_STRENGTH = { low: { deg: 6, range: 18, label: 'Faible' }, normal: { deg: 7, range: 24, label: 'Normale' }, high: { deg: 8, range: 30, label: 'Forte' } };
 const HEAD_MIN_Y = 1.70, HEAD_MAX_Y = 2.40, HEAD_CENTER_Y = 1.98, HEAD_HIT_RADIUS = 0.46;
-const DIRECT_AIM_COMBOS = new Set(['vv', 'ev', 'eev', 'vvf']); // sorts directs : l'accroche téléphone vise le centre du corps
+const DIRECT_AIM_COMBOS = new Set(['base', 'feu', 'eau', 'vent', 'vv', 'ev', 'eev', 'vvf']); // sorts directs (dont attaque de base et 1er élément) : l'accroche téléphone vise le centre du corps
 const BOT_HEADSHOT_CHANCE = 0.07; // les bots visent la tête rarement (critique plafonné pour ne jamais tuer en un tir)
 let aimLockState = { active: false, targetId: null, targetName: '', angleDeg: 0, dist: 0, point: null, dir: null, strength: 'normal', coneDeg: 7, range: 24 };
 let pilotAssistOverride = null; // tests : force l'aide ('on'|'off') sans dépendre de l'appareil
@@ -4797,20 +5086,8 @@ function aimAssistSettings() {
   const on = pilotAssistOverride != null ? pilotAssistOverride === 'on' : s.aimAssistOn !== false;
   return { on, strength, ...AIM_STRENGTH[strength] };
 }
-function rayHitsHead(o, d, t) {
-  // Vrai si le viseur passe dans la bande de la tête au niveau de la cible (et non sur le corps).
-  // On projette le rayon sur le plan horizontal de la cible : le centre du corps (1,35 m) reste hors de la zone tête (≥ 1,70 m).
-  const ty = (t.y || 0) + (t.airY || 0);
-  const hl = Math.hypot(d.x, d.z);
-  if (hl < 1e-4) return false;
-  const along = ((t.x - o.x) * d.x + (t.z - o.z) * d.z) / hl;
-  if (along <= 0.2) return false;
-  const lam = along / hl;
-  const yAt = o.y + d.y * lam;
-  const px = o.x + d.x * lam, pz = o.z + d.z * lam;
-  const lat = Math.hypot(px - t.x, pz - t.z);
-  return lat <= HEAD_HIT_RADIUS + 0.2 && yAt >= ty + HEAD_MIN_Y - 0.05 && yAt <= ty + HEAD_MAX_Y + 0.3;
-}
+/* Vague 242 : plus de critique tête — le critique est la précision au centre de la cible (voir hitWithEffects/updateProjectiles). */
+function rayHitsHead(o, d, t) { return false; }
 function computeAimLock(origin, dir, cfg, forPlayer) {
   // Cône autour du viseur (6–8°), portée réglée, même étage, ligne de vue libre (murs/poteaux), cible la plus proche du centre.
   // L'aide vise le centre du corps (jamais la tête) et se coupe dès que le viseur monte sur la tête (pour laisser le critique tête manuel).
@@ -4877,12 +5154,13 @@ function toggleObjectiveChest() {
   updateHudMarkers();
 }
 function rememberCombo(combo) {
+  if (!combo || !COMBOS[combo.key]) return;
   discoveredCombos.add(combo.key);
   if (!Array.isArray(profile.combosFound)) profile.combosFound = [];
   if (!profile.combosFound.includes(combo.key)) { profile.combosFound.push(combo.key); saveProfile(); }
-  if (dom.menuCombosCount) dom.menuCombosCount.textContent = `${profile.combosFound.filter((k) => COMBOS[k] && COMBOS[k].three).length}/10`;
 }
 function announceCombo(combo) {
+  if (!combo || !COMBOS[combo.key]) return;
   if (!discoveredCombos.has(combo.key)) {
     rememberCombo(combo);
     showToast(`Nouvelle combinaison : ${combo.tag} — ${combo.name} ! ${combo.desc}`, 'gold');
@@ -4891,63 +5169,28 @@ function announceCombo(combo) {
     showToast(`${combo.tag} · ${combo.name}`, '');
   }
 }
-/* Débloque le 3e emplacement (niveau 5 ou coffre du sommet) et l'annonce clairement à l'écran. */
-function unlockSlot3(p, src = 'level') {
+/* Compatibilité API/captures : force le 3e emplacement (jamais utilisé par la progression normale). */
+function unlockSlot3(p, src = 'api') {
   if (!p || p.slot3Unlocked) return false;
-  p.slot3Unlocked = true;
-  if (p.loadout.length < 3) p.loadout.push('vent');
-  if (p.isPlayer) {
-    if (src === 'chest') p.selectedSlot3 = true;
-    p.comboKey = comboKeyOfLoadout(p.loadout, p.selectedSlot3 && p.slot3Unlocked);
-    showToast('3e emplacement d’élément débloqué ! Touche G (ou l’emplacement 3) pour lancer les combinaisons à 3 éléments.', 'gold');
-    flashScreen('gold'); sfx('levelup');
-    if (p.selectedSlot3) announceCombo(comboOf(p));
-    updateHud(true);
-  }
-  return true;
-}
-function setPlayerElement(slot, elem) {
-  if (!player || !ELEMENTS[elem] || slot < 0 || slot > 2) return false;
-  if (slot === 2) {
-    if (!player.slot3Unlocked) { showToast('3e emplacement : débloqué au niveau 5 ou en ouvrant le coffre du sommet.', 'info'); return false; }
-    while (player.loadout.length < 3) player.loadout.push('vent');
-    if (player.loadout[2] !== elem) player.loadout[2] = elem;
-  } else {
-    if (player.loadout[slot] === elem) { player.comboKey = comboKeyOfLoadout(player.loadout, player.selectedSlot3 && player.slot3Unlocked); updateHud(true); return true; }
-    player.loadout[slot] = elem;
-  }
-  player.comboKey = comboKeyOfLoadout(player.loadout, player.selectedSlot3 && player.slot3Unlocked);
-  announceCombo(comboOf(player));
-  if (tut.active) tutComplete('combine');
+  p.slot3Unlocked = true; p.selectedSlot3 = true;
+  while (p.loadout.length < 3) p.loadout.push('vent');
+  p.comboKey = comboKeyResolved(p.loadout);
   updateHud(true);
   return true;
 }
-/* R / F / G et boutons tactiles : R et F changent l'élément 1 ou 2 (combinaison à 2 éléments) ;
-   G (ou l'emplacement 3) active d'abord le 3e emplacement, puis le fait défiler. Aucun menu, aucune pause. */
+/* Vague 242 : les éléments ne se changent plus librement en partie. Ils se choisissent aux niveaux 1, 4 et 7. */
+function setPlayerElement(slot, elem) {
+  if (!player || !ELEMENTS[elem]) return false;
+  showToast('Les éléments se choisissent aux niveaux 1, 4 et 7 (cartes en bas de l’écran).', 'info');
+  return false;
+}
 function cycleElement(slot) {
   if (state !== 'playing' || !player || !player.alive) return null;
-  if (slot === 2) {
-    if (!player.slot3Unlocked) { showToast('3e emplacement : débloqué au niveau 5 ou en ouvrant le coffre du sommet.', 'info'); if (dom.slotElem3) { dom.slotElem3.classList.remove('shake'); void dom.slotElem3.offsetWidth; dom.slotElem3.classList.add('shake'); } return null; }
-    while (player.loadout.length < 3) player.loadout.push('vent');
-    if (!player.selectedSlot3) {
-      player.selectedSlot3 = true;
-      player.comboKey = comboKeyOfLoadout(player.loadout, true);
-      announceCombo(comboOf(player));
-      if (tut.active) tutComplete('combine');
-      updateHud(true);
-      return player.loadout.slice();
-    }
-    const cur = ELEM_ORDER.indexOf(player.loadout[2]);
-    setPlayerElement(2, ELEM_ORDER[(cur + 1) % ELEM_ORDER.length]);
-    return player.loadout.slice();
-  }
-  const wasThird = player.selectedSlot3;
-  const cur = ELEM_ORDER.indexOf(player.loadout[slot]);
-  const next = ELEM_ORDER[(cur + 1) % ELEM_ORDER.length];
-  if (wasThird) { player.selectedSlot3 = false; player.loadout[slot] = next; player.comboKey = comboKeyOfLoadout(player.loadout, false); announceCombo(comboOf(player)); updateHud(true); }
-  else setPlayerElement(slot, next);
-  if (tut.active && tut.step === 1) { /* setPlayerElement a déjà validé « combine » */ }
-  return player.loadout.slice();
+  const need = [1, 4, 7][Math.min(2, player.loadout.length)];
+  showToast(player.loadout.length >= 3 ? 'Tes trois éléments sont fixés pour cette partie.' : `Prochain élément : niveau ${need} (choix en bas de l’écran, sans pause).`, 'info');
+  const el = slot === 0 ? dom.slotElem1 : slot === 1 ? dom.slotElem2 : dom.slotElem3;
+  if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+  return null;
 }
 
 function castSpell(caster, tx, tz, aimDir = null) {
@@ -4961,7 +5204,7 @@ function castSpell(caster, tx, tz, aimDir = null) {
     let dir = aimDir || dirFromYawPitch(yaw, camState.pitch);
     if (DIRECT_AIM_COMBOS.has(combo.key)) {
       const lock = getAimLockForPlayer(dir);
-      if (lock) dir = lock.dir; // accroche douce (téléphone) : le tir direct part au centre du corps
+      if (lock) dir = { x: lock.dir.x, y: 0, z: lock.dir.z }; // accroche douce (téléphone) : le tir direct part au centre du corps, à l'horizontale
     }
     const hl = Math.hypot(dir.x, dir.z) || 0.0001;
     info = { dir, ux: dir.x / hl, uz: dir.z / hl, eyeY: (caster.y || 0) + (caster.airY || 0) + EYE_H, yaw };
@@ -4970,7 +5213,7 @@ function castSpell(caster, tx, tz, aimDir = null) {
     let dx = tx - caster.x, dz = tz - caster.z;
     let d = Math.hypot(dx, dz);
     if (d < 0.01) { dx = Math.sin(caster.facing); dz = Math.cos(caster.facing); d = 1; }
-    info = { dir: null, ux: dx / d, uz: dz / d, eyeY: (caster.y || 0) + 1.28, dist: d, botHead: DIRECT_AIM_COMBOS.has(combo.key) && Math.random() < BOT_HEADSHOT_CHANCE };
+    info = { dir: null, ux: dx / d, uz: dz / d, eyeY: (caster.y || 0) + 1.28, dist: d, botHead: DIRECT_AIM_COMBOS.has(combo.key) && grandom() < BOT_HEADSHOT_CHANCE };
   }
   caster.facing = Math.atan2(info.ux, info.uz);
   caster.aimX = caster.x + info.ux * 15; caster.aimZ = caster.z + info.uz * 15;
@@ -4986,8 +5229,11 @@ function castSpell(caster, tx, tz, aimDir = null) {
     caster.pwState.echoN = (caster.pwState.echoN || 0) + 1;
     if (caster.pwState.echoN >= 4) { caster.pwState.echoN = 0; echo = true; }
   }
+  spellSfx(caster, combo, 'ant');
   castComboEffect(caster, combo, info, { power, echo: false });
   if (echo) castComboEffect(caster, combo, info, { power: false, echo: true });
+  spellSfx(caster, combo, 'go');
+  spellSfx(caster, combo, 'hit');
   if (caster.isPlayer) sfx(combo.snd, { minGap: 40 }); else sfxAt(combo.snd, caster.x, caster.z, caster.alt, 0.5);
   const fx = caster.x + info.ux * 0.85, fz = caster.z + info.uz * 0.85;
   const fy = caster.isPlayer ? caster.y + 0.06 : caster.y + 1.05;
@@ -4997,20 +5243,24 @@ function castSpell(caster, tx, tz, aimDir = null) {
 /* Point d'impact au sol d'une zone (joueur : rayon caméra ; bot : cible bornée à la portée). */
 function castGroundPoint(caster, info, maxRange) {
   if (caster.isPlayer) {
-    // Ciblage : si le réticule est sur un ennemi à portée, la zone se pose à ses pieds ; sinon au point visé au sol.
-    let best = null, bestScore = 0.972;
+    // Vue du dessus : la zone se pose au point visé au sol par la souris (ou devant le joystick droit), borné à la portée.
+    // Si un ennemi est proche de ce point (≤ 1,6 m), la zone se centre sur lui.
+    let tx = caster.aimX, tz = caster.aimZ;
+    if (!Number.isFinite(tx) || !Number.isFinite(tz)) { tx = caster.x + info.ux * maxRange * 0.8; tz = caster.z + info.uz * maxRange * 0.8; }
+    let hd = Math.hypot(tx - caster.x, tz - caster.z) || 1;
+    if (hd > maxRange) { const k = maxRange / hd; tx = caster.x + (tx - caster.x) * k; tz = caster.z + (tz - caster.z) * k; hd = maxRange; }
+    let best = null, bestD = 1.8;
     for (const t of combatants) {
       if (!t.alive || t === caster || t.alt !== caster.alt) continue;
-      const dx = t.x - caster.x, dy = (t.y || 0) + 1.15 - info.eyeY, dz = t.z - caster.z, d3 = Math.hypot(dx, dy, dz);
-      if (d3 > maxRange + 1.5 || d3 < 0.3) continue;
-      const dot = (dx * info.dir.x + dy * info.dir.y + dz * info.dir.z) / d3;
-      if (dot > bestScore && hasLineOfSight(caster.alt, caster.x, caster.z, t.x, t.z)) { bestScore = dot; best = t; }
+      const d = Math.hypot(t.x - tx, t.z - tz);
+      if (d > bestD) continue;
+      const dC = Math.hypot(t.x - caster.x, t.z - caster.z);
+      if (dC > maxRange + t.radius) continue;
+      if (!hasLineOfSight(caster.alt, caster.x, caster.z, t.x, t.z)) continue;
+      bestD = d; best = t;
     }
-    if (best) {
-      const hd = Math.hypot(best.x - caster.x, best.z - caster.z) || 1, dd = Math.min(hd, maxRange);
-      return { x: caster.x + ((best.x - caster.x) / hd) * dd, z: caster.z + ((best.z - caster.z) / hd) * dd };
-    }
-    return rayGroundTarget(caster.x, info.eyeY, caster.z, info.dir, caster.alt, maxRange);
+    if (best) return clampToWalkablePoint(caster.alt, best.x, best.z, 0);
+    return clampToWalkablePoint(caster.alt, tx, tz, 0);
   }
   const d = Math.min(info.dist != null ? info.dist : maxRange, maxRange);
   return clampToWalkablePoint(caster.alt, caster.x + info.ux * d, caster.z + info.uz * d, 0);
@@ -5020,7 +5270,16 @@ function castGroundPoint(caster, info, maxRange) {
 function castComboEffect(caster, combo, info, opts = {}) {
   const power = !!opts.power, echo = !!opts.echo;
   const alt = caster.alt, scale = powerScale(caster);
+  // Visée précise (clic droit maintenu) : dispersion réduite de 45 %.
+  const tight = (caster.isPlayer && input.aiming && !isTouchUi()) ? 0.55 : 1;
   switch (combo.key) {
+    case 'base': case 'feu': case 'eau': case 'vent': {
+      // Niveau 0 : attaque de base neutre ; niveaux 1 à 3 : attaque du 1er élément choisi.
+      const dmg = combo.dmg * scale * (power ? 1.5 : 1) * (echo ? 0.8 : 1);
+      const speed = combo.key === 'vent' ? 40 : combo.key === 'eau' ? 32 : 34;
+      spawnWindBlade(caster, info.ux, info.uz, alt, dmg, power, { range: combo.range, color: combo.color, speed, single: true, critBonus: 0, ignite: combo.key === 'feu', vy: directShotVy(caster, info, speed) });
+      break;
+    }
     case 'ff': {
       // Boule explosive : bombe (visuel) puis télégraphe 0,8 s au sol puis explosion de zone.
       let pt = castGroundPoint(caster, info, combo.range);
@@ -5106,7 +5365,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       const givre = !!(caster.pw && caster.pw.givre);
       let count = 3 + ((caster.pw && caster.pw.rafale) ? 1 : 0) + (power ? 2 : 0) + (echo ? 1 : 0);
       const yaw0 = Math.atan2(info.ux, info.uz);
-      const spread = 0.15 * (count - 1) / 2 * (power ? 1.2 : 1);
+      const spread = 0.15 * (count - 1) / 2 * (power ? 1.2 : 1) * tight;
       const freezeT = (combo.freeze || 1.1) + (givre ? 0.5 : 0) + (power ? 0.4 : 0);
       const dmgBase = combo.dmg * scale * (power ? 1.4 : 1) * (echo ? 0.75 : 1);
       for (let i = 0; i < count; i++) {
@@ -5168,12 +5427,12 @@ function castComboEffect(caster, combo, info, opts = {}) {
       const c = caster, pow = power, radius = combo.zoneR * (pow ? 1.15 : 1);
       spawnTelegraph(pt.x, pt.z, alt, radius, TELEGRAPH_T, combo.color, caster, () => {
         if (c && c.alive) geyserErupt(c, pt.x, pt.z, alt, radius, combo.dmg * scale * (pow ? 1.45 : 1) * (echo ? 0.85 : 1), pow, echo);
-      });
+      }, 'geyser');
       break;
     }
     case 'eev': {
       const count = 5 + (power ? 1 : 0) + (echo ? 1 : 0);
-      const yaw0 = Math.atan2(info.ux, info.uz), spread = 0.22;
+      const yaw0 = Math.atan2(info.ux, info.uz), spread = 0.22 * tight;
       const dmg = combo.dmg * scale * (power ? 1.35 : 1) * (echo ? 0.75 : 1);
       for (let i = 0; i < count; i++) {
         const a = yaw0 + (count > 1 ? lerp(-spread, spread, i / (count - 1)) : 0);
@@ -5188,7 +5447,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
         const c = caster, delay = i * 0.055;
         scheduleUlt(delay, () => {
           if (!c || !c.alive || state !== 'playing') return;
-          const a = yaw0 + (i - (count - 1) / 2) * 0.035;
+          const a = yaw0 + (i - (count - 1) / 2) * 0.035 * tight;
           spawnWindBlade(c, Math.sin(a), Math.cos(a), alt, dmg, power, { range: combo.range, color: combo.color, speed: 46, size: 1.2, ignite: true, single: true, vy: directShotVy(c, info, 46) }); // v223 : 46 m/s au lieu de 54 ; v230 : single = pas de perforation (opts.range ne l'implique plus) ; v240 : vy suit le tangage
         });
       }
@@ -5218,7 +5477,21 @@ function stormDashNow(caster, ux, uz, alt, dmg, range, power) {
   if (!caster || !caster.alive) return;
   const steps = 9, stepLen = range / steps;
   caster.invuln = Math.max(caster.invuln, 0.4);
-  const hitSet = new Set(), sx = caster.x, sz = caster.z;
+  const hitSet = new Set(), sx = caster.x, sz = caster.z, v = caster.visual;
+  const gy0 = surfaceY(alt, sx, sz);
+  // Vague 243 : anneau de vent au départ + images fantômes du personnage le long du trajet.
+  spawnRing(sx, gy0 + 0.14, sz, COMBOS.vvv.color, 0.7, 3.4, 0.4, { opacity: 0.95, additive: true });
+  spawnRing(sx, gy0 + 0.18, sz, 0xeafff8, 0.3, 1.7, 0.32, { opacity: 0.85, additive: true });
+  if (v && v.bodyMesh) {
+    for (let g = 1; g <= 3; g++) {
+      const f = g / 3.6, gxp = sx + ux * range * f, gzp = sz + uz * range * f;
+      const gm = new THREE.MeshBasicMaterial({ color: 0x9dffdc, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending });
+      const gh = new THREE.Mesh(v.bodyMesh.geometry, gm);
+      gh.position.set(gxp, surfaceY(alt, gxp, gzp) + 0.08, gzp); gh.rotation.y = caster.facing;
+      zonesGroup.add(gh);
+      zones.push({ kind: 'fx', mesh: gh, t: 0, dur: 0.32 + g * 0.05, fromR: 1.14, toR: 1.19, op: 0.42 });
+    }
+  }
   for (let i = 0; i < steps; i++) {
     moveEntity(caster, ux * stepLen, uz * stepLen, 0.03);
     if (!caster.alive || caster.alt !== alt) break;
@@ -5229,13 +5502,31 @@ function stormDashNow(caster, ux, uz, alt, dmg, range, power) {
       if (!hasLineOfSight(alt, caster.x, caster.z, t.x, t.z)) continue;
       hitSet.add(t.id);
       const dealt = hitWithEffects(caster, t, dmg, { kind: 'vent', canCrit: false });
-      if (dealt > 0 && t.alive) moveEntity(t, ux * 2.4, uz * 2.4, 0.28);
+      if (dealt > 0 && t.alive) {
+        moveEntity(t, ux * 2.4, uz * 2.4, 0.28);
+        // Éclat vert sur les ennemis traversés.
+        spawnRing(t.x, surfaceY(alt, t.x, t.z) + 1.1, t.z, 0x8fffd0, 0.25, 1.45, 0.24, { opacity: 0.95, additive: true });
+        spawnRing(t.x, surfaceY(alt, t.x, t.z) + 1.2, t.z, 0xffffff, 0.15, 0.8, 0.2, { opacity: 0.85, additive: true });
+      }
       if (state !== 'playing') return;
     }
   }
   const gy = surfaceY(caster.alt, caster.x, caster.z);
   spawnRing(caster.x, gy + 0.15, caster.z, COMBOS.vvv.color, 0.6, 3.2, 0.42, { opacity: 0.9, additive: true });
+  spawnRing(caster.x, gy + 0.2, caster.z, 0xffffff, 0.25, 1.6, 0.3, { opacity: 0.85, additive: true });
   addBurst(caster.x, gy + 1.1, caster.z, COMBOS.vvv.color, 1.2, 3.6, 0.34, 0.82);
+  // Feuilles aspirées le long du trajet et tourbillonnant autour du point d'arrivée.
+  const lg = new THREE.Group(); zonesGroup.add(lg);
+  const leaves = [];
+  for (let i = 0; i < 10; i++) {
+    const along = i < 7 ? (i + 0.5) / 7 : 1;
+    const bx = sx + (caster.x - sx) * along, bz = sz + (caster.z - sz) * along, by = surfaceY(caster.alt, bx, bz) + 0.5;
+    const mat = new THREE.MeshBasicMaterial({ color: i % 2 ? 0x8ff5c8 : 0xd6fff0, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false });
+    const leaf = new THREE.Mesh(GEO.octa, mat); leaf.scale.set(0.26, 0.05, 0.42); leaf.position.set(bx, by, bz); lg.add(leaf);
+    const ang = vrand(TAU), spd = vrand(1.2, 3.0);
+    leaves.push({ mesh: leaf, x: bx, y: by, z: bz, vx: Math.cos(ang) * spd + ux * 1.5, vy: vrand(1.2, 2.8), vz: Math.sin(ang) * spd + uz * 1.5, rx: vrand(-7, 7), rz: vrand(-9, 9), floor: surfaceY(caster.alt, bx, bz) + 0.12, baseOp: 0.95 });
+  }
+  zones.push({ kind: 'drops', group: lg, drops: leaves, t: 0, dur: 0.7, grav: 3.2 });
 }
 /* Lame de Marée : vague large qui avale tout sur un couloir de 8,8 m et repousse loin. */
 function launchWave(owner, ux, uz, alt, o) {
@@ -5246,7 +5537,12 @@ function launchWave(owner, ux, uz, alt, o) {
   foam.rotation.x = -Math.PI / 2; foam.position.y = 0.05; foam.scale.set(o.halfW * 0.8, o.halfW * 0.32, 1); g.add(foam);
   g.position.set(owner.x, surfaceY(alt, owner.x, owner.z) + 1.0, owner.z); g.rotation.y = Math.atan2(ux, uz);
   zonesGroup.add(g);
-  zones.push({ kind: 'wave', owner, alt, x: owner.x, z: owner.z, ux, uz, r: o.halfW, t: 0, dur: o.range / o.speed, speed: o.speed, dmg: o.dmg, push: o.push, slow: o.slow, slowT: o.slowT, color: o.color, hit: new Set(), mesh: g, arc, foam, tickT: 0 });
+  // Vague 243 : traînée d'eau au sol derrière la vague (spec Lame de Marée).
+  const trailG = new THREE.Group();
+  const trailMat = new THREE.MeshBasicMaterial({ color: o.color, transparent: true, opacity: 0.36, depthWrite: false });
+  const trail = new THREE.Mesh(ACTOR_GEO.decalDisc, trailMat); trail.rotation.x = -Math.PI / 2; trail.position.y = 0.06; trailG.add(trail);
+  zonesGroup.add(trailG);
+  zones.push({ kind: 'wave', owner, alt, sx: owner.x, sz: owner.z, x: owner.x, z: owner.z, ux, uz, r: o.halfW, t: 0, dur: o.range / o.speed, speed: o.speed, dmg: o.dmg, push: o.push, slow: o.slow, slowT: o.slowT, color: o.color, hit: new Set(), mesh: g, arc, foam, trailG, trail, trailMat, trailAcc: 0, tickT: 0 });
 }
 /* Nuage de Braise : vapeur brûlante persistante ; la brûlure ne se cumule jamais (une seule source par cible). */
 function spawnBraiseCloud(owner, x, z, alt, o) {
@@ -5262,8 +5558,14 @@ function spawnBraiseCloud(owner, x, z, alt, o) {
     const a = i / 7 * TAU, rr = o.radius * 0.55;
     sp.position.set(Math.cos(a) * rr, 0.7 + (i % 3) * 0.5, Math.sin(a) * rr); sp.scale.set(o.radius * 1.0, o.radius * 0.85, 1); g.add(sp); puffs.push(sp);
   }
+  // Vague 243 : braises orange qui montent en spirale (spec Nuage de Braise).
+  const embers = [];
+  for (let i = 0; i < 7; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xffb347 : 0xff6a1f, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.scale.set(0.3, 0.3, 1); sp.position.set(0, 0.5, 0); g.add(sp); embers.push(sp);
+  }
   zonesGroup.add(g);
-  zones.push({ kind: 'braise', owner, alt, x, z, r: o.radius, t: 0, dur: o.dur, tickT: 0.1, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, domeMat, ring, puffs, col });
+  zones.push({ kind: 'braise', owner, alt, x, z, r: o.radius, t: 0, dur: o.dur, tickT: 0.1, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, domeMat, ring, puffs, embers, col });
 }
 /* Serpent de Flamme : tornade qui avance en serpentant et attire légèrement les ennemis. */
 function spawnFlameSerpent(owner, x, z, alt, ux, uz, o) {
@@ -5274,13 +5576,19 @@ function spawnFlameSerpent(owner, x, z, alt, ux, uz, o) {
   cone.scale.set(o.radius * 0.9, 3.6, o.radius * 0.9); cone.position.y = 1.8; g.add(cone);
   const core = new THREE.Mesh(FX_CONE_GEO, basic(0xffe08a, { transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
   core.scale.set(o.radius * 0.45, 2.8, o.radius * 0.45); core.position.y = 1.4; g.add(core);
+  // Tête de serpent au sommet de la tornade (lecture immédiate du sort en vue du dessus).
+  const head = new THREE.Group();
+  const skull = new THREE.Mesh(FX_BALL_GEO, basic(0xff7a2a, { transparent: true, opacity: 0.92 })); skull.scale.set(0.62, 0.4, 0.9); head.add(skull);
+  const jaw = new THREE.Mesh(FX_CONE_GEO, basic(0xffc247, { transparent: true, opacity: 0.85 })); jaw.rotation.x = Math.PI / 2; jaw.scale.set(0.32, 0.7, 0.26); jaw.position.set(0, -0.1, 0.55); head.add(jaw);
+  for (const sx of [-0.24, 0.24]) { const eye = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff3a8, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })); eye.position.set(sx, 0.16, 0.34); eye.scale.set(0.34, 0.34, 1); head.add(eye); }
+  head.position.set(0, 3.65, 0.12); g.add(head);
   const sprites = [];
   for (let i = 0; i < 5; i++) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xffc247 : 0xff5a1f, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
     const a = i * 1.3; sp.position.set(Math.cos(a) * o.radius * 0.55, 0.8 + i * 0.55, Math.sin(a) * o.radius * 0.55); sp.scale.set(o.radius * 1.25, o.radius * 1.25, 1); g.add(sp); sprites.push(sp);
   }
   zonesGroup.add(g);
-  zones.push({ kind: 'serpent', owner, alt, baseX: x, baseZ: z, x, z, ux, uz, r: o.radius, t: 0, dur: o.dur, speed: o.speed, phase: 0, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, cone, core, sprites, col, tickT: 0.1 });
+  zones.push({ kind: 'serpent', owner, alt, baseX: x, baseZ: z, x, z, ux, uz, r: o.radius, t: 0, dur: o.dur, speed: o.speed, phase: 0, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, cone, core, sprites, head, col, tickT: 0.1 });
 }
 /* Brume Tourbillonnante : nuage qui aveugle et ralentit les ennemis dedans, dégâts faibles (fuite). */
 function spawnMaelstrom(owner, x, z, alt, o) {
@@ -5296,8 +5604,19 @@ function spawnMaelstrom(owner, x, z, alt, o) {
     const a = i / 8 * TAU, rr = o.radius * 0.6;
     sp.position.set(Math.cos(a) * rr, 0.8 + (i % 3) * 0.5, Math.sin(a) * rr); sp.scale.set(o.radius * 0.95, o.radius * 0.8, 1); g.add(sp); puffs.push(sp);
   }
+  // Vague 243 : silhouettes floues (de l'extérieur) et gouttelettes en spirale dans la brume (spec Brume Tourbillonnante).
+  const shadows = [];
+  for (let i = 0; i < 6; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x1f3550, transparent: true, opacity: 0.3, depthWrite: false }));
+    sp.position.set(0, 1.1, 0); sp.scale.set(0.9, 1.9, 1); g.add(sp); shadows.push(sp);
+  }
+  const swirls = [];
+  for (let i = 0; i < 8; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xe6f6ff : 0x9fd9ff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.scale.set(0.24, 0.24, 1); sp.position.set(0, 1.2, 0); g.add(sp); swirls.push(sp);
+  }
   zonesGroup.add(g);
-  zones.push({ kind: 'vve', owner, alt, x, z, r: o.radius, t: 0, dur: o.dur, tickT: 0.1, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, domeMat, ring, puffs, col });
+  zones.push({ kind: 'vve', owner, alt, x, z, r: o.radius, t: 0, dur: o.dur, tickT: 0.1, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, domeMat, ring, puffs, shadows, swirls, col });
 }
 /* Source Bouillante : geyser qui projette les ennemis en l'air (les interrupt pour un temps). */
 function launchEntity(t, alt, dur, height) {
@@ -5323,6 +5642,19 @@ function geyserErupt(owner, x, z, alt, radius, dmg, power, echo) {
   spawnRing(x, gy + 0.12, z, col, radius * 0.4, radius * 1.18, 0.45, { opacity: 0.95 });
   addBurst(x, gy + 1.5, z, col, radius * 0.4, radius * 1.25, 0.45, 0.88);
   addBurst(x, gy + 2.8, z, 0xfff2d0, radius * 0.3, radius * 0.95, 0.5, 0.82);
+  // Vague 243 : fissures persistantes + gouttes projetées partout (spec Source Bouillante).
+  const fiss = new THREE.Group(); fiss.position.set(x, gy + 0.075, z); zonesGroup.add(fiss);
+  const fsMats = [];
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * TAU + 0.2, m = new THREE.MeshBasicMaterial({ color: i % 2 ? 0x3fb6e8 : 0xffc48a, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }); fsMats.push(m);
+    for (let s = 0; s < 3; s++) {
+      const bar = new THREE.Mesh(GEO.box, m), d0 = radius * (0.3 + s * 0.28), off = (s % 2 ? 1 : -1) * radius * 0.09;
+      bar.position.set(Math.cos(a) * d0 - Math.sin(a) * off, 0.01, Math.sin(a) * d0 + Math.cos(a) * off);
+      bar.scale.set(0.14, 0.02, radius * 0.32); bar.rotation.y = Math.PI / 2 - a + (s - 1) * 0.5; fiss.add(bar);
+    }
+  }
+  zones.push({ kind: 'fx', mesh: fiss, t: 0, dur: 1.3, fromR: 0.9, toR: 1.06, op: 0.85, groupMats: fsMats });
+  spawnDrops(x, gy + 0.5, z, 0x7fd4ff, 16, radius * 0.8, 0.95, 9.0);
   for (const t of combatants) {
     if (!t.alive || t.alt !== alt || t === owner) continue;
     if (dist2d(x, z, t.x, t.z) > radius + t.radius * 0.4) continue;
@@ -5340,11 +5672,13 @@ function spawnEtherOrb(caster, tx, tz, alt, o) {
   const dist = Math.hypot(tx - sx, tz - sz), speed = 8.5;
   const g = new THREE.Group();
   const core = new THREE.Mesh(FX_BALL_GEO, mat(0xe8dcff, { emissive: COMBOS.fev.color, emissiveIntensity: 1.1 })); core.scale.setScalar(1.05); core.castShadow = false;
-  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.06, 6, 20), basic(0x9fe8ff, { transparent: true, opacity: 0.85 })); ring1.rotation.x = 1.1;
-  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.045, 6, 20), basic(0xffb066, { transparent: true, opacity: 0.75 })); ring2.rotation.x = -0.6; ring2.rotation.y = 0.8;
+  // Trois rubans Rouge / Bleu / Vert en spirale autour de l'orbe violette (spec Équilibre d'Éther).
+  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.06, 6, 20), basic(0xff6b6b, { transparent: true, opacity: 0.9 })); ring1.rotation.x = 1.1;
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.045, 6, 20), basic(0x6bb8ff, { transparent: true, opacity: 0.85 })); ring2.rotation.x = -0.6; ring2.rotation.y = 0.8;
+  const ring3 = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.036, 6, 20), basic(0x7dffa8, { transparent: true, opacity: 0.8 })); ring3.rotation.x = 0.35; ring3.rotation.y = -0.7;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: COMBOS.fev.color, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.set(2.8, 2.8, 1);
-  g.add(core, ring1, ring2, sp); g.position.set(sx, sy, sz); projectilesGroup.add(g);
-  projectiles.push({ kind: 'etherorb', owner: caster, alt, x: sx, z: sz, y: sy, sx, sz, tx, tz, t: 0, dur: clamp(dist / speed, 0.35, 1.9), radius: o.radius, dmg: o.dmg, push: o.push, power: !!o.power, echo: !!o.echo, mesh: g, ring1, ring2 });
+  g.add(core, ring1, ring2, ring3, sp); g.position.set(sx, sy, sz); projectilesGroup.add(g);
+  projectiles.push({ kind: 'etherorb', owner: caster, alt, x: sx, z: sz, y: sy, sx, sz, tx, tz, t: 0, dur: clamp(dist / speed, 0.35, 1.9), radius: o.radius, dmg: o.dmg, push: o.push, power: !!o.power, echo: !!o.echo, mesh: g, ring1, ring2, ring3 });
 }
 function etherExplode(owner, x, z, alt, radius, dmg, push) {
   if (!owner) return;
@@ -5359,13 +5693,18 @@ function etherExplode(owner, x, z, alt, radius, dmg, push) {
     if (t.alive) { const dx = t.x - x, dz = t.z - z, dl = Math.hypot(dx, dz) || 1; moveEntity(t, (dx / dl) * push, (dz / dl) * push, 0.35); }
     if (state !== 'playing') return;
   }
-  spawnRing(x, gy + 0.14, z, COMBOS.fev.color, 0.5, radius * 1.22, 0.5, { opacity: 0.95 });
-  spawnRing(x, gy + 0.2, z, 0xffd9a0, radius * 0.6, 0.6, 0.34, { opacity: 0.9 });
+  // Explosion en anneau tricolore (rouge, bleu, vert) + onde de repoussée.
+  spawnRing(x, gy + 0.14, z, 0xff6b6b, 0.5, radius * 1.22, 0.5, { opacity: 0.95 });
+  spawnRing(x, gy + 0.18, z, 0x6bb8ff, 0.4, radius * 1.08, 0.55, { opacity: 0.9 });
+  spawnRing(x, gy + 0.22, z, 0x7dffa8, 0.3, radius * 0.92, 0.6, { opacity: 0.85 });
+  spawnRing(x, gy + 0.26, z, 0xffd9a0, radius * 0.6, 0.6, 0.34, { opacity: 0.9 });
   addBurst(x, gy + 1.2, z, COMBOS.fev.color, radius * 0.4, radius * 1.3, 0.5, 0.86);
   addBurst(x, gy + 1.0, z, 0x9fe8ff, radius * 0.5, radius * 1.5, 0.45, 0.8);
   if (hits > 0 && owner.alive && owner.isPlayer) {
     healFromTalent(owner, 10 + 4 * owner.level);
     spawnRing(owner.x, (owner.y || 0) + 0.4, owner.z, 0x9fffc8, 0.3, 2.2, 0.45, { opacity: 0.85, additive: true });
+    // Croix de soin dorées autour du lanceur (spec Équilibre d'Éther).
+    for (const [ox, oz] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) spawnRing(owner.x + ox, (owner.y || 0) + 0.5, owner.z + oz, 0xffe08a, 0.12, 0.5, 0.5, { opacity: 0.95, additive: true });
     showToast('Équilibre d’Éther : vous récupérez un peu de vie.', 'good');
   }
 }
@@ -5393,6 +5732,65 @@ function addBurst(x, y, z, color, fromR, toR, dur, opacity = 0.9, normalBlend = 
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity, depthWrite: false, blending: normalBlend ? THREE.NormalBlending : THREE.AdditiveBlending }));
   sp.position.set(x, y, z); sp.scale.set(fromR, fromR, 1); zonesGroup.add(sp);
   zones.push({ kind: 'fx', mesh: sp, t: 0, dur, fromR, toR, op: opacity });
+}
+/* ---------- Vague 243 : particules et marques d'impact des triples (budget léger, géométries partagées) ---------- */
+/* Gouttes / éclats / feuilles : petits sprites ou maillages projetés puis retombés (un seul groupe par jet). */
+function spawnDrops(x, y, z, color, count, spread, dur = 0.55, up = 5.2, grav = 7.5) {
+  const g = new THREE.Group(); zonesGroup.add(g);
+  const drops = [];
+  for (let i = 0; i < count; i++) {
+    const a = vrand(TAU), rr0 = vrand(spread * 0.25, spread * 0.7);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xdff6ff : color, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.position.set(x + Math.cos(a) * rr0 * 0.3, y, z + Math.sin(a) * rr0 * 0.3); sp.scale.set(0.3, 0.42, 1); g.add(sp);
+    drops.push({ sp, x, y, z, vx: Math.cos(a) * rr0 * 2.4, vy: vrand(up * 0.55, up), vz: Math.sin(a) * rr0 * 2.4, floor: y - 0.25, baseOp: 0.9 });
+  }
+  zones.push({ kind: 'drops', group: g, drops, t: 0, dur, grav });
+}
+/* Impact de la Pluie de Givre / des Éclats de glace : croûte de glace au sol + pointes projetées. */
+function spawnIceCrash(x, alt, z, color, big = true) {
+  const gy = surfaceY(alt, x, z), r = big ? 1.55 : 1.05;
+  spawnRing(x, gy + 0.12, z, 0xdff8ff, r * 0.3, r, 0.32, { opacity: 0.95, additive: true });
+  const m = new THREE.Mesh(ACTOR_GEO.iceCrust, new THREE.MeshBasicMaterial({ color: 0xcff3ff, transparent: true, opacity: 0.58, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.rotation.z = vrand(TAU); m.position.set(x, gy + 0.065, z); m.scale.setScalar(r * 0.35); zonesGroup.add(m);
+  zones.push({ kind: 'fx', mesh: m, t: 0, dur: big ? 1.15 : 0.8, fromR: r * 0.35, toR: r * 0.95, op: 0.58 });
+  const g = new THREE.Group(); zonesGroup.add(g);
+  const shards = [], n = big ? 6 : 4;
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + vrand(0.5), mesh = new THREE.Mesh(ACTOR_GEO.iceSpike, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xe8fbff : 0x8fe9ff, transparent: true, opacity: 0.92 }));
+    mesh.position.set(x, gy + 0.25, z); mesh.scale.setScalar(big ? 0.62 : 0.45); mesh.rotation.set(vrand(TAU), vrand(TAU), 0); g.add(mesh);
+    shards.push({ mesh, x, y: gy + 0.25, z, vx: Math.sin(a) * vrand(2.2, 4.0), vy: vrand(3.2, 5.0), vz: Math.cos(a) * vrand(2.2, 4.0), rx: vrand(-6, 6), rz: vrand(-6, 6), floor: gy + 0.1, baseOp: 0.92 });
+  }
+  zones.push({ kind: 'drops', group: g, drops: shards, t: 0, dur: 0.48, grav: 13 });
+}
+/* Impact d'une lame de vent : croix d'entailles nettes (menthe pour Lame de vent, orange pour Aile Incendiaire). */
+function spawnWindHit(x, y, z, color) {
+  const g = new THREE.Group(); g.position.set(x, y, z);
+  const m1 = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
+  const m2 = new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+  for (const [rz, mat, len] of [[0.7, m1, 1.9], [-0.7, m1, 1.6], [1.57, m2, 1.2]]) {
+    const bar = new THREE.Mesh(GEO.box, mat); bar.scale.set(0.11, len, 0.11); bar.rotation.z = rz; bar.rotation.y = vrand(-0.5, 0.5); g.add(bar);
+  }
+  zonesGroup.add(g);
+  zones.push({ kind: 'fx', mesh: g, t: 0, dur: 0.26, fromR: 0.75, toR: 1.25, op: 0.95, groupMats: [m1, m2] });
+}
+/* Cœur de Fournaise : anneau de flammes au sol + braises projetées qui retombent. */
+function spawnFireRing(x, alt, z, radius) {
+  const gy = surfaceY(alt, x, z), g = new THREE.Group(); g.position.set(x, gy, z); zonesGroup.add(g);
+  const flames = [];
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * TAU, rr = radius * (0.86 + (i % 2) * 0.1);
+    const outer = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xff6a1f : 0xffa040, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+    outer.position.set(Math.cos(a) * rr, 0.55, Math.sin(a) * rr); outer.scale.set(1.3, 1.9, 1); g.add(outer);
+    const inner = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe6a8, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+    inner.position.set(Math.cos(a) * rr, 0.95, Math.sin(a) * rr); inner.scale.set(0.6, 1.0, 1); g.add(inner);
+    flames.push(outer, inner);
+  }
+  const embers = [];
+  for (let i = 0; i < 10; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xffc247 : 0xff5a1f, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.scale.set(0.32, 0.32, 1); g.add(sp); embers.push({ sp, a: vrand(TAU), r0: radius * vrand(0.15, 0.75), ph: vrand() });
+  }
+  zones.push({ kind: 'firering', group: g, flames, embers, radius, t: 0, dur: 1.25 });
 }
 function spawnJetFx(caster, info, range, color, mul = 1) {
   const geo = new THREE.CylinderGeometry(0.5 * mul, 0.16 * mul, 1, 10, 1, true);
@@ -5500,7 +5898,7 @@ function updateProjectiles(dt) {
       pr.x = lerp(pr.sx, pr.tx, u); pr.z = lerp(pr.sz, pr.tz, u);
       const gy = surfaceY(pr.alt, pr.x, pr.z);
       pr.y = gy + 1.15 + Math.sin(Math.PI * u) * 0.9;
-      pr.mesh.position.set(pr.x, pr.y, pr.z); pr.ring1.rotation.z += dt * 3.2; pr.ring2.rotation.z -= dt * 4.0;
+      pr.mesh.position.set(pr.x, pr.y, pr.z); pr.ring1.rotation.z += dt * 3.2; pr.ring2.rotation.z -= dt * 4.0; if (pr.ring3) pr.ring3.rotation.z += dt * 5.1;
       let stop = u >= 1 || projOutOfBounds(pr.alt, pr.x, pr.z);
       if (!stop) for (const o of OBSTACLES[pr.alt]) { if (dist2d(pr.x, pr.z, o.x, o.z) < o.r + 0.35) { stop = true; break; } }
       if (stop) {
@@ -5546,17 +5944,19 @@ function updateProjectiles(dt) {
         if (hitT.d > pr.radius + target.radius) continue;
         const ty = (target.y || 0) + (target.airY || 0);
         if (pr.y < ty - 0.3 || pr.y > ty + 3.2) continue;
-        // v240 : zone tête distincte du corps (bande verticale 1,70–2,40 m + rayon de tête plus étroit).
-        // La distance latérale est mesurée sur la trajectoire du projectile (et non sur le seul point d'arrivée du pas) :
-        // un tir cadré sur la tête reste tête à toute portée, sans trou de détection quand le corps est effleuré en premier.
-        const sdx = pr.x - px0, sdz = pr.z - pz0, sl = Math.hypot(sdx, sdz) || 1e-6;
-        const headLineD = Math.abs((target.x - px0) * sdz - (target.z - pz0) * sdx) / sl;
-        const headAhead = ((target.x - px0) * sdx + (target.z - pz0) * sdz) >= -0.05;
-        const hitHead = headAhead && pr.y >= ty + HEAD_MIN_Y && pr.y <= ty + HEAD_MAX_Y && headLineD <= pr.radius + HEAD_HIT_RADIUS;
+        // Vague 242 : critique de précision — distance LATÉRALE de la trajectoire au CENTRE de la cible (≤ 45 % du rayon).
+        // Un tir au centre critique (×1,75) ; un tir sur le bord (entre 45 % et 100 % du rayon) touche sans critique.
+        // Les zones, le poison et les brûlures ne critiquent jamais.
+        const spd = Math.hypot(pr.vx, pr.vz) || 1;
+        const latD = Math.abs((target.x - px0) * pr.vz - (target.z - pz0) * pr.vx) / spd;
+        const precision = !!(pr.owner && pr.owner.isPlayer && latD <= target.radius * 0.45);
         pr.hitSet.add(target.id);
-        const dealt = hitWithEffects(pr.owner, target, pr.damage, { kind: isIce ? 'glace' : 'vent', canCrit: true, headshot: hitHead, critBonus: isIce ? 0 : pr.critBonus, freeze: isIce ? pr.freeze : null }); // v230 : bonus de critique fixé au lancement (vv joueur : +10 %, bots Vent : +20 % via BOT_VV, Aile Incendiaire : +5 %) ; v240 : critique garanti si tête
+        const dealt = hitWithEffects(pr.owner, target, pr.damage, { kind: isIce ? 'glace' : 'vent', canCrit: true, precision, precisionD: latD, critBonus: isIce ? 0 : pr.critBonus, freeze: isIce ? pr.freeze : null });
         if (dealt > 0 && pr.ignite && target.alive) applyIgnite(target, pr.owner, 3.2 * powerScale(pr.owner) * (pr.owner.isPlayer ? 1 : 0.6), 1.6);
         if (dealt > 0) spawnRing(target.x, Math.min(pr.y, ty + 1.6), target.z, pr.color, 0.25, 1.25, 0.24, { opacity: 0.85, additive: true });
+        // Vague 243 : marques d'impact lisibles (croûte de glace pour les éclats, entailles pour les lames de vent).
+        if (dealt > 0 && isIce) spawnIceCrash(target.x, pr.alt, target.z, pr.color, !!(pr.owner && pr.owner.isPlayer));
+        if (dealt > 0 && !isIce) spawnWindHit(target.x, ty + 1.35, target.z, pr.color);
         if (state !== 'playing') break;
         if (isIce) { dead = true; break; }
         if (pr.pierce > 0) { pr.pierce--; continue; }
@@ -5611,20 +6011,20 @@ function spawnCloudFromSource(owner, x, z, alt, opts = {}) {
   const puffs = [];
   const n = qualityFactor().puffs;
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * TAU + rand(0.5), rr = radius * rand(0.38, 0.72);
-    const size = radius * rand(0.2, 0.32);
+    const a = (i / n) * TAU + vrand(0.5), rr = radius * vrand(0.38, 0.72);
+    const size = radius * vrand(0.2, 0.32);
     const m = new THREE.Mesh(CLOUD_PUFF_GEO, puffMat);
-    m.position.set(Math.cos(a) * rr, rand(0.28, 0.82), Math.sin(a) * rr);
+    m.position.set(Math.cos(a) * rr, vrand(0.28, 0.82), Math.sin(a) * rr);
     m.scale.set(size, size * 0.6, size);
     m.castShadow = false; m.receiveShadow = false; m.renderOrder = 1;
     g.add(m);
-    puffs.push({ mesh: m, bx: m.position.x, by: m.position.y, bz: m.position.z, phase: rand(TAU), size });
+    puffs.push({ mesh: m, bx: m.position.x, by: m.position.y, bz: m.position.z, phase: vrand(TAU), size });
   }
   // Quelques spores lumineuses
   const sporeGeo = new THREE.BufferGeometry();
   const spPos = [];
   const sporeN = qualityFactor().spores;
-  for (let i = 0; i < sporeN; i++) { const a = rand(TAU), rr = Math.sqrt(Math.random()) * radius * 0.8; spPos.push(Math.cos(a) * rr, rand(0.25, 1.5), Math.sin(a) * rr); }
+  for (let i = 0; i < sporeN; i++) { const a = vrand(TAU), rr = Math.sqrt(vrand()) * radius * 0.8; spPos.push(Math.cos(a) * rr, vrand(0.25, 1.5), Math.sin(a) * rr); }
   sporeGeo.setAttribute('position', new THREE.Float32BufferAttribute(spPos, 3));
   const spores = new THREE.Points(sporeGeo, new THREE.PointsMaterial({ size: isUlt ? 0.32 : 0.42, map: glowTex, color: isUlt || isC ? 0xd8ff7c : 0xa6ffc2, transparent: true, opacity: isUlt ? 0.45 : 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
   spores.castShadow = false; g.add(spores);
@@ -5635,7 +6035,7 @@ function spawnCloudFromSource(owner, x, z, alt, opts = {}) {
       const gp = opts.giants[i];
       const gm = makeGiantMushroom(gp.x - x, surfaceY(alt, gp.x, gp.z) - y, gp.z - z, i);
       gm.scale.setScalar(0.05); g.add(gm);
-      props.push({ group: gm, phase: rand(TAU), delay: 0.08 * i });
+      props.push({ group: gm, phase: vrand(TAU), delay: 0.08 * i });
     }
   }
   cloudsGroup.add(g);
@@ -5645,7 +6045,7 @@ function spawnCloudFromSource(owner, x, z, alt, opts = {}) {
     contagion: isC, ult: isUlt, tickT: 0.06, stackT: 0.12, stackInterval: opts.stackInterval || (owner.isPlayer ? 0.45 : 0.55), stackCount: opts.stackCount || 1,
     mushroom: !isC && !isUlt && mushRank > 0, mushRank, mushBase: 10 + 6 * mushRank, mushRadius: 2.3 + 0.3 * mushRank,
     maxMush: 2 + mushRank, mushSpawned: 0, mushT: 0.55, mushInterval: Math.max(0.75, 1.05 - 0.12 * mushRank),
-    mesh: g, ring, puffs, spores, phase: rand(TAU), props, puffMat
+    mesh: g, ring, puffs, spores, phase: vrand(TAU), props, puffMat
   });
   return clouds[clouds.length - 1];
 }
@@ -5747,7 +6147,7 @@ function updateClouds(dt) {
 
 function spawnMushroom(cloud) {
   if (!cloud.owner) return;
-  const a = rand(TAU), rr = Math.sqrt(Math.random()) * cloud.radius * 0.72;
+  const a = rand(TAU), rr = Math.sqrt(grandom()) * cloud.radius * 0.72;
   const pt = clampToWalkablePoint(cloud.alt, cloud.x + Math.cos(a) * rr, cloud.z + Math.sin(a) * rr, 0);
   const gy = surfaceY(cloud.alt, pt.x, pt.z);
   const g = new THREE.Group(); g.position.set(pt.x, gy + 0.08, pt.z);
@@ -5757,7 +6157,7 @@ function spawnMushroom(cloud) {
   const ring = new THREE.Mesh(GEO.ringUnit, basic(0xc8ff8a, { transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.scale.setScalar(1.7);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffa88a, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.y = 0.55; sp.scale.set(1.8, 1.8, 1);
   g.add(stem, cap, ring, sp); g.scale.setScalar(0.05); mushroomsGroup.add(g);
-  mushrooms.push({ owner: cloud.owner, cloud, alt: cloud.alt, x: pt.x, z: pt.z, y: gy + 0.16, growT: 0.7, maxGrow: 0.7, armed: false, radius: cloud.mushRadius || 2.6, triggerR: 1.7, dmgBase: cloud.mushBase || 16, mesh: g, capM, ring, sp, phase: rand(TAU) });
+  mushrooms.push({ owner: cloud.owner, cloud, alt: cloud.alt, x: pt.x, z: pt.z, y: gy + 0.16, growT: 0.7, maxGrow: 0.7, armed: false, radius: cloud.mushRadius || 2.6, triggerR: 1.7, dmgBase: cloud.mushBase || 16, mesh: g, capM, ring, sp, phase: vrand(TAU) });
 }
 
 /* Champignons explosifs : ils poussent, restent armés dans la brume et explosent quand un ennemi passe dessus. */
@@ -5826,7 +6226,7 @@ function spawnGravityOrb(owner, x, z, alt, opts = {}) {
     repulsePct: owner.up.repulsePct || 0, repulse: (owner.up.repulse || 0) > 0,
     // v148 : attraction de l'orbe du joueur renforcée à 12,0 (au lieu de 5,7) pour dépasser la vitesse des bots ; celle des bots garde 5,7.
     magnet: opts.magnet ?? (owner.isPlayer ? owner.up.orbMagnet || 0 : 0), pull: opts.pull ?? (owner.isPlayer ? 12.0 : 5.7), ult: !!opts.ult,
-    mesh: g, core, shell, ring, color, phase: rand(TAU)
+    mesh: g, core, shell, ring, color, phase: vrand(TAU)
   });
 }
 
@@ -5956,7 +6356,7 @@ const TELE_RING_GEO = markShared(new THREE.RingGeometry(0.84, 1, 26));
 const TELE_INNER_MAT = sharedBasicMat(0xffffff, { transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
 /* Refonte session 1 : télégraphe au sol (0,8 s) avant toute zone de dégâts ; aucun ralentissement caché.
    onDone est appelé quand le délai est écoulé. */
-function spawnTelegraph(x, z, alt, radius, dur, color, owner = null, onDone = null) {
+function spawnTelegraph(x, z, alt, radius, dur, color, owner = null, onDone = null, kind = null) {
   const gy = surfaceY(alt, x, z) + 0.07;
   const g = new THREE.Group(); g.position.set(x, gy, z);
   const disc = new THREE.Mesh(TELE_CIRCLE_GEO, basic(color, { transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }));
@@ -5966,7 +6366,27 @@ function spawnTelegraph(x, z, alt, radius, dur, color, owner = null, onDone = nu
   const inner = new THREE.Mesh(GEO.ringUnit, basic(color, { transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }));
   inner.rotation.x = -Math.PI / 2; inner.position.y = 0.03; inner.scale.setScalar(radius * 0.2); g.add(inner);
   fxGroup.add(g);
-  telegraphs.push({ t: 0, dur, mesh: g, ring, inner, disc, phase: rand(TAU), alt, x, z, radius, owner, onDone, color });
+  // Vague 243, Source Bouillante : fissures orange au sol + jets de vapeur d'avertissement pendant le télégraphe.
+  let cracksMat = null; const steams = [];
+  if (kind === 'geyser') {
+    cracksMat = new THREE.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * TAU + 0.3, len = radius * (0.72 + (i % 3) * 0.12);
+      for (let s = 0; s < 3; s++) {
+        const bar = new THREE.Mesh(GEO.box, cracksMat), d0 = len * (0.2 + s * 0.3), off = (s % 2 ? 1 : -1) * 0.2;
+        bar.position.set(Math.cos(a) * d0 - Math.sin(a) * off, 0.035 + s * 0.002, Math.sin(a) * d0 + Math.cos(a) * off);
+        bar.scale.set(0.12 + (s === 0 ? 0.05 : 0), 0.02, len * 0.36); bar.rotation.y = Math.PI / 2 - a + (s - 1) * 0.5;
+        g.add(bar);
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU + 0.15, rr = radius * (0.28 + (i % 3) * 0.22);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xe8f1f6, transparent: true, opacity: 0.4, depthWrite: false }));
+      sp.position.set(Math.cos(a) * rr, 0.3, Math.sin(a) * rr); sp.scale.set(0.7, 0.9, 1); g.add(sp);
+      steams.push({ sp, bx: Math.cos(a) * rr, bz: Math.sin(a) * rr, ph: i / 6 });
+    }
+  }
+  telegraphs.push({ t: 0, dur, mesh: g, ring, inner, disc, phase: vrand(TAU), alt, x, z, radius, owner, onDone, color, kind, cracksMat, steams });
 }
 function updateTelegraphs(dt) {
   for (let i = telegraphs.length - 1; i >= 0; i--) {
@@ -5975,6 +6395,14 @@ function updateTelegraphs(dt) {
     tg.inner.scale.setScalar(tg.radius * (0.2 + 0.8 * u + 0.03 * Math.sin(gameTime * 16 + tg.phase)));
     tg.disc.material.opacity = 0.11 + 0.17 * u + 0.03 * Math.sin(gameTime * 18 + tg.phase);
     tg.ring.material.opacity = 0.55 + 0.45 * Math.abs(Math.sin(gameTime * 12 + tg.phase));
+    if (tg.kind === 'geyser') {
+      if (tg.cracksMat) tg.cracksMat.opacity = 0.55 + 0.45 * Math.abs(Math.sin(gameTime * 14 + tg.phase));
+      for (let k = 0; k < tg.steams.length; k++) {
+        const st = tg.steams[k], cyc = ((tg.t * 1.5 + st.ph) % 1);
+        st.sp.position.set(st.bx, 0.25 + cyc * 2.9, st.bz); st.sp.scale.set(0.55 + cyc * 0.9, 0.7 + cyc * 1.3, 1);
+        st.sp.material.opacity = 0.48 * Math.sin(cyc * Math.PI) * Math.min(1, tg.t / 0.12);
+      }
+    }
     if (tg.t >= tg.dur) {
       const cb = tg.onDone;
       disposeObject3D(tg.mesh); if (tg.mesh.parent) tg.mesh.parent.remove(tg.mesh);
@@ -6002,6 +6430,11 @@ function bombExplode(caster, x, z, alt, radius, dmg, power, comboKey = 'ff') {
     addBurst(x, gy + 3.4, z, 0xff5a1f, radius * 0.55, radius * 1.55, 0.75, 0.9);
     addBurst(x, gy + 5.4, z, 0xffb066, radius * 0.4, radius * 1.15, 0.85, 0.82);
     addBurst(x, gy + 7.0, z, 0xffe2b0, radius * 0.25, radius * 0.65, 0.9, 0.7);
+    // Vague 243 : anneau de flammes au sol + braises projetées + sol noirci quelques secondes.
+    spawnFireRing(x, alt, z, radius);
+    const scorchMat = new THREE.MeshBasicMaterial({ color: 0x150b07, transparent: true, opacity: 0.42, depthWrite: false });
+    const sc = new THREE.Mesh(ACTOR_GEO.decalDisc, scorchMat); sc.rotation.x = -Math.PI / 2; sc.rotation.z = vrand(TAU); sc.position.set(x, gy + 0.06, z); sc.scale.setScalar(radius * 0.9); zonesGroup.add(sc);
+    zones.push({ kind: 'fx', mesh: sc, t: 0, dur: 4.2, fromR: radius * 0.88, toR: radius * 0.96, op: 0.42 });
   }
   if (player && player.alt === alt) {
     const d = dist2d(player.x, player.z, x, z);
@@ -6052,9 +6485,40 @@ function createTornado(owner, x, z, alt, ux, uz, radius, power, echo) {
 function updateZones(dt) {
   for (let i = zones.length - 1; i >= 0; i--) {
     const z = zones[i];
+    // Vague 243 : gouttes, éclats de glace et feuilles (petits objets projetés puis retombés).
+    if (z.kind === 'drops') {
+      z.t += dt; const grav = z.grav || 7.5;
+      for (const d of z.drops) {
+        d.vy -= grav * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+        if (d.y < d.floor) { d.y = d.floor; d.vy = 0; d.vx *= 0.84; d.vz *= 0.84; d.rx = (d.rx || 0) * 0.8; d.rz = (d.rz || 0) * 0.8; }
+        if (d.sp) d.sp.position.set(d.x, d.y, d.z);
+        else if (d.mesh) { d.mesh.position.set(d.x, d.y, d.z); if (d.rx) d.mesh.rotation.x += d.rx * dt; if (d.rz) d.mesh.rotation.z += d.rz * dt; }
+      }
+      const fade = 1 - clamp(z.t / z.dur, 0, 1);
+      for (const d of z.drops) { const mm = d.sp ? d.sp.material : d.mesh.material; mm.opacity = (d.baseOp || 0.9) * fade; }
+      if (z.t >= z.dur) { if (z.group && z.group.parent) z.group.parent.remove(z.group); disposeObject3D(z.group); zones.splice(i, 1); }
+      continue;
+    }
+    // Vague 243, Cœur de Fournaise : anneau de flammes au sol + braises qui retombent.
+    if (z.kind === 'firering') {
+      z.t += dt; const u = clamp(z.t / z.dur, 0, 1), fade = Math.min(1, z.t / 0.06) * (1 - u);
+      z.group.rotation.y += dt * 0.9;
+      for (const f of z.flames) f.material.opacity = 0.9 * fade;
+      for (const em of z.embers) {
+        const cyc = ((em.ph + z.t * 0.95) % 1), rr = em.r0 * (1 + cyc * 0.5), a = em.a + z.t * 1.1;
+        em.sp.position.set(Math.cos(a) * rr, 0.5 + cyc * 4.2, Math.sin(a) * rr);
+        em.sp.material.opacity = 0.95 * fade * Math.sin(cyc * Math.PI);
+      }
+      if (z.t >= z.dur) { if (z.group.parent) z.group.parent.remove(z.group); disposeObject3D(z.group); zones.splice(i, 1); }
+      continue;
+    }
     if (z.kind === 'fx') {
       z.t += dt; const u = clamp(z.t / z.dur, 0, 1);
       if (z.jet) { const k = lerp(1, z.toR, u); z.mesh.scale.x = k; z.mesh.scale.z = k; z.mesh.material.opacity = z.op * (1 - u); }
+      else if (z.groupMats) {
+        const r = lerp(z.fromR, z.toR, 1 - (1 - u) * (1 - u)); z.mesh.scale.set(r, r, r);
+        for (const m of z.groupMats) m.opacity = z.op * (1 - u);
+      }
       else { const r = lerp(z.fromR, z.toR, 1 - (1 - u) * (1 - u)); z.mesh.scale.set(r, r, 1); z.mesh.material.opacity = z.op * (1 - u); }
       if (u >= 1) { if (z.ownGeo) z.ownGeo.dispose(); disposeObject3D(z.mesh); if (z.mesh.parent) z.mesh.parent.remove(z.mesh); zones.splice(i, 1); }
       continue;
@@ -6125,6 +6589,19 @@ function updateZones(dt) {
       z.mesh.position.set(z.x, gy + 1.02, z.z); z.mesh.rotation.y = Math.atan2(z.ux, z.uz);
       const fade = Math.max(0.25, Math.min(1, z.t / 0.08, (z.dur - z.t) / 0.14));
       z.arc.material.opacity = 0.6 * fade; z.foam.material.opacity = 0.55 * fade;
+      // Vague 243 : traînée d'eau au sol derrière la vague + flaques laissées sur le passage.
+      const lenW = Math.hypot(z.x - z.sx, z.z - z.sz);
+      z.trailG.position.set((z.x + z.sx) / 2, gy + 0.06, (z.z + z.sz) / 2);
+      z.trailG.rotation.y = Math.atan2(z.ux, z.uz);
+      z.trail.scale.set(z.r * 0.95 + 0.3 * Math.sin(z.t * 9), Math.max(0.4, lenW / 2 + 0.6), 1);
+      z.trailMat.opacity = Math.min(0.38, 0.42 * (1 - 0.55 * z.t / z.dur)) * fade;
+      z.trailAcc -= dt;
+      if (z.trailAcc <= 0) {
+        z.trailAcc = 0.11;
+        const pud = new THREE.Mesh(ACTOR_GEO.decalDisc, new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.42, depthWrite: false }));
+        pud.rotation.x = -Math.PI / 2; pud.position.set(z.x, gy + 0.07, z.z); pud.scale.setScalar(z.r * 0.66); zonesGroup.add(pud);
+        zones.push({ kind: 'fx', mesh: pud, t: 0, dur: 0.55, fromR: z.r * 0.66, toR: z.r * 0.98, op: 0.42 });
+      }
       z.tickT -= dt;
       if (z.tickT <= 0) {
         z.tickT = 0.07;
@@ -6140,11 +6617,17 @@ function updateZones(dt) {
             moveEntity(t, z.ux * z.push, z.uz * z.push, 0.35);
             if (t.alive) slowEntity(t, z.slowT, 1 - z.slow);
             spawnRing(t.x, surfaceY(z.alt, t.x, t.z) + 0.2, t.z, z.color, 0.3, 2.2, 0.32, { opacity: 0.9, additive: true });
+            // Vague 243 : gouttes bleues à l'impact et traînée d'eau au sol pendant le ralentissement.
+            if (t.alive) { t.wetT = z.slowT; t._wetAcc = 0; t._wetX = t.x; t._wetZ = t.z; }
+            spawnDrops(t.x, surfaceY(z.alt, t.x, t.z) + 0.5, t.z, 0x8fdcff, 5, 0.9, 0.45, 3.6);
           }
           if (state !== 'playing') return;
         }
       }
-      if (z.t >= z.dur || projOutOfBounds(z.alt, z.x, z.z)) { disposeObject3D(z.mesh); if (z.mesh.parent) z.mesh.parent.remove(z.mesh); zones.splice(i, 1); }
+      if (z.t >= z.dur || projOutOfBounds(z.alt, z.x, z.z)) {
+        if (z.trailG) { zonesGroup.remove(z.trailG); disposeObject3D(z.trailG); }
+        disposeObject3D(z.mesh); if (z.mesh.parent) z.mesh.parent.remove(z.mesh); zones.splice(i, 1);
+      }
       continue;
     }
     if (z.kind === 'braise' || z.kind === 'vve') {
@@ -6153,6 +6636,26 @@ function updateZones(dt) {
       if (z.ring) z.ring.material.opacity = 0.7 * fade;
       for (const s of z.puffs) s.material.opacity = (z.kind === 'braise' ? 0.42 : 0.36) * fade;
       z.mesh.rotation.y += dt * (z.kind === 'braise' ? 1.2 : 3.4);
+      // Vague 243 : braises en spirale (Nuage de Braise) ; silhouettes floues + gouttelettes en spirale (Brume Tourbillonnante).
+      if (z.kind === 'braise' && z.embers) {
+        for (let k = 0; k < z.embers.length; k++) {
+          const cyc = ((z.t * 0.42 + k * 0.19) % 1), ang = k * 1.1 + z.t * 1.7 + cyc * 2.4, rr = z.r * (0.2 + 0.6 * cyc);
+          const em = z.embers[k]; em.position.set(Math.cos(ang) * rr, 0.35 + cyc * 3.0, Math.sin(ang) * rr);
+          const es = 0.28 + 0.22 * Math.sin(cyc * Math.PI); em.scale.set(es, es * 1.25, 1); em.material.opacity = fade * (0.35 + 0.6 * Math.sin(cyc * Math.PI));
+        }
+      }
+      if (z.kind === 'vve' && z.shadows) {
+        for (let k = 0; k < z.shadows.length; k++) {
+          const a = k / z.shadows.length * TAU + z.t * 0.45, rr = z.r * (0.32 + 0.3 * Math.sin(z.t * 0.7 + k * 1.3));
+          const sh = z.shadows[k]; sh.position.set(Math.cos(a) * rr, 1.0 + 0.12 * Math.sin(z.t * 2 + k), Math.sin(a) * rr);
+          sh.material.opacity = 0.30 * fade * (0.8 + 0.2 * Math.sin(z.t * 1.7 + k));
+        }
+        for (let k = 0; k < z.swirls.length; k++) {
+          const cyc = ((z.t * 0.55 + k * 0.125) % 1), a = k * 0.9 - z.t * 2.2 + cyc * 3.0, rr = z.r * (0.85 - cyc * 0.6);
+          const sw = z.swirls[k]; sw.position.set(Math.cos(a) * rr, 0.4 + cyc * 1.6, Math.sin(a) * rr);
+          sw.material.opacity = 0.6 * fade * Math.sin(cyc * Math.PI);
+        }
+      }
       z.tickT -= dt;
       if (z.tickT <= 0) {
         z.tickT = 0.5;
@@ -6192,6 +6695,7 @@ function updateZones(dt) {
       z.x = pt.x; z.z = pt.z;
       const gy = surfaceY(z.alt, z.x, z.z);
       z.mesh.position.set(z.x, gy, z.z); z.mesh.rotation.y += dt * 10;
+      if (z.head) { z.head.rotation.y = -z.mesh.rotation.y + Math.sin(z.phase * 1.2) * 0.45; z.head.position.x = Math.sin(z.phase * 0.9) * z.r * 0.25; } // la tête de serpent regarde devant, pas en tornade
       const pulse = 1 + 0.07 * Math.sin(gameTime * 20 + z.x);
       z.cone.scale.x = z.r * 0.9 * pulse; z.cone.scale.z = z.r * 0.9 * pulse;
       for (const t of combatants) {
@@ -6254,7 +6758,7 @@ function castObsidianRain(e) {
   spawnRing(pt.x, gy + 0.15, pt.z, color, 1.0, RAIN_SPREAD + 0.2, 1.2, { opacity: 0.35 });
   const dmgBase = RAIN_DMG_BASE * powerScale(e) * (1 + (e.up.sharpPct || 0));
   const castId = ++rainCastSeq;
-  const scatter = () => { const a = rand(TAU), rr = Math.sqrt(Math.random()) * RAIN_SPREAD; return clampToWalkablePoint(alt, pt.x + Math.cos(a) * rr, pt.z + Math.sin(a) * rr, 0.2); };
+  const scatter = () => { const a = rand(TAU), rr = Math.sqrt(grandom()) * RAIN_SPREAD; return clampToWalkablePoint(alt, pt.x + Math.cos(a) * rr, pt.z + Math.sin(a) * rr, 0.2); };
   const dropLance = (lx, lz, delay) => {
     spawnTelegraph(lx, lz, alt, RAIN_RADIUS, delay + 0.18, color, e);
     scheduleUlt(delay, () => spawnFallingLance(e, lx, lz, alt, dmgBase, RAIN_RADIUS, color, castId));
@@ -6499,6 +7003,23 @@ function updateStatusEffects(dt) {
     }
     if (e.frenzyTime > 0) e.frenzyTime = Math.max(0, e.frenzyTime - dt);
     if (e.slowTime > 0) { e.slowTime = Math.max(0, e.slowTime - dt); if (e.slowTime <= 0) e.slowMul = 0.85; }
+    // Vague 243 : les ennemis repoussés par la Lame de Marée laissent une traînée d'eau au sol et des gouttes bleues.
+    if (e.wetT > 0) {
+      e.wetT = Math.max(0, e.wetT - dt);
+      e._wetAcc = (e._wetAcc || 0) - dt;
+      if (e._wetAcc <= 0) {
+        const moved = Math.hypot(e.x - (e._wetX ?? e.x), e.z - (e._wetZ ?? e.z));
+        if (moved > 0.06) {
+          e._wetX = e.x; e._wetZ = e.z; e._wetAcc = 0.09;
+          const gyW = surfaceY(e.alt, e.x, e.z) + 0.065;
+          const pud = new THREE.Mesh(ACTOR_GEO.decalDisc, new THREE.MeshBasicMaterial({ color: 0x5cc4ff, transparent: true, opacity: 0.5, depthWrite: false }));
+          pud.rotation.x = -Math.PI / 2; pud.position.set(e.x, gyW, e.z); pud.scale.setScalar(0.55); zonesGroup.add(pud);
+          zones.push({ kind: 'fx', mesh: pud, t: 0, dur: 0.5, fromR: 0.55, toR: 0.85, op: 0.5 });
+          e._dropAcc = (e._dropAcc || 0) - 1;
+          if (e._dropAcc <= 0) { e._dropAcc = 2; spawnDrops(e.x, surfaceY(e.alt, e.x, e.z) + 0.6, e.z, 0x8fdcff, 2, 0.5, 0.4, 2.6); }
+        } else { e._wetAcc = 0.03; }
+      }
+    }
     if (e.flash > 0) e.flash = Math.max(0, e.flash - dt);
     // Refonte session 1 : gel, aveuglement, recharge de la Surcharge, charges chargées.
     if (e.powerCd > 0) e.powerCd = Math.max(0, e.powerCd - dt);
@@ -6607,9 +7128,20 @@ function updatePickups(dt) {
    13. ENTRÉES, JOUEUR, DASH, PORTAILS, PIÈGES, COFFRE, BRUME, PULSES
    ===================================================================== */
 /* ---------- Caméra FPS : lacet (yaw) et tangage (pitch). yaw = PI regarde vers -Z (centre de l'île). ---------- */
-const camState = { yaw: Math.PI, pitch: 0, bobT: 0, recoil: 0, recoilVel: 0, lookId: null, lastLX: 0, lastLY: 0, lastPauseAt: 0, pendingUnlock: false, aimBlend: 0 };
-const input = { keys: new Set(), fire: false, autoFire: false, firePending: false, power: false, powerPending: false, joyX: 0, joyY: 0, joyId: null, simX: 0, simZ: 0, jump: false, locked: false, aiming: false };
+const camState = { yaw: Math.PI, pitch: 0, bobT: 0, recoil: 0, recoilVel: 0, lookId: null, lastLX: 0, lastLY: 0, lastPauseAt: 0, pendingUnlock: false, aimBlend: 0,
+  topReady: false, pos: new THREE.Vector3(), look: new THREE.Vector3(), aimLine: null, aimLinePos: null };
+/* Vue du dessus inclinée : élévation de la caméra mesurée depuis l'horizontale (55–65° demandés). */
+const TOP_PITCH_DEG = 58;
+const TOP_PITCH = TOP_PITCH_DEG * Math.PI / 180;
+const TOP_DIST = 21.5, TOP_FOV = 50;
+const input = { keys: new Set(), fire: false, autoFire: false, firePending: false, power: false, powerPending: false, joyX: 0, joyY: 0, joyId: null, simX: 0, simZ: 0, jump: false, locked: false, aiming: false,
+  mouseNdc: new THREE.Vector2(0, -0.12), mousePx: { x: innerWidth * 0.5, y: innerHeight * 0.34 }, aimJoyX: 0, aimJoyY: 0, aimFiring: false, aimJoyId: null };
 const tmpVec = new THREE.Vector3();
+const aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const raycaster = new THREE.Raycaster();
+const PRECISION_CRIT_MULT = 1.75;
+const BOT_PRECISION_CRIT_CHANCE = 0.06;
+let mouseAimOff = false; // simulations : désactive la visée souris pour piloter par API
 let mistTickT = 0;
 
 function getMoveInput() {
@@ -6644,10 +7176,18 @@ function pickAutoTarget(e, range = 28) {
 
 function computeMouseAim() {
   if (!player) return;
-  aimPlane.constant = -(player.y + 1.0);
+  // Souris au sol : le rayon écran coupe le plan horizontal du joueur ; le personnage vise et regarde ce point.
+  aimPlane.constant = -(player.y + 0.15);
   raycaster.setFromCamera(input.mouseNdc, camera);
   const hit = raycaster.ray.intersectPlane(aimPlane, tmpVec);
-  if (hit) { player.aimX = hit.x; player.aimZ = hit.z; }
+  if (hit) {
+    let tx = hit.x, tz = hit.z;
+    const rr = Math.hypot(tx, tz); if (rr > 80) { tx *= 80 / rr; tz *= 80 / rr; }
+    const dx = tx - player.x, dz = tz - player.z, d = Math.hypot(dx, dz);
+    if (d > 0.35) { player.aimX = tx; player.aimZ = tz; camState.yaw = Math.atan2(dx, dz); }
+  }
+  input.mousePx.x = clamp((input.mouseNdc.x * 0.5 + 0.5) * innerWidth, 0, innerWidth);
+  input.mousePx.y = clamp((-input.mouseNdc.y * 0.5 + 0.5) * innerHeight, 0, innerHeight);
 }
 
 function requestDash() {
@@ -6868,7 +7408,7 @@ function buildCrystalRainBeam() {
 }
 const RAIN_ALT_NAMES = ['les jardins (altitude 0)', 'les terrasses (altitude 1)', 'le sommet (altitude 2)'];
 function pickCrystalRainSpot() {
-  const alt = CRYSTAL_RAIN.forcedAlt != null ? CRYSTAL_RAIN.forcedAlt : (Math.random() < 0.45 ? 1 : (Math.random() < 0.55 ? 0 : 2));
+  const alt = CRYSTAL_RAIN.forcedAlt != null ? CRYSTAL_RAIN.forcedAlt : (grandom() < 0.45 ? 1 : (grandom() < 0.55 ? 0 : 2));
   CRYSTAL_RAIN.alt = alt;
   let sx, sz;
   if (alt === 2) { sx = -13; sz = 9; } else if (alt === 1) { sx = 0; sz = 34; } else { sx = 26; sz = 25; }
@@ -6916,7 +7456,7 @@ function updateObjectives(dt) {
     if (rainBeamCore) rainBeamCore.material.opacity = 0.24 + 0.1 * Math.sin(gameTime * 4.3);
     if (CRYSTAL_RAIN.spawnT <= 0 && CRYSTAL_RAIN.count < 46) {
       CRYSTAL_RAIN.spawnT = 0.55;
-      const a = rand(TAU), rr = Math.sqrt(Math.random()) * 15;
+      const a = rand(TAU), rr = Math.sqrt(grandom()) * 15;
       const pt = clampToWalkablePoint(CRYSTAL_RAIN.alt, CRYSTAL_RAIN.x + Math.cos(a) * rr, CRYSTAL_RAIN.z + Math.sin(a) * rr, 0.6);
       spawnPickup(CRYSTAL_RAIN.alt, pt.x, pt.z, crystalBaseXp(CRYSTAL_RAIN.alt) * 1.1, { temp: true });
       CRYSTAL_RAIN.count++;
@@ -6952,14 +7492,28 @@ function updatePlayer(dt) {
     p.dashT -= dt;
     const px0 = p.x, pz0 = p.z;
     moveEntity(p, p.dashDirX * p.dashSpeed * dt, p.dashDirZ * p.dashSpeed * dt, dt);
-    if (Math.random() < 0.75) spawnRing(px0, p.y + 0.1, pz0, 0x7df3ff, 0.25, 0.85, 0.25, { opacity: 0.45, additive: true });
+    if (vrand() < 0.75) spawnRing(px0, p.y + 0.1, pz0, 0x7df3ff, 0.25, 0.85, 0.25, { opacity: 0.45, additive: true });
   } else if (mv.len > 0.04) {
-    const sp = moveSpeedOf(p);
+    const precise = input.aiming && !isTouchUi();
+    const sp = moveSpeedOf(p) * (precise ? 0.62 : 1); // visée précise : déplacement plus lent
     moveEntity(p, mv.x * sp * dt, mv.z * sp * dt, dt);
     camState.bobT += dt * 7.4 * mv.len;
   }
-  p.facing = camState.yaw;
-  p.aimX = p.x + Math.sin(camState.yaw) * 15; p.aimZ = p.z + Math.cos(camState.yaw) * 15;
+  // Visée : souris au sol sur PC ; joystick droit (ou glissement) sur téléphone. Le personnage regarde vers la visée.
+  if (isTouchUi()) {
+    input.mousePx.x = innerWidth * 0.5; input.mousePx.y = innerHeight * 0.42;
+    if (Math.hypot(input.aimJoyX || 0, input.aimJoyY || 0) > 0.22) {
+      camState.yaw = normAngle(camState.yaw + input.aimJoyX * 2.5 * dt);
+    }
+    p.aimX = p.x + Math.sin(camState.yaw) * 14; p.aimZ = p.z + Math.cos(camState.yaw) * 14;
+  } else if (!mouseAimOff) {
+    computeMouseAim();
+  } else {
+    // Tests / simulations : la visée vient de setAimPoint / setLook / lookAt, pas de la souris.
+    if (!Number.isFinite(p.aimX) || !Number.isFinite(p.aimZ)) { p.aimX = p.x + Math.sin(camState.yaw) * 12; p.aimZ = p.z + Math.cos(camState.yaw) * 12; }
+    camState.yaw = Math.atan2(p.aimX - p.x, p.aimZ - p.z);
+  }
+  p.facing = Math.atan2(p.aimX - p.x, p.aimZ - p.z);
   // v147 : déblocage si le joueur est coincé dans une falaise ou un obstacle (téléportation, dash, chute).
   if (!p.onRamp) {
     if (p.alt < 2) { const rr0 = Math.hypot(p.x, p.z); if (rr0 < CLIFF_RMIN[p.alt]) { const k = CLIFF_RMIN[p.alt] / Math.max(rr0, 0.001); p.x *= k; p.z *= k; } }
@@ -6978,7 +7532,8 @@ function updatePlayer(dt) {
   if (tut.active) {
     const sid = (TUTORIAL_STEPS[tut.step] || {}).id;
     if (sid === 'climb' && p.alt >= 1) tutComplete('climb');
-    else if (sid === 'beam' && p.alt >= 1) {
+    else if (sid === 'beam') {
+      // Vague 243 : le faisceau se repère depuis n'importe quelle altitude (le tutoriel n'a plus d'étape « monter »).
       // Regarder vers le coffre (faisceau doré au sommet) : direction à ±24°.
       const ang = Math.atan2(CHEST.x - p.x, CHEST.z - p.z);
       let diff = ang - camState.yaw; while (diff > Math.PI) diff -= TAU; while (diff < -Math.PI) diff += TAU;
@@ -6987,7 +7542,7 @@ function updatePlayer(dt) {
   }
   // Tir : maintenir pour enchaîner les sorts ; un clic/tap bref est mis en file (firePending)
   // pour partir à l'image suivante même si le bouton a été relâché entre deux images.
-  if ((input.fire || input.autoFire || input.firePending) && p.fireTimer <= 0) {
+  if ((input.fire || input.aimFiring || input.autoFire || input.firePending) && p.fireTimer <= 0) {
     castSpell(p, null, null);
     triggerWeaponKick();
   }
@@ -7115,10 +7670,10 @@ function botCanSee(b, t) {
 }
 
 /* v241 : montée progressive des bots depuis le bas. Chaque bot naît à l'altitude 0 ; il monte d'abord aux
-   terrasses (60 s pour un niveau 8, jusqu'à 102 s pour un niveau 1), puis au sommet (135 s à 212 s).
+   terrasses (35 s pour un niveau 8, jusqu'à 70 s pour un niveau 1), puis au sommet (80 s à 136 s).
    La brume peut forcer la montée avant l'horaire si l'étage devient mortel. */
-const BOT_CLIMB_ALT1_T = 60, BOT_CLIMB_ALT1_STEP = 6;
-const BOT_CLIMB_ALT2_T = 135, BOT_CLIMB_ALT2_STEP = 11;
+const BOT_CLIMB_ALT1_T = 35, BOT_CLIMB_ALT1_STEP = 5;
+const BOT_CLIMB_ALT2_T = 80, BOT_CLIMB_ALT2_STEP = 8;
 function botClimbOpen(b) {
   const lv = clamp(8 - (b.level || 1), 0, 7);
   if (b.alt === 0) return gameTime >= BOT_CLIMB_ALT1_T + lv * BOT_CLIMB_ALT1_STEP;
@@ -7166,7 +7721,7 @@ function botThink(b, ai) {
     const onPlayer = countBotsOnPlayer(b);
     const cap = PLAYER_TARGET_CAP[b.alt] || 1;
     if (onPlayer >= cap) near = nearBot; // plafond atteint : seulement un autre bot s'il est visible
-    else if (nearBot && Math.random() < 0.62) near = nearBot; // les bots préfèrent se battre entre eux
+    else if (nearBot && grandom() < 0.62) near = nearBot; // les bots préfèrent se battre entre eux
     else near = nearPlayer;
   }
   if (!target && near) target = near;
@@ -7331,7 +7886,7 @@ function botThink(b, ai) {
             const d = dist2d(b.x, b.z, q.x, q.z);
             if (d < bd) { bd = d; pk = q; }
           }
-        } else if (!inside && r > 46 && gameTime - ai.gardenSince > 4 && Math.random() < 0.07) {
+        } else if (!inside && r > 46 && gameTime - ai.gardenSince > 4 && grandom() < 0.07) {
           let bd = 78;
           for (const q of pickups) {
             if (q.alt !== 0 || q.temp) continue;
@@ -7347,7 +7902,7 @@ function botThink(b, ai) {
       else {
         const a = Math.atan2(b.z, b.x) + rand(-1.4, 1.4);
         // Depuis le dessous (r < 41,5), on ressort ; depuis les jardins, on s'aventure parfois dessous.
-        const rr = b.alt === 0 ? (r < 41.5 ? rand(46, LEVEL_R[0] - 3.5) : (Math.random() < 0.4 ? rand(10, 36) : rand(LEVEL_INNER[0] + 3.5, LEVEL_R[0] - 3.0))) : rand(LEVEL_INNER[b.alt] + 3.5, LEVEL_R[b.alt] - 3.0);
+        const rr = b.alt === 0 ? (r < 41.5 ? rand(46, LEVEL_R[0] - 3.5) : (grandom() < 0.4 ? rand(10, 36) : rand(LEVEL_INNER[0] + 3.5, LEVEL_R[0] - 3.0))) : rand(LEVEL_INNER[b.alt] + 3.5, LEVEL_R[b.alt] - 3.0);
         const pt = clampToWalkablePoint(b.alt, Math.cos(a) * rr, Math.sin(a) * rr, 0.6);
         ai.goal = 'wander'; ai.goalX = pt.x; ai.goalZ = pt.z; ai.wanderT = 2.5;
       }
@@ -7388,7 +7943,7 @@ function botAvoidIncoming(b, dt, ai) {
     if (pr.kind === 'bomb') {
       // Bombe en vol : on sort de la zone visée avant l'explosion.
       if (dist2d(b.x, b.z, pr.tx, pr.tz) > pr.radius + 0.7) continue;
-      if (Math.random() > ai.dashChance * 0.5) continue;
+      if (grandom() > ai.dashChance * 0.5) continue;
       const bx = b.x - pr.tx, bz = b.z - pr.tz;
       startBotDash(b, bx || Math.cos(b.id), bz || Math.sin(b.id));
       return;
@@ -7398,7 +7953,7 @@ function botAvoidIncoming(b, dt, ai) {
     if (d > 7.5 || d < 0.2) continue;
     const approach = pr.vx * dx + pr.vz * dz;
     if (approach <= 0) continue;
-    if (Math.random() > ai.dashChance * 0.4) continue;
+    if (grandom() > ai.dashChance * 0.4) continue;
     // Esquive perpendiculaire au projectile, du côté qui éloigne du projectile.
     let px = -pr.vz, pz = pr.vx; const pl = Math.hypot(px, pz) || 1; px /= pl; pz /= pl;
     if (px * dx + pz * dz < 0) { px = -px; pz = -pz; }
@@ -7410,7 +7965,7 @@ function botAvoidIncoming(b, dt, ai) {
     if (tg.alt !== b.alt || tg.owner === b) continue;
     const dx = b.x - tg.x, dz = b.z - tg.z, d = Math.hypot(dx, dz);
     if (d > tg.radius + 0.9) continue;
-    if (Math.random() > ai.dashChance * 0.55) continue;
+    if (grandom() > ai.dashChance * 0.55) continue;
     startBotDash(b, dx || Math.cos(b.id), dz || Math.sin(b.id));
     return;
   }
@@ -7418,7 +7973,7 @@ function botAvoidIncoming(b, dt, ai) {
     if (o.alt !== b.alt || o.owner === b || !o.ult) continue;
     const dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz);
     if (d > o.radius + 1.0) continue;
-    if (Math.random() > ai.dashChance * 0.5) continue;
+    if (grandom() > ai.dashChance * 0.5) continue;
     startBotDash(b, dx || Math.cos(b.id), dz || Math.sin(b.id));
     return;
   }
@@ -7443,7 +7998,7 @@ function botMoveAndCast(b, dt) {
   } else { ai.trackX = null; ai.trackZ = null; }
   if (ai.reactT > 0) ai.reactT = Math.max(0, ai.reactT - dt);
   // Saut : les bots sautent parfois pour esquiver ou pendant une ruée.
-  if ((b.hopY || 0) <= 0 && (b.dashT > 0 || ai.goal === 'hunt' || ai.goal === 'flee' || ai.goal === 'ramp') && Math.random() < dt * 0.5) { b.jumpV = 5.4; }
+  if ((b.hopY || 0) <= 0 && (b.dashT > 0 || ai.goal === 'hunt' || ai.goal === 'flee' || ai.goal === 'ramp') && grandom() < dt * 0.5) { b.jumpV = 5.4; }
   if ((b.jumpV || 0) !== 0 || (b.hopY || 0) > 0) {
     b.jumpV = (b.jumpV || 0) - 22 * dt; b.hopY = (b.hopY || 0) + b.jumpV * dt;
     if (b.hopY <= 0) { b.hopY = 0; b.jumpV = 0; }
@@ -7592,7 +8147,7 @@ function botMoveAndCast(b, dt) {
       const ax = ai.trackX != null ? ai.trackX : target.x, az = ai.trackZ != null ? ai.trackZ : target.z;
       // Refonte session 3 : à l'altitude 0 (et sous la montagne), les tirs sur le joueur ratent souvent.
       const lowMiss = (b.alt === 0 && target.isPlayer) ? 1.3 : 1;
-      const off = (Math.random() + Math.random() - 1) * ai.inaccuracy * 1.5 * lowMiss;
+      const off = (grandom() + grandom() - 1) * ai.inaccuracy * 1.5 * lowMiss;
       const miss = ai.inaccuracy * (combo.zoneR ? 5.0 : 2.4) * lowMiss;
       let tx = ax + rand(-miss, miss), tz = az + rand(-miss, miss);
       let ddx = tx - b.x, ddz = tz - b.z, dd = Math.hypot(ddx, ddz) || 1;
@@ -7662,6 +8217,25 @@ let mapCtx = null;
 
 function updateEnvironmentAnimations(dt) {
   const t = gameTime;
+  // Toits en fondu : terrasses (niveau 1) quand le joueur est dans les jardins dessous ; sommet (niveau 2) quand il est en dessous.
+  let hideT1 = false, hideT2 = false;
+  if (state === 'playing' && player) {
+    const pr = Math.hypot(player.x, player.z);
+    hideT1 = player.alt === 0 && pr < 45.5;
+    hideT2 = player.alt < 2;
+  }
+  const kf = dt > 0 ? 1 - Math.exp(-dt * 9) : 1;
+  for (const rm of roofFadeMats) {
+    const hide = rm.tier === 1 ? hideT1 : hideT2;
+    if (rm.basic) {
+      const target = hide ? rm.base * 0.18 : rm.base;
+      rm.m.opacity += (target - rm.m.opacity) * kf;
+    } else {
+      const target = hide ? 0.16 : 1;
+      if (rm.faded !== hide) { rm.faded = hide; rm.m.transparent = hide; rm.m.depthWrite = !hide; rm.m.opacity = hide ? 0.18 : 1; rm.m.needsUpdate = true; }
+      if (hide) rm.m.opacity += (target - rm.m.opacity) * kf;
+    }
+  }
   for (const pm of portalMeshes) {
     pm.ring.rotation.y = t * 1.25 + pm.phase;
     pm.ring2.rotation.y = -t * 2.0 + pm.phase;
@@ -7699,6 +8273,15 @@ function updateActorVisuals(dt) {
     e.fallDrop = Math.max(0, (e.fallDrop || 0) - dt * 18);
     const bob = moving ? Math.abs(Math.sin(t * 9 + e.id * 1.3)) * 0.085 : Math.sin(t * 2.2 + e.id) * 0.028;
     e.mesh.position.set(e.x, e.y + e.fallDrop + (e.dashT > 0 ? 0.12 : 0) + (e.hopY || 0) + (e.ai ? (e.airY || 0) : 0), e.z);
+    // Ombre au sol sous chaque personnage : reste sur le sol de l'étage, rétrécit quand le personnage saute/dash.
+    if (e.blobShadow) {
+      const bs = e.blobShadow; bs.visible = true;
+      const airH = Math.max(0, (e.airY || 0)) + (e.dashT > 0 ? 0.5 : 0);
+      bs.position.set(e.x, surfaceY(e.alt, e.x, e.z) + 0.085, e.z);
+      const sc = clamp(1 - airH * 0.14, 0.55, 1) * (e.isPlayer ? 1.16 : 0.98);
+      bs.scale.setScalar(sc);
+      bs.material.opacity = 0.44 * clamp(1 - airH * 0.12, 0.45, 1);
+    }
     let desiredFace = Math.atan2(e.aimX - e.x, e.aimZ - e.z);
     if (!Number.isFinite(desiredFace)) desiredFace = e.facing;
     e.facing += normAngle(desiredFace - e.facing) * Math.min(1, dt * 14);
@@ -7713,6 +8296,47 @@ function updateActorVisuals(dt) {
     if (e.isPlayer) { const sc = 1.22 + 0.055 * Math.sin(t * 3); v.groundRing.scale.set(sc, sc, 1); }
     v.bubble.visible = e.shield > 0.5;
     if (v.bubble.visible) { v.bubble.rotation.y += dt * 0.8; v.bubble.rotation.x += dt * 0.4; v.bubble.material.opacity = 0.16 + 0.08 * Math.sin(t * 5); }
+    // Vague 243 : ennemi gelé dans un bloc de glace semi-transparent qui se fissure ; lanceur semi-transparent dans la Brume Tourbillonnante.
+    const inMael = zones.some((z) => z.kind === 'vve' && z.alt === e.alt && z.t > 0.05 && z.t < z.dur - 0.05 && dist2d(e.x, e.z, z.x, z.z) <= z.r + 0.2);
+    const frozen = !e.isPlayer && e.freeze > 0 && !!v.iceBlock;
+    const mode = frozen ? 1 : (inMael ? 2 : 0);
+    if (mode !== e._iceMode) {
+      e._iceMode = mode;
+      if (v.iceBlock) v.iceBlock.visible = frozen;
+      if (v.bodyMat) {
+        v.bodyMat.transparent = mode !== 0; v.bodyMat.opacity = frozen ? 0.55 : inMael ? 0.4 : 1; v.bodyMat.depthWrite = mode === 0;
+        v.bodyMat.color.setHex(frozen ? 0x9fdcff : inMael ? 0xdff2ff : 0xffffff);
+        v.bodyMat.needsUpdate = true;
+      }
+    }
+    if (frozen) {
+      const k = 1 + 0.03 * Math.sin(t * 30 + e.id);
+      v.iceBlock.scale.set(k, 1, 1 / k);
+      v.iceBlock.rotation.y = 0.22 + Math.sin(t * 7 + e.id) * 0.045;
+      if (v.iceCrackMat) v.iceCrackMat.opacity = 0.62 + 0.32 * Math.abs(Math.sin(t * 10 + e.id));
+    }
+    // Nuage de Braise : petites flammes sur les épaules des ennemis qui sont dedans.
+    if (!e.isPlayer) {
+      const inBraise = zones.some((z) => z.kind === 'braise' && z.alt === e.alt && z.t > 0.12 && z.t < z.dur - 0.3 && dist2d(e.x, e.z, z.x, z.z) <= z.r + 0.3);
+      if (inBraise && !e.braiseFx) {
+        const bg = new THREE.Group();
+        for (const s of [-1, 1]) {
+          const f1 = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff7a22, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+          f1.position.set(s * 0.74, 2.16, 0.06); f1.scale.set(0.62, 0.98, 1); bg.add(f1);
+          const f2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe08a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+          f2.position.set(s * 0.74, 2.46, 0.06); f2.scale.set(0.34, 0.62, 1); bg.add(f2);
+        }
+        bg.visible = false; e.mesh.add(bg); e.braiseFx = bg;
+      }
+      if (e.braiseFx) {
+        e.braiseFx.visible = inBraise;
+        if (inBraise) {
+          const fl = 1 + 0.16 * Math.sin(t * 19 + e.id * 2.1) + 0.08 * Math.sin(t * 31 + e.id);
+          e.braiseFx.scale.set(1, fl, 1);
+          e.braiseFx.children.forEach((c, ci) => { c.material.opacity = 0.78 + 0.18 * Math.sin(t * 23 + ci * 2 + e.id); c.material.rotation = Math.sin(t * 9 + ci + e.id) * 0.14; });
+        }
+      }
+    }
   }
 }
 
@@ -7791,54 +8415,56 @@ function updateCamera(dt) {
     viewGroup.visible = false;
     return;
   }
-  // ---- Caméra FPS : aux yeux du joueur, lacet + tangage ----
+  // ---- Vague 242 : vue du dessus inclinée (~58°), caméra douce derrière le joueur et décalée vers la visée ----
   const st = profile.settings;
-  // v240 : clic droit maintenu = visée précise (léger zoom, retour progressif en relâchant).
   const aimingNow = input.aiming && state === 'playing' && player.alive && !isTouchUi();
   camState.aimBlend = (camState.aimBlend || 0) + ((aimingNow ? 1 : 0) - (camState.aimBlend || 0)) * (1 - Math.exp(-dt * 14));
   if (camState.aimBlend < 0.002) camState.aimBlend = 0;
-  const targetFov = st.fov * (1 - 0.16 * camState.aimBlend);
-  if (Math.abs(camera.fov - targetFov) > 0.01) { camera.fov = targetFov; camera.updateProjectionMatrix(); }
-  const mv = getMoveInput();
-  const moving = state === 'playing' && player.alive && (mv.len > 0.1 || player.dashT > 0);
-  const grounded = player.grounded !== false;
-  const bob = st.bob && grounded && moving ? Math.sin(camState.bobT) * 0.026 : 0;
-  const bobX = st.bob && grounded && moving ? Math.cos(camState.bobT * 0.5) * 0.01 : 0;
-  // Recul de visée amorti (arme).
-  camState.recoilVel -= camState.recoil * 70 * dt + camState.recoilVel * 11 * dt;
-  camState.recoil += camState.recoilVel * dt * 3.2;
-  if (Math.abs(camState.recoil) < 0.0002 && Math.abs(camState.recoilVel) < 0.001) { camState.recoil = 0; camState.recoilVel = 0; }
-  // Anti-clipping murs : si la caméra entre dans le volume d'un obstacle, on la repousse doucement vers l'extérieur.
-  let camX = player.x + bobX, camZ = player.z;
-  for (let pass = 0; pass < 2; pass++) {
-    for (const o of OBSTACLES[player.alt]) {
-      if (o.type === 'chest') continue;
-      const odx = camX - o.x, odz = camZ - o.z, od = Math.hypot(odx, odz), minO = o.r + 0.3;
-      if (od < minO) { if (od > 0.001) { const k = minO / od; camX = o.x + odx * k; camZ = o.z + odz * k; } else { camX = o.x + minO; } }
-    }
+  const aim = camState.aimBlend;
+  const dist = (isTouchUi() ? TOP_DIST + 2.0 : TOP_DIST) * (1 - 0.17 * aim); // léger zoom en visée précise
+  const fy = Math.sin(camState.yaw), fz = Math.cos(camState.yaw);
+  const lead = 2.4 + aim * 1.8;
+  const px = player.x - fy * dist * Math.cos(TOP_PITCH);
+  const py = player.y + 1.1 + dist * Math.sin(TOP_PITCH) + Math.max(0, player.fallDrop || 0) * 0.25;
+  const pz = player.z - fz * dist * Math.cos(TOP_PITCH);
+  const lx = player.x + fy * lead, ly = player.y + 1.05, lz = player.z + fz * lead;
+  if (!camState.topReady) { camState.pos.set(px, py, pz); camState.look.set(lx, ly, lz); camState.topReady = true; }
+  else {
+    const kp = 1 - Math.exp(-dt * 8.5), kl = 1 - Math.exp(-dt * 11);
+    camState.pos.x += (px - camState.pos.x) * kp; camState.pos.y += (py - camState.pos.y) * kp; camState.pos.z += (pz - camState.pos.z) * kp;
+    camState.look.x += (lx - camState.look.x) * kl; camState.look.y += (ly - camState.look.y) * kl; camState.look.z += (lz - camState.look.z) * kl;
   }
-  // v151 : sur une rampe (montée vers le sommet par ex.), les bornes radiales de l'étage de départ ne s'appliquent pas :
-  // sinon la caméra serait repoussée à l'extérieur alors que le joueur monte vers le centre.
-  {
-    const camR = Math.hypot(camX, camZ);
-    if (!player.onRamp) {
-      if (player.alt < 2) {
-        const lo = CLIFF_RMIN[player.alt] + 0.15, hi = LEVEL_R[player.alt] - (player.alt === 0 ? 0.95 : 0.5);
-        if (camR < lo) { const k = lo / Math.max(camR, 0.001); camX *= k; camZ *= k; }
-        else if (camR > hi) { const k = hi / camR; camX *= k; camZ *= k; }
-      } else {
-        const hi = LEVEL_R[2] - 0.5;
-        if (camR > hi) { const k = hi / camR; camX *= k; camZ *= k; }
-      }
-    }
-  }
-  camera.position.set(camX, (player.y || 0) + (player.airY || 0) + EYE_H + bob + Math.max(0, player.fallDrop || 0) * 0.6, camZ);
   cameraShake = Math.max(0, cameraShake - dt * 2.9);
   let shX = 0, shY = 0;
-  if (st.shake && cameraShake > 0.001) { shX = (Math.random() - 0.5) * cameraShake * 0.045; shY = (Math.random() - 0.5) * cameraShake * 0.032; }
-  camera.rotation.order = 'YXZ';
-  camera.rotation.set(clamp(camState.pitch + camState.recoil + shY, -1.45, 1.45), camState.yaw + Math.PI + shX, 0);
-  updateWeaponView(dt, moving);
+  if (st.shake && cameraShake > 0.001) { shX = (vrand() - 0.5) * cameraShake * 0.55; shY = (vrand() - 0.5) * cameraShake * 0.42; }
+  camera.position.set(camState.pos.x + shX, camState.pos.y, camState.pos.z + shY);
+  camera.up.set(0, 1, 0);
+  camera.lookAt(camState.look.x, camState.look.y, camState.look.z);
+  const targetFov = (isTouchUi() ? TOP_FOV + 2 : TOP_FOV) * (1 - 0.10 * aim);
+  if (Math.abs(camera.fov - targetFov) > 0.01) { camera.fov = targetFov; camera.updateProjectionMatrix(); }
+  viewGroup.visible = false;
+  updateAimLine(aimingNow);
+}
+/* Trajectoire pointillée courte affichée uniquement pendant la visée précise (clic droit maintenu). */
+function updateAimLine(show) {
+  if (!camState.aimLine) {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(14 * 3);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const lm = new THREE.LineDashedMaterial({ color: 0xffe6a8, dashSize: 0.6, gapSize: 0.38, transparent: true, opacity: 0.95, depthTest: false });
+    camState.aimLine = new THREE.Line(geo, lm); camState.aimLine.frustumCulled = false; camState.aimLine.renderOrder = 15; camState.aimLine.visible = false;
+    scene.add(camState.aimLine); camState.aimLinePos = pos;
+  }
+  const L = camState.aimLine;
+  if (!show || !player || !player.alive) { L.visible = false; return; }
+  L.visible = true;
+  const fx = Math.sin(camState.yaw), fz = Math.cos(camState.yaw);
+  const gy = (player.y || 0) + 0.26;
+  const len = Math.min(14, Math.max(2.5, Math.hypot(player.aimX - player.x, player.aimZ - player.z)));
+  for (let i = 0; i < 14; i++) { const d = 1.1 + (len - 1.1) * (i / 13); camState.aimLinePos[i * 3] = player.x + fx * d; camState.aimLinePos[i * 3 + 1] = gy; camState.aimLinePos[i * 3 + 2] = player.z + fz * d; }
+  L.geometry.attributes.position.needsUpdate = true;
+  L.computeLineDistances();
+  L.material.opacity = 0.7 + 0.25 * Math.sin(performance.now() * 0.012);
 }
 
 /* ---------- Boussole (ruban en haut au centre) ---------- */
@@ -7996,22 +8622,25 @@ function drawMinimap() {
 const _retCache = { show: null, enemy: null, aiming: null, locked: null, marker: null };
 const _aimVec = new THREE.Vector3();
 function updateReticle() {
-  const show = state === 'playing' && !!player && player.alive;
+  const show = state === 'playing' && !!player && player.alive && !isTouchUi();
   if (show !== _retCache.show) { _retCache.show = show; dom.reticle.classList.toggle('active', show); }
-  const lock = show ? refreshAimLock() : null; // v240 : accroche douce téléphone (corps uniquement, cône 6–8°, ligne de vue)
-  const locked = !!(show && lock && lock.active);
-  const aiming = !!(show && input.aiming && !isTouchUi());
+  const lock = state === 'playing' ? refreshAimLock() : null; // accroche douce téléphone (corps uniquement, cône 6–8°, ligne de vue)
+  const locked = !!(state === 'playing' && lock && lock.active);
+  const aiming = !!(show && input.aiming);
   let onEnemy = false;
   if (show) {
-    const dir = dirFromYawPitch(camState.yaw, camState.pitch);
-    const oy = (player.y || 0) + (player.airY || 0) + EYE_H;
+    // Réticule au curseur souris : ennemi survolé = réticule rouge (lecture directe du plan de jeu).
+    const mx = input.mousePx.x, my = input.mousePx.y;
     for (const b of bots) {
       if (!b.alive || b.alt !== player.alt) continue;
-      const ox = b.x - player.x, oyv = ((b.y || 0) + (b.airY || 0) + 1.15) - oy, oz = b.z - player.z, od = Math.hypot(ox, oyv, oz) || 1;
-      if (od > 30) continue;
-      const dot = (ox * dir.x + oyv * dir.y + oz * dir.z) / od;
-      if (dot > 0.9962 && hasLineOfSight(player.alt, player.x, player.z, b.x, b.z)) { onEnemy = true; break; }
+      if (Math.hypot(b.x - player.x, b.z - player.z) > 34) continue;
+      _aimVec.set(b.x, (b.y || 0) + (b.airY || 0) + 1.2, b.z).project(camera);
+      if (_aimVec.z < -1 || _aimVec.z > 1) continue;
+      const sx = (_aimVec.x * 0.5 + 0.5) * innerWidth, sy = (-_aimVec.y * 0.5 + 0.5) * innerHeight;
+      if (Math.hypot(sx - mx, sy - my) < 48 && hasLineOfSight(player.alt, player.x, player.z, b.x, b.z)) { onEnemy = true; break; }
     }
+    dom.reticle.style.left = '0px'; dom.reticle.style.top = '0px';
+    dom.reticle.style.transform = `translate(${mx.toFixed(1)}px, ${my.toFixed(1)}px) translate(-50%, -50%)`;
   }
   if (onEnemy !== _retCache.enemy) { _retCache.enemy = onEnemy; dom.reticle.classList.toggle('enemy', onEnemy); }
   if (aiming !== _retCache.aiming) { _retCache.aiming = aiming; dom.reticle.classList.toggle('aiming', aiming); }
@@ -8123,28 +8752,24 @@ function frame(now) {
 function clearInput() {
   input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.power = false; input.powerPending = false; input.jump = false; input.aiming = false;
   input.joyId = null; input.joyX = 0; input.joyY = 0; input.simX = 0; input.simZ = 0;
+  input.aimJoyId = null; input.aimJoyX = 0; input.aimJoyY = 0; input.aimFiring = false;
   if (dom.joystickKnob) dom.joystickKnob.style.transform = 'translate(0px, 0px)';
+  if (dom.aimJoystickKnob) dom.aimJoystickKnob.style.transform = 'translate(0px, 0px)';
   if (dom.btnFire) dom.btnFire.classList.remove('pressed');
   camState.lookId = null; camState.aimBlend = 0;
 }
 
-/* Regard : souris (delta en pixels) ou doigt (delta écran) → lacet / tangage. */
+/* Regard : en vue du dessus, le glissement tactile fait tourner la caméra autour du joueur (le tangage reste fixe à 58°). */
 function applyLookDelta(dx, dy, scale) {
   if (state !== 'playing' || rotatingNow()) return;
-  const s = profile.settings.sens * scale * (1 - 0.45 * (camState.aimBlend || 0)), inv = profile.settings.invertY ? -1 : 1; // visée précise : sensibilité réduite de 45 %
+  const s = profile.settings.sens * scale * (1 - 0.45 * (camState.aimBlend || 0));
   camState.yaw = normAngle(camState.yaw - dx * s);
-  camState.pitch = clamp(camState.pitch - dy * s * inv, -1.42, 1.42);
+  camState.pitch = 0;
   if (tut.active && !tut.flags.look) { tut.lookAcc += Math.abs(dx) + Math.abs(dy); if (tut.lookAcc > 240) tutComplete('look'); }
 }
-function wantsPointerLock() {
-  if (state !== 'playing' || isTouchUi() || rotatingNow()) return false;
-  // Didacticiel : le bouton final se clique à la souris, on garde la souris libre.
-  return !(tut.active && ((TUTORIAL_STEPS[tut.step] || {}).id === 'briefing'));
-}
-function requestPointerLock() {
-  if (!wantsPointerLock() || !dom.canvas.requestPointerLock) return;
-  try { const res = dom.canvas.requestPointerLock(); if (res && typeof res.catch === 'function') res.catch(() => {}); } catch { /* capture refusée : le jeu reste jouable */ }
-}
+/* Vague 242 : plus de capture de souris (pas de pointer lock) — la souris vise directement au sol en vue du dessus. */
+function wantsPointerLock() { return false; }
+function requestPointerLock() { /* désactivé en vue du dessus */ }
 function exitPointerLock() {
   try {
     if (document.pointerLockElement) {
@@ -8210,6 +8835,32 @@ function bindJoystick() {
   joy.addEventListener('pointermove', (e) => { if (input.joyId !== e.pointerId) return; e.preventDefault(); e.stopPropagation(); update(e); });
   const end = (e) => { if (input.joyId !== e.pointerId) return; input.joyId = null; input.joyX = 0; input.joyY = 0; dom.joystickKnob.style.transform = 'translate(0px, 0px)'; };
   joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end); joy.addEventListener('lostpointercapture', end);
+
+  // Joystick droit (téléphone) : visée + tir. Incliner à droite/gauche fait pivoter la visée autour du joueur ;
+  // au-delà d'un petit seuil, le mage tire en continu. Aucun tir ne part tant que le doigt n'a pas bougé.
+  const ajoy = dom.aimJoystick, aknob = dom.aimJoystickKnob;
+  if (ajoy && aknob) {
+    const updateAim = (e) => {
+      const r = ajoy.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let nx = (e.clientX - cx) / (r.width * 0.32), ny = (e.clientY - cy) / (r.height * 0.32);
+      const l = Math.hypot(nx, ny); if (l > 1) { nx /= l; ny /= l; }
+      input.aimJoyX = nx; input.aimJoyY = ny;
+      input.aimFiring = Math.hypot(nx, ny) > 0.28;
+      if (state === 'playing' && tut.active && !tut.flags.look && Math.hypot(nx, ny) > 0.3) { tut.lookAcc += Math.abs(nx) * 40; if (tut.lookAcc > 240) tutComplete('look'); }
+      const travel = r.width * 0.28;
+      aknob.style.transform = `translate(${(nx * travel).toFixed(1)}px, ${(ny * travel).toFixed(1)}px)`;
+    };
+    ajoy.addEventListener('pointerdown', (e) => {
+      if (state !== 'playing') return;
+      e.preventDefault(); e.stopPropagation(); input.aimJoyId = e.pointerId;
+      try { ajoy.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      updateAim(e);
+    });
+    ajoy.addEventListener('pointermove', (e) => { if (input.aimJoyId !== e.pointerId) return; e.preventDefault(); e.stopPropagation(); updateAim(e); });
+    const aend = (e) => { if (input.aimJoyId !== e.pointerId) return; input.aimJoyId = null; input.aimJoyX = 0; input.aimJoyY = 0; input.aimFiring = false; aknob.style.transform = 'translate(0px, 0px)'; };
+    ajoy.addEventListener('pointerup', aend); ajoy.addEventListener('pointercancel', aend); ajoy.addEventListener('lostpointercapture', aend);
+  }
 
   // Boutons tactiles : TIR maintenu, DASH, SAUT. Ils ne font jamais tourner la caméra (propagation stoppée, capture du pointeur).
   const hold = (el, onDown, onUp) => {
@@ -8354,31 +9005,30 @@ function bindEvents() {
   window.addEventListener('blur', () => clearInput());
   document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') togglePause(true); });
 
-  // Souris : clic gauche = capture (pointer lock) + tir ; clic droit maintenu = visée précise (v240) ; mouvement capturé = regard.
+  // Souris (vue du dessus, sans capture) : la position du curseur vise au sol ; clic gauche = tir ; clic droit maintenu = visée précise.
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+    input.mousePx.x = e.clientX; input.mousePx.y = e.clientY;
+    input.mouseNdc.x = (e.clientX / innerWidth) * 2 - 1; input.mouseNdc.y = -(e.clientY / innerHeight) * 2 + 1;
+    if (state === 'playing' && tut.active && !tut.flags.look && !isTouchUi()) { tut.lookAcc += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0); if (tut.lookAcc > 240) tutComplete('look'); }
     if (state === 'playing' && input.locked && !rotatingNow()) applyLookDelta(e.movementX || 0, e.movementY || 0, 0.0023);
   });
   dom.canvas.addEventListener('pointerdown', (e) => {
     if ((e.pointerType || 'mouse') !== 'mouse' || state !== 'playing') return;
     if (e.button === 0) {
       pressFire();
-      if (!input.locked) requestPointerLock();
     } else if (e.button === 2) {
       e.preventDefault(); input.aiming = true;
-      if (!input.locked) requestPointerLock();
     }
   });
-  // Filet de sécurité souris : sous pointer lock, certains navigateurs/iframes ne délivrent pas pointerdown au canvas.
+  // Filet de sécurité souris (même sans capture, un clic sur le HUD/canvas déclenche le tir).
   document.addEventListener('mousedown', (e) => {
     if (state !== 'playing' || isTouchUi()) return;
-    if (e.target !== dom.canvas && document.pointerLockElement !== dom.canvas) return;
+    if (e.target !== dom.canvas) return;
     if (e.button === 0) {
       pressFire();
-      if (!input.locked) requestPointerLock();
     } else if (e.button === 2) {
       e.preventDefault(); input.aiming = true;
-      if (!input.locked) requestPointerLock();
     }
   });
   window.addEventListener('pointerup', (e) => {
@@ -8521,6 +9171,10 @@ window.__runefall = {
   get lastHit() { return lastHitInfo ? { ...lastHitInfo } : null; },
   get combatStats() { return { ...combatStats }; },
   setRandomCrit(v) { noRandomCrit = !v; return !noRandomCrit; },
+  // Vague 244 : hasards séparés (tests d'équilibrage : effets et Three.js ne consomment jamais le PRNG de jeu).
+  setGameSeed(v) { seedGame(v); return gameState; },
+  setVisualSeed(v) { fxState = (Number(v) >>> 0) || 0x9e3779b9; return fxState; },
+  visualRand(n = 1) { return vrand(n); },
   forceAimAssist(v) { pilotAssistOverride = v === 'on' ? 'on' : v === 'off' ? 'off' : null; return { ...refreshAimLock() }; },
   refreshAim() { return { ...refreshAimLock() }; },
   fireOnce() { if (!player || !player.alive) return null; const combo = comboOf(player).key; castSpell(player, null, null); triggerWeaponKick(); return { combo, lock: { ...aimLockState } }; },
@@ -8571,7 +9225,7 @@ window.__runefall = {
   },
   get pulse() { return { timer: pulse.timer, count: pulse.count, warn: pulse.warn }; }, get chest() { return { ...CHEST }; }, get relic() { return { ...RELIC }; }, get crystalRain() { return { ...CRYSTAL_RAIN }; }, get slot3() { return player ? { unlocked: !!player.slot3Unlocked, selected: !!player.selectedSlot3, loadout: player.loadout.slice() } : null; },
   get pickups() { return pickups; }, get traps() { return TRAPS; }, get clouds() { return clouds; }, get projectiles() { return projectiles; }, get obstacles() { return OBSTACLES; },
-  get orbs() { return orbs; }, get mushrooms() { return mushrooms; }, get zones() { return zones; }, get combos() { return COMBOS; }, get elements() { return ELEMENTS; }, get cards() { return POWER_DEFS; }, get fallingLances() { return fallingLances; }, get beams() { return beams; }, get ultTimers() { return ultTimers; },
+  get orbs() { return orbs; }, get mushrooms() { return mushrooms; }, get zones() { return zones; }, get combos() { return COMBOS; }, get basicSpells() { return BASIC_SPELLS; }, get elements() { return ELEMENTS; }, get cards() { return POWER_DEFS; }, get fallingLances() { return fallingLances; }, get beams() { return beams; }, get ultTimers() { return ultTimers; },
   get counts() { return { projectiles: projectiles.length, zones: zones.length, clouds: clouds.length, orbs: orbs.length, pickups: pickups.length, mushrooms: mushrooms.length, effects: effects.length, timers: ultTimers.length, falling: fallingLances.length }; },
   get talents() { return TALENT_TREES; }, get ultimates() { return ULTIMATES; }, get bonusDefs() { return BONUS_DEFS; }, get rarities() { return RARITIES; },
   get portals() { return PORTALS; }, get ramps() { return RAMPS; }, get levelY() { return LEVEL_Y; }, get endStats() { return endStats; },
@@ -8590,15 +9244,16 @@ window.__runefall = {
   resetDmgTotals() { for (const k of Object.keys(dmgTotals)) delete dmgTotals[k]; },
   los(alt, ax, az, bx, bz) { return hasLineOfSight(alt, ax, az, bx, bz); },
   teleportBot(i, x, z, alt) { const b = bots[i]; if (!b) return null; if (x != null) b.x = x; if (z != null) b.z = z; if (alt != null) { b.alt = alt; b.y = LEVEL_Y[alt]; } b.onRamp = null; return { x: b.x, z: b.z, alt: b.alt }; },
-  setLook(yaw, pitch = 0) { camState.yaw = yaw; camState.pitch = clamp(pitch, -1.42, 1.42); camState.recoil = 0; camState.recoilVel = 0; return { yaw: camState.yaw, pitch: camState.pitch }; },
+  mouseAim(on) { mouseAimOff = !on; return { mouseAim: !mouseAimOff }; },
+  setLook(yaw, pitch = 0) { camState.yaw = yaw; camState.pitch = 0; camState.recoil = 0; camState.recoilVel = 0; if (player) { player.aimX = player.x + Math.sin(yaw) * 12; player.aimZ = player.z + Math.cos(yaw) * 12; } return { yaw: camState.yaw, pitch: camState.pitch }; },
   look(dx, dy) { applyLookDelta(dx, dy, 0.0023); return { yaw: camState.yaw, pitch: camState.pitch }; },
   lookAt(x, y, z) {
     if (!player) return null;
-    const oy = (player.y || 0) + (player.airY || 0) + EYE_H;
-    const dx = x - player.x, dy = y - oy, dz = z - player.z;
-    const yaw = Math.atan2(dx, dz), pitch = Math.atan2(dy, Math.hypot(dx, dz));
-    camState.yaw = yaw; camState.pitch = clamp(pitch, -1.42, 1.42); camState.recoil = 0; camState.recoilVel = 0;
-    return { yaw, pitch };
+    const dx = x - player.x, dz = z - player.z;
+    const yaw = Math.atan2(dx, dz);
+    camState.yaw = yaw; camState.pitch = 0; camState.recoil = 0; camState.recoilVel = 0;
+    player.aimX = x; player.aimZ = z;
+    return { yaw, pitch: 0 };
   },
   teleport(x, z, alt) {
     if (!player) return null;
@@ -8606,24 +9261,71 @@ window.__runefall = {
     player.x = x; player.z = z;
     if (a !== player.alt) { player.alt = a; player.y = LEVEL_Y[a]; onAltitudeChanged(player, a); }
     player.airY = 0; player.jumpV = 0; player.fallDrop = 0; player.onRamp = null; player.grounded = false;
+    camState.topReady = false;
     return { x: player.x, z: player.z, alt: player.alt, y: player.y };
+  },
+  setAimPoint(x, z, snapCam = true) {
+    if (!player) return null;
+    player.aimX = x; player.aimZ = z; camState.yaw = Math.atan2(x - player.x, z - player.z);
+    if (snapCam) camState.topReady = false;
+    return { yaw: camState.yaw };
+  },
+  setAiming(v) { input.aiming = !!v; return input.aiming; },
+  mouseMove(x, y) { input.mousePx.x = x; input.mousePx.y = y; input.mouseNdc.x = (x / innerWidth) * 2 - 1; input.mouseNdc.y = -(y / innerHeight) * 2 + 1; return { x, y }; },
+  get playerState() { return player ? { level: player.level, xp: +player.xp.toFixed(2), loadout: player.loadout.slice(), comboKey: comboKeyResolved(player.loadout), comboName: comboOf(player).name, pendingElemChoices, pendingLevelUps, alt: player.alt, x: +player.x.toFixed(2), z: +player.z.toFixed(2), hp: +player.hp.toFixed(1), maxHp: player.maxHp, alive: player.alive, ultUnlocked: !!player.ultUnlocked, pw: { ...player.pw } } : null; },
+  get lastHit() { return lastHitInfo ? { ...lastHitInfo } : null; },
+  get botLevels() { return bots.map((b) => ({ name: b.name, level: b.level, base: b.baseLevel, alt: b.alt, comboKey: b.comboKey, loadout: b.loadout ? b.loadout.slice() : [] })); },
+  get roofFade() { return roofFadeMats.map((rm) => ({ tier: rm.tier, opacity: +rm.m.opacity.toFixed(2), transparent: !!rm.m.transparent, depthWrite: !!rm.m.depthWrite, base: rm.base })); },
+  pickElement(elem) {
+    if (state !== 'playing' || !currentOffer.length) return { ok: false, reason: 'no-offer' };
+    const idx = currentOffer.findIndex((c) => c.cat === 'elem' && c.key === elem);
+    if (idx < 0) return { ok: false, reason: 'not-in-offer', offer: currentOffer.map((c) => c.cat + ':' + c.key) };
+    const ok = resolveTalentChoice(idx, true);
+    return { ok, player: this.playerState };
+  },
+  get precisionInfo() { return { mult: PRECISION_CRIT_MULT, centerRadiusFrac: 0.45, botCritChance: BOT_PRECISION_CRIT_CHANCE, directCombos: [...DIRECT_AIM_COMBOS] }; },
+  matchInfo() {
+    const out = { cameraAngleDeg: TOP_PITCH_DEG, topPitch: TOP_PITCH_DEG, topDist: TOP_DIST, topFov: TOP_FOV, fovNow: +camera.fov.toFixed(2), pointerLock: wantsPointerLock(), roof: this.roofFade, precision: this.precisionInfo };
+    if (player) {
+      const dx = camera.position.x - player.x, dy = camera.position.y - (player.y + 1.1), dz = camera.position.z - player.z;
+      const horiz = Math.hypot(dx, dz);
+      out.angleMeasuredDeg = +(Math.atan2(dy, horiz) * 180 / Math.PI).toFixed(2);
+      out.distNow = +Math.hypot(dx, dy, dz).toFixed(2);
+      out.aimBlend = +(camState.aimBlend || 0).toFixed(2);
+      out.player = this.playerState;
+    }
+    out.botMaxLevelAtSpawn = spawnBotMaxLevel;
+    return out;
   },
   quiet(v) { simQuiet = !!v; return simQuiet; },
   usePower() { return tryUsePower(); },
   setElement(slot, elem) { return setPlayerElement(slot, elem); },
   cycleElement(slot) { return cycleElement(slot); },
   setLoadout(a, b, c) {
+    // API de test/captures : 1, 2 ou 3 éléments valides (les autres arguments sont ignorés).
     if (!player) return null;
-    const a2 = ELEMENTS[a] ? a : player.loadout[0], b2 = ELEMENTS[b] ? b : player.loadout[1];
-    if (c != null && ELEMENTS[c]) { player.slot3Unlocked = true; player.loadout = [a2, b2, c]; player.selectedSlot3 = true; }
-    else { player.loadout = [a2, b2]; player.selectedSlot3 = false; }
-    player.comboKey = comboKeyOfLoadout(player.loadout, player.selectedSlot3 && player.slot3Unlocked);
+    const arr = [];
+    for (const x of [a, b, c]) if (ELEMENTS[x]) arr.push(x);
+    if (!arr.length) arr.push('feu');
+    player.loadout = arr.slice(0, 3);
+    player.slot3Unlocked = player.loadout.length >= 3; player.selectedSlot3 = player.loadout.length >= 3;
+    player.comboKey = comboKeyResolved(player.loadout);
     const cb = comboOf(player); discoveredCombos.add(cb.key); updateHud(true); return { loadout: player.loadout.slice(), combo: cb.name, key: cb.key };
   },
   unlockSlot3(src = 'api') { return player ? unlockSlot3(player, src) : false; },
   toggleObjective() { toggleObjectiveChest(); return objectiveChest; },
   hudMarkers() { updateHudMarkers(); return { visible: dom.objectiveMarker ? !dom.objectiveMarker.classList.contains('hidden') : false, text: dom.objectiveText ? dom.objectiveText.textContent : '', alt: dom.objectiveAlt ? dom.objectiveAlt.textContent : '' }; },
-  addBot(comboKey, x, z, alt, tier = 'novice') { if (!player || !COMBOS[comboKey]) return null; const b = createBotEntity({ name: 'Test ' + comboKey, tier, combo: comboKey, level: 3, alt: alt == null ? player.alt : alt }); if (x != null) b.x = x; if (z != null) b.z = z; b.y = LEVEL_Y[b.alt]; b.alt = alt == null ? player.alt : alt; b.fireTimer = 99; b.ai.think = 99; b.ai.targetId = null; b.baseLevel = 1; b.level = 1; b.maxHp = 100; b.hp = 100; b.portraitNeutral = true; bots.push(b); combatants.push(b); freezeBots = true; return b; },
+  addBot(comboKey, x, z, alt, tier = 'novice') {
+    // Bot de test/capture : équipé du combo demandé (niveau 7, 3 éléments), immobile, 100 PV.
+    if (!player || !COMBOS[comboKey]) return null;
+    const b = createBotEntity({ name: 'Test ' + comboKey, tier, combo: comboKey, level: 7, alt: alt == null ? player.alt : alt });
+    if (x != null) b.x = x; if (z != null) b.z = z; b.alt = alt == null ? player.alt : alt; b.y = LEVEL_Y[b.alt];
+    b.fireTimer = 99; b.ai.think = 99; b.ai.targetId = null; b.baseLevel = 7; b.level = 7;
+    b.loadout = b.elemPlan.slice(); b.comboKey = comboKeyResolved(b.loadout);
+    b.maxHp = 100; b.hp = 100; b.portraitNeutral = true;
+    if (b.np) { b.np.lvl.textContent = 'Nv 7'; const dom = dominantElemOf(b); b.np.domEl = dom; b.np.elem.className = 'np-elem np-elem-' + dom; b.np.elem.style.color = ELEMENTS[dom].css; b.np.elem.innerHTML = ELEMENT_ICON_SVG[dom]; }
+    bots.push(b); combatants.push(b); freezeBots = true; return b;
+  },
   unfreezeBots() { freezeBots = false; return true; },
   freezeAI(v = true) { freezeBots = !!v; return freezeBots; },
   xp(amount) { if (player) gainXp(player, amount); return player ? { level: player.level, xp: player.xp, pending: pendingLevelUps } : null; },
@@ -8648,6 +9350,10 @@ window.__runefall = {
     const count = (g) => { let meshes = 0, cast = 0, sprites = 0, points = 0, geos = new Set(); g.traverse((o) => { if (o.isMesh) { meshes++; if (o.castShadow) cast++; if (o.geometry) geos.add(o.geometry); } else if (o.isSprite) sprites++; else if (o.isPoints) points++; }); return { meshes, cast, sprites, points, geos: geos.size }; };
     return { env: count(envGroup), actors: count(actorsGroup), pickups: count(pickupsGroup), projectiles: count(projectilesGroup), clouds: count(cloudsGroup), fx: count(fxGroup), mushrooms: count(mushroomsGroup), satellites: count(satellitesGroup), orbs: count(orbsGroup) };
   },
+  // Vague 243 (tests/captures uniquement) : met à jour les visuels d'acteurs et rend une image sans avancer le temps de jeu.
+  renderNow() { if (player) { updateActorVisuals(0); updateCamera(0); } renderer.render(scene, camera); return true; },
+  // Vague 243 (tests uniquement) : applique du poison à une cible pour vérifier qu'il ne se cumule jamais (un seul dot par entité).
+  testPoison(i, stacks = 1, duration = 3.2) { const t = i === 'player' ? player : (i === 'dummy' ? bots[bots.length - 1] : bots[i]); if (!t || !player) return null; applyPoison(t, stacks, player, duration); return { dot: t.dot ? { kind: t.dot.kind, dps: t.dot.dps, time: +t.dot.time.toFixed(2), maxTime: t.dot.maxTime } : null, heap: 1 }; },
   dash() { if (player && player.alive) requestDash(player); return player ? player.dashCharges : 0; },
   hurt(amount, kind = 'test') { if (player && player.alive) applyDamage(player, amount, null, { kind }); return player ? { hp: player.hp, alive: player.alive, state, swUsed: player.secondWindUsed, invuln: player.invuln } : null; },
   start() { startGame(); return state; },
@@ -8657,7 +9363,7 @@ window.__runefall = {
     const step = opts.step || 1 / 30; let remaining = seconds, guard = 0;
     while (remaining > 0.0001 && state === 'playing' && guard++ < 900000) {
       if (opts.autoTalents && currentOffer.length) {
-        const pickIdx = opts.talentPick != null ? opts.talentPick : Math.floor(Math.random() * currentOffer.length);
+        const pickIdx = opts.talentPick != null ? opts.talentPick : Math.floor(grandom() * currentOffer.length);
         resolveTalentChoice(Math.min(Math.max(0, pickIdx | 0), currentOffer.length - 1), true);
       }
       updateGame(step); remaining -= step;

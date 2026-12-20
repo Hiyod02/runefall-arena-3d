@@ -4,10 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#07131f" />
-  <title>Runefall Arena 3D — FPS magique</title>
+  <title>Runefall Arena 3D</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
   <link rel="stylesheet" href="style.css?v=240" />
+  <link rel="stylesheet" href="style-vue.css?v=244" />
 </head>
 <body class="menu-open">
   <!-- Écran de chargement -->
@@ -19,7 +20,8 @@
     </div>
   </div>
 
-  <canvas id="game-canvas" aria-label="Arène de Runefall Arena 3D en vue première personne"></canvas>
+  <canvas id="game-canvas" aria-label="Arène de Runefall Arena 3D en vue du dessus inclinée"></canvas>
+  <div id="safe-frame" aria-hidden="true"></div>
 
   <!-- Effets plein écran -->
   <div id="mist-edge" aria-hidden="true"></div>
@@ -37,7 +39,7 @@
   <div id="nameplates" aria-hidden="true"></div>
   <div id="reticle" aria-hidden="true"></div>
   <div id="aim-marker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <div id="lock-hint" class="hidden">Cliquez dans l'arène pour capturer la souris et tirer</div>
+  <div id="lock-hint" class="hidden" aria-hidden="true"></div>
 
   <!-- HUD de partie allégé (v150) : vie, XP et niveau, vivants, temps, brume, altitude, dash, éléments + recharge, objectif + distance -->
   <div id="hud" class="hidden" aria-label="Interface de combat">
@@ -70,6 +72,9 @@
         <button class="alt-chip" data-alt="2" type="button">2</button>
       </div>
     </section>
+    <!-- Indicateurs en bord d'écran : coffre du sommet et direction sûre quand la brume arrive -->
+    <div id="edge-chest" class="edge-ind edge-chest hidden" aria-hidden="true"><span class="edge-arrow" id="edge-chest-arrow">▲</span><span class="edge-ico"><img src="assets/ui/coffre-sommet.webp" alt="" draggable="false" /></span><span class="edge-label" id="edge-chest-dist">Coffre</span></div>
+    <div id="edge-safe" class="edge-ind edge-safe hidden" aria-hidden="true"><span class="edge-arrow" id="edge-safe-arrow">▲</span><span class="edge-ico"><img src="assets/ui/brume-zone.webp" alt="" draggable="false" /></span><span class="edge-label">Zone sûre</span></div>
 
     <!-- Objectif actuel avec distance (un seul marqueur) -->
     <div id="objective-marker" class="hud-marker hidden" aria-hidden="true">
@@ -81,24 +86,24 @@
       <div class="dash-copy"><strong>Dash</strong><span id="dash-text">Prêt</span></div>
     </div>
 
-    <!-- Éléments équipés (3 emplacements : le 3e se débloque au niveau 5 ou via le coffre), combinaison et recharge -->
-    <section id="elements-hud" class="elements-hud glass" aria-label="Éléments équipés">
+    <!-- Éléments : 1er choix au niveau 1, 2e au niveau 4, 3e au niveau 7 (cartes en bas, sans pause) -->
+    <section id="elements-hud" class="elements-hud glass" aria-label="Éléments débloqués">
       <div class="elem-slots">
-        <button id="slot-elem-1" class="elem-slot" type="button" aria-label="Changer le premier élément"><span class="elem-glyph" id="elem-glyph-1"></span><small id="elem-name-1">Feu</small><kbd>R</kbd></button>
+        <button id="slot-elem-1" class="elem-slot locked" type="button" aria-label="Premier élément (niveau 1)"><span class="elem-glyph" id="elem-glyph-1"><span class="elem-lock">🔒</span></span><small id="elem-name-1">Niv. 1</small><kbd>1</kbd></button>
         <span class="elem-link">+</span>
-        <button id="slot-elem-2" class="elem-slot" type="button" aria-label="Changer le second élément"><span class="elem-glyph" id="elem-glyph-2"></span><small id="elem-name-2">Feu</small><kbd>F</kbd></button>
+        <button id="slot-elem-2" class="elem-slot locked" type="button" aria-label="Deuxième élément (niveau 4)"><span class="elem-glyph" id="elem-glyph-2"><span class="elem-lock">🔒</span></span><small id="elem-name-2">Niv. 4</small><kbd>2</kbd></button>
         <span class="elem-link">+</span>
-        <button id="slot-elem-3" class="elem-slot locked" type="button" aria-label="Troisième élément (niveau 5 ou coffre du sommet)"><span class="elem-glyph" id="elem-glyph-3">🔒</span><small id="elem-name-3">Niv. 5</small><kbd>G</kbd></button>
+        <button id="slot-elem-3" class="elem-slot locked" type="button" aria-label="Troisième élément (niveau 7)"><span class="elem-glyph" id="elem-glyph-3"><span class="elem-lock">🔒</span></span><small id="elem-name-3">Niv. 7</small><kbd>3</kbd></button>
       </div>
       <div class="combo-info">
         <span class="combo-glyph" id="combo-glyph"></span>
         <div class="combo-copy">
-          <strong id="combo-name">Boule explosive</strong>
+          <strong id="combo-name">Éclat d’apprenti</strong>
           <div class="combo-cd"><i id="combo-cd-fill"></i></div>
         </div>
       </div>
     </section>
-    <button id="btn-power" class="power-btn glass locked" type="button" aria-label="Pouvoir majeur (E)"><span id="power-glyph">✦</span><span class="power-copy"><strong>Surcharge</strong><small id="power-text">Niv. 5</small></span><kbd>E</kbd></button>
+    <button id="btn-power" class="power-btn glass locked" type="button" aria-label="Pouvoir majeur (E)"><span id="power-glyph">✦</span><span class="power-copy"><strong>Surcharge</strong><small id="power-text">Verrouillée</small></span><kbd>E</kbd></button>
 
     <!-- Didacticiel en jeu : une consigne à la fois, validée par l'action -->
     <div id="tuto-box" class="tuto-box glass hidden" aria-live="polite">
@@ -113,6 +118,10 @@
     <!-- Contrôles tactiles -->
     <div id="joystick" class="joystick" aria-label="Joystick de déplacement">
       <div class="joystick-base"><div id="joystick-knob" class="joystick-knob"></div></div>
+    </div>
+    <div id="aim-joystick" class="joystick aim-joystick" aria-label="Joystick droit : viser et tirer">
+      <div class="joystick-base"><div id="aim-joystick-knob" class="joystick-knob"></div><span class="aim-joy-ico">✦</span></div>
+      <small>VISER · TIRER</small>
     </div>
     <div id="touch-actions">
       <button id="btn-jump" class="touch-btn jump-btn" type="button" aria-label="Sauter"><span class="touch-icon">⤒</span><small>SAUT</small></button>
@@ -149,8 +158,8 @@
         </div>
         <div class="m2-top-right">
           <div class="m2-wallet" aria-label="Monnaies gagnées en jouant uniquement">
-            <span class="m2-cur m2-coin" title="Pièces gagnées en jouant"><i class="m2-cur-ico">●</i><strong id="menu-coins">0</strong><small>pièces</small></span>
-            <span class="m2-cur m2-shard" title="Éclats gagnés en jouant"><i class="m2-cur-ico">◆</i><strong id="menu-shards">0</strong><small>éclats</small></span>
+            <span class="m2-cur m2-coin" title="Pièces gagnées en jouant"><i class="m2-cur-ico"><img src="assets/ui/monnaie-pieces.webp" alt="Pièces" draggable="false" /></i><strong id="menu-coins">0</strong><small>pièces</small></span>
+            <span class="m2-cur m2-shard" title="Éclats gagnés en jouant"><i class="m2-cur-ico"><img src="assets/ui/monnaie-eclats.webp" alt="Éclats" draggable="false" /></i><strong id="menu-shards">0</strong><small>éclats</small></span>
           </div>
           <button id="btn-menu-fullscreen" class="m2-icon-btn" type="button" aria-label="Passer en plein écran" title="Plein écran">⛶</button>
           <button id="btn-settings" class="m2-icon-btn m2-settings" type="button" aria-label="Paramètres" title="Paramètres">⚙</button>
@@ -160,25 +169,25 @@
       <nav class="m2-left" aria-label="Navigation du menu">
         <div class="m2-left-main">
           <button id="btn-combos" class="m2-nav m2-nav-grimoire" type="button">
-            <span class="m2-nav-ico" aria-hidden="true">✦</span>
+            <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-grimoire.webp" alt="" draggable="false" /></span>
             <span class="m2-nav-txt"><strong>Grimoire des sorts</strong><small id="menu-combos-count">0 / 16 connus</small></span>
           </button>
           <button id="btn-rewards" class="m2-nav" type="button">
-            <span class="m2-nav-ico" aria-hidden="true">◆</span>
+            <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-recompenses.webp" alt="" draggable="false" /></span>
             <span class="m2-nav-txt"><strong>Récompenses</strong><small id="menu-rewards-count">Niveau 0</small></span>
           </button>
           <button id="btn-missions" class="m2-nav" type="button">
-            <span class="m2-nav-ico" aria-hidden="true">✓</span>
+            <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-missions.webp" alt="" draggable="false" /></span>
             <span class="m2-nav-txt"><strong>Missions</strong><small id="menu-missions-count">0 à récupérer</small></span>
           </button>
         </div>
         <div class="m2-left-bottom">
           <button id="btn-collection" class="m2-nav m2-nav-alt" type="button">
-            <span class="m2-nav-ico" aria-hidden="true">♞</span>
+            <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-heros.webp" alt="" draggable="false" /></span>
             <span class="m2-nav-txt"><strong>Héros</strong><small id="menu-collection-count">1 / 6</small></span>
           </button>
           <button id="btn-shop" class="m2-nav m2-nav-alt" type="button">
-            <span class="m2-nav-ico" aria-hidden="true">◈</span>
+            <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-boutique.webp" alt="" draggable="false" /></span>
             <span class="m2-nav-txt"><strong>Boutique</strong><small>en éclats gagnés</small></span>
           </button>
         </div>
@@ -201,13 +210,13 @@
           <strong id="menu-next-choice-title">Niveau 1</strong>
           <span id="menu-next-choice-desc">Choisis ton premier élément dans le Grimoire.</span>
         </div>
-        <p class="m2-controls"><b>Clic droit maintenu</b> : visée précise<br /><b>Clic gauche</b> : tirer · <b>Échap</b> : pause</p>
+                  <p class="m2-controls"><b>ZQSD / flèches</b> : bouger · <b>Souris</b> : viser au sol<br /><b>Clic gauche</b> : tirer · <b>Clic droit maintenu</b> : visée précise · <b>Échap</b> : pause</p>
       </aside>
 
       <section class="m2-gear" id="menu-gear-slots" aria-label="Équipements équipés"></section>
 
       <button id="btn-combat" class="m2-play" type="button" aria-label="Jouer">
-        <span class="m2-play-ico" aria-hidden="true">▶</span>
+        <span class="m2-play-ico" aria-hidden="true"><img src="assets/ui/menu-jouer.webp" alt="" draggable="false" /></span>
         <span class="m2-play-txt"><strong>JOUER</strong><small>Entrer dans l'arène</small></span>
       </button>
     </div>
@@ -288,7 +297,7 @@
     <div class="panel-shell glass">
       <header class="panel-head">
         <div><div class="modal-kicker" id="collection-kicker">HÉROS</div><h2 id="collection-title">Héros & tenues</h2></div>
-        <div class="panel-head-right"><span class="shards-pill">◆ <strong id="collection-shards">0</strong> éclats</span><button id="btn-collection-close" class="btn-ghost small" type="button">Retour</button></div>
+        <div class="panel-head-right"><span class="shards-pill"><img class="cur-ico-img" src="assets/ui/monnaie-eclats.webp" alt="Éclats" /> <strong id="collection-shards">0</strong> éclats</span><button id="btn-collection-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
       <p class="collection-note hidden" id="collection-note"></p>
       <div class="collection-body">
@@ -311,7 +320,7 @@
     <div class="panel-shell glass">
       <header class="panel-head">
         <div><div class="modal-kicker">INVENTAIRE</div><h2>Équipement du mage</h2></div>
-        <div class="panel-head-right"><span class="shards-pill">◆ <strong id="inventory-shards">0</strong> éclats</span><button id="btn-inventory-close" class="btn-ghost small" type="button">Retour</button></div>
+        <div class="panel-head-right"><span class="shards-pill"><img class="cur-ico-img" src="assets/ui/monnaie-eclats.webp" alt="Éclats" /> <strong id="inventory-shards">0</strong> éclats</span><button id="btn-inventory-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
       <div class="inv-body">
         <aside class="inv-equipped" id="inv-equipped"></aside>
@@ -334,7 +343,7 @@
     <div class="panel-shell glass rm-shell">
       <header class="panel-head">
         <div><div class="modal-kicker">RÉCOMPENSES DE COMPTE</div><h2>Paliers & écoles</h2></div>
-        <div class="panel-head-right"><span class="shards-pill">◆ <strong id="rewards-shards">0</strong> éclats</span><button id="btn-rewards-close" class="btn-ghost small" type="button">Retour</button></div>
+        <div class="panel-head-right"><span class="shards-pill"><img class="cur-ico-img" src="assets/ui/monnaie-eclats.webp" alt="Éclats" /> <strong id="rewards-shards">0</strong> éclats</span><button id="btn-rewards-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
       <div id="rewards-list" class="rm-list"></div>
     </div>
@@ -345,7 +354,7 @@
     <div class="panel-shell glass rm-shell">
       <header class="panel-head">
         <div><div class="modal-kicker">MISSIONS</div><h2>Objectifs de l'arène</h2></div>
-        <div class="panel-head-right"><span class="shards-pill">◆ <strong id="missions-shards">0</strong> éclats</span><button id="btn-missions-close" class="btn-ghost small" type="button">Retour</button></div>
+        <div class="panel-head-right"><span class="shards-pill"><img class="cur-ico-img" src="assets/ui/monnaie-eclats.webp" alt="Éclats" /> <strong id="missions-shards">0</strong> éclats</span><button id="btn-missions-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
       <div id="missions-list" class="rm-list"></div>
     </div>
@@ -361,8 +370,8 @@
       <div class="settings-grid">
         <div class="set-help" aria-label="Aide des contrôles">
           <strong>Commandes</strong>
-          <span class="desktop-help">PC : <b>ZQSD / WASD</b> bouger · <b>Souris</b> regarder · <b>Clic gauche</b> tirer · <b>Clic droit maintenu</b> visée précise (zoom, sensibilité réduite, baguette centrée) · <b>Maj</b> dash · <b>Espace</b> saut · <b>Échap</b> pause</span>
-          <span class="mobile-help">Téléphone : <b>Joystick</b> bouger · <b>Glisser</b> regarder · <b>TIR / DASH / SAUT</b> · l'aide accroche le <b>corps</b> des ennemis dans le viseur ; relève le viseur sur la tête pour un critique.</span>
+          <span class="desktop-help">PC (vue du dessus) : <b>ZQSD / WASD / flèches</b> bouger · <b>Souris</b> viser au sol · <b>Clic gauche</b> tirer · <b>Clic droit maintenu</b> visée précise (léger zoom, déplacement ralenti, dispersion réduite, trajectoire pointillée) · <b>Maj</b> dash · <b>Espace</b> saut · <b>Échap</b> pause. Critique de précision : tir direct au centre de la cible = ×1,75 (chiffre doré).</span>
+          <span class="mobile-help">Téléphone : <b>Joystick gauche</b> bouger · <b>Joystick droit</b> viser et tirer · <b>Glisser</b> tourner la caméra · <b>DASH / SAUT</b> · l'aide douce accroche le centre du corps dans un cône de 6 à 8°, à portée et en ligne de vue réelle ; elle se coupe dès qu'un obstacle passe entre vous.</span>
         </div>
         <label class="set-row"><span>Sensibilité souris / tactile <b id="val-sens">1,0</b></span><input id="set-sens" type="range" min="0.3" max="2.5" step="0.05" value="1" /></label>
         <label class="set-row"><span>Champ de vision <b id="val-fov">78°</b></span><input id="set-fov" type="range" min="70" max="90" step="1" value="78" /></label>
@@ -447,6 +456,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=240&r=3"></script>
+  <script type="module" src="script.js?v=244&r=1"></script>
 </body>
 </html>
