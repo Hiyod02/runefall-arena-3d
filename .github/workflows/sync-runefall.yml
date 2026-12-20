@@ -6,15 +6,26 @@ on:
 permissions:
   contents: write
 jobs:
-  marker:
+  sync:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Marker
+      - name: Fetch and commit game files
         run: |
-          echo test > .wf-test.txt
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add .wf-test.txt
-          git commit -m 'Tmp: workflow test marker'
+          set -euo pipefail
+          fetch() {
+            out="$1"; shift
+            for u in "$@"; do curl -fsSL --retry 5 --retry-delay 3 "$u"; done | tr -d "\r\n " | base64 -d > "$out"
+          }
+          fetch index.html https://paste.rs/wbCDU
+          fetch style.css https://paste.rs/teaF8 https://paste.rs/YyNfz https://paste.rs/iwtxi https://paste.rs/z8oym
+          fetch README.md https://paste.rs/dpt9x
+          fetch RAPPORT-FPS.md https://paste.rs/mQJng https://paste.rs/XN60C
+          fetch script.js https://paste.rs/Jck6x https://paste.rs/O8W0R https://paste.rs/A3lmX https://paste.rs/oDwcL https://paste.rs/NBxZd https://paste.rs/dEi5O https://paste.rs/Rpg4Z https://paste.rs/FvhCM https://paste.rs/MGCjE https://paste.rs/jab3Z https://paste.rs/LInQn https://paste.rs/hc07M https://paste.rs/UfnHN
+          sha1sum index.html style.css README.md RAPPORT-FPS.md script.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html style.css README.md RAPPORT-FPS.md script.js
+          git rm -q .wf-test.txt .github/workflows/sync-runefall.yml
+          git commit -m "Runefall Arena 3D v240 : visee, critique tete, menu, Grimoire et bots qui partent du bas"
           git push
