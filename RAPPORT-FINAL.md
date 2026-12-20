@@ -1,6 +1,6 @@
 # Runefall Arena 3D — Rapport final (vague 244 : hasards séparés, rééquilibrage A/C, audit bots/brume, aide à la visée, sons, effets, mobile, didacticiel)
 
-Date : 20 décembre 2026. Version importée sur le dépôt GitHub public `Hiyod02/runefall-arena-3d` (branche `main`) le 20 décembre 2026 ; rien n'a été publié sur itch.io ni sur un site. Branche locale `freebuff/8d17e34ce4ab95f6c9abeeec` ; sauvegardes, archives zip, `tests/` et `captures/` restent locaux. `index.html` pointe `style-vue.css?v=244` et `script.js?v=244&r=1`.
+Date : 20 décembre 2026. Version importée sur le dépôt GitHub public `Hiyod02/runefall-arena-3d` (branche `main`) le 20 décembre 2026 ; rien n'a été publié sur itch.io ni sur un site. Branche locale `freebuff/8d17e34ce4ab95f6c9abeeec` ; sauvegardes, archives de sauvegarde, `tests/` et `captures/` restent locaux. `index.html` pointe `style-vue.css?v=244` et `script.js?v=244&r=1`.
 
 ## Sauvegarde et fichiers
 

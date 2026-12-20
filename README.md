@@ -1,6 +1,6 @@
 # Runefall Arena 3D — V3.2 (refonte session 3)
 
-FPS battle royale magique en HTML5 / Three.js (PC et téléphone). Version du jeu : **v230** (session 3 : bots élémentaires lisibles, équilibrage sur graines fixes, didacticiel refait en 8 étapes, finitions ; `index.html` pointe `style.css?v=230` et `script.js?v=230`). v188 = équilibrage d'origine de la session 3 ; v189–v191 = didacticiel ; v192–v221 = reprise de l'équilibrage du coffre (règles dans `script.js`) ; v222 = correctif de trajectoire des bots au bord des rampes ; v223–v229 = rééquilibrage des combinaisons (`vvf` nerfée, `vv` laissée d'origine) ; v230 = bots Vent découplés de `vv` (`BOT_VV`) et `vv` du joueur baissée. Mesures au § 10 de `RAPPORT-FPS.md`.
+FPS battle royale magique en HTML5 / Three.js (PC et téléphone). Version du jeu : **v244** (refonte session 3 ; `index.html` pointe `style.css?v=240`, `style-vue.css?v=244` et `script.js?v=244&r=1`). v188 = équilibrage d'origine de la session 3 ; v189–v191 = didacticiel ; v192–v221 = reprise de l'équilibrage du coffre (règles dans `script.js`) ; v222 = correctif de trajectoire des bots au bord des rampes ; v223–v229 = rééquilibrage des combinaisons (`vvf` nerfée, `vv` laissée d'origine) ; v230 = bots Vent découplés de `vv` (`BOT_VV`) et `vv` du joueur baissée ; v240 = visée, critique tête, nouveau menu, Grimoire, départs en bas et montée progressive ; v243 = rééquilibrage A/C, effets de sorts, Surcharge mobile, didacticiel ; v244 = hasard des effets séparé du jeu, A/C revérifiés, aide à la visée, sons et effets rejoués. Mesures : § 10 à 13 de `RAPPORT-FPS.md` ; rapport : `RAPPORT-FINAL.md`.
 
 ## Vague 244 — hasard des effets séparé du jeu, A/C revérifiés (non publiée)
 
@@ -95,12 +95,14 @@ Puis ouvrir http://localhost:8000/ (ou `index.html`).
 ## Fichiers du jeu
 
 - `index.html` — page et interface (écran de chargement inclus)
-- `style.css` — styles (v229)
-- `script.js` — logique et rendu du jeu (v229)
+- `style.css` — styles de base (v240)
+- `style-vue.css` — styles de la vue et du HUD (v244)
+- `script.js` — logique et rendu du jeu (v244)
+- `assets/` — icônes, héros, équipements et illustrations d'interface (55 images webp)
 - `chargement.webp` — illustration de l'écran de chargement (2048×1152, image d'origine)
 - `vendor/three.module.min.js` — Three.js r160
 
-Le dépôt contient directement les fichiers du jeu, ainsi que l'archive `runefall-arena-3d-v3.2.zip`, qui regroupe ces mêmes fichiers (sans `RAPPORT-FPS.md`).
+Le dépôt contient directement les fichiers du jeu, ainsi que l'archive `runefall-arena-3d-v3.2.zip`, régénérée en v244 : elle regroupe le `README.md` et les fichiers du jeu (`index.html`, `style.css`, `style-vue.css`, `script.js`, `assets/`, `chargement.webp`, `vendor/three.module.min.js`), sans les rapports (`RAPPORT-FPS.md`, `RAPPORT-FINAL.md`) ni `FICHE-ITCH.md`.
 
 ## Commandes
 
