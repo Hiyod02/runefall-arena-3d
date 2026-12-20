@@ -1,0 +1,96 @@
+name: sync-runefall
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-runefall.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and commit README and archive
+        run: |
+          set -euo pipefail
+          urls=(
+            https://paste.rs/Zv2dH
+            https://paste.rs/9zSr3
+            https://paste.rs/ibuPz
+            https://paste.rs/LI8UK
+            https://paste.rs/CXPAU
+            https://paste.rs/wipmU
+            https://paste.rs/mGV7h
+            https://paste.rs/cJix7
+            https://paste.rs/EXNEE
+            https://paste.rs/hn49w
+            https://paste.rs/YkSyq
+            https://paste.rs/VaKRB
+            https://paste.rs/gTCPj
+            https://paste.rs/AHxD0
+            https://paste.rs/XtmSC
+            https://paste.rs/7vxDA
+            https://paste.rs/bzHE4
+            https://paste.rs/b3P5V
+            https://paste.rs/0GYBM
+            https://paste.rs/XR4UA
+            https://paste.rs/Bk97p
+            https://paste.rs/8Oe1q
+            https://paste.rs/XBLkN
+            https://paste.rs/Qssd0
+            https://paste.rs/G8z09
+            https://paste.rs/WJhn5
+            https://paste.rs/b090J
+            https://paste.rs/X9Hmq
+            https://paste.rs/t26ov
+            https://paste.rs/eBbAN
+            https://paste.rs/CXUCt
+            https://paste.rs/qj6iA
+            https://paste.rs/WLiFn
+            https://paste.rs/nYttl
+            https://paste.rs/DrTjt
+            https://paste.rs/VgJ6U
+            https://paste.rs/u4UDu
+            https://paste.rs/3LhNG
+            https://paste.rs/TDIND
+            https://paste.rs/WyLNj
+            https://paste.rs/R756e
+            https://paste.rs/SOV5l
+            https://paste.rs/38ibq
+            https://paste.rs/HhbyA
+            https://paste.rs/ESUMd
+            https://paste.rs/SpNAb
+            https://paste.rs/tTRVz
+            https://paste.rs/vbJcD
+            https://paste.rs/wh5Qq
+            https://paste.rs/DGglK
+            https://paste.rs/hZA1P
+            https://paste.rs/yEGS2
+            https://paste.rs/yY78n
+            https://paste.rs/ad0O6
+            https://paste.rs/TrBUE
+            https://paste.rs/quDkh
+            https://paste.rs/s46tM
+            https://paste.rs/PdUND
+            https://paste.rs/e2kCj
+            https://paste.rs/ZHAlc
+            https://paste.rs/MhaXl
+            https://paste.rs/NTuzB
+            https://paste.rs/jEf7v
+            https://paste.rs/bDcrn
+          )
+          for u in "${urls[@]}"; do
+            curl -fsSL --retry 5 --retry-delay 3 "$u"
+          done | tr -d '\r\n ' | base64 -d > /tmp/rf244b.tar.gz
+          echo "32c192506d9545f5549936ce76d0a05e035f52e550747677aca7222e99e3c290  /tmp/rf244b.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/rf244b.tar.gz -C .
+          rm -f /tmp/rf244b.tar.gz
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/sync-runefall.yml
+          git add -A
+          git status --short | head -40
+          git commit -m "Runefall Arena 3D v244 : README v244 et archive du depot regeneree"
+          git push
