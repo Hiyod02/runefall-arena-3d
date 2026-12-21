@@ -914,9 +914,9 @@ const dom = {
   menuPseudo: $('menu-pseudo'), menuLevel: $('menu-account-level'), menuXpFill: $('menu-account-xp-fill'), menuXpText: $('menu-account-xp-text'), menuCoins: $('menu-coins'),
   menuHeroCanvas: $('menu-hero-canvas'), menuHeroStage: $('menu-hero-stage'), menuCharName: $('menu-char-name'), menuCharPassive: $('menu-char-passive'), menuGearSlots: $('menu-gear-slots'),
   btnRewards: $('btn-rewards'), btnMissions: $('btn-missions'), btnShop: $('btn-shop'),
-  grimoire: $('grimoire'), grimoireViewport: $('grimoire-viewport'), grimoireWorld: $('grimoire-world'), grimoireEdges: $('grimoire-edges'), grimoireNodes: $('grimoire-nodes'),
+  grimoire: $('grimoire'), grimoireTree: $('grimoire-tree'), grimoireNodes: $('grimoire-nodes'),
   grimoireSheet: $('grimoire-sheet'), grimoireSheetBody: $('grimoire-sheet-body'), grimoireSheetClose: $('btn-grimoire-sheet-close'), grimoireProgress: $('grimoire-progress'), grimoireBanner: $('grimoire-banner'),
-  btnGrimoireClose: $('btn-grimoire-close'), btnGrimoireRecenter: $('btn-grimoire-recenter'), btnGrimoireZoomIn: $('btn-grimoire-zoom-in'), btnGrimoireZoomOut: $('btn-grimoire-zoom-out'),
+  btnGrimoireClose: $('btn-grimoire-close'),
   rewards: $('rewards'), rewardsList: $('rewards-list'), btnRewardsClose: $('btn-rewards-close'), missions: $('missions'), missionsList: $('missions-list'), btnMissionsClose: $('btn-missions-close'),
   setAssistOn: $('set-assist-on'), setAssistStrength: $('set-assist-strength'),
   collectionKicker: $('collection-kicker'), collectionTitle: $('collection-title'), collectionNote: $('collection-note')
@@ -3524,6 +3524,7 @@ function closeSubPanels() {
   for (const el of [dom.collection, dom.inventory, dom.settings, dom.combos, dom.grimoire, dom.rewards, dom.missions, dom.confirmModal]) if (el) el.classList.add('hidden');
   document.body.classList.remove('sub-open');
   if (dom.grimoireSheet) dom.grimoireSheet.classList.remove('open');
+  if (dom.grimoire) dom.grimoire.classList.remove('has-sheet');
   confirmAction = null;
 }
 /* Écran simple des combinaisons découvertes (menu) : 10 combinaisons à 3 éléments + rappel des 6 à 2 éléments. */
@@ -3549,9 +3550,9 @@ function renderCombosScreen() {
   dom.combosGrid.innerHTML = html;
 }
 /* =====================================================================
-   v240 — GRIMOIRE DES SORTS : arbre en réseau (nœuds, branches, états, fiche)
+   Arbre des pouvoirs simplifié : 3 rangées par niveau de partie + fiche en bas
    ===================================================================== */
-/* Icônes originales du Grimoire : une silhouette distincte par sort (SVG inline 24×24). */
+/* Icônes originales de secours (SVG inline 24×24) ; les assets WebP du Drive restent prioritaires. */
 const GR_ICONS = {
   ff: '<circle cx="12" cy="13" r="6"/><path d="M12 4v3M5 7l2 2M19 7l-2 2M12 13v-3M9.5 13.5c0-1.4 1-2.4 2.5-3.2 1.5.8 2.5 1.8 2.5 3.2"/>',
   ee: '<path d="M3 8c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0M3 13c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0M8 19h8M13 16l3 3-3 3"/>',
@@ -3571,133 +3572,87 @@ const GR_ICONS = {
   vve: '<path d="M4 8c4-4 12-4 16 0s0 7-5 7-6-2-10 0"/><path d="M7 12c3-2 8-2 11 1M6 17c3 2 9 2 12-1M9 20c2 1 5 1 7-.5"/><circle cx="17" cy="7" r="1.2"/>'
 };
 Object.assign(ICON_PATHS, GR_ICONS);
-function grimoireIcon(node) { return node.id === 'start' ? 'apprenti' : (GR_ICONS[node.id] ? node.id : 'apprenti'); }
-const GR_WORLD_W = 1640, GR_WORLD_H = 850, GR_OX = 820, GR_OY = 400;
+const GR_NODE_COLORS = {
+  ff: '#ffb066', ee: '#8fd8ff', vv: '#c4ffe4', fe: '#f1f7fa', fv: '#ffc27a', ev: '#b6f2ff',
+  fff: '#ff7a45', eee: '#7cc4ff', vvv: '#d6fff0', ffe: '#ffb27a', ffv: '#ffa64d',
+  eef: '#9ceaff', eev: '#c2f4ff', vvf: '#ffd08a', vve: '#c8ecff', fev: '#e6c8ff'
+};
+/* Trois rangées horizontales : niveau 1 (3 sorts à un élément), niveau 4 (3 combinaisons à 2 éléments), niveau 7 (10 combinaisons à 3 éléments). */
+const GR_ROW_DEFS = [
+  { level: 1, id: 'r1', title: 'Niv. 1 — ton premier élément', sub: '1er élément choisi en partie', ids: ['ff', 'ee', 'vv'] },
+  { level: 4, id: 'r2', title: 'Niv. 4 — ton deuxième élément', sub: '2e élément choisi en partie', ids: ['fe', 'fv', 'ev'] },
+  { level: 7, id: 'r3', title: 'Niv. 7 — ton troisième élément', sub: '3e élément choisi en partie', ids: TRIPLE_COMBO_LIST.slice() }
+];
 const GRIMOIRE_NODES = [
-  { id: 'start', key: null, x: 0, y: 60, level: 0, branch: 'start', icon: 'apprenti', color: '#ffd67d' },
-  { id: 'ff', key: 'ff', x: -450, y: 60, level: 1, elem: 'feu', branch: 'feu', color: '#ff9a52' },
-  { id: 'ee', key: 'ee', x: 450, y: 60, level: 1, elem: 'eau', branch: 'eau', color: '#6fc9ff' },
-  { id: 'vv', key: 'vv', x: 0, y: 270, level: 1, elem: 'vent', branch: 'vent', color: '#a9f5d0' },
-  { id: 'fe', key: 'fe', x: 0, y: -70, level: 4, req: ['feu', 'eau'], branch: 'mix', color: '#f1f7fa' },
-  { id: 'fv', key: 'fv', x: -320, y: 185, level: 4, req: ['feu', 'vent'], branch: 'mix', color: '#ffc27a' },
-  { id: 'ev', key: 'ev', x: 320, y: 185, level: 4, req: ['eau', 'vent'], branch: 'mix', color: '#b6f2ff' },
-  { id: 'fff', key: 'fff', x: -720, y: -80, level: 7, elem: 'feu', branch: 'feu', color: '#ff7a45' },
-  { id: 'eee', key: 'eee', x: 720, y: -80, level: 7, elem: 'eau', branch: 'eau', color: '#7cc4ff' },
-  { id: 'vvv', key: 'vvv', x: 0, y: 390, level: 7, elem: 'vent', branch: 'vent', color: '#d6fff0' },
-  // Combinaisons mixtes à 3 éléments (niveau 7) : entre les branches, les plus puissantes en haut.
-  { id: 'eef', key: 'eef', x: 250, y: -325, level: 7, req: ['eau', 'eau', 'feu'], branch: 'mix', color: '#9ceaff' },
-  { id: 'fev', key: 'fev', x: 0, y: -195, level: 7, req: ['feu', 'eau', 'vent'], branch: 'mix', color: '#e6c8ff' },
-  { id: 'ffv', key: 'ffv', x: -250, y: -325, level: 7, req: ['feu', 'feu', 'vent'], branch: 'mix', color: '#ffa64d' },
-  { id: 'ffe', key: 'ffe', x: -565, y: -325, level: 7, req: ['feu', 'feu', 'eau'], branch: 'mix', color: '#ffb27a' },
-  { id: 'vvf', key: 'vvf', x: -380, y: -195, level: 7, req: ['vent', 'vent', 'feu'], branch: 'mix', color: '#ffd08a' },
-  { id: 'eev', key: 'eev', x: 565, y: -325, level: 7, req: ['eau', 'eau', 'vent'], branch: 'mix', color: '#c2f4ff' },
-  { id: 'vve', key: 'vve', x: 380, y: -195, level: 7, req: ['vent', 'vent', 'eau'], branch: 'mix', color: '#c8ecff' }
+  { id: 'ff', key: 'ff', level: 1, elem: 'feu', color: GR_NODE_COLORS.ff },
+  { id: 'ee', key: 'ee', level: 1, elem: 'eau', color: GR_NODE_COLORS.ee },
+  { id: 'vv', key: 'vv', level: 1, elem: 'vent', color: GR_NODE_COLORS.vv },
+  { id: 'fe', key: 'fe', level: 4, req: ['feu', 'eau'], color: GR_NODE_COLORS.fe },
+  { id: 'fv', key: 'fv', level: 4, req: ['feu', 'vent'], color: GR_NODE_COLORS.fv },
+  { id: 'ev', key: 'ev', level: 4, req: ['eau', 'vent'], color: GR_NODE_COLORS.ev },
+  ...TRIPLE_COMBO_LIST.map((k) => ({ id: k, key: k, level: 7, req: COMBOS[k].triple.slice(), color: GR_NODE_COLORS[k] }))
 ];
-const GRIMOIRE_EDGES = [
-  ['start', 'ff', '#ff9a52'], ['start', 'ee', '#6fc9ff'], ['start', 'vv', '#a9f5d0'],
-  ['ff', 'fff', '#ff7a45'], ['ee', 'eee', '#3fa9ff'], ['vv', 'vvv', '#8ff0c4'],
-  ['ff', 'fe', '#ffd0a0'], ['ee', 'fe', '#b8e4ff'], ['ff', 'fv', '#ffb066'], ['vv', 'fv', '#c8ffb0'], ['ee', 'ev', '#8fd8ff'], ['vv', 'ev', '#c4ffe4'],
-  ['fe', 'ffe', '#ffc48a'], ['ff', 'ffe', '#ff9a52'], ['ff', 'ffv', '#ff9a52'], ['fv', 'ffv', '#ffb066'],
-  ['fe', 'eef', '#9ceaff'], ['ee', 'eef', '#6fc9ff'], ['ee', 'eev', '#6fc9ff'], ['ev', 'eev', '#b6f2ff'],
-  ['fv', 'vvf', '#ffc27a'], ['vv', 'vvf', '#a9f5d0'], ['ev', 'vve', '#b6f2ff'], ['vv', 'vve', '#a9f5d0'],
-  ['fe', 'fev', '#e6c8ff'], ['fv', 'fev', '#ffc27a'], ['ev', 'fev', '#b6f2ff']
-];
-const grView = { x: 0, y: 0, scale: 1, fitScale: 0.4, minScale: 0.12, maxScale: 2.4, pointers: new Map(), panning: false, last: null, pinch: 0, lastMid: null, bound: false };
 let grimoireSelected = null;
 function grimoireNode(id) { return GRIMOIRE_NODES.find((n) => n.id === id) || null; }
+/* Recette affichée : un seul élément au niveau 1 (« Feu ×1 »), l'élément seul n'est jamais compté deux fois. */
 function grimoireReq(node) {
-  if (node.level === 0) return [];
-  if (node.req) return node.req;
-  if (node.elem) return node.level === 1 ? [node.elem, node.elem] : [node.elem, node.elem, node.elem];
+  if (node.level === 1) return node.elem ? [node.elem] : [];
+  if (node.req) return node.req.slice();
+  if (node.elem) return [node.elem, node.elem, node.elem];
   return [];
 }
-function grimoireStateOf(node, prog) {
-  if (node.level === 0) return 'discovered';
-  const reqs = [...new Set(grimoireReq(node))];
-  const complete = reqs.every((e) => prog.chosen.includes(e));
-  if (complete && node.level <= prog.tier) return 'discovered';
-  const missingForNode = reqs.filter((e) => !prog.chosen.includes(e));
-  // Halo : nœud du prochain palier (débloqué par le prochain choix d'école), avec au plus un élément manquant.
-  if (prog.nextLevel != null && node.level === prog.nextLevel && missingForNode.length <= 1) return 'next';
-  return 'locked';
+/* État affiché uniquement : les sorts découverts viennent de profile.combosFound / discoveredCombos (aucune progression persistante). */
+function grimoireIsFound(node, found = combosFoundSet()) {
+  if (!node || !COMBOS[node.key]) return false;
+  if (found.has(node.id) || found.has(node.key)) return true;
+  if (node.level === 1) {
+    if (found.has(node.elem)) return true;
+    for (const k of found) {
+      const c = COMBOS[k];
+      if (!c) continue;
+      const els = c.triple || c.pair || [];
+      if (els.includes(node.elem)) return true;
+    }
+  }
+  return false;
 }
-function grimoireDiscoveredCount() {
-  const prog = accountProgression();
-  return GRIMOIRE_NODES.filter((n) => n.id !== 'start' && grimoireStateOf(n, prog) === 'discovered').length;
-}
-function elementPillsHtml(req, withNames = false) {
-  if (!withNames) return req.map((e) => `<span class="gr-pill" style="--ec:${ELEMENTS[e].css}"><i></i></span>`).join('');
-  // Vague 245 (revue visuelle) : une seule pastille « Feu ×2 » au lieu de « Feu Feu » dans les fiches.
+function grimoireStateOf(node, found = combosFoundSet()) { return grimoireIsFound(node, found) ? 'discovered' : 'locked'; }
+function grimoireDiscoveredCount(found = combosFoundSet()) { return GRIMOIRE_NODES.filter((n) => grimoireIsFound(n, found)).length; }
+/* Pastilles colorées : « Feu ×1 » pour un sort à un élément, « Feu » + « Eau » pour deux éléments, « Feu ×2 » + « Eau » sinon. */
+function elementPillsHtml(req) {
   const counts = new Map();
-  for (const e of req) counts.set(e, (counts.get(e) || 0) + 1);
-  return [...counts.entries()].map(([e, n]) => `<span class="gr-pill" style="--ec:${ELEMENTS[e].css}"><i></i>${ELEMENTS[e].name}${n > 1 ? ` ×${n}` : ''}</span>`).join('');
-}
-function grimoireFit() {
-  const vp = dom.grimoireViewport; if (!vp) return;
-  const w = Math.max(1, vp.clientWidth), h = Math.max(1, vp.clientHeight);
-  const baseFit = clamp(Math.min((w - 28) / GR_WORLD_W, (h - 24) / GR_WORLD_H), 0.12, 1.3);
-  const touch = isTouchUi();
-  // Vague 245 (revue visuelle) : sur téléphone, ouvrir le Grimoire sur une échelle lisible (0,73 ; 0,68 sous 800 px) centrée sur le départ ; le joueur déplace/zoome pour explorer.
-  const s = clamp(touch ? Math.max(baseFit, innerWidth < 800 ? 0.68 : 0.73) : baseFit, 0.12, 1.3);
-  grView.fitScale = s; grView.minScale = baseFit * 0.72; grView.scale = s;
-  const cx = touch ? GR_OX : GR_WORLD_W / 2, cy = touch ? GR_OY + 100 : GR_WORLD_H / 2;
-  grView.x = w / 2 - cx * s; grView.y = h / 2 - cy * s;
-  applyGrimoireTransform();
-}
-function applyGrimoireTransform() {
-  if (dom.grimoireWorld) dom.grimoireWorld.style.transform = `translate(${grView.x.toFixed(2)}px, ${grView.y.toFixed(2)}px) scale(${grView.scale.toFixed(4)})`;
-}
-function zoomGrimoireAt(clientX, clientY, factor) {
-  const vp = dom.grimoireViewport; if (!vp) return;
-  const r = vp.getBoundingClientRect(), px = clientX - r.left, py = clientY - r.top;
-  const wx = (px - grView.x) / grView.scale, wy = (py - grView.y) / grView.scale;
-  grView.scale = clamp(grView.scale * factor, grView.minScale, grView.maxScale);
-  grView.x = px - wx * grView.scale; grView.y = py - wy * grView.scale;
-  applyGrimoireTransform();
+  for (const e of req) if (ELEMENTS[e]) counts.set(e, (counts.get(e) || 0) + 1);
+  const entries = [...counts.entries()];
+  const showOne = entries.length === 1;
+  return entries.map(([e, n]) => `<span class="gr-pill" style="--ec:${ELEMENTS[e].css}" title="${ELEMENTS[e].name} ×${n}"><i></i><span>${ELEMENTS[e].name}${showOne || n > 1 ? ` ×${n}` : ''}</span></span>`).join('');
 }
 function renderGrimoire(resetView = false) {
-  if (!dom.grimoireNodes || !dom.grimoireWorld) return;
-  const prog = accountProgression();
-  const states = {}; let disc = 0;
-  for (const n of GRIMOIRE_NODES) { states[n.id] = grimoireStateOf(n, prog); if (n.id !== 'start' && states[n.id] === 'discovered') disc++; }
-  const xy = {};
-  for (const n of GRIMOIRE_NODES) xy[n.id] = { x: GR_OX + n.x, y: GR_OY + n.y };
-  dom.grimoireEdges.innerHTML = GRIMOIRE_EDGES.map(([a, b, col]) => {
-    const A = xy[a], B = xy[b]; if (!A || !B) return '';
-    const on = states[a] === 'discovered' && states[b] === 'discovered';
-    const near = on || states[a] === 'next' || states[b] === 'next';
-    return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${col}" stroke-width="${on ? 5 : 3.5}" stroke-linecap="round" opacity="${on ? 0.92 : near ? 0.55 : 0.22}"${near && !on ? ' stroke-dasharray="10 9"' : ''}/>`;
+  if (!dom.grimoireNodes) return;
+  const found = combosFoundSet();
+  const disc = grimoireDiscoveredCount(found);
+  const rowsHtml = GR_ROW_DEFS.map((rowDef, idx) => {
+    const cards = rowDef.ids.map((id) => {
+      const node = grimoireNode(id); if (!node) return '';
+      const com = COMBOS[node.key]; if (!com) return '';
+      const st = grimoireStateOf(node, found);
+      const isFound = st === 'discovered';
+      const req = grimoireReq(node);
+      const asset = comboAsset(node.key);
+      return `<button class="gr-card is-${isFound ? 'found' : 'locked'}${grimoireSelected === node.id ? ' sel' : ''}" type="button" data-node="${node.id}" style="--nc:${node.color}" aria-label="${com.name} — niveau ${node.level} en partie — ${isFound ? 'découvert' : 'à découvrir'}">
+        <span class="gr-card-ic"><img class="gr-ico-img" src="${asset}" alt="" draggable="false" /></span>
+        <strong class="gr-card-nm">${com.name}</strong>
+        <span class="gr-card-pills">${elementPillsHtml(req)}</span>
+      </button>`;
+    }).join('');
+    return `<section class="gr-row gr-row-${rowDef.id}" aria-label="${rowDef.title}">
+      <div class="gr-row-label"><strong>${rowDef.title}</strong><span>${rowDef.sub}</span></div>
+      <div class="gr-row-cards">${cards}</div>
+    </section>${idx < GR_ROW_DEFS.length - 1 ? '<div class="gr-row-arrow" aria-hidden="true">↓</div>' : ''}`;
   }).join('');
-  // Vague 242 : étiquettes des trois branches (Feu à gauche, Eau à droite, Vent en bas), à la couleur de leur élément.
-  const branchLabels = `<div class="gr-branch-label gr-bl-feu" style="left:140px;top:448px"><i></i>FEU</div><div class="gr-branch-label gr-bl-eau" style="left:1396px;top:448px"><i></i>EAU</div><div class="gr-branch-label gr-bl-vent" style="left:916px;top:684px"><i></i>VENT</div>`;
-  dom.grimoireNodes.innerHTML = branchLabels + GRIMOIRE_NODES.map((node) => {
-    const com = node.key ? COMBOS[node.key] : null;
-    const st = states[node.id];
-    // Vague 245 : tout le Grimoire est lisible (vraies icônes, noms et fiches), plus aucun « ??? ».
-    const nm = node.id === 'start' ? 'Apprenti' : com.name;
-    const req = grimoireReq(node);
-    const lvlTxt = node.level === 0 ? 'Niv. 0' : `Niv. ${node.level}`;
-    const tag = st === 'next' && prog.pending ? `<span class="gr-node-tag">Choix de compte</span>` : '';
-    const per = ELEMENTS[node.elem] ? node.elem : node.branch === 'mix' ? 'mix' : 'start';
-    const nodeAsset = node.id === 'start' ? 'assets/ui/montee-niveau.webp' : comboAsset(node.key);
-    const nodeIc = imgTag(nodeAsset, 'gr-ico-img', nm);
-    return `<button class="gr-node is-${st} br-${per}${grimoireSelected === node.id ? ' sel' : ''}" type="button" data-node="${node.id}" style="left:${xy[node.id].x}px;top:${xy[node.id].y}px;--nc:${node.color}" aria-label="${nm} — ${lvlTxt}">
-      <span class="gr-node-ic">${nodeIc}</span>
-      <strong class="gr-node-nm">${nm}</strong>
-      <span class="gr-node-pills">${req.length ? elementPillsHtml(req) : '<em>Départ</em>'}</span>
-      <small class="gr-node-lvl">${lvlTxt}</small>
-      ${tag}
-    </button>`;
-  }).join('');
-  for (const b of dom.grimoireNodes.querySelectorAll('.gr-node')) b.addEventListener('click', (e) => { e.stopPropagation(); openGrimoireSheet(b.dataset.node); });
-  // Vague 245 : plus de « 0 / 16 connus » anxiogène — les 16 sorts sont consultables, on indique seulement les écoles choisies du compte.
-  if (dom.grimoireProgress) dom.grimoireProgress.textContent = `16 sorts · 3 branches · ${prog.chosen.length} école${prog.chosen.length > 1 ? 's' : ''} choisie${prog.chosen.length > 1 ? 's' : ''} (compte)`;
-  if (dom.grimoireBanner) {
-    const schools = prog.chosen.length ? prog.chosen.map((e) => ELEMENTS[e].name).join(' + ') : 'Apprenti';
-    // Vague 245 (revue visuelle) : plus de « prochain choix de compte » dans le bandeau, qui mélangeait compte et niveaux 1/4/7 du match.
-    dom.grimoireBanner.textContent = `Compte niveau ${prog.level} · ${schools} · en partie : choix d'élément aux niveaux 1, 4 et 7`;
-  }
-  if (resetView) { grimoireFit(); requestAnimationFrame(() => { if (state === 'menu' && dom.grimoire && !dom.grimoire.classList.contains('hidden')) grimoireFit(); }); }
+  dom.grimoireNodes.innerHTML = rowsHtml;
+  for (const b of dom.grimoireNodes.querySelectorAll('.gr-card')) b.addEventListener('click', (e) => { e.stopPropagation(); openGrimoireSheet(b.dataset.node); });
+  if (dom.grimoireProgress) dom.grimoireProgress.textContent = `${GRIMOIRE_NODES.length} sorts · 3 rangées · ${disc} découvert${disc === 1 ? '' : 's'}`;
+  if (dom.grimoireBanner) dom.grimoireBanner.textContent = 'En partie : au niveau 1 ton 1er élément · au niveau 4 le 2e · au niveau 7 le 3e';
 }
 
 function openGrimoire() {
@@ -3705,134 +3660,57 @@ function openGrimoire() {
   closeSubPanels();
   document.body.classList.add('sub-open');
   dom.grimoire.classList.remove('hidden');
+  dom.grimoire.classList.remove('has-sheet');
   if (dom.grimoireSheet) dom.grimoireSheet.classList.remove('open');
   grimoireSelected = null;
-  grView.pointers.clear(); grView.panning = false; grView.pinch = 0; grView.lastMid = null;
-  renderGrimoire(true);
-  requestAnimationFrame(() => { if (dom.grimoire && !dom.grimoire.classList.contains('hidden')) grimoireFit(); });
+  renderGrimoire();
 }
 function grimoireSheetRefreshSelection() {
   if (!dom.grimoireNodes) return;
-  for (const b of dom.grimoireNodes.querySelectorAll('.gr-node')) b.classList.toggle('sel', b.dataset.node === grimoireSelected);
-}
-function tryChooseFromSheet(level, elem) {
-  const el = ELEMENTS[elem]; if (!el) return;
-  if (chooseElementAt(level, elem)) {
-    showToast(`${el.name} choisi comme ${CHOICE_LABELS[level]} : de nouveaux sorts s'ouvrent dans le Grimoire.`, 'gold');
-    sfx('levelup');
-    renderGrimoire(false); openGrimoireSheet(grimoireSelected); refreshMenuUI();
-  } else {
-    const prog = accountProgression();
-    if (prog.nextLevel !== level) showToast('Cet élément ne correspond pas au prochain choix.', 'info');
-    else if (prog.chosen.includes(elem)) showToast(`${el.name} est déjà choisi.`, 'info');
-    else showToast(`Atteins d'abord le niveau de compte ${level} pour ce choix.`, 'info');
-  }
+  for (const b of dom.grimoireNodes.querySelectorAll('.gr-card')) b.classList.toggle('sel', b.dataset.node === grimoireSelected);
 }
 function openGrimoireSheet(nodeId) {
   const node = grimoireNode(nodeId); if (!node || !dom.grimoireSheetBody) return;
-  grimoireSelected = nodeId; grimoireSheetRefreshSelection();
-  const prog = accountProgression(), st = grimoireStateOf(node, prog);
-  const com = node.key ? COMBOS[node.key] : null;
-  const full = st === 'discovered';
+  const com = COMBOS[node.key]; if (!com) return;
+  grimoireSelected = nodeId;
+  grimoireSheetRefreshSelection();
+  const isFound = grimoireIsFound(node);
   const req = grimoireReq(node);
-  // Vague 245 : fiche toujours complète (nom, description, dégâts, recharge réels) — alignée sur COMBOS, plus aucun « ??? ».
-  const title = node.id === 'start' ? 'Apprenti' : com.name;
-  const stateTxt = node.id === 'start' ? 'Point de départ' : full ? 'Découvert (compte)' : st === 'next' ? 'Prochain palier de compte' : 'Consultable — verrouillé pour le compte';
-  const stateCls = st === 'discovered' ? 'ok' : st === 'next' ? 'next' : 'locked';
   const fmtN = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
-  const lvlTxt = node.level === 0 ? 'Niveau 0 (départ)' : `Palier ${node.level} du compte`;
-  const lvlNote = node.level === 1 ? '1er choix d’école' : node.level === 4 ? '2e choix d’école' : node.level === 7 ? '3e choix d’école' : 'aucune école choisie';
-  const matchChoiceTxt = node.level === 1 ? '1er élément au niveau 1' : node.level === 4 ? '2e élément au niveau 4' : node.level === 7 ? '3e élément au niveau 7' : '';
-  const recipeHtml = req.length ? `<div class="gr-sheet-pills">${elementPillsHtml(req, true)}</div>` : '<em>Aucune — point de départ</em>';
-  const effectTxt = node.id === 'start'
-    ? 'Tu débutes comme Apprenti : aucune école choisie. En partie, choisis ton premier élément (Feu, Eau ou Vent) au niveau 1 ; les 16 sorts du Grimoire restent consultables ici.'
-    : com.desc;
-  let dmgTxt = '—', cdTxt = '—';
-  if (node.id === 'start') { dmgTxt = '—'; cdTxt = '—'; }
-  else if (com) {
-    dmgTxt = fmtN(com.dmg) + (com.key === 'vvf' ? ' × 5 lames' : com.zoneT ? ` (puis ${fmtN(com.dmg)}/tick, ${fmtN(com.zoneT)} s)` : '');
-    cdTxt = fmtN(com.cd) + ' s';
-  }
-  let action = '';
-  if (node.id === 'start') {
-    action = '<p class="gr-sheet-note">Le réseau s\'ouvre à partir d\'ici : chaque branche colorée mène à une école (Feu à gauche, Eau à droite, Vent en bas). En partie, les choix d’élément se font aux niveaux 1, 4 et 7 (cartes en bas, sans pause).</p>';
-  } else if (full) {
-    action = `<div class="gr-sheet-ok">✓ Découvert sur ce compte — ${com.tag} · en partie : ${matchChoiceTxt}</div>`;
-  } else {
-    // Le déblocage en partie est toujours aux niveaux 1 / 4 / 7 ; le palier de compte ne sert qu'aux choix persistants du Grimoire.
-    const missingForNode = [...new Set(req)].filter((e) => !prog.chosen.includes(e));
-    let accountLine = '';
-    if (st === 'next' && prog.pending && missingForNode.length === 1) {
-      const el = missingForNode[0];
-      accountLine = `<button class="gr-choose-btn" type="button" data-choose-level="${node.level}" data-choose-elem="${el}" style="--ec:${ELEMENTS[el].css}">Choisir ${ELEMENTS[el].name} — choix de compte</button><p class="gr-sheet-note">Choix de compte disponible maintenant (niveau de compte ${prog.level}).</p>`;
-    } else if (st === 'next') {
-      accountLine = `<p class="gr-sheet-note">Côté compte : choix disponible au niveau ${prog.nextLevel} (actuel : ${prog.level}${prog.next ? ` — encore ${Math.max(0, prog.next - prog.xp)} XP de compte` : ''}).</p>`;
-    } else {
-      accountLine = `<p class="gr-sheet-note">Côté compte : palier ${node.level}, écoles ${[...new Set(req)].map((e) => ELEMENTS[e].name).join(' + ')}.</p>`;
-    }
-    action = `<p class="gr-sheet-note">En partie : ${matchChoiceTxt}${req.length ? ` (école ${[...new Set(req)].map((e) => ELEMENTS[e].name).join(' + ')})` : ''}. Le sort s’utilise dès ce niveau atteint en match.</p>${accountLine}`;
-  }
-  const sheetAsset = node.id === 'start' ? 'assets/ui/montee-niveau.webp' : comboAsset(node.key);
-  const sheetIc = imgTag(sheetAsset, 'gr-ico-img', title);
+  const lvlNote = node.level === 1 ? '1er élément' : node.level === 4 ? '2e élément' : '3e élément';
+  const dmgTxt = com.key === 'vvf' ? `${fmtN(com.dmg)} × 5 lames` : com.zoneT ? `${fmtN(com.dmg)} + ${fmtN(com.dmg)}/tick` : fmtN(com.dmg);
+  const asset = comboAsset(node.key);
   dom.grimoireSheetBody.innerHTML = `
     <div class="gr-sheet-head" style="--nc:${node.color}">
-      <span class="gr-sheet-ic">${sheetIc}</span>
-      <div><small>${lvlTxt} · ${lvlNote}</small><h3>${title}</h3><span class="gr-state ${stateCls}">${stateTxt}</span></div>
+      <span class="gr-sheet-ic"><img class="gr-ico-img" src="${asset}" alt="" draggable="false" /></span>
+      <div class="gr-sheet-title">
+        <small>Niveau ${node.level} en partie · ${lvlNote}</small>
+        <h3>${com.name}</h3>
+        <span class="gr-state ${isFound ? 'ok' : 'locked'}">${isFound ? 'Découvert en partie' : 'À découvrir'}</span>
+      </div>
     </div>
-    <div class="gr-sheet-block"><span class="gr-k">Recette</span>${recipeHtml}</div>
-    <div class="gr-sheet-block"><span class="gr-k">Effet</span><p class="gr-sheet-desc">${effectTxt}</p></div>
-    <div class="gr-sheet-stats">
-      <div><span>Dégâts</span><strong>${dmgTxt}</strong></div>
-      <div><span>Recharge</span><strong>${cdTxt}</strong></div>
-      <div><span>Obtention</span><strong>${node.level === 0 ? 'Niveau 0' : 'Niveau ' + node.level}</strong></div>
-    </div>
-    <div class="gr-sheet-action">${action}</div>`;
-  for (const b of dom.grimoireSheetBody.querySelectorAll('[data-choose-level]')) b.addEventListener('click', () => tryChooseFromSheet(Number(b.dataset.chooseLevel), b.dataset.chooseElem));
+    <div class="gr-sheet-info">
+      <div class="gr-sheet-line">
+        <div class="gr-sheet-recipe"><span class="gr-k">Recette</span><div class="gr-sheet-pills">${elementPillsHtml(req)}</div></div>
+        <p class="gr-sheet-desc">${com.desc}</p>
+      </div>
+      <div class="gr-sheet-stats">
+        <div><span>Dégâts</span><strong>${dmgTxt}</strong></div>
+        <div><span>Portée</span><strong>${fmtN(com.range)} m</strong></div>
+        <div><span>Recharge</span><strong>${fmtN(com.cd)} s</strong></div>
+        <div><span>Obtention</span><strong>Niveau ${node.level} en partie</strong></div>
+      </div>
+    </div>`;
   dom.grimoireSheet.classList.add('open');
+  if (dom.grimoire) dom.grimoire.classList.add('has-sheet');
 }
 function initGrimoireInteractions() {
-  if (grView.bound) return; grView.bound = true;
-  const vp = dom.grimoireViewport; if (!vp) return;
   if (dom.btnGrimoireClose) dom.btnGrimoireClose.addEventListener('click', closePanel);
-  if (dom.grimoireSheetClose) dom.grimoireSheetClose.addEventListener('click', () => { dom.grimoireSheet.classList.remove('open'); grimoireSelected = null; grimoireSheetRefreshSelection(); });
-  if (dom.btnGrimoireRecenter) dom.btnGrimoireRecenter.addEventListener('click', grimoireFit);
-  if (dom.btnGrimoireZoomIn) dom.btnGrimoireZoomIn.addEventListener('click', () => { const r = vp.getBoundingClientRect(); zoomGrimoireAt(r.left + r.width / 2, r.top + r.height / 2, 1.28); });
-  if (dom.btnGrimoireZoomOut) dom.btnGrimoireZoomOut.addEventListener('click', () => { const r = vp.getBoundingClientRect(); zoomGrimoireAt(r.left + r.width / 2, r.top + r.height / 2, 0.78); });
-  vp.addEventListener('pointerdown', (e) => {
-    if (e.target.closest && (e.target.closest('.gr-node') || e.target.closest('button'))) return;
-    if ((e.pointerType || 'mouse') === 'mouse' && e.button !== 0) return;
-    grView.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    try { vp.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-    if (grView.pointers.size === 1) { grView.last = { x: e.clientX, y: e.clientY }; grView.panning = true; }
-    else if (grView.pointers.size === 2) {
-      const pts = [...grView.pointers.values()];
-      grView.pinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      grView.lastMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }; grView.panning = false;
-    }
+  if (dom.grimoireSheetClose) dom.grimoireSheetClose.addEventListener('click', () => {
+    if (dom.grimoireSheet) dom.grimoireSheet.classList.remove('open');
+    if (dom.grimoire) dom.grimoire.classList.remove('has-sheet');
+    grimoireSelected = null; grimoireSheetRefreshSelection();
   });
-  vp.addEventListener('pointermove', (e) => {
-    if (!grView.pointers.has(e.pointerId)) return;
-    grView.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (grView.pointers.size === 1 && grView.panning) {
-      const dx = e.clientX - grView.last.x, dy = e.clientY - grView.last.y;
-      grView.x += dx; grView.y += dy; grView.last = { x: e.clientX, y: e.clientY }; applyGrimoireTransform();
-    } else if (grView.pointers.size >= 2) {
-      const pts = [...grView.pointers.values()];
-      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
-      if (grView.pinch > 0 && dist > 0) {
-        zoomGrimoireAt(mid.x, mid.y, dist / grView.pinch);
-        grView.x += mid.x - grView.lastMid.x; grView.y += mid.y - grView.lastMid.y; applyGrimoireTransform();
-      }
-      grView.pinch = dist; grView.lastMid = mid;
-    }
-  });
-  const end = (e) => {
-    grView.pointers.delete(e.pointerId);
-    if (grView.pointers.size === 1) { const p = [...grView.pointers.values()][0]; grView.last = { x: p.x, y: p.y }; grView.panning = true; grView.pinch = 0; }
-    else if (grView.pointers.size === 0) { grView.panning = false; grView.pinch = 0; grView.lastMid = null; }
-  };
-  vp.addEventListener('pointerup', end); vp.addEventListener('pointercancel', end); vp.addEventListener('lostpointercapture', end);
-  vp.addEventListener('wheel', (e) => { e.preventDefault(); zoomGrimoireAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0013)); }, { passive: false });
 }
 
 function openPanel(which, mode) {
@@ -3893,7 +3771,7 @@ function refreshAccountUI() {
   if (dom.menuCharPassive) dom.menuCharPassive.textContent = ch.passive;
   if (dom.menuCollectionCount) dom.menuCollectionCount.textContent = `${profile.characters.length} / 6`;
   // Vague 245 : le menu ne montre plus « 0 / 16 connus » ni un « prochain choix d'école » qui contredit les niveaux 1/4/7 du match.
-  if (dom.menuCombosCount) dom.menuCombosCount.textContent = '16 sorts · 3 branches';
+  if (dom.menuCombosCount) dom.menuCombosCount.textContent = '16 sorts · 3 rangées';
   const tEl = $('menu-next-choice-title'), dEl = $('menu-next-choice-desc'), cEl = $('menu-next-choice');
   if (tEl && dEl) {
     tEl.textContent = 'Niveaux 1 · 4 · 7';
@@ -9268,7 +9146,7 @@ window.__runefall = {
   setPseudo(v) { profile.pseudo = sanitizePseudo(v); saveProfile(); refreshMenuUI(); return profile.pseudo; },
   claimMissionById(id) { const v = claimMission(id); if (state === 'menu') { renderMissions(); refreshMenuUI(); } return v; },
   claimRewardByKey(key) { const v = claimReward(key); if (state === 'menu') { renderRewards(); refreshMenuUI(); } return v; },
-  grimoireState() { const prog = accountProgression(); return { count: GRIMOIRE_NODES.length, discovered: grimoireDiscoveredCount(), nodes: GRIMOIRE_NODES.map((n) => ({ id: n.id, name: n.key && COMBOS[n.key] ? COMBOS[n.key].name : 'Apprenti', level: n.level, state: grimoireStateOf(n, prog), x: n.x, y: n.y })), view: { x: grView.x, y: grView.y, scale: grView.scale, fit: grView.fitScale } }; },
+  grimoireState() { const found = combosFoundSet(); const rowOf = (n) => { const r = GR_ROW_DEFS.find((x) => x.ids.includes(n.id)); return r ? r.level : 0; }; return { count: GRIMOIRE_NODES.length, discovered: grimoireDiscoveredCount(found), rows: GR_ROW_DEFS.map((r) => ({ level: r.level, title: r.title, count: r.ids.length })), nodes: GRIMOIRE_NODES.map((n) => ({ id: n.id, name: COMBOS[n.key].name, level: n.level, row: rowOf(n), recipe: grimoireReq(n), state: grimoireStateOf(n, found) })), view: { x: 0, y: 0, scale: 1, fit: 1 } }; },
   grimoireOpenSheet(id) { if (state === 'menu') openGrimoireSheet(id); return grimoireSelected; },
   menuInfo() { const rect = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right), bottom: Math.round(b.bottom) }; }; return { hero3d: { ready: menuHero3D.ready, failed: menuHero3D.failed, yaw: menuHero3D.yaw, w: menuHero3D.w, h: menuHero3D.h }, heroCanvas: rect(dom.menuHeroCanvas), heroStage: rect(dom.menuHeroStage), play: rect(dom.btnCombat), gear: rect(dom.menuGearSlots), hero: rect(document.querySelector('.m2-hero')), left: rect(document.querySelector('.m2-left')), right: rect(document.querySelector('.m2-right')), top: rect(document.querySelector('.m2-top')), overlayScroll: { w: dom.menu.scrollWidth, cw: dom.menu.clientWidth, h: dom.menu.scrollHeight, ch: dom.menu.clientHeight } }; },
   get aliveCount() { return aliveCount; }, get kills() { return killCount; }, get pendingLevelUps() { return pendingLevelUps; },

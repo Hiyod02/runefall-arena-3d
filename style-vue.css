@@ -129,16 +129,7 @@ body.touch-ui #level-cards .talent-card .tc-key { top: 3px; right: 3px; width: 1
 .dmg-num.enemy.crit .crit-tag { display: block; font-size: 8.5px; font-weight: 900; letter-spacing: 0.08em; color: #ffe9a8; text-align: center; }
 
 /* ---------- Assets du Drive dans le Grimoire, les héros, l'inventaire et le menu ---------- */
-.gr-ico-img { width: 30px; height: 30px; object-fit: contain; display: block; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55)); }
-.gr-sheet-ic .gr-ico-img { width: 40px; height: 40px; }
-.gr-ico-q { font: 900 20px Georgia, serif; color: #6d8695; }
-/* Vague 245 : icônes et fiches du Grimoire toujours lisibles (plus de « ??? » ni de grisaille illisible). */
-.gr-node.is-locked .gr-ico-img, .gr-node.is-next .gr-ico-img { filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55)); }
-.gr-node.is-next .gr-ico-img { filter: drop-shadow(0 0 7px rgba(255, 214, 120, 0.55)); }
-.gr-node.is-locked .gr-node-nm, .gr-node.is-next .gr-node-nm { opacity: 1; color: #f2ead9; }
-.gr-node.is-locked .gr-node-ic { filter: none; color: #f2ead9; }
-.gr-node.is-locked { opacity: 0.94; }
-.gr-sheet-ic.sil .gr-ico-img { filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55)); }
+.gr-ico-img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55)); }
 
 .m2-gear-ico .gear-ico-img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55)); }
 .m2-gear-slot { background: linear-gradient(160deg, color-mix(in srgb, var(--rc) 14%, rgba(12, 22, 42, 0.94)), rgba(7, 10, 24, 0.94)) !important; }
@@ -172,12 +163,7 @@ body.touch-ui #level-cards .talent-card .tc-key { top: 3px; right: 3px; width: 1
   #objective-marker { top: calc(48px + var(--safe-top)) !important; font-size: 9px; }
 }
 
-/* Vague 245 (revue visuelle) : titre du Grimoire sur une seule ligne en desktop. */
+/* Titre du Grimoire sur une seule ligne en desktop. */
 @media (min-width: 1000px) {
   .gr-head-left h2 { white-space: nowrap; font-size: clamp(16px, 1.55vw, 21px); }
 }
-
-/* Vague 242 : étiquettes des branches du Grimoire (Feu / Eau / Vent). */
-.gr-branch-label{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;font:800 20px/1 var(--font-title,Georgia,serif);letter-spacing:.14em;background:rgba(8,6,20,.82);border:1.5px solid currentColor;box-shadow:0 4px 18px rgba(0,0,0,.45);pointer-events:none}
-.gr-branch-label i{width:10px;height:10px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
-.gr-bl-feu{color:#ff9a52}.gr-bl-eau{color:#6fc9ff}.gr-bl-vent{color:#a9f5d0}

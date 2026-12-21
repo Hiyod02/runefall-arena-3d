@@ -7,8 +7,8 @@
   <title>Runefall Arena 3D</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
-  <link rel="stylesheet" href="style.css?v=240" />
-  <link rel="stylesheet" href="style-vue.css?v=245&r=2" />
+  <link rel="stylesheet" href="style.css?v=240&r=4" />
+  <link rel="stylesheet" href="style-vue.css?v=245&r=3" />
 </head>
 <body class="menu-open">
   <!-- Écran de chargement -->
@@ -167,7 +167,7 @@
         <div class="m2-left-main">
           <button id="btn-combos" class="m2-nav m2-nav-grimoire" type="button">
             <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-grimoire.webp" alt="" draggable="false" /></span>
-            <span class="m2-nav-txt"><strong>Grimoire des sorts</strong><small id="menu-combos-count">16 sorts · 3 branches</small></span>
+            <span class="m2-nav-txt"><strong>Grimoire des sorts</strong><small id="menu-combos-count">16 sorts · 3 rangées</small></span>
           </button>
           <button id="btn-rewards" class="m2-nav" type="button">
             <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-recompenses.webp" alt="" draggable="false" /></span>
@@ -219,39 +219,34 @@
     </div>
   </div>
 
-  <!-- v240 : Grimoire des sorts — arbre en réseau plein écran -->
-  <div id="grimoire" class="grimoire-overlay hidden" role="dialog" aria-label="Grimoire des sorts">
+  <!-- Arbre des pouvoirs simplifié : un seul écran, trois rangées, fiche en bas -->
+  <div id="grimoire" class="grimoire-overlay hidden" role="dialog" aria-label="Arbre des pouvoirs">
     <header class="gr-head">
       <div class="gr-head-left">
         <div class="modal-kicker">GRIMOIRE DES SORTS</div>
-        <h2>Arbre des écoles & combinaisons</h2>
+        <h2>Arbre des pouvoirs</h2>
       </div>
       <div class="gr-head-mid">
-        <div id="grimoire-banner" class="gr-banner">Niveau 0 · Apprenti</div>
-        <div id="grimoire-progress" class="gr-progress">16 sorts · 3 branches · consultation libre</div>
+        <div id="grimoire-banner" class="gr-banner">En partie : au niveau 1 ton 1er élément · au niveau 4 le 2e · au niveau 7 le 3e</div>
+        <div id="grimoire-progress" class="gr-progress">16 sorts · 3 rangées · 0 découvert</div>
       </div>
       <div class="gr-head-actions">
-        <button id="btn-grimoire-zoom-out" class="gr-tool" type="button" aria-label="Zoom arrière">−</button>
-        <button id="btn-grimoire-zoom-in" class="gr-tool" type="button" aria-label="Zoom avant">+</button>
-        <button id="btn-grimoire-recenter" class="gr-tool gr-tool-wide" type="button">Recentrer</button>
-        <button id="btn-grimoire-close" class="gr-tool gr-tool-close" type="button">Retour</button>
+        <button id="btn-grimoire-close" class="gr-tool" type="button">Retour</button>
       </div>
     </header>
-    <div id="grimoire-viewport" class="gr-viewport" aria-label="Carte de l'arbre des sorts : glisser pour déplacer, molette ou pincement pour zoomer">
-      <div id="grimoire-world" class="gr-world">
-        <svg id="grimoire-edges" class="gr-edges" viewBox="0 0 1640 850" aria-hidden="true"></svg>
-        <div id="grimoire-nodes" class="gr-nodes"></div>
-      </div>
-      <div class="gr-hint">Glisse pour déplacer · pince, molette ou + / − pour zoomer</div>
+    <div id="grimoire-tree" class="gr-tree" aria-label="Arbre des pouvoirs sur trois rangées : niveaux 1, 4 et 7 de la partie">
+      <div id="grimoire-nodes" class="gr-rows"></div>
+    </div>
+    <div class="gr-footer">
       <div class="gr-legend">
-        <span><i class="gr-dot disc"></i>Découvert (compte)</span>
-        <span><i class="gr-dot next"></i>Prochain palier de compte</span>
-        <span><i class="gr-dot locked"></i>Verrouillé (niveau à atteindre)</span>
+        <span><i class="gr-dot disc"></i>Découvert</span>
+        <span><i class="gr-dot locked"></i>À découvrir</span>
+        <span class="gr-legend-hint">Touche un sort pour voir sa fiche</span>
       </div>
     </div>
     <aside id="grimoire-sheet" class="gr-sheet" aria-live="polite">
-      <button id="btn-grimoire-sheet-close" class="gr-sheet-close" type="button" aria-label="Fermer la fiche">✕</button>
-      <div id="grimoire-sheet-body"></div>
+      <div id="grimoire-sheet-body" class="gr-sheet-body"></div>
+      <button id="btn-grimoire-sheet-close" class="gr-sheet-close" type="button" aria-label="Fermer la fiche">✕ Fermer</button>
     </aside>
   </div>
 
@@ -453,6 +448,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=245&r=4"></script>
+  <script type="module" src="script.js?v=245&r=5"></script>
 </body>
 </html>
