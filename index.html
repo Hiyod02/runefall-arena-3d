@@ -7,8 +7,8 @@
   <title>Runefall Arena 3D</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
-  <link rel="stylesheet" href="style.css?v=240&r=4" />
-  <link rel="stylesheet" href="style-vue.css?v=245&r=3" />
+  <link rel="stylesheet" href="style.css?v=249&r=2" />
+  <link rel="stylesheet" href="style-vue.css?v=245&r=4" />
 </head>
 <body class="menu-open">
   <!-- Écran de chargement -->
@@ -80,6 +80,9 @@
     <div id="objective-marker" class="hud-marker hidden" aria-hidden="true">
       <span id="objective-arrow" class="marker-arrow">▲</span><span id="objective-alt" class="marker-alt hidden"></span><span id="objective-text">Cristaux · 12 m</span>
     </div>
+
+    <!-- Bénédictions d'autel actives (Fureur / Célérité), avec compte à rebours -->
+    <div id="blessing-hud" class="blessing-hud hidden" aria-live="polite"></div>
 
     <div id="dash-indicator" class="dash-indicator glass">
       <div class="dash-ring"><i id="dash-ring-fill"></i><span id="dash-glyph">➤</span></div>
@@ -167,7 +170,7 @@
         <div class="m2-left-main">
           <button id="btn-combos" class="m2-nav m2-nav-grimoire" type="button">
             <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-grimoire.webp" alt="" draggable="false" /></span>
-            <span class="m2-nav-txt"><strong>Grimoire des sorts</strong><small id="menu-combos-count">16 sorts · 3 rangées</small></span>
+            <span class="m2-nav-txt"><strong>Grimoire des sorts</strong><small id="menu-combos-count">20 emplacements · cercle runique</small></span>
           </button>
           <button id="btn-rewards" class="m2-nav" type="button">
             <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-recompenses.webp" alt="" draggable="false" /></span>
@@ -181,11 +184,11 @@
         <div class="m2-left-bottom">
           <button id="btn-collection" class="m2-nav m2-nav-alt" type="button">
             <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-heros.webp" alt="" draggable="false" /></span>
-            <span class="m2-nav-txt"><strong>Héros</strong><small id="menu-collection-count">1 / 6</small></span>
+            <span class="m2-nav-txt"><strong>Héros</strong><small id="menu-collection-count">1 / 9</small></span>
           </button>
           <button id="btn-shop" class="m2-nav m2-nav-alt" type="button">
             <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-boutique.webp" alt="" draggable="false" /></span>
-            <span class="m2-nav-txt"><strong>Boutique</strong><small>en éclats gagnés</small></span>
+            <span class="m2-nav-txt"><strong>Boutique</strong><small>coffres en pièces</small></span>
           </button>
         </div>
       </nav>
@@ -219,35 +222,44 @@
     </div>
   </div>
 
-  <!-- Arbre des pouvoirs simplifié : un seul écran, trois rangées, fiche en bas -->
-  <div id="grimoire" class="grimoire-overlay hidden" role="dialog" aria-label="Arbre des pouvoirs">
-    <header class="gr-head">
-      <div class="gr-head-left">
+  <!-- Grimoire en cercles runiques : grand cercle à gauche, panneau de fiche à droite -->
+  <div id="grimoire" class="grimoire-overlay hidden" role="dialog" aria-label="Grimoire des sorts en cercles">
+    <header class="grc-head">
+      <div class="grc-head-left">
         <div class="modal-kicker">GRIMOIRE DES SORTS</div>
-        <h2>Arbre des pouvoirs</h2>
+        <h2>Cercle runique</h2>
       </div>
-      <div class="gr-head-mid">
-        <div id="grimoire-banner" class="gr-banner">En partie : au niveau 1 ton 1er élément · au niveau 4 le 2e · au niveau 7 le 3e</div>
-        <div id="grimoire-progress" class="gr-progress">16 sorts · 3 rangées · 0 découvert</div>
+      <div class="grc-head-mid">
+        <div id="grimoire-banner" class="grc-banner">Cercle runique · 20 emplacements · 0/3 éléments choisis</div>
+        <div id="grimoire-progress" class="grc-progress">Prochain choix : Niv. 1 · 1er élément</div>
       </div>
-      <div class="gr-head-actions">
-        <button id="btn-grimoire-close" class="gr-tool" type="button">Retour</button>
+      <div class="grc-head-actions">
+        <button id="btn-grimoire-close" class="grc-tool" type="button">Retour</button>
       </div>
     </header>
-    <div id="grimoire-tree" class="gr-tree" aria-label="Arbre des pouvoirs sur trois rangées : niveaux 1, 4 et 7 de la partie">
-      <div id="grimoire-nodes" class="gr-rows"></div>
-    </div>
-    <div class="gr-footer">
-      <div class="gr-legend">
-        <span><i class="gr-dot disc"></i>Découvert</span>
-        <span><i class="gr-dot locked"></i>À découvrir</span>
-        <span class="gr-legend-hint">Touche un sort pour voir sa fiche</span>
+    <div id="grimoire-main" class="grc-main">
+      <div id="grimoire-circle-col" class="grc-circle-col">
+        <div id="grimoire-circle" class="grc-circle" aria-label="Grand cercle runique : centre Niv. 0, premier anneau Niv. 1, anneau du milieu Niv. 4, grand anneau Niv. 7">
+          <div id="grimoire-circle-art" class="grc-circle-art" aria-hidden="true"></div>
+          <div id="grimoire-nodes" class="grc-nodes"></div>
+        </div>
       </div>
+      <aside class="grc-panel" aria-live="polite">
+        <button id="grimoire-special" class="grc-special" type="button" data-node="fev"></button>
+        <div id="grimoire-sheet" class="grc-sheet-panel">
+          <div id="grimoire-sheet-body" class="grc-sheet-body"></div>
+        </div>
+      </aside>
     </div>
-    <aside id="grimoire-sheet" class="gr-sheet" aria-live="polite">
-      <div id="grimoire-sheet-body" class="gr-sheet-body"></div>
-      <button id="btn-grimoire-sheet-close" class="gr-sheet-close" type="button" aria-label="Fermer la fiche">✕ Fermer</button>
-    </aside>
+    <footer class="grc-footer">
+      <div class="grc-legend">
+        <span><i class="grc-ring-key center"></i>Centre Niv. 0</span>
+        <span><i class="grc-ring-key r1"></i>Premier anneau Niv. 1</span>
+        <span><i class="grc-ring-key r4"></i>Anneau Niv. 4</span>
+        <span><i class="grc-ring-key r7"></i>Grand anneau Niv. 7</span>
+        <span class="grc-legend-hint">Touche un sort pour voir sa fiche</span>
+      </div>
+    </footer>
   </div>
 
   <!-- Pause : résumé des pouvoirs de la partie -->
@@ -285,14 +297,14 @@
   </div>
 
   <!-- Collection / Héros / Boutique -->
-  <div id="collection" class="overlay panel-overlay hidden" role="dialog" aria-label="Héros et tenues">
+  <div id="collection" class="overlay panel-overlay hidden" role="dialog" aria-label="Héros, boutique et tenues">
     <div class="panel-shell glass">
       <header class="panel-head">
         <div><div class="modal-kicker" id="collection-kicker">HÉROS</div><h2 id="collection-title">Héros & tenues</h2></div>
-        <div class="panel-head-right"><span class="shards-pill"><img class="cur-ico-img" src="assets/ui/monnaie-eclats.webp" alt="Éclats" /> <strong id="collection-shards">0</strong> éclats</span><button id="btn-collection-close" class="btn-ghost small" type="button">Retour</button></div>
+        <div class="panel-head-right"><span class="shards-pill" id="collection-shard-pill"><img class="cur-ico-img" src="assets/ui/monnaie-eclats.webp" alt="Éclats" /> <strong id="collection-shards">0</strong> éclats</span><span class="shards-pill coin-pill hidden" id="collection-coin-pill"><img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="Pièces" /> <strong id="collection-coins">0</strong> pièces</span><button id="btn-collection-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
       <p class="collection-note hidden" id="collection-note"></p>
-      <div class="collection-body">
+      <div class="collection-body" id="collection-body">
         <section class="collection-hero">
           <div class="hero-stage" id="collection-stage"></div>
           <div class="collection-hero-info">
@@ -303,6 +315,11 @@
           </div>
         </section>
         <section class="collection-grid" id="collection-grid"></section>
+      </div>
+      <!-- v249 : boutique de coffres de tenues (achetés avec les pièces gagnées en jouant) -->
+      <div class="shop-body hidden" id="shop-body">
+        <aside class="shop-side" id="shop-side"></aside>
+        <section class="shop-main" id="shop-main"></section>
       </div>
     </div>
   </div>
@@ -448,6 +465,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=245&r=5"></script>
+  <script type="module" src="script.js?v=249&r=2"></script>
 </body>
 </html>

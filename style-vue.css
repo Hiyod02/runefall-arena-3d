@@ -128,9 +128,7 @@ body.touch-ui #level-cards .talent-card .tc-key { top: 3px; right: 3px; width: 1
 .dmg-num.enemy.crit.precision { font-size: 24px; color: #ffd65c; text-shadow: 0 0 14px rgba(255, 170, 50, 0.95), 0 2px 6px rgba(0, 0, 0, 0.9); }
 .dmg-num.enemy.crit .crit-tag { display: block; font-size: 8.5px; font-weight: 900; letter-spacing: 0.08em; color: #ffe9a8; text-align: center; }
 
-/* ---------- Assets du Drive dans le Grimoire, les héros, l'inventaire et le menu ---------- */
-.gr-ico-img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55)); }
-
+/* ---------- Assets du Drive dans les héros, l'inventaire et le menu ---------- */
 .m2-gear-ico .gear-ico-img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55)); }
 .m2-gear-slot { background: linear-gradient(160deg, color-mix(in srgb, var(--rc) 14%, rgba(12, 22, 42, 0.94)), rgba(7, 10, 24, 0.94)) !important; }
 
@@ -163,7 +161,3 @@ body.touch-ui #level-cards .talent-card .tc-key { top: 3px; right: 3px; width: 1
   #objective-marker { top: calc(48px + var(--safe-top)) !important; font-size: 9px; }
 }
 
-/* Titre du Grimoire sur une seule ligne en desktop. */
-@media (min-width: 1000px) {
-  .gr-head-left h2 { white-space: nowrap; font-size: clamp(16px, 1.55vw, 21px); }
-}

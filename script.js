@@ -359,6 +359,15 @@ const CHEST = { x: 0, z: 0, alt: 2, r: 1.65, opened: false, by: null, openT: 0, 
 /* Refonte session 2 : objectifs par altitude — relique temporaire des terrasses et pluie de cristaux (un seul événement). */
 const RELIC = { alt: 1, x: 27, z: -7, r: 1.8, active: true, cooldown: 0, respawn: 45, buffT: 20, buffDmg: 0.2, buffSpeed: 0.12 };
 const CRYSTAL_RAIN = { at: 120, dur: 32, active: false, done: false, alt: 1, x: 0, z: 34, t: 0, spawnT: 0, count: 0 };
+/* v248 : autels de bénédiction (un par altitude, réutilisables après 45 s) et primes de l'arène (butin garanti). */
+const SHRINES = [
+  { id: 'fury', name: 'Autel de Fureur', short: 'Fureur', alt: 0, x: -24, z: -26, r: 2.2, active: true, cd: 0, cdMax: 45, buff: 15, css: '#ff9a5a', hex: 0xff7a45 },
+  { id: 'haste', name: 'Autel de Célérité', short: 'Célérité', alt: 1, x: -27, z: 7, r: 2.2, active: true, cd: 0, cdMax: 45, buff: 15, css: '#8ff5ff', hex: 0x62e8ff },
+  { id: 'ward', name: 'Autel de Vie', short: 'Vie', alt: 2, x: 11, z: 11, r: 2.2, active: true, cd: 0, cdMax: 45, buff: 12, css: '#9dffc4', hex: 0x6ff0a8 }
+];
+let shrineVisuals = [];
+const BOUNTY = { firstAt: 30, delay: 45, nextAt: 30, active: false, done: false, targetId: null, kills: 0 };
+const BOUNTY_TABLE = [[2, 60], [3, 32], [4, 8]];
 const SUMMIT_GRACE = 15;
 const PULSE_PERIOD = 7.5;
 /* Départ à 14 m du bord (r 72) et à 4 m sous le premier rétrécissement de brume (62 m) : jamais collé au bord. */
@@ -606,24 +615,68 @@ const GEAR_RARITIES = [
 const GEAR_FAMILIES = {
   obsidian: { key: 'obsidian', label: 'Obsidienne', spell: 'lance', color: 0xb48cff, css: '#c9adff' },
   spores: { key: 'spores', label: 'Spores', spell: 'spores', color: 0x6ff09a, css: '#9dffc0' },
-  gravity: { key: 'gravity', label: 'Gravité', spell: 'gravity', color: 0x6fdcff, css: '#8fe2ff' }
+  gravity: { key: 'gravity', label: 'Gravité', spell: 'gravity', color: 0x6fdcff, css: '#8fe2ff' },
+  storm: { key: 'storm', label: 'Foudre', spell: 'lance', color: 0x58d8ff, css: '#8fe8ff' },
+  tide: { key: 'tide', label: 'Marée', spell: 'spores', color: 0x3fe0c0, css: '#86f5df' },
+  dawn: { key: 'dawn', label: 'Aurore', spell: 'gravity', color: 0xffb866, css: '#ffd199' },
+  /* v249 : 15 tenues complètes (arme + armure + chapeau) réservées aux coffres de la boutique. Rareté fixe par tenue. */
+  braise: { key: 'braise', label: 'Braise', spell: 'lance', rarity: 0, chestOnly: true, color: 0xff7a3c, css: '#ff9a5a' },
+  roseau: { key: 'roseau', label: 'Roseau', spell: 'spores', rarity: 0, chestOnly: true, color: 0x9ac85a, css: '#b9e07a' },
+  galet: { key: 'galet', label: 'Galet', spell: 'gravity', rarity: 0, chestOnly: true, color: 0x8ba2ba, css: '#b4c6d8' },
+  miel: { key: 'miel', label: 'Miel', spell: 'spores', rarity: 0, chestOnly: true, color: 0xf2b63c, css: '#ffd166' },
+  sureau: { key: 'sureau', label: 'Sureau', spell: 'spores', rarity: 0, chestOnly: true, color: 0x9a62d8, css: '#c59cff' },
+  brume: { key: 'brume', label: 'Brume', spell: 'gravity', rarity: 0, chestOnly: true, color: 0x7fc9c2, css: '#a8e6df' },
+  cuivre: { key: 'cuivre', label: 'Cuivre', spell: 'lance', rarity: 0, chestOnly: true, color: 0xc9783a, css: '#e9a56b' },
+  givre: { key: 'givre', label: 'Givre', spell: 'gravity', rarity: 1, chestOnly: true, color: 0x82d9ff, css: '#b5ecff' },
+  sakura: { key: 'sakura', label: 'Sakura', spell: 'spores', rarity: 1, chestOnly: true, color: 0xff8fbb, css: '#ffb3d2' },
+  abysse: { key: 'abysse', label: 'Abysse', spell: 'spores', rarity: 1, chestOnly: true, color: 0x2f6fe0, css: '#6fa8ff' },
+  faucon: { key: 'faucon', label: 'Faucon', spell: 'lance', rarity: 1, chestOnly: true, color: 0xc6933f, css: '#e9c27a' },
+  tempete: { key: 'tempete', label: 'Tempête', spell: 'lance', rarity: 2, chestOnly: true, color: 0x7a6cff, css: '#a99cff' },
+  emeraude: { key: 'emeraude', label: 'Émeraude', spell: 'gravity', rarity: 2, chestOnly: true, color: 0x39d68a, css: '#74f0b4' },
+  phenix: { key: 'phenix', label: 'Phénix', spell: 'lance', rarity: 3, chestOnly: true, color: 0xff5a3c, css: '#ff9a7a' },
+  nebuleuse: { key: 'nebuleuse', label: 'Nébuleuse', spell: 'gravity', rarity: 4, chestOnly: true, color: 0xb070ff, css: '#d5a6ff' }
 };
+const GEAR_FAMILY_KEYS = Object.keys(GEAR_FAMILIES);
+const BASE_GEAR_FAMILY_KEYS = GEAR_FAMILY_KEYS.filter((k) => !GEAR_FAMILIES[k].chestOnly);
+const SKIN_SET_KEYS = GEAR_FAMILY_KEYS.filter((k) => GEAR_FAMILIES[k].chestOnly);
+const FULL_SET_BONUS = { elemDmg: 6, armorPct: 3, hpPct: 5 }; // 3 pièces : en plus du bonus 2 pièces
+const STARTER_FAMILY = 'obsidian';
+const STARTER_SKIN_KEYS = ['weapon:obsidian', 'armor:obsidian', 'hat:obsidian']; // seul ensemble donné au départ
 const ITEM_SLOTS = ['weapon', 'armor', 'hat'];
 const SLOT_LABELS = { weapon: 'Arme', armor: 'Armure', hat: 'Chapeau' };
 const GEAR_BASE_NAMES = {
-  weapon: { obsidian: 'Bâton d’Obsidienne', spores: 'Bâton de Spores', gravity: 'Bâton de Gravité' },
-  armor: { obsidian: 'Robe d’Obsidienne', spores: 'Cape de Spores', gravity: 'Cuirasse de Gravité' },
-  hat: { obsidian: 'Chapeau d’Obsidienne', spores: 'Capuche de Spores', gravity: 'Diadème de Gravité' }
+  weapon: { obsidian: 'Bâton d’Obsidienne', spores: 'Bâton de Spores', gravity: 'Bâton de Gravité', storm: 'Bâton de Foudre', tide: 'Bâton de Marée', dawn: 'Sceptre d’Aurore',
+    braise: 'Tison de Braise', roseau: 'Roseau des Marais', galet: 'Bâton de Galet', miel: 'Bâton de Miel', sureau: 'Bâton de Sureau', brume: 'Bâton de Brume', cuivre: 'Bâton de Cuivre',
+    givre: 'Sceptre de Givre', sakura: 'Bâton de Sakura', abysse: 'Trident d’Abysse', faucon: 'Serre de Faucon', tempete: 'Foudre de Tempête', emeraude: 'Sceptre d’Émeraude', phenix: 'Aile de Phénix', nebuleuse: 'Orbe de Nébuleuse' },
+  armor: { obsidian: 'Robe d’Obsidienne', spores: 'Cape de Spores', gravity: 'Cuirasse de Gravité', storm: 'Robe d’Orage', tide: 'Manteau de Marée', dawn: 'Cuirasse d’Aurore',
+    braise: 'Mantelet de Braise', roseau: 'Cape de Roseau', galet: 'Casaque de Galet', miel: 'Robe de Miel', sureau: 'Manteau de Sureau', brume: 'Cape de Brume', cuivre: 'Plastron de Cuivre',
+    givre: 'Manteau de Givre', sakura: 'Robe de Sakura', abysse: 'Cuirasse d’Abysse', faucon: 'Gilet de Faucon', tempete: 'Harnais de Tempête', emeraude: 'Armure d’Émeraude', phenix: 'Robe de Phénix', nebuleuse: 'Cape de Nébuleuse' },
+  hat: { obsidian: 'Chapeau d’Obsidienne', spores: 'Capuche de Spores', gravity: 'Diadème de Gravité', storm: 'Coiffe d’Orage', tide: 'Capuche de Marée', dawn: 'Diadème d’Aurore',
+    braise: 'Coiffe de Braise', roseau: 'Capeline de Roseau', galet: 'Calotte de Galet', miel: 'Capuche de Miel', sureau: 'Coiffe de Sureau', brume: 'Capeline de Brume', cuivre: 'Heaume de Cuivre',
+    givre: 'Tiare de Givre', sakura: 'Épingles de Sakura', abysse: 'Couronne d’Abysse', faucon: 'Plumage de Faucon', tempete: 'Diadème de Tempête', emeraude: 'Bandeau d’Émeraude', phenix: 'Couronne de Phénix', nebuleuse: 'Halo de Nébuleuse' }
 };
 const RARITY_SUFFIX = ['', ' runique', ' éclatant', ' souverain', ' mythique'];
 /* Vague 242 : assets du Drive (WebP) — équipements, raretés, portraits, monnaies. */
 const EQUIP_ASSET = {
-  weapon: { obsidian: 'baton-obsidienne', spores: 'baton-spores', gravity: 'baton-gravite' },
-  armor: { obsidian: 'robe-obsidienne', spores: 'cape-spores', gravity: 'cuirasse-gravite' },
-  hat: { obsidian: 'chapeau-obsidienne', spores: 'capuche-spores', gravity: 'diademe-gravite' }
+  weapon: { obsidian: 'baton-obsidienne', spores: 'baton-spores', gravity: 'baton-gravite', storm: 'baton-foudre', tide: 'baton-maree', dawn: 'sceptre-aurore',
+    braise: 'tison-braise', roseau: 'roseau-marais', galet: 'baton-galet', miel: 'baton-miel', sureau: 'baton-sureau', brume: 'baton-brume', cuivre: 'baton-cuivre',
+    givre: 'sceptre-givre', sakura: 'baton-sakura', abysse: 'trident-abysse', faucon: 'serre-faucon', tempete: 'foudre-tempete', emeraude: 'sceptre-emeraude', phenix: 'aile-phenix', nebuleuse: 'orbe-nebuleuse' },
+  armor: { obsidian: 'robe-obsidienne', spores: 'cape-spores', gravity: 'cuirasse-gravite', storm: 'robe-orage', tide: 'manteau-maree', dawn: 'cuirasse-aurore',
+    braise: 'mantelet-braise', roseau: 'cape-roseau', galet: 'casaque-galet', miel: 'robe-miel', sureau: 'manteau-sureau', brume: 'cape-brume', cuivre: 'plastron-cuivre',
+    givre: 'manteau-givre', sakura: 'robe-sakura', abysse: 'cuirasse-abysse', faucon: 'gilet-faucon', tempete: 'harnais-tempete', emeraude: 'armure-emeraude', phenix: 'robe-phenix', nebuleuse: 'cape-nebuleuse' },
+  hat: { obsidian: 'chapeau-obsidienne', spores: 'capuche-spores', gravity: 'diademe-gravite', storm: 'coiffe-orage', tide: 'capuche-maree', dawn: 'diademe-aurore',
+    braise: 'coiffe-braise', roseau: 'capeline-roseau', galet: 'calotte-galet', miel: 'capuche-miel', sureau: 'coiffe-sureau', brume: 'capeline-brume', cuivre: 'heaume-cuivre',
+    givre: 'tiare-givre', sakura: 'epingles-sakura', abysse: 'couronne-abysse', faucon: 'plumage-faucon', tempete: 'diademe-tempete', emeraude: 'bandeau-emeraude', phenix: 'couronne-phenix', nebuleuse: 'halo-nebuleuse' }
 };
 const RARITY_ASSET = ['commun', 'rare', 'epique', 'legendaire', 'mythique'];
-const HERO_PORTRAIT = { pip: 'pip', mira: 'mira', goran: 'goran', seveNoire: 'seve', kael: 'kael', reine: 'reine' };
+/* v249 : coffres de la boutique, achetés avec les pièces gagnées en jouant. Odds en % par rareté (Commun, Rare, Épique, Légendaire, Mythique). */
+const SKIN_TOTAL = SKIN_SET_KEYS.length * ITEM_SLOTS.length;
+const SHOP_CHESTS = [
+  { id: 'bois', name: 'Coffre de bois', price: 120, asset: 'assets/ui/coffre-bois.webp', css: '#e0aa70', desc: 'Le coffre d’entrée : surtout des tenues communes et rares.', odds: [62, 28, 8, 1.7, 0.3] },
+  { id: 'argent', name: 'Coffre d’argent', price: 300, asset: 'assets/ui/coffre-argent.webp', css: '#bfe4ff', desc: 'Plus de chances d’obtenir une tenue épique ou légendaire.', odds: [38, 38, 19, 4.2, 0.8] },
+  { id: 'or', name: 'Coffre d’or', price: 600, asset: 'assets/ui/coffre-or.webp', css: '#ffd166', desc: 'Le coffre des collectionneurs : plus de rares et de mythiques.', odds: [15, 35, 35, 12, 3] }
+];
+const HERO_PORTRAIT = { pip: 'pip', mira: 'mira', goran: 'goran', seveNoire: 'seve', kael: 'kael', reine: 'reine', aelis: 'aelis', naelle: 'naelle', orin: 'orin' };
 function equipAsset(it) { return it && EQUIP_ASSET[it.slot] && EQUIP_ASSET[it.slot][it.family] ? `assets/equip/${EQUIP_ASSET[it.slot][it.family]}.webp` : null; }
 function rarityAsset(r) { return `assets/rarity/${RARITY_ASSET[r] || 'commun'}.webp`; }
 function heroPortraitAsset(key) { return `assets/heroes/${HERO_PORTRAIT[key] || 'pip'}.webp`; }
@@ -634,6 +687,24 @@ const MYTHIC_EFFECTS = {
   armor: 'Égide : bouclier de 20 points au début du combat, recharge après 8 s sans dégâts.',
   hat: 'Perspicacité : +10 % d’XP gagnée.'
 };
+const FAMILY_MYTHIC_EFFECTS = {
+  storm: {
+    weapon: 'Tonnerre lointain : +10 % de dégâts aux cibles à plus de 10 m.',
+    armor: 'Peau d’orage : +10 % de vitesse de déplacement.',
+    hat: 'Regard d’orage : +8 % de chance de critique.'
+  },
+  tide: {
+    weapon: 'Ressac : +12 % de dégâts contre les cibles ralenties ou gelées.',
+    armor: 'Écume : régénère 1,2 PV/s (soins plafonnés).',
+    hat: 'Marée vive : chaque cristal ramassé rend 1 PV (soins plafonnés).'
+  },
+  dawn: {
+    weapon: 'Zénith : +10 % de dégâts tant que vous avez plus de 70 % de vos PV.',
+    armor: 'Vigueur solaire : +15 % de PV max.',
+    hat: 'Souffle de l’aube : −10 % de recharge des sorts et du dash.'
+  }
+};
+function mythicEffectFor(it) { if (!it || it.rarity !== 4) return ''; const fam = FAMILY_MYTHIC_EFFECTS[it.family]; return (fam && fam[it.slot]) || MYTHIC_EFFECTS[it.slot] || ''; }
 
 /* 6 personnages originaux, débloqués uniquement avec des éclats gagnés en jouant. */
 const CHARACTERS = [
@@ -648,7 +719,13 @@ const CHARACTERS = [
   { key: 'kael', name: 'Kael de Gravité', rarity: 2, cost: 460, passive: '−10 % de recharge des sorts et du dash (plafond de concentration).', short: 'Recharge −10 %',
     look: { robe: '#4a3d85', robeDark: '#281f4f', hat: '#2d2459', accent: '#9fd8ff', skin: '#dcc3a8', armor: '#8a7ec0' } },
   { key: 'reine', name: 'Reine d’Obsidienne', rarity: 3, cost: 700, passive: '+15 % de dégâts des ultimes.', short: 'Ultimes +15 %',
-    look: { robe: '#3d2437', robeDark: '#21121d', hat: '#25141f', accent: '#ffb46b', skin: '#f0d6bd', armor: '#d7a34e' } }
+    look: { robe: '#3d2437', robeDark: '#21121d', hat: '#25141f', accent: '#ffb46b', skin: '#f0d6bd', armor: '#d7a34e' } },
+  { key: 'aelis', name: 'Aëlis Vent-d’Argent', rarity: 1, cost: 380, passive: '+8 % de vitesse et −20 % de recharge du dash.', short: 'Zéphyr',
+    look: { robe: '#3f7894', robeDark: '#1e3d52', hat: '#2a566e', accent: '#d8fbff', skin: '#f0d2b4', armor: '#a9c4d4' } },
+  { key: 'naelle', name: 'Naëlle Marée-d’Écume', rarity: 2, cost: 560, passive: '+12 % de dégâts contre les cibles ralenties ou gelées.', short: 'Ressac',
+    look: { robe: '#1f7f7c', robeDark: '#0f3e46', hat: '#d8e8e0', accent: '#9dfff0', skin: '#f2d4b6', armor: '#67c8bd' } },
+  { key: 'orin', name: 'Orin d’Aurore', rarity: 3, cost: 900, passive: '+12 % de dégâts au-dessus de 65 % de vos PV.', short: 'Zénith',
+    look: { robe: '#b07232', robeDark: '#5b3418', hat: '#f0d48a', accent: '#fff0b8', skin: '#e7c39f', armor: '#e8c06a' } }
 ];
 const CHAR_MAP = Object.fromEntries(CHARACTERS.map((c) => [c.key, c]));
 /* ---- Progression du compte (grimoire) : niveau 0 puis choix d'élément aux niveaux 1, 4 et 7 ---- */
@@ -676,13 +753,20 @@ function newItem(slot, family, rarity, id) {
   return { id: id || 'it' + Date.now().toString(36) + (itemSeq++).toString(36) + Math.floor(grandom() * 1296).toString(36), slot, family, rarity: clamp(rarity | 0, 0, 4) };
 }
 let itemSeq = 1;
+function skinKeyOf(it) { return it ? `${it.slot}:${it.family}` : ''; }
+function markSkinCollected(it) {
+  if (!it) return;
+  if (!Array.isArray(profile.collectedSkins)) profile.collectedSkins = [];
+  const k = skinKeyOf(it);
+  if (!profile.collectedSkins.includes(k)) profile.collectedSkins.push(k);
+}
 function starterItems() {
   return [newItem('weapon', 'obsidian', 0, 'start-w'), newItem('armor', 'obsidian', 0, 'start-a'), newItem('hat', 'obsidian', 0, 'start-h')];
 }
 const DEFAULT_PROFILE = {
-  version: 3, tutorialDone: false, selectedSpell: 'lance', selectedCharacter: 'pip', shards: 0, coins: 0, characters: ['pip'],
+  version: 4, tutorialDone: false, selectedSpell: 'lance', selectedCharacter: 'pip', shards: 0, coins: 0, characters: ['pip'],
   pseudo: 'Apprenti', accountXp: 0, elementPicks: { 1: null, 4: null, 7: null }, claimedMissions: [], claimedRewards: [],
-  inventory: [], equipped: { weapon: null, armor: null, hat: null },
+  inventory: [], equipped: { weapon: null, armor: null, hat: null }, collectedSkins: [], shopChests: 0,
   records: { games: 0, wins: 0, kills: 0, bestLevel: 1, bestTime: 0, bestRank: 20, chests: 0 },
   combosFound: [],
   settings: { ...DEFAULT_SETTINGS }
@@ -691,6 +775,8 @@ function defaultProfile() {
   const p = structuredClone(DEFAULT_PROFILE);
   p.inventory = starterItems();
   p.equipped = { weapon: 'start-w', armor: 'start-a', hat: 'start-h' };
+  p.collectedSkins = [...STARTER_SKIN_KEYS];
+  p.shopChests = 0;
   return p;
 }
 let profile = loadProfile();
@@ -702,7 +788,7 @@ function loadProfile() {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaultProfile();
     const def = defaultProfile();
-    const p = { ...def, ...parsed, version: 3 };
+    const p = { ...def, ...parsed, version: 4 };
     p.settings = { ...DEFAULT_SETTINGS, ...(parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {}) };
     p.settings.sens = clamp(Number(p.settings.sens) || 1, 0.3, 2.5);
     p.settings.fov = clamp(Number(p.settings.fov) || 78, 70, 90);
@@ -729,6 +815,7 @@ function loadProfile() {
     p.records.chests = Math.max(0, Math.floor(Number(p.records.chests) || 0));
     p.shards = Math.max(0, Math.floor(Number(p.shards) || 0));
     p.coins = Math.max(0, Math.floor(Number(p.coins) || 0));
+    p.shopChests = Math.max(0, Math.floor(Number(p.shopChests) || 0));
     p.accountXp = Math.max(0, Math.floor(Number(p.accountXp) || 0));
     p.pseudo = typeof parsed.pseudo === 'string' && parsed.pseudo.trim() ? sanitizePseudo(parsed.pseudo) : 'Apprenti';
     const epIn = parsed.elementPicks && typeof parsed.elementPicks === 'object' ? parsed.elementPicks : {};
@@ -752,6 +839,16 @@ function loadProfile() {
       if (it) p.equipped[slot] = it.id;
       else { const any = p.inventory.find((x) => x.slot === slot); if (any) p.equipped[slot] = any.id; }
     }
+    // v249 : skins déjà obtenus (historique, conservé même après recyclage) + ensemble de base.
+    const ownedSkins = new Set();
+    for (const k of (Array.isArray(parsed.collectedSkins) ? parsed.collectedSkins : [])) {
+      if (typeof k !== 'string') continue;
+      const [slot, fam] = k.split(':');
+      if (ITEM_SLOTS.includes(slot) && GEAR_FAMILIES[fam]) ownedSkins.add(k);
+    }
+    for (const it of p.inventory) ownedSkins.add(skinKeyOf(it));
+    for (const k of STARTER_SKIN_KEYS) ownedSkins.add(k);
+    p.collectedSkins = [...ownedSkins];
     return p;
   } catch { return defaultProfile(); }
 }
@@ -789,22 +886,50 @@ function itemStatLines(it) {
 function isEquipped(it) { return profile.equipped[it.slot] === it.id; }
 function equippedItems() { return ITEM_SLOTS.map((s) => itemById(profile.equipped[s])); }
 function computeGearBonuses() {
-  const gb = { dmgBySpell: { lance: 0, spores: 0, gravity: 0 }, elemDmg: 0, focusPct: 0, armorPct: 0, hpPct: 0, xpPct: 0, critPct: 0, shieldCap: 0, mythicWeapon: false, setFamily: null, setPieces: 0 };
+  const gb = { dmgBySpell: { lance: 0, spores: 0, gravity: 0 }, elemDmg: 0, focusPct: 0, armorPct: 0, hpPct: 0, xpPct: 0, critPct: 0, shieldCap: 0, speedPct: 0, regen: 0, crystalHeal: 0, mythicWeapon: false, mythicFar: false, mythicSlowed: false, mythicZenith: false, setFamily: null, setPieces: 0, setFull: false };
   const famCount = {};
   let elemRaw = 0;
   for (const it of equippedItems()) {
     if (!it) continue;
     const st = itemStats(it), fam = GEAR_FAMILIES[it.family];
     famCount[it.family] = (famCount[it.family] || 0) + 1;
-    if (it.slot === 'weapon') { gb.dmgBySpell[fam.spell] += st.dmg; elemRaw += st.dmg; gb.focusPct += st.focus; if (it.rarity === 4) gb.mythicWeapon = true; }
-    else if (it.slot === 'armor') { gb.armorPct += st.armor; gb.hpPct += st.hp; if (it.rarity === 4) gb.shieldCap = 20; }
-    else { gb.xpPct += st.xp; gb.critPct += st.crit; }
+    if (it.slot === 'weapon') {
+      gb.dmgBySpell[fam.spell] += st.dmg; elemRaw += st.dmg; gb.focusPct += st.focus;
+      if (it.rarity === 4) {
+        if (it.family === 'storm') gb.mythicFar = true;
+        else if (it.family === 'tide') gb.mythicSlowed = true;
+        else if (it.family === 'dawn') gb.mythicZenith = true;
+        else gb.mythicWeapon = true;
+      }
+    } else if (it.slot === 'armor') {
+      gb.armorPct += st.armor; gb.hpPct += st.hp;
+      if (it.rarity === 4) {
+        if (it.family === 'storm') gb.speedPct += 10;
+        else if (it.family === 'tide') gb.regen += 1.2;
+        else if (it.family === 'dawn') gb.hpPct += 15;
+        else gb.shieldCap = 20;
+      }
+    } else {
+      gb.xpPct += st.xp; gb.critPct += st.crit;
+      if (it.rarity === 4) {
+        if (it.family === 'storm') gb.critPct += 8;
+        else if (it.family === 'tide') gb.crystalHeal += 1;
+        else if (it.family === 'dawn') gb.focusPct += 10;
+      }
+    }
   }
-  for (const famKey in famCount) if (famCount[famKey] >= 2) { gb.setFamily = famKey; gb.setPieces = famCount[famKey]; gb.dmgBySpell[GEAR_FAMILIES[famKey].spell] += 4; elemRaw += 4; gb.armorPct += 2; }
+  for (const famKey in famCount) {
+    const n = famCount[famKey];
+    if (n > gb.setPieces) { gb.setFamily = famKey; gb.setPieces = n; }
+    if (n >= 2) { gb.dmgBySpell[GEAR_FAMILIES[famKey].spell] += 4; elemRaw += 4; gb.armorPct += 2; }
+    if (n >= 3) { gb.dmgBySpell[GEAR_FAMILIES[famKey].spell] += FULL_SET_BONUS.elemDmg; elemRaw += FULL_SET_BONUS.elemDmg; gb.armorPct += FULL_SET_BONUS.armorPct; gb.hpPct += FULL_SET_BONUS.hpPct; }
+  }
+  gb.setFull = gb.setPieces >= 3;
   for (const k in gb.dmgBySpell) gb.dmgBySpell[k] = Math.min(0.30, gb.dmgBySpell[k] / 100);
   gb.elemDmg = Math.min(0.30, elemRaw / 100);
-  gb.focusPct = Math.min(0.20, gb.focusPct / 100); gb.armorPct = Math.min(0.20, gb.armorPct / 100); gb.hpPct = Math.min(0.20, gb.hpPct / 100);
+  gb.focusPct = Math.min(0.30, gb.focusPct / 100); gb.armorPct = Math.min(0.20, gb.armorPct / 100); gb.hpPct = Math.min(0.35, gb.hpPct / 100);
   gb.xpPct = Math.min(0.25, gb.xpPct / 100); gb.critPct = Math.min(0.20, gb.critPct / 100);
+  gb.speedPct = Math.min(0.25, gb.speedPct / 100);
   return gb;
 }
 function playerCharacterKey() { return profile.characters.includes(profile.selectedCharacter) ? profile.selectedCharacter : 'pip'; }
@@ -829,9 +954,9 @@ function rollTable(table) { let r = grandom() * 100; for (const [rar, w] of tabl
 function rollGearItem(alt, table) {
   const slot = pick(ITEM_SLOTS);
   const ownFamily = familyForSpell(selectedSpell);
-  const family = grandom() < 0.45 ? ownFamily : pick(Object.keys(GEAR_FAMILIES));
+  const family = grandom() < 0.45 ? ownFamily : pick(BASE_GEAR_FAMILY_KEYS); // les tenues de coffre ne tombent pas en jeu
   const rarity = rollTable(table || LOOT_TABLES[clamp(alt, 0, 2)]);
-  const it = newItem(slot, family, rarity); profile.inventory.push(it); saveProfile(); return it;
+  const it = newItem(slot, family, rarity); profile.inventory.push(it); markSkinCollected(it); saveProfile(); return it;
 }
 function resetProfile() {
   profile = defaultProfile();
@@ -843,13 +968,13 @@ function resetProfile() {
 const TIER_GEAR_RARITY = { novice: 0, adepte: 1, champion: 2, legende: 3 };
 
 /* Sciences des dégâts du joueur : équipement + personnage, toujours plafonnées. */
-function playerFocusOf(e) { return e.isPlayer ? clamp(e.b.focusPct + (e.gearDef?.focusPct || 0) + (e.charKey === 'kael' ? 0.10 : 0), 0, FOCUS_CAP) : clamp(e.b.focusPct, 0, FOCUS_CAP); }
+function playerFocusOf(e) { return e.isPlayer ? clamp(e.b.focusPct + (e.gearDef?.focusPct || 0) + (e.charKey === 'kael' ? 0.10 : 0) + ((e.shrineHasteT || 0) > 0 ? 0.25 : 0), 0, FOCUS_CAP) : clamp(e.b.focusPct, 0, FOCUS_CAP); }
 function playerArmorOf(e) { return e.isPlayer ? clamp(e.b.armor + (e.gearDef?.armorPct || 0) + (e.charKey === 'goran' ? 0.08 : 0), 0, ARMOR_CAP) : clamp(e.b.armor, 0, ARMOR_CAP); }
 function playerCritOf(e) { return e.isPlayer ? clamp(e.b.crit + (e.gearDef?.critPct || 0), 0, CRIT_CHANCE_CAP) : clamp(e.b.crit, 0, CRIT_CHANCE_CAP); }
-function playerRegenOf(e) { return e.b.regen + (e.isPlayer ? (e.charKey === 'mira' ? 0.6 : 0) : 0); }
+function playerRegenOf(e) { return e.b.regen + (e.isPlayer ? (e.charKey === 'mira' ? 0.6 : 0) + (e.gearDef?.regen || 0) : 0); }
 const ULT_KINDS = new Set(['power', 'feu', 'vapeur', 'tornade', 'glace', 'vent', 'eau', 'explosion']);
 const POISON_KINDS = new Set(['burn', 'vapeur', 'tornade', 'feu', 'explosion']);
-function damageMultFor(caster, kind) {
+function damageMultFor(caster, kind, target = null) {
   if (!caster) return 1;
   let m = 1;
   if (caster.isPlayer) {
@@ -857,9 +982,15 @@ function damageMultFor(caster, kind) {
     if (g) {
       m += g.elemDmg || 0;
       if (g.mythicWeapon && caster._lastHitDist != null && caster._lastHitDist < 8) m += 0.10;
+      if (g.mythicFar && caster._lastHitDist != null && caster._lastHitDist > 10) m += 0.10;
+      if (g.mythicSlowed && target && (target.slowTime > 0 || target.freeze > 0)) m += 0.12;
+      if (g.mythicZenith && caster.maxHp > 0 && caster.hp / caster.maxHp > 0.70) m += 0.10;
     }
     if (caster.charKey === 'seveNoire' && POISON_KINDS.has(kind)) m += 0.12;
     if (caster.charKey === 'reine' && ULT_KINDS.has(kind)) m += 0.15;
+    if (caster.charKey === 'naelle' && target && (target.slowTime > 0 || target.freeze > 0)) m += 0.12;
+    if (caster.charKey === 'orin' && caster.maxHp > 0 && caster.hp / caster.maxHp > 0.65) m += 0.12;
+    if ((caster.shrineFuryT || 0) > 0) m += 0.25;
     if (caster.relicT > 0) m += RELIC.buffDmg; // relique temporaire des terrasses
   }
   return m;
@@ -898,14 +1029,14 @@ const dom = {
   zoneToast: $('zone-toast'), btnFullscreen: $('btn-fullscreen'), btnMenuFullscreen: $('btn-menu-fullscreen'), menuFullscreenLabel: $('menu-fullscreen-label'),
   crystalMarker: $('crystal-marker'), crystalMarkerArrow: $('crystal-marker-arrow'), crystalMarkerText: $('crystal-marker-text'), crystalMarkerAlt: $('crystal-marker-alt'),
   safeMarker: $('safe-marker'), safeMarkerArrow: $('safe-marker-arrow'), safeMarkerText: $('safe-marker-text'),
-  dmgNumbers: $('dmg-numbers'), damageFlash: $('damage-flash'), mistAlert: $('mist-alert'), mistAlertText: $('mist-alert-text'), hudLastDmg: $('hud-last-dmg'),
+  dmgNumbers: $('dmg-numbers'), damageFlash: $('damage-flash'), mistAlert: $('mist-alert'), mistAlertText: $('mist-alert-text'), hudLastDmg: $('hud-last-dmg'), blessingHud: $('blessing-hud'),
   btnJump: $('btn-jump'), btnCollection: $('btn-collection'), btnInventory: $('btn-inventory'), btnSettings: $('btn-settings'), btnTutorial: $('btn-tutorial'),
   tutoBox: $('tuto-box'), tutoTitle: $('tuto-title'), tutoText: $('tuto-text'), tutoStep: $('tuto-step'), tutoDots: $('tuto-dots'), btnTutoSkip: $('btn-tuto-skip'),
   tutoGuide: $('tuto-guide'), tutoGuideArrow: $('tuto-guide-arrow'), tutoGuideText: $('tuto-guide-text'), btnTutoNext: $('btn-tuto-next'),
   setVolume: $('set-volume'), setMute: $('set-mute'), valVolume: $('val-volume'), resultShardsDetail: $('result-shards-detail'),
   btnCollectionClose: $('btn-collection-close'), btnInventoryClose: $('btn-inventory-close'), btnSettingsClose: $('btn-settings-close'),
   menuHeroStage: $('menu-hero-stage'), menuCharName: $('menu-char-name'), menuCharPassive: $('menu-char-passive'), menuShards: $('menu-shards'), menuRecord: $('menu-record'), menuGearSummary: $('menu-gear-summary'), menuCollectionCount: $('menu-collection-count'), menuInventoryCount: $('menu-inventory-count'),
-  collection: $('collection'), collectionStage: $('collection-stage'), collectionCharName: $('collection-char-name'), collectionCharRarity: $('collection-char-rarity'), collectionCharPassive: $('collection-char-passive'), collectionCharGear: $('collection-char-gear'), collectionGrid: $('collection-grid'), collectionShards: $('collection-shards'),
+  collection: $('collection'), collectionBody: $('collection-body'), shopBody: $('shop-body'), shopSide: $('shop-side'), shopMain: $('shop-main'), collectionShardPill: $('collection-shard-pill'), collectionCoinPill: $('collection-coin-pill'), collectionCoins: $('collection-coins'), collectionStage: $('collection-stage'), collectionCharName: $('collection-char-name'), collectionCharRarity: $('collection-char-rarity'), collectionCharPassive: $('collection-char-passive'), collectionCharGear: $('collection-char-gear'), collectionGrid: $('collection-grid'), collectionShards: $('collection-shards'),
   inventory: $('inventory'), invEquipped: $('inv-equipped'), invTabs: $('inv-tabs'), invList: $('inv-list'), invCompare: $('inv-compare'), inventoryShards: $('inventory-shards'),
   settings: $('settings'), setSens: $('set-sens'), setFov: $('set-fov'), setAssist: $('set-assist'), setInvert: $('set-invert'), setShake: $('set-shake'), setBob: $('set-bob'), setQuality: $('set-quality-select'), valSens: $('val-sens'), valFov: $('val-fov'), valAssist: $('val-assist'), btnResetSave: $('btn-reset-save'),
   confirmModal: $('confirm-modal'), confirmKicker: $('confirm-kicker'), confirmTitle: $('confirm-title'), confirmText: $('confirm-text'), confirmYes: $('confirm-yes'), confirmNo: $('confirm-no'),
@@ -914,8 +1045,8 @@ const dom = {
   menuPseudo: $('menu-pseudo'), menuLevel: $('menu-account-level'), menuXpFill: $('menu-account-xp-fill'), menuXpText: $('menu-account-xp-text'), menuCoins: $('menu-coins'),
   menuHeroCanvas: $('menu-hero-canvas'), menuHeroStage: $('menu-hero-stage'), menuCharName: $('menu-char-name'), menuCharPassive: $('menu-char-passive'), menuGearSlots: $('menu-gear-slots'),
   btnRewards: $('btn-rewards'), btnMissions: $('btn-missions'), btnShop: $('btn-shop'),
-  grimoire: $('grimoire'), grimoireTree: $('grimoire-tree'), grimoireNodes: $('grimoire-nodes'),
-  grimoireSheet: $('grimoire-sheet'), grimoireSheetBody: $('grimoire-sheet-body'), grimoireSheetClose: $('btn-grimoire-sheet-close'), grimoireProgress: $('grimoire-progress'), grimoireBanner: $('grimoire-banner'),
+  grimoire: $('grimoire'), grimoireCircle: $('grimoire-circle'), grimoireCircleArt: $('grimoire-circle-art'), grimoireNodes: $('grimoire-nodes'), grimoireSpecial: $('grimoire-special'),
+  grimoireSheetBody: $('grimoire-sheet-body'), grimoireProgress: $('grimoire-progress'), grimoireBanner: $('grimoire-banner'),
   btnGrimoireClose: $('btn-grimoire-close'),
   rewards: $('rewards'), rewardsList: $('rewards-list'), btnRewardsClose: $('btn-rewards-close'), missions: $('missions'), missionsList: $('missions-list'), btnMissionsClose: $('btn-missions-close'),
   setAssistOn: $('set-assist-on'), setAssistStrength: $('set-assist-strength'),
@@ -2270,11 +2401,11 @@ const levelFactor = (e) => 1 + 0.12 * (e.level - 1);
 const powerScale = (e) => levelFactor(e) * (e.isPlayer ? 1 : ALT_MULT[e.alt]);
 // Ralentissement : slowMul est la vitesse résiduelle (0,65 = −35 % pour l'implosion de Gravité du joueur, 0,70 = −30 % pour ses brumes, 0,85 = −15 % sinon).
 function slowEntity(t, dur, mul) { if (dur >= t.slowTime || mul < t.slowMul) { t.slowTime = Math.max(t.slowTime, dur); t.slowMul = mul; } }
-const moveSpeedOf = (e) => (e.freeze > 0 ? 0 : (e.isPlayer ? 10.2 : TIERS[e.tier].speed) * (1 + Math.min(SPEED_CAP, e.b.speedPct) + (e.relicT > 0 ? RELIC.buffSpeed : 0)) * (e.slowTime > 0 ? (e.slowMul || 0.85) : 1) * (e.onRamp ? 0.86 : 1));
+const moveSpeedOf = (e) => (e.freeze > 0 ? 0 : (e.isPlayer ? 10.2 : TIERS[e.tier].speed) * (1 + Math.min(SPEED_CAP, e.b.speedPct + (e.isPlayer ? (e.gearDef?.speedPct || 0) + (e.charKey === 'aelis' ? 0.08 : 0) : 0)) + (e.relicT > 0 ? RELIC.buffSpeed : 0) + (e.isPlayer && (e.shrineHasteT || 0) > 0 ? 0.20 : 0)) * (e.slowTime > 0 ? (e.slowMul || 0.85) : 1) * (e.onRamp ? 0.86 : 1));
 /* Refonte session 1 : cadence = recharge de la combinaison équipée (réduite par la recharge, multipliée pour les bots). */
 const spellCooldownOf = (e) => botComboOf(e).cd;
 const getCastInterval = (e) => spellCooldownOf(e) * Math.max(0.35, 1 - playerFocusOf(e)) * (e.isPlayer ? 1 : BOT_CAST_MULT[e.tier]) / (e.frenzyTime > 0 ? 1 + clamp(e.b.frenzyPct, 0, FRENZY_CAP) : 1);
-const getDashMax = (e) => Math.max(1.3, 3.6 * (1 - playerFocusOf(e)) * (1 - clamp(e.b.dashCdRed, 0, 0.5)));
+const getDashMax = (e) => Math.max(1.3, 3.6 * (1 - playerFocusOf(e)) * (1 - clamp(e.b.dashCdRed, 0, 0.5)) * (1 - (e.isPlayer && e.charKey === 'aelis' ? 0.20 : 0)));
 /* v147 : aimantation du joueur portée à 5,4 m (les cristaux visés par le marqueur à ~5 m sont attirés). */
 const pickupRadiusOf = (e) => (e.isPlayer ? 5.4 : 2.25) * (1 + (e.b.magnetPct || 0));
 const getEntityById = (id) => combatants.find((c) => c.id === id) || null;
@@ -2285,6 +2416,12 @@ function healFromTalent(e, amount) {
   const healed = Math.min(amount, left, e.maxHp - e.hp);
   if (healed > 0) { e.hp += healed; e.healWindowUsed = (e.healWindowUsed || 0) + healed; }
   return healed;
+}
+function addTempShield(e, amount, time) {
+  if (!e || !e.alive || amount <= 0) return;
+  e.tempShield = (e.tempShieldT > 0 ? (e.tempShield || 0) : 0) + amount;
+  e.tempShieldT = Math.max(e.tempShieldT || 0, time);
+  e.shield = (e.shield || 0) + amount;
 }
 function enemiesOf(e, maxDist) {
   const out = [];
@@ -2634,6 +2771,7 @@ function createPlayerEntity(spellKey) {
   p.loadout = []; p.comboKey = 'base'; // niveau 0 : aucun élément, attaque de base seulement
   // Refonte session 2 : 3e emplacement (débloqué par le choix du niveau 7), relique temporaire, bouclier temporaire du coffre.
   p.slot3Unlocked = false; p.selectedSlot3 = false; p.relicT = 0; p.tempShield = 0; p.tempShieldT = 0; p.launchT = 0;
+  p.shrineFuryT = 0; p.shrineHasteT = 0;
   p.fireTimer = 0; p.dashCharges = 1; p.dashCdMax = 3.6;
   // Équipement et personnage choisis dans le menu : bonus plafonnés.
   p.gearDef = computeGearBonuses(); p.charKey = playerCharacterKey();
@@ -2924,6 +3062,9 @@ function resetSession() {
   RELIC.active = true; RELIC.cooldown = 0; RELIC.t = 0;
   CRYSTAL_RAIN.active = false; CRYSTAL_RAIN.done = false; CRYSTAL_RAIN.t = 0; CRYSTAL_RAIN.spawnT = 0; CRYSTAL_RAIN.count = 0; CRYSTAL_RAIN.alt = 1;
   resetCrystalRainBeam();
+  for (const s of SHRINES) { s.active = true; s.cd = 0; }
+  for (const v of shrineVisuals) v.group.visible = true;
+  BOUNTY.nextAt = BOUNTY.firstAt; BOUNTY.active = false; BOUNTY.done = false; BOUNTY.targetId = null; BOUNTY.kills = 0;
   if (chestLid) chestLid.rotation.x = 0;
   if (chestGroup) chestGroup.visible = true;
   if (chestRingGroup) { chestRingGroup.visible = true; chestProgressRing.visible = false; }
@@ -2975,6 +3116,7 @@ function setupTutorialScene() {
 
 function startGame(spellKey) {
   resetSession();
+  grimoireMatchPicks.length = 0; // nouveau match : les éléments choisis en partie repartent de zéro (le Grimoire garde ceux du dernier match au menu).
   playerSpawn = pickPlayerSpawn(); // Vague 245 : départ différent à chaque partie
   state = 'playing';
   document.body.classList.remove('menu-open');
@@ -3362,6 +3504,7 @@ function applyCard(p, card) {
     const idx = p.loadout.length;
     if (idx >= 3 || !ELEMENTS[card.key]) return;
     p.loadout[idx] = card.key;
+    if (!grimoireMatchPicks.includes(card.key)) grimoireMatchPicks.push(card.key);
     p.comboKey = comboKeyResolved(p.loadout);
     p.slot3Unlocked = p.loadout.length >= 3; p.selectedSlot3 = p.loadout.length >= 3;
     pendingElemChoices = Math.max(0, pendingElemChoices - 1);
@@ -3459,8 +3602,8 @@ function renderTreeScreen() {
    ===================================================================== */
 function heroSvg(look, gear, spellKey) {
   // Silhouette originale en SVG : chapeau, cape, plastron d'armure et bâton colorés par la rareté de l'équipement.
-  const famKey = familyForSpell(spellKey || selectedSpell);
   const eqW = gear.weapon, eqA = gear.armor, eqH = gear.hat;
+  const famKey = (eqW && GEAR_FAMILIES[eqW.family]) ? eqW.family : familyForSpell(spellKey || selectedSpell);
   const wCol = eqW ? GEAR_RARITIES[eqW.rarity].color : '#aab5c4';
   const aCol = eqA ? GEAR_RARITIES[eqA.rarity].color : '#8d8271';
   const hCol = eqH ? GEAR_RARITIES[eqH.rarity].color : '#8d8271';
@@ -3468,6 +3611,9 @@ function heroSvg(look, gear, spellKey) {
   let staffTip = '';
   if (famKey === 'obsidian') staffTip = `<path d="M199 44 L207 8 L215 44 Z" fill="${orbCol}" stroke="#1c1630" stroke-width="2"/><path d="M201 40 L232 30" stroke="${wCol}" stroke-width="4" stroke-linecap="round"/>`;
   else if (famKey === 'spores') staffTip = `<ellipse cx="207" cy="42" rx="24" ry="15" fill="#69e08e" stroke="#1c4a2c" stroke-width="2"/><rect x="202" y="48" width="10" height="14" rx="4" fill="#d9cba0"/><circle cx="198" cy="38" r="4" fill="#e9ffe0"/>`;
+  else if (famKey === 'storm') staffTip = `<path d="M207 8 L216 32 L206 38 L214 64 L197 38 L205 32 Z" fill="${orbCol}" stroke="#0c2a3c" stroke-width="2"/><path d="M188 42 L202 34 M226 42 L212 34" stroke="${wCol}" stroke-width="4" stroke-linecap="round"/>`;
+  else if (famKey === 'tide') staffTip = `<circle cx="207" cy="46" r="15" fill="#113f4c" stroke="${orbCol}" stroke-width="3"/><path d="M180 48 Q207 68 234 48" fill="none" stroke="${wCol}" stroke-width="5" stroke-linecap="round"/><circle cx="207" cy="46" r="5" fill="#c8fff4"/>`;
+  else if (famKey === 'dawn') staffTip = `<circle cx="207" cy="44" r="16" fill="#3a2410" stroke="${orbCol}" stroke-width="3"/><path d="M207 20 v8 M207 60 v8 M183 44 h8 M223 44 h8 M190 27 l6 6 M224 61 l-6-6 M224 27 l-6 6 M190 61 l6-6" stroke="${wCol}" stroke-width="4" stroke-linecap="round"/>`;
   else staffTip = `<circle cx="207" cy="46" r="15" fill="#1b2c4a" stroke="${orbCol}" stroke-width="3"/><ellipse cx="207" cy="46" rx="27" ry="9" fill="none" stroke="${wCol}" stroke-width="4"/>`;
   return `<svg class="hero-svg" viewBox="0 0 260 300" role="img" aria-label="Mage équipé">
     <ellipse cx="130" cy="284" rx="74" ry="11" fill="rgba(0,0,0,0.35)"/>
@@ -3523,8 +3669,6 @@ function askConfirm(kicker, title, text, yesLabel, onYes) {
 function closeSubPanels() {
   for (const el of [dom.collection, dom.inventory, dom.settings, dom.combos, dom.grimoire, dom.rewards, dom.missions, dom.confirmModal]) if (el) el.classList.add('hidden');
   document.body.classList.remove('sub-open');
-  if (dom.grimoireSheet) dom.grimoireSheet.classList.remove('open');
-  if (dom.grimoire) dom.grimoire.classList.remove('has-sheet');
   confirmAction = null;
 }
 /* Écran simple des combinaisons découvertes (menu) : 10 combinaisons à 3 éléments + rappel des 6 à 2 éléments. */
@@ -3550,109 +3694,159 @@ function renderCombosScreen() {
   dom.combosGrid.innerHTML = html;
 }
 /* =====================================================================
-   Arbre des pouvoirs simplifié : 3 rangées par niveau de partie + fiche en bas
+   GRIMOIRE EN CERCLES RUNIQUES : 20 emplacements
    ===================================================================== */
-/* Icônes originales de secours (SVG inline 24×24) ; les assets WebP du Drive restent prioritaires. */
-const GR_ICONS = {
-  ff: '<circle cx="12" cy="13" r="6"/><path d="M12 4v3M5 7l2 2M19 7l-2 2M12 13v-3M9.5 13.5c0-1.4 1-2.4 2.5-3.2 1.5.8 2.5 1.8 2.5 3.2"/>',
-  ee: '<path d="M3 8c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0M3 13c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0M8 19h8M13 16l3 3-3 3"/>',
-  vv: '<path d="M4 20C6 11 12 5 21 3c-1 8-6 14-15 17M8 17c3-4 6-7 10-9"/><path d="M3 11h4M2 15h3"/>',
-  fe: '<path d="M5 16a3.6 3.6 0 0 1 .4-7.2A5 5 0 0 1 15 8a3.6 3.6 0 0 1 4 3.6 3.5 3.5 0 0 1-3.5 4.4H5z"/><path d="M8 19c1.5-1 3-1 4.5 0M13 21c1-.7 2-.7 3 0"/>',
-  fv: '<path d="M12 2c2 2.4 1 4.4-.5 6.2C9 11 9 14 12 16c-1.4-2.4.6-3.8 2-5.2"/><path d="M5 6c3 1.4 4.6 3.4 5 6M19 6c-3 1.4-4.6 3.4-5 6M4 12h4M16 12h4M3 20c4-2 6-2 9 0s5 2 9 0"/>',
-  ev: '<path d="M12 2l3.2 6.2L12 22 8.8 8.2z"/><path d="M4 10l2.4 4.6L4 19l-2-4.4zM20 10l2 4.6L20 19l-2.4-4.4zM4 13h5M15 13h5"/>',
-  fff: '<path d="M12 3c2.6 3.8 6.2 6.2 6.2 10.4A6.2 6.2 0 0 1 12 20a6.2 6.2 0 0 1-6.2-6.6C5.8 11 9.4 7 12 3z"/><path d="M12 20v-3M9.5 17.5L12 14l2.5 3.5"/><circle cx="12" cy="12" r="1.6"/>',
-  eee: '<path d="M3 18c1.5-6 5.5-10 11-11-1 3.5-2 6-5 8 3-1 5.5-2.6 8-5 .5 5-2.5 8-7 8.6"/><path d="M3 18h18M5 21h14"/>',
-  vvv: '<path d="M13 2 5 13h5l-2 9 9-12h-5z"/><path d="M2 8h5M17 16h5M19 12h3"/>',
-  ffe: '<path d="M5 14a3.4 3.4 0 0 1 .4-6.8A4.8 4.8 0 0 1 15 6.4 3.4 3.4 0 0 1 19 10a3.2 3.2 0 0 1-3 4H5z"/><path d="M8 18l1 2M12 17l1 3M16 18l1 2M10 12c0-1.2.8-1.8 2-2.4 1.2.6 2 1.2 2 2.4"/>',
-  ffv: '<path d="M3 19c3-1 4-4 4-7 0-4 3-7 8-8 1 3-1 5-3 6 3-1 6 0 7 3-3 1-4 4-7 5-3 1-6 2-9 1z"/><path d="M7 17c2-2 4-3 7-4"/><circle cx="16" cy="7" r="1.2"/>',
-  eef: '<path d="M12 21V9M9 21h6"/><path d="M12 9c-2 0-3.5-1.6-3.5-3.5S10 2 12 2s3.5 1.6 3.5 3.5S14 9 12 9zM8 14c-2 0-4-1.2-4-3M16 14c2 0 4-1.2 4-3M6 18c2.2 1 4 1.2 6 1.2s3.8-.2 6-1.2"/>',
-  fev: '<circle cx="12" cy="5" r="2.6"/><circle cx="5" cy="18" r="2.6"/><circle cx="19" cy="18" r="2.6"/><path d="M10.4 7 6.6 15.6M13.6 7l3.8 8.6M7.6 18h8.8"/><circle cx="12" cy="13" r="1.4"/>',
-  eev: '<path d="M5 9a3.2 3.2 0 0 1 .3-6.4A4.6 4.6 0 0 1 14.6 3 3.3 3.3 0 0 1 18.6 6.4 3 3 0 0 1 16 9z"/><path d="M8 12v3M8 17l-1 2M8 17l1 2M12 12v4M12 19l-1 2M12 19l1 2M16 12v3M16 17l-1 2M16 17l1 2"/>',
-  vvf: '<path d="M21 5c-6-2-12 0-15 5 5-1 8 0 10 3-4 0-7 2-8 6 4 0 8-2 10-6 1-2 2-5 3-8z"/><path d="M6 13c3 1 6 3 8 6"/><path d="M19 4c0 1 .6 1.6 1.6 1.6"/>',
-  vve: '<path d="M4 8c4-4 12-4 16 0s0 7-5 7-6-2-10 0"/><path d="M7 12c3-2 8-2 11 1M6 17c3 2 9 2 12-1M9 20c2 1 5 1 7-.5"/><circle cx="17" cy="7" r="1.2"/>'
-};
-Object.assign(ICON_PATHS, GR_ICONS);
-const GR_NODE_COLORS = {
-  ff: '#ffb066', ee: '#8fd8ff', vv: '#c4ffe4', fe: '#f1f7fa', fv: '#ffc27a', ev: '#b6f2ff',
-  fff: '#ff7a45', eee: '#7cc4ff', vvv: '#d6fff0', ffe: '#ffb27a', ffv: '#ffa64d',
-  eef: '#9ceaff', eev: '#c2f4ff', vvf: '#ffd08a', vve: '#c8ecff', fev: '#e6c8ff'
-};
-/* Trois rangées horizontales : niveau 1 (3 sorts à un élément), niveau 4 (3 combinaisons à 2 éléments), niveau 7 (10 combinaisons à 3 éléments). */
-const GR_ROW_DEFS = [
-  { level: 1, id: 'r1', title: 'Niv. 1 — ton premier élément', sub: '1er élément choisi en partie', ids: ['ff', 'ee', 'vv'] },
-  { level: 4, id: 'r2', title: 'Niv. 4 — ton deuxième élément', sub: '2e élément choisi en partie', ids: ['fe', 'fv', 'ev'] },
-  { level: 7, id: 'r3', title: 'Niv. 7 — ton troisième élément', sub: '3e élément choisi en partie', ids: TRIPLE_COMBO_LIST.slice() }
+const GR_RING_R = { 1: 0.186, 4: 0.322, 7: 0.442 };
+const GR_TRIPLE_OFFSET = 27;
+const GR_PATH_MARKS = [
+  'M0 -9 L0 9 M0 -4 L6 0', 'M-5 -9 L0 -2 L5 -9 M-5 2 L5 2 M0 -2 L0 9', 'M-5 9 L0 -9 L5 9 M-3 3 L3 3',
+  'M-5 -9 L-5 9 M-5 -9 L5 0 L-5 4', 'M5 -9 L-5 0 L5 9 M-5 0 L5 0', 'M-5 -9 L5 -9 L-5 9 L5 9',
+  'M0 -9 L5 0 L0 9 L-5 0 Z', 'M-5 9 L0 -9 L5 9 M0 0 L5 0'
 ];
-const GRIMOIRE_NODES = [
-  { id: 'ff', key: 'ff', level: 1, elem: 'feu', color: GR_NODE_COLORS.ff },
-  { id: 'ee', key: 'ee', level: 1, elem: 'eau', color: GR_NODE_COLORS.ee },
-  { id: 'vv', key: 'vv', level: 1, elem: 'vent', color: GR_NODE_COLORS.vv },
-  { id: 'fe', key: 'fe', level: 4, req: ['feu', 'eau'], color: GR_NODE_COLORS.fe },
-  { id: 'fv', key: 'fv', level: 4, req: ['feu', 'vent'], color: GR_NODE_COLORS.fv },
-  { id: 'ev', key: 'ev', level: 4, req: ['eau', 'vent'], color: GR_NODE_COLORS.ev },
-  ...TRIPLE_COMBO_LIST.map((k) => ({ id: k, key: k, level: 7, req: COMBOS[k].triple.slice(), color: GR_NODE_COLORS[k] }))
-];
+const GRIMOIRE_NODES = (() => {
+  const mk = (id, key, kind, level, ring, angle, recipe, label, color) => ({
+    id, key, kind, level, ring, angle, radius: ring ? GR_RING_R[ring] : 0, recipe, elements: [...new Set(recipe)], label,
+    color: color || COMBOS[key].css
+  });
+  return [
+    mk('base', 'base', 'base', 0, 0, 0, [], 'Aucun élément', '#d8e0e8'),
+    mk('feu', 'feu', 'single', 1, 1, -90, ['feu'], 'Feu', '#ffb066'),
+    mk('vent', 'vent', 'single', 1, 1, 30, ['vent'], 'Vent', '#c4ffe4'),
+    mk('eau', 'eau', 'single', 1, 1, 150, ['eau'], 'Eau', '#8fd8ff'),
+    mk('ff', 'ff', 'pair', 4, 4, -90, ['feu', 'feu'], COMBOS.ff.name),
+    mk('vv', 'vv', 'pair', 4, 4, 30, ['vent', 'vent'], COMBOS.vv.name),
+    mk('ee', 'ee', 'pair', 4, 4, 150, ['eau', 'eau'], COMBOS.ee.name),
+    mk('fv', 'fv', 'pair', 4, 4, -30, ['feu', 'vent'], COMBOS.fv.name),
+    mk('ev', 'ev', 'pair', 4, 4, 90, ['vent', 'eau'], COMBOS.ev.name),
+    mk('fe', 'fe', 'pair', 4, 4, 210, ['feu', 'eau'], COMBOS.fe.name),
+    mk('fff', 'fff', 'triple', 7, 7, -90, ['feu', 'feu', 'feu'], COMBOS.fff.name),
+    mk('vvv', 'vvv', 'triple', 7, 7, 30, ['vent', 'vent', 'vent'], COMBOS.vvv.name),
+    mk('eee', 'eee', 'triple', 7, 7, 150, ['eau', 'eau', 'eau'], COMBOS.eee.name),
+    mk('ffv', 'ffv', 'triple', 7, 7, -30 - GR_TRIPLE_OFFSET, ['feu', 'feu', 'vent'], COMBOS.ffv.name),
+    mk('vvf', 'vvf', 'triple', 7, 7, -30 + GR_TRIPLE_OFFSET, ['vent', 'vent', 'feu'], COMBOS.vvf.name),
+    mk('vve', 'vve', 'triple', 7, 7, 90 - GR_TRIPLE_OFFSET, ['vent', 'vent', 'eau'], COMBOS.vve.name),
+    mk('eev', 'eev', 'triple', 7, 7, 90 + GR_TRIPLE_OFFSET, ['eau', 'eau', 'vent'], COMBOS.eev.name),
+    mk('eef', 'eef', 'triple', 7, 7, 210 - GR_TRIPLE_OFFSET, ['eau', 'eau', 'feu'], COMBOS.eef.name),
+    mk('ffe', 'ffe', 'triple', 7, 7, 210 + GR_TRIPLE_OFFSET, ['feu', 'feu', 'eau'], COMBOS.ffe.name),
+    mk('fev', 'fev', 'triple', 7, 7, null, ['feu', 'eau', 'vent'], COMBOS.fev.name)
+  ];
+})();
 let grimoireSelected = null;
+let grimoireMatchPicks = [];
 function grimoireNode(id) { return GRIMOIRE_NODES.find((n) => n.id === id) || null; }
-/* Recette affichée : un seul élément au niveau 1 (« Feu ×1 »), l'élément seul n'est jamais compté deux fois. */
-function grimoireReq(node) {
-  if (node.level === 1) return node.elem ? [node.elem] : [];
-  if (node.req) return node.req.slice();
-  if (node.elem) return [node.elem, node.elem, node.elem];
-  return [];
+function grimoireDef(node) { return node && (node.kind === 'base' || node.kind === 'single') ? BASIC_SPELLS[node.key] : COMBOS[node.key]; }
+function grimoireReq(node) { return node ? node.recipe.slice() : []; }
+/* Éléments choisis en partie pendant la manche en cours : état d'affichage seulement, aucun niveau de compte. */
+function grimoireChosenElements() {
+  const out = [];
+  for (const e of grimoireMatchPicks) if (ELEMENTS[e] && !out.includes(e)) out.push(e);
+  return out;
 }
-/* État affiché uniquement : les sorts découverts viennent de profile.combosFound / discoveredCombos (aucune progression persistante). */
-function grimoireIsFound(node, found = combosFoundSet()) {
-  if (!node || !COMBOS[node.key]) return false;
-  if (found.has(node.id) || found.has(node.key)) return true;
-  if (node.level === 1) {
-    if (found.has(node.elem)) return true;
-    for (const k of found) {
-      const c = COMBOS[k];
-      if (!c) continue;
-      const els = c.triple || c.pair || [];
-      if (els.includes(node.elem)) return true;
-    }
-  }
-  return false;
+/* Un sort est en couleur pleine si tous ses éléments ont été choisis en partie ; sinon il reste en gris. */
+function grimoireAvailable(node, chosen = grimoireChosenElements()) {
+  if (!node) return false;
+  if (node.kind === 'base') return true;
+  return node.elements.every((e) => chosen.includes(e));
 }
-function grimoireStateOf(node, found = combosFoundSet()) { return grimoireIsFound(node, found) ? 'discovered' : 'locked'; }
-function grimoireDiscoveredCount(found = combosFoundSet()) { return GRIMOIRE_NODES.filter((n) => grimoireIsFound(n, found)).length; }
-/* Pastilles colorées : « Feu ×1 » pour un sort à un élément, « Feu » + « Eau » pour deux éléments, « Feu ×2 » + « Eau » sinon. */
+function grimoireDiscoveredCount(chosen = grimoireChosenElements()) { return GRIMOIRE_NODES.filter((n) => grimoireAvailable(n, chosen)).length; }
+function grimoireNextLevel(chosen = grimoireChosenElements()) { return chosen.length === 0 ? 1 : chosen.length === 1 ? 4 : chosen.length === 2 ? 7 : null; }
+function grimoireNextLabel(chosen = grimoireChosenElements()) {
+  if (chosen.length === 0) return 'Prochain choix : Niv. 1 · 1er élément';
+  if (chosen.length === 1) return 'Prochain choix : Niv. 4 · 2e élément';
+  if (chosen.length === 2) return 'Prochain choix : Niv. 7 · 3e élément';
+  return 'Les 3 éléments sont choisis';
+}
+function grimoireNextNode(node, chosen) { return node.kind === 'single' && !chosen.includes(node.elements[0]); }
+function grimoirePos(node) {
+  if (!node || node.angle === null || node.angle === undefined) return null;
+  const rad = node.angle * Math.PI / 180;
+  return { x: +(50 + Math.cos(rad) * node.radius * 100).toFixed(2), y: +(50 + Math.sin(rad) * node.radius * 100).toFixed(2) };
+}
+function grimoireIconHtml(node) {
+  if (node.kind === 'base') return `<span class="grc-ico-svg" aria-hidden="true">${talentIcon('apprenti')}</span>`;
+  return `<img class="grc-ico-img" src="${comboAsset(node.key)}" alt="" draggable="false" />`;
+}
+/* Pastilles colorées : « Feu ×1 » pour un élément seul, « Feu » + « Eau » pour un mélange, « Feu ×2 » + « Eau » sinon. */
 function elementPillsHtml(req) {
+  if (!req.length) return `<span class="grc-pill grc-pill-neutral" title="Aucun élément"><i></i><span>Aucun élément</span></span>`;
   const counts = new Map();
   for (const e of req) if (ELEMENTS[e]) counts.set(e, (counts.get(e) || 0) + 1);
   const entries = [...counts.entries()];
   const showOne = entries.length === 1;
-  return entries.map(([e, n]) => `<span class="gr-pill" style="--ec:${ELEMENTS[e].css}" title="${ELEMENTS[e].name} ×${n}"><i></i><span>${ELEMENTS[e].name}${showOne || n > 1 ? ` ×${n}` : ''}</span></span>`).join('');
+  return entries.map(([e, n]) => `<span class="grc-pill" style="--ec:${ELEMENTS[e].css}" title="${ELEMENTS[e].name} ×${n}"><i></i><span>${ELEMENTS[e].name}${showOne || n > 1 ? ` ×${n}` : ''}</span></span>`).join('');
 }
-function renderGrimoire(resetView = false) {
+function grimoireCircleArtHtml(nextLevel) {
+  const cx = 500, cy = 500, R = 492;
+  const pt = (aDeg, r) => { const a = aDeg * Math.PI / 180; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+  const fmt = (v) => v.toFixed(1);
+  const sector = (a0, a1) => { const [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R); return `M ${cx} ${cy} L ${fmt(x0)} ${fmt(y0)} A ${R} ${R} 0 0 1 ${fmt(x1)} ${fmt(y1)} Z`; };
+  const rings = [1, 4, 7].map((lvl) => `<circle class="grc-art-ring${nextLevel === lvl ? ' is-next' : ''}" cx="${cx}" cy="${cy}" r="${GR_RING_R[lvl] * 1000}" />`).join('');
+  const seps = [-150, -30, 90].map((a) => { const [x, y] = pt(a, R); return `<line class="grc-art-sep" x1="${cx}" y1="${cy}" x2="${fmt(x)}" y2="${fmt(y)}" />`; }).join('');
+  let runes = '';
+  for (let i = 0; i < 24; i++) {
+    const a = i * 15 + 7.5; const [x, y] = pt(a, 482);
+    runes += `<g transform="translate(${fmt(x)} ${fmt(y)}) rotate(${fmt(a + 90)}) scale(0.5)"><path d="${GR_PATH_MARKS[i % GR_PATH_MARKS.length]}"/></g>`;
+  }
+  const lineRunes = [-150, -30, 90].map((a, i) => { const [x, y] = pt(a, 112); return `<g transform="translate(${fmt(x)} ${fmt(y)}) rotate(${a + 90}) scale(0.68)"><path d="${GR_PATH_MARKS[(i + 2) % GR_PATH_MARKS.length]}"/></g>`; }).join('');
+  return `<svg viewBox="0 0 1000 1000" role="img" aria-label="Grand cercle runique coupé en 3 tiers égaux : rouge en haut, vert en bas à droite, bleu en bas à gauche">
+    <defs>
+      <radialGradient id="grcCoreGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#102a3c"/><stop offset="100%" stop-color="#06121d"/></radialGradient>
+      <linearGradient id="grcSectFeu" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff4354" stop-opacity=".46"/><stop offset="100%" stop-color="#8e1826" stop-opacity=".30"/></linearGradient>
+      <linearGradient id="grcSectVent" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3fe08b" stop-opacity=".42"/><stop offset="100%" stop-color="#0f6e46" stop-opacity=".28"/></linearGradient>
+      <linearGradient id="grcSectEau" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4f95ff" stop-opacity=".46"/><stop offset="100%" stop-color="#173f96" stop-opacity=".30"/></linearGradient>
+    </defs>
+    <circle cx="500" cy="500" r="498" fill="url(#grcCoreGrad)" stroke="rgba(255,220,140,.42)" stroke-width="5"/>
+    <path class="grc-art-sector" d="${sector(-150, -30)}" fill="url(#grcSectFeu)"/>
+    <path class="grc-art-sector" d="${sector(-30, 90)}" fill="url(#grcSectVent)"/>
+    <path class="grc-art-sector" d="${sector(90, 210)}" fill="url(#grcSectEau)"/>
+    <circle class="grc-art-rim" cx="500" cy="500" r="489" />
+    <circle class="grc-art-rim inner" cx="500" cy="500" r="468" />
+    ${rings}${seps}${lineRunes}<g class="grc-art-runes">${runes}</g>
+  </svg>`;
+}
+function renderGrimoire() {
   if (!dom.grimoireNodes) return;
-  const found = combosFoundSet();
-  const disc = grimoireDiscoveredCount(found);
-  const rowsHtml = GR_ROW_DEFS.map((rowDef, idx) => {
-    const cards = rowDef.ids.map((id) => {
-      const node = grimoireNode(id); if (!node) return '';
-      const com = COMBOS[node.key]; if (!com) return '';
-      const st = grimoireStateOf(node, found);
-      const isFound = st === 'discovered';
-      const req = grimoireReq(node);
-      const asset = comboAsset(node.key);
-      return `<button class="gr-card is-${isFound ? 'found' : 'locked'}${grimoireSelected === node.id ? ' sel' : ''}" type="button" data-node="${node.id}" style="--nc:${node.color}" aria-label="${com.name} — niveau ${node.level} en partie — ${isFound ? 'découvert' : 'à découvrir'}">
-        <span class="gr-card-ic"><img class="gr-ico-img" src="${asset}" alt="" draggable="false" /></span>
-        <strong class="gr-card-nm">${com.name}</strong>
-        <span class="gr-card-pills">${elementPillsHtml(req)}</span>
-      </button>`;
-    }).join('');
-    return `<section class="gr-row gr-row-${rowDef.id}" aria-label="${rowDef.title}">
-      <div class="gr-row-label"><strong>${rowDef.title}</strong><span>${rowDef.sub}</span></div>
-      <div class="gr-row-cards">${cards}</div>
-    </section>${idx < GR_ROW_DEFS.length - 1 ? '<div class="gr-row-arrow" aria-hidden="true">↓</div>' : ''}`;
+  const chosen = grimoireChosenElements();
+  const nextLevel = grimoireNextLevel(chosen);
+  if (dom.grimoireCircleArt) dom.grimoireCircleArt.innerHTML = grimoireCircleArtHtml(nextLevel);
+  dom.grimoireNodes.innerHTML = GRIMOIRE_NODES.filter((n) => n.angle !== null).map((node) => {
+    const pos = grimoirePos(node);
+    const avail = grimoireAvailable(node, chosen);
+    const isBase = node.kind === 'base';
+    const isNext = grimoireNextNode(node, chosen);
+    const def = grimoireDef(node);
+    const req = grimoireReq(node);
+    const pills = isBase ? '' : `<span class="grc-node-pills">${elementPillsHtml(req)}</span>`;
+    const aria = `${node.label}${def && def.name !== node.label ? ` (${def.name})` : ''} — niveau ${node.level} en partie — ${avail ? 'en couleur' : 'en gris'}`;
+    const rot = node.angle === 30 ? -60 : node.angle === 150 ? 60 : 0;
+    const cls = ['grc-node', isBase ? 'grc-node-base' : `grc-lvl-${node.level}`, avail ? 'is-found' : 'is-locked', grimoireSelected === node.id && 'sel', isNext && 'is-next'].filter(Boolean).join(' ');
+    return `<button class="${cls}" type="button" data-node="${node.id}" style="--x:${pos.x}%;--y:${pos.y}%;--nc:${node.color};--rot:${rot}deg" aria-label="${aria}" aria-pressed="${grimoireSelected === node.id}">
+      <span class="grc-node-ic" aria-hidden="true">${grimoireIconHtml(node)}</span>
+      <strong class="grc-node-nm">${node.label}</strong>${pills}
+    </button>`;
   }).join('');
-  dom.grimoireNodes.innerHTML = rowsHtml;
-  for (const b of dom.grimoireNodes.querySelectorAll('.gr-card')) b.addEventListener('click', (e) => { e.stopPropagation(); openGrimoireSheet(b.dataset.node); });
-  if (dom.grimoireProgress) dom.grimoireProgress.textContent = `${GRIMOIRE_NODES.length} sorts · 3 rangées · ${disc} découvert${disc === 1 ? '' : 's'}`;
-  if (dom.grimoireBanner) dom.grimoireBanner.textContent = 'En partie : au niveau 1 ton 1er élément · au niveau 4 le 2e · au niveau 7 le 3e';
+  const special = grimoireNode('fev');
+  if (dom.grimoireSpecial && special) {
+    const sdef = COMBOS.fev;
+    const avail = grimoireAvailable(special, chosen);
+    dom.grimoireSpecial.className = `grc-special${avail ? ' is-found' : ' is-locked'}${grimoireSelected === 'fev' ? ' sel' : ''}${nextLevel === 7 ? ' is-next-tier' : ''}`;
+    dom.grimoireSpecial.dataset.node = 'fev';
+    dom.grimoireSpecial.setAttribute('aria-pressed', String(grimoireSelected === 'fev'));
+    dom.grimoireSpecial.setAttribute('aria-label', `${sdef.name} — niveau 7 en partie — emplacement spécial doré hors cercle`);
+    dom.grimoireSpecial.innerHTML = `
+      <span class="grc-special-medal" aria-hidden="true"><span class="grc-special-ic">${grimoireIconHtml(special)}</span></span>
+      <span class="grc-special-txt">
+        <small>Emplacement spécial doré · hors cercle</small>
+        <strong>${sdef.name}</strong>
+        <span class="grc-special-meta"><b>Niv. 7</b><span class="grc-special-pills">${elementPillsHtml(grimoireReq(special))}</span></span>
+      </span>`;
+  }
+  if (dom.grimoireProgress) dom.grimoireProgress.textContent = grimoireNextLabel(chosen);
+  if (dom.grimoireBanner) dom.grimoireBanner.textContent = `Cercle runique · 20 emplacements · ${chosen.length}/3 éléments choisis`;
+  const onPick = (e) => { e.stopPropagation(); openGrimoireSheet(e.currentTarget.dataset.node); };
+  for (const b of dom.grimoireNodes.querySelectorAll('.grc-node')) b.addEventListener('click', onPick);
+  if (dom.grimoireSpecial) dom.grimoireSpecial.onclick = onPick;
+  if (grimoireSelected) openGrimoireSheet(grimoireSelected);
 }
 
 function openGrimoire() {
@@ -3660,59 +3854,51 @@ function openGrimoire() {
   closeSubPanels();
   document.body.classList.add('sub-open');
   dom.grimoire.classList.remove('hidden');
-  dom.grimoire.classList.remove('has-sheet');
-  if (dom.grimoireSheet) dom.grimoireSheet.classList.remove('open');
-  grimoireSelected = null;
+  grimoireSelected = 'base';
   renderGrimoire();
 }
 function grimoireSheetRefreshSelection() {
-  if (!dom.grimoireNodes) return;
-  for (const b of dom.grimoireNodes.querySelectorAll('.gr-card')) b.classList.toggle('sel', b.dataset.node === grimoireSelected);
+  if (dom.grimoireNodes) for (const b of dom.grimoireNodes.querySelectorAll('.grc-node')) {
+    const on = b.dataset.node === grimoireSelected;
+    b.classList.toggle('sel', on); b.setAttribute('aria-pressed', String(on));
+  }
+  if (dom.grimoireSpecial) {
+    const on = grimoireSelected === 'fev';
+    dom.grimoireSpecial.classList.toggle('sel', on); dom.grimoireSpecial.setAttribute('aria-pressed', String(on));
+  }
 }
 function openGrimoireSheet(nodeId) {
   const node = grimoireNode(nodeId); if (!node || !dom.grimoireSheetBody) return;
-  const com = COMBOS[node.key]; if (!com) return;
+  const def = grimoireDef(node); if (!def) return;
   grimoireSelected = nodeId;
   grimoireSheetRefreshSelection();
-  const isFound = grimoireIsFound(node);
+  const chosen = grimoireChosenElements();
+  const avail = grimoireAvailable(node, chosen);
   const req = grimoireReq(node);
   const fmtN = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
-  const lvlNote = node.level === 1 ? '1er élément' : node.level === 4 ? '2e élément' : '3e élément';
-  const dmgTxt = com.key === 'vvf' ? `${fmtN(com.dmg)} × 5 lames` : com.zoneT ? `${fmtN(com.dmg)} + ${fmtN(com.dmg)}/tick` : fmtN(com.dmg);
-  const asset = comboAsset(node.key);
+  const dmgTxt = (node.kind === 'base' || node.kind === 'single') ? fmtN(def.dmg) : def.key === 'vvf' ? `${fmtN(def.dmg)} × 5 lames` : def.zoneT ? `${fmtN(def.dmg)} + ${fmtN(def.dmg)}/tick` : fmtN(def.dmg);
+  const lvlNote = node.kind === 'base' ? 'Attaque de base · aucun élément' : node.kind === 'single' ? `1er élément · ${node.label}` : node.kind === 'pair' ? '2e élément · double' : node.id === 'fev' ? '3e élément · triple hors cercle' : '3e élément · triple';
+  const stateTxt = node.kind === 'base' ? 'Toujours disponible' : node.kind === 'single' ? (avail ? 'Choisi en partie' : 'Pas encore choisi') : (avail ? 'En couleur' : 'En gris');
+  const alias = def.name !== node.label ? `<span class="grc-sheet-alias">${node.label}</span>` : '';
   dom.grimoireSheetBody.innerHTML = `
-    <div class="gr-sheet-head" style="--nc:${node.color}">
-      <span class="gr-sheet-ic"><img class="gr-ico-img" src="${asset}" alt="" draggable="false" /></span>
-      <div class="gr-sheet-title">
+    <div class="grc-sheet-head" style="--nc:${node.color}">
+      <span class="grc-sheet-ic" aria-hidden="true">${grimoireIconHtml(node)}</span>
+      <div class="grc-sheet-title">
         <small>Niveau ${node.level} en partie · ${lvlNote}</small>
-        <h3>${com.name}</h3>
-        <span class="gr-state ${isFound ? 'ok' : 'locked'}">${isFound ? 'Découvert en partie' : 'À découvrir'}</span>
+        <h3>${def.name}</h3>
+        ${alias}
       </div>
+      <span class="grc-state ${avail ? 'ok' : 'locked'}">${stateTxt}</span>
     </div>
-    <div class="gr-sheet-info">
-      <div class="gr-sheet-line">
-        <div class="gr-sheet-recipe"><span class="gr-k">Recette</span><div class="gr-sheet-pills">${elementPillsHtml(req)}</div></div>
-        <p class="gr-sheet-desc">${com.desc}</p>
-      </div>
-      <div class="gr-sheet-stats">
-        <div><span>Dégâts</span><strong>${dmgTxt}</strong></div>
-        <div><span>Portée</span><strong>${fmtN(com.range)} m</strong></div>
-        <div><span>Recharge</span><strong>${fmtN(com.cd)} s</strong></div>
-        <div><span>Obtention</span><strong>Niveau ${node.level} en partie</strong></div>
-      </div>
+    <div class="grc-sheet-recipe"><span class="grc-k">Recette</span><div class="grc-sheet-pills">${elementPillsHtml(req)}</div></div>
+    <p class="grc-sheet-desc">${def.desc}</p>
+    <div class="grc-sheet-stats">
+      <div><span>Dégâts</span><strong>${dmgTxt}</strong></div>
+      <div><span>Portée</span><strong>${fmtN(def.range)} m</strong></div>
+      <div><span>Recharge</span><strong>${fmtN(def.cd)} s</strong></div>
+      <div><span>Obtention</span><strong>Niveau ${node.level} en partie</strong></div>
     </div>`;
-  dom.grimoireSheet.classList.add('open');
-  if (dom.grimoire) dom.grimoire.classList.add('has-sheet');
 }
-function initGrimoireInteractions() {
-  if (dom.btnGrimoireClose) dom.btnGrimoireClose.addEventListener('click', closePanel);
-  if (dom.grimoireSheetClose) dom.grimoireSheetClose.addEventListener('click', () => {
-    if (dom.grimoireSheet) dom.grimoireSheet.classList.remove('open');
-    if (dom.grimoire) dom.grimoire.classList.remove('has-sheet');
-    grimoireSelected = null; grimoireSheetRefreshSelection();
-  });
-}
-
 function openPanel(which, mode) {
   closeSubPanels();
   document.body.classList.add('sub-open');
@@ -3752,7 +3938,7 @@ function chooseElementAt(level, elem) {
 }
 function awardAccountProgress(victory, kills, level) {
   const xpGain = 25 + kills * 5 + level * 8 + (victory ? 50 : 0);
-  const coinGain = 12 + kills * 3 + level * 2 + (victory ? 25 : 0);
+  const coinGain = 25 + kills * 5 + level * 4 + (victory ? 40 : 0);
   const before = accountLevelInfo(profile.accountXp).level;
   profile.accountXp += xpGain; profile.coins += coinGain;
   const after = accountLevelInfo(profile.accountXp).level;
@@ -3769,9 +3955,9 @@ function refreshAccountUI() {
   const ch = charById(profile.selectedCharacter);
   if (dom.menuCharName) { dom.menuCharName.textContent = ch.name; dom.menuCharName.style.color = GEAR_RARITIES[ch.rarity].color; }
   if (dom.menuCharPassive) dom.menuCharPassive.textContent = ch.passive;
-  if (dom.menuCollectionCount) dom.menuCollectionCount.textContent = `${profile.characters.length} / 6`;
+  if (dom.menuCollectionCount) dom.menuCollectionCount.textContent = `${profile.characters.length} / ${CHARACTERS.length}`;
   // Vague 245 : le menu ne montre plus « 0 / 16 connus » ni un « prochain choix d'école » qui contredit les niveaux 1/4/7 du match.
-  if (dom.menuCombosCount) dom.menuCombosCount.textContent = '16 sorts · 3 rangées';
+  if (dom.menuCombosCount) dom.menuCombosCount.textContent = '20 emplacements · cercle runique';
   const tEl = $('menu-next-choice-title'), dEl = $('menu-next-choice-desc'), cEl = $('menu-next-choice');
   if (tEl && dEl) {
     tEl.textContent = 'Niveaux 1 · 4 · 7';
@@ -3788,8 +3974,9 @@ const M2_SLOT_SVG = {
   hat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c0-2 3.5-3 8-3s8 1 8 3-3.5 2.5-8 2.5S4 20 4 18z"/><path d="M7 16c0-5 2.5-8 6-11 1 4 3.5 6.5 4 11"/><path d="M5 16h14"/></svg>'
 };
 function shortItemName(it) {
-  const base = { weapon: { obsidian: 'Bâton d’Obsidienne', spores: 'Bâton de Spores', gravity: 'Bâton de Gravité' }, armor: { obsidian: 'Robe', spores: 'Cape', gravity: 'Cuirasse' }, hat: { obsidian: 'Chapeau', spores: 'Capuche', gravity: 'Diadème' } };
-  return (base[it.slot] && base[it.slot][it.family]) || SLOT_LABELS[it.slot];
+  const base = { weapon: { obsidian: 'Bâton d’Obsidienne', spores: 'Bâton de Spores', gravity: 'Bâton de Gravité', storm: 'Bâton de Foudre', tide: 'Bâton de Marée', dawn: 'Sceptre d’Aurore' }, armor: { obsidian: 'Robe', spores: 'Cape', gravity: 'Cuirasse', storm: 'Robe d’orage', tide: 'Manteau', dawn: 'Cuirasse' }, hat: { obsidian: 'Chapeau', spores: 'Capuche', gravity: 'Diadème', storm: 'Coiffe', tide: 'Capuche', dawn: 'Diadème' } };
+  if (base[it.slot] && base[it.slot][it.family]) return base[it.slot][it.family];
+  return (GEAR_BASE_NAMES[it.slot] && GEAR_BASE_NAMES[it.slot][it.family]) || SLOT_LABELS[it.slot];
 }
 function renderMenuGearSlots() {
   if (!dom.menuGearSlots) return;
@@ -3916,14 +4103,151 @@ function updateMenuHero3D(dt) {
 /* ---------- Collection : 6 personnages, déblocage aux éclats ---------- */
 let collectionSelected = null;
 let collectionMode = 'heroes';
+/* ---------- Boutique : coffres de tenues achetés avec les pièces gagnées en jouant ---------- */
+let shopRevealId = null;
+function unownedShopSkins() {
+  const owned = new Set(Array.isArray(profile.collectedSkins) ? profile.collectedSkins : []);
+  const list = [];
+  for (const famKey of SKIN_SET_KEYS) {
+    const fam = GEAR_FAMILIES[famKey];
+    for (const slot of ITEM_SLOTS) { const key = `${slot}:${famKey}`; if (!owned.has(key)) list.push({ slot, family: famKey, rarity: fam.rarity, key }); }
+  }
+  return list;
+}
+function chestAdjustedOdds(chest, pool) {
+  const avail = [false, false, false, false, false];
+  for (const s of pool) avail[s.rarity] = true;
+  const w = chest.odds.map((x, i) => avail[i] ? Math.max(0, Number(x) || 0) : 0);
+  const sum = w.reduce((a, b) => a + b, 0);
+  return sum > 0 ? w.map((x) => x / sum) : null;
+}
+function rollShopChestReward(chest, pool = unownedShopSkins()) {
+  const odds = chestAdjustedOdds(chest, pool);
+  if (!odds) return null;
+  let r = grandom(), rarity = -1;
+  for (let i = 0; i < odds.length; i++) {
+    if (odds[i] <= 0) continue;
+    if (r < odds[i]) { rarity = i; break; }
+    r -= odds[i];
+  }
+  if (rarity < 0) rarity = odds.findIndex((x) => x > 0);
+  const candidates = pool.filter((s) => s.rarity === rarity);
+  if (!candidates.length) return null;
+  return { chosen: pick(candidates), rarity, odds };
+}
+function openShopChest(chestId) {
+  const chest = SHOP_CHESTS.find((c) => c.id === chestId);
+  if (!chest) return null;
+  const pool = unownedShopSkins();
+  if (!pool.length) { showToast('Collection de tenues complète : tous les skins sont déjà obtenus !', 'info'); return { ok: false, reason: 'complete' }; }
+  const coins = profile.coins || 0;
+  if (coins < chest.price) { showToast(`Il manque ${chest.price - coins} pièces pour ${chest.name}.`, 'danger'); return { ok: false, reason: 'coins', missing: chest.price - coins }; }
+  const roll = rollShopChestReward(chest, pool);
+  if (!roll) return { ok: false, reason: 'empty' };
+  const chosen = roll.chosen;
+  profile.coins -= chest.price;
+  const it = newItem(chosen.slot, chosen.family, chosen.rarity);
+  profile.inventory.push(it); markSkinCollected(it);
+  profile.shopChests = (profile.shopChests || 0) + 1;
+  shopRevealId = it.id; saveProfile();
+  const rar = GEAR_RARITIES[it.rarity];
+  showToast(`Coffre ouvert : ${itemName(it)} (${rar.label}) !`, 'gold');
+  try { sfx('chest'); } catch { /* audio indisponible */ }
+  return { ok: true, item: it, chestId: chest.id, rarity: it.rarity, family: it.family, slot: it.slot, coins: profile.coins, owned: SKIN_TOTAL - pool.length + 1 };
+}
+function renderShop() {
+  if (!dom.shopSide || !dom.shopMain) return;
+  const ownedSet = new Set(Array.isArray(profile.collectedSkins) ? profile.collectedSkins : []);
+  const pool = unownedShopSkins();
+  const ownedCount = SKIN_TOTAL - pool.length;
+  const pct = SKIN_TOTAL ? Math.round(ownedCount / SKIN_TOTAL * 100) : 0;
+  const coins = profile.coins || 0;
+  const complete = pool.length === 0;
+  if (dom.collectionCoins) dom.collectionCoins.textContent = String(coins);
+  const rarCounts = GEAR_RARITIES.map((rar, i) => {
+    const total = SKIN_SET_KEYS.filter((k) => GEAR_FAMILIES[k].rarity === i).length * ITEM_SLOTS.length;
+    const owned = SKIN_SET_KEYS.reduce((n, k) => n + (GEAR_FAMILIES[k].rarity === i ? ITEM_SLOTS.filter((s) => ownedSet.has(`${s}:${k}`)).length : 0), 0);
+    return { rar, total, owned };
+  }).filter((x) => x.total > 0);
+  // Dernier coffre ouvert (ou invitation à en ouvrir un).
+  let revealHtml = `<div class="shop-reveal shop-reveal-empty"><img src="assets/ui/coffre-bois.webp" alt="" draggable="false" /><strong>Aucun coffre ouvert</strong><p>Choisissez un coffre à droite. Vous recevrez à coup sûr une tenue que vous ne possédez pas encore.</p></div>`;
+  if (shopRevealId) {
+    const rev = itemById(shopRevealId);
+    if (rev) {
+      const rar = GEAR_RARITIES[rev.rarity], fam = GEAR_FAMILIES[rev.family];
+      const eqd = isEquipped(rev);
+      revealHtml = `<div class="shop-reveal shop-reveal-item" style="--rc:${rar.color}">
+        <span class="shop-reveal-kicker">Dernier coffre ouvert</span>
+        <div class="shop-reveal-art">${imgTag(equipAsset(rev), 'shop-reveal-img', itemName(rev))}<img class="rar-badge" src="${rarityAsset(rev.rarity)}" alt="${rar.label}" draggable="false" /></div>
+        <span class="shop-reveal-rar">${rar.label} · ${fam.label}</span>
+        <strong>${itemName(rev)}</strong>
+        <p>${SLOT_LABELS[rev.slot]} · tenue ${fam.label} (${GEAR_RARITIES[fam.rarity].label}) · bonus complet : +${FULL_SET_BONUS.elemDmg} % dégâts, +${FULL_SET_BONUS.armorPct} % armure, +${FULL_SET_BONUS.hpPct} % PV max.</p>
+        <button type="button" class="btn-primary small" id="shop-reveal-equip" ${eqd ? 'disabled' : ''}>${eqd ? 'Équipé' : 'Équiper'}</button>
+      </div>`;
+    }
+  }
+  dom.shopSide.innerHTML = `<div class="shop-progress-card">
+      <div class="shop-progress-head"><span class="modal-kicker">COLLECTION DE TENUES</span><strong>${ownedCount} / ${SKIN_TOTAL}</strong></div>
+      <div class="shop-progress"><i style="width:${pct}%"></i></div>
+      <p class="shop-rule">Chaque coffre donne une arme, une armure ou un chapeau que vous ne possédez pas encore. Aucun doublon : un skin obtenu reste acquis, même après recyclage. Les raretés déjà complètes sont retirées du tirage.</p>
+      <div class="shop-rar-list">${rarCounts.map((x) => `<span style="--rc:${x.rar.color}"><b>${x.rar.label}</b> ${x.owned}/${x.total}</span>`).join('')}</div>
+      <div class="shop-rule-note">Ensemble de base offert au départ : Obsidienne (3 pièces). Les 15 tenues ci-contre s’obtiennent uniquement dans les coffres.</div>
+    </div>${revealHtml}`;
+  dom.shopMain.innerHTML = `<div class="shop-chests">${SHOP_CHESTS.map((chest) => {
+      const rarOdds = chest.odds.map((w, i) => `<i style="width:${w}%;background:${GEAR_RARITIES[i].color}" title="${GEAR_RARITIES[i].label} ${String(w).replace('.', ',')} %"></i>`).join('');
+      const oddsText = chest.odds.map((w, i) => `<span style="color:${GEAR_RARITIES[i].color}">${GEAR_RARITIES[i].label} ${String(w).replace('.', ',')} %</span>`).join('');
+      const missing = Math.max(0, chest.price - coins);
+      return `<article class="chest-card ${missing > 0 ? 'poor' : ''} ${complete ? 'done' : ''}" style="--rc:${chest.css}">
+        <div class="chest-art"><img src="${chest.asset}" alt="${chest.name}" draggable="false" /></div>
+        <strong class="chest-name">${chest.name}</strong>
+        <p class="chest-desc">${chest.desc}</p>
+        <div class="chest-odds-bar">${rarOdds}</div>
+        <div class="chest-odds-text">${oddsText}</div>
+        <button type="button" class="btn-primary small chest-buy" data-chest="${chest.id}" ${complete ? 'disabled' : ''}>${complete ? 'Collection complète' : `${COIN_ICO} ${chest.price} pièces`}</button>
+        ${missing > 0 && !complete ? `<small class="chest-missing">Il manque ${missing} pièces</small>` : ''}
+      </article>`;
+    }).join('')}</div>
+    <div class="shop-skins-head"><h3>Les 15 tenues à collectionner</h3><span>${SKIN_SET_KEYS.length} ensembles · ${SKIN_TOTAL} pièces</span></div>
+    <div class="shop-sets">${SKIN_SET_KEYS.map((famKey) => {
+      const fam = GEAR_FAMILIES[famKey], rar = GEAR_RARITIES[fam.rarity];
+      const icons = ITEM_SLOTS.map((slot) => {
+        const own = ownedSet.has(`${slot}:${famKey}`);
+        const nm = GEAR_BASE_NAMES[slot][famKey];
+        return `<span class="skin-slot ${own ? 'owned' : ''}" title="${nm} — ${own ? 'obtenu' : 'à trouver dans les coffres'}"><img src="${equipAsset({ slot, family: famKey })}" alt="" loading="lazy" draggable="false" />${own ? '<i class="skin-own-dot">✓</i>' : ''}</span>`;
+      }).join('');
+      const n = ITEM_SLOTS.filter((slot) => ownedSet.has(`${slot}:${famKey}`)).length;
+      return `<div class="skin-set ${n === 3 ? 'complete' : ''}" style="--rc:${rar.color}">
+        <div class="skin-set-head"><strong>${fam.label}</strong><span>${rar.label} · ${n}/3</span></div>
+        <div class="skin-set-icons">${icons}</div>
+        <small class="skin-set-bonus">${n === 3 ? 'Ensemble complet ✓' : `Complet : +${FULL_SET_BONUS.elemDmg} % dégâts, +${FULL_SET_BONUS.armorPct} % armure, +${FULL_SET_BONUS.hpPct} % PV`}</small>
+      </div>`;
+    }).join('')}</div>`;
+  for (const btn of dom.shopMain.querySelectorAll('.chest-buy')) {
+    btn.addEventListener('click', () => {
+      const res = openShopChest(btn.dataset.chest);
+      if (res && res.ok) { renderCollection(); refreshMenuUI(); }
+    });
+  }
+  const eqBtn = $('shop-reveal-equip');
+  if (eqBtn) eqBtn.addEventListener('click', () => {
+    const it = itemById(shopRevealId);
+    if (it && equipItem(it.id)) { showToast(`${itemName(it)} équipé.`, 'good'); renderCollection(); refreshMenuUI(); }
+  });
+}
 function renderCollection() {
   const shop = collectionMode === 'shop';
   if (dom.collectionKicker) dom.collectionKicker.textContent = shop ? 'BOUTIQUE' : 'HÉROS';
-  if (dom.collectionTitle) dom.collectionTitle.textContent = shop ? 'Boutique en éclats' : 'Héros & tenues';
+  if (dom.collectionTitle) dom.collectionTitle.textContent = shop ? 'Boutique — Coffres de tenues' : 'Héros & tenues';
   if (dom.collectionNote) {
     dom.collectionNote.classList.toggle('hidden', !shop);
-    dom.collectionNote.textContent = shop ? 'Éclats gagnés uniquement en jouant — aucun achat réel, aucune publicité, aucune monnaie achetée.' : '';
+    dom.collectionNote.textContent = shop ? 'Coffres achetés avec les pièces gagnées en jouant — aucun achat réel, aucune publicité. Un coffre = un skin non possédé.' : '';
   }
+  if (dom.collectionBody) dom.collectionBody.classList.toggle('hidden', shop);
+  if (dom.shopBody) dom.shopBody.classList.toggle('hidden', !shop);
+  if (dom.collectionShardPill) dom.collectionShardPill.classList.toggle('hidden', shop);
+  if (dom.collectionCoinPill) dom.collectionCoinPill.classList.toggle('hidden', !shop);
+  if (dom.collectionCoins) dom.collectionCoins.textContent = String(profile.coins || 0);
+  if (shop) { renderShop(); return; }
   const selKey = collectionSelected && CHAR_MAP[collectionSelected] ? collectionSelected : profile.selectedCharacter;
   const ch = charById(selKey);
   const g = gearOfProfile();
@@ -3933,7 +4257,9 @@ function renderCollection() {
   dom.collectionCharName.textContent = ch.name; dom.collectionCharName.style.color = rar.color;
   dom.collectionCharRarity.textContent = rar.label; dom.collectionCharRarity.style.color = rar.color; dom.collectionCharRarity.style.borderColor = rar.color;
   dom.collectionCharPassive.textContent = ch.passive;
-  dom.collectionCharGear.innerHTML = `Équipé : ${gearLabel(g.weapon)} · ${gearLabel(g.armor)} · ${gearLabel(g.hat)}`;
+  const gbNow = computeGearBonuses();
+  const setTxt = gbNow.setFamily ? ` · Ensemble ${GEAR_FAMILIES[gbNow.setFamily].label} ${gbNow.setPieces}/3${gbNow.setFull ? ' ✓ complet' : ''}` : '';
+  dom.collectionCharGear.innerHTML = `Équipé : ${gearLabel(g.weapon)} · ${gearLabel(g.armor)} · ${gearLabel(g.hat)}${setTxt}`;
   dom.collectionGrid.innerHTML = '';
   for (const c of CHARACTERS) {
     const owned = profile.characters.includes(c.key), active = profile.selectedCharacter === c.key;
@@ -3958,6 +4284,13 @@ function renderCollection() {
 
 /* ---------- Inventaire : comparaison stat par stat, équiper, recycler ---------- */
 let invFilter = 'all', invSelected = null;
+function setBonusHtmlFor(it) {
+  const fam = GEAR_FAMILIES[it.family]; if (!fam) return '';
+  const curCount = ITEM_SLOTS.filter((s) => { const x = itemById(profile.equipped[s]); return x && x.family === it.family; }).length;
+  const after = curCount + (isEquipped(it) ? 0 : 1);
+  const full = after >= 3;
+  return `<div class="cmp-set ${full ? 'full' : ''}"><b>Bonus d’ensemble — ${fam.label} (${Math.min(3, after)}/3)</b><span>2 pièces : +4 % dégâts, +2 % armure</span><span class="${full ? 'on' : ''}">3 pièces : +${FULL_SET_BONUS.elemDmg} % dégâts, +${FULL_SET_BONUS.armorPct} % armure, +${FULL_SET_BONUS.hpPct} % PV max ${full ? '✓ actif' : ''}</span></div>`;
+}
 function statNumeric(it, key) {
   const st = itemStats(it); const k = String(key).split(':')[0];
   if (k === 'dmg') return st.dmg; if (k === 'focus') return st.focus; if (k === 'armor') return st.armor; if (k === 'hp') return st.hp; if (k === 'xp') return st.xp; if (k === 'crit') return st.crit;
@@ -3983,7 +4316,11 @@ function gearBonusesSummary() {
     ['Chance de critique', '+' + fmtPct(gb.critPct * 100)]
   ];
   if (gb.shieldCap > 0) rows.push(['Égide mythique', 'bouclier ' + gb.shieldCap]);
+  if (gb.speedPct > 0) rows.push(['Vitesse (mythe Foudre)', '+' + fmtPct(gb.speedPct * 100)]);
+  if (gb.regen > 0) rows.push(['Régénération (mythe Marée)', fnum(gb.regen) + ' PV/s']);
+  if (gb.crystalHeal > 0) rows.push(['Soin par cristal (mythe Marée)', '+' + gb.crystalHeal + ' PV']);
   if (gb.setFamily) rows.push([`Ensemble ${GEAR_FAMILIES[gb.setFamily].label} (${gb.setPieces} pièces)`, '+4 % dégâts, +2 % armure (inclus)']);
+  if (gb.setFull) rows.push([`Ensemble ${GEAR_FAMILIES[gb.setFamily].label} complet (3 pièces)`, `+${FULL_SET_BONUS.elemDmg} % dégâts, +${FULL_SET_BONUS.armorPct} % armure, +${FULL_SET_BONUS.hpPct} % PV max (inclus)`]);
   return rows;
 }
 function renderInventory() {
@@ -4023,7 +4360,8 @@ function renderInventoryCompare() {
   }).join('');
   dom.invCompare.innerHTML = `<div class="cmp-head" style="--rc:${rar.color}"><span class="cmp-ico">${imgTag(equipAsset(it), 'equip-ico-img', itemName(it))}<img class="rar-badge" src="${rarityAsset(it.rarity)}" alt="${rar.label}" draggable="false" /></span><span class="cmp-rar">${rar.label} · ${fam.label}</span><strong>${itemName(it)}</strong><small>${SLOT_LABELS[it.slot]} · puissance ×${String(rar.mult).replace('.', ',')}</small></div>
     <div class="cmp-stats">${lines}</div>
-    ${it.rarity === 4 ? `<div class="cmp-mythic"><b>Effet mythique</b>${MYTHIC_EFFECTS[it.slot]}</div>` : ''}
+    ${it.rarity === 4 ? `<div class="cmp-mythic"><b>Effet mythique</b>${mythicEffectFor(it)}</div>` : ''}
+    ${setBonusHtmlFor(it)}
     <div class="cmp-actions">
       <button id="inv-equip" class="btn-primary small" type="button" ${eqd ? 'disabled' : ''}>${eqd ? 'Équipé' : 'Équiper'}</button>
       <button id="inv-recycle" class="btn-danger small" type="button" ${eqd ? 'disabled' : ''}>Recycler · ${SHARD_ICO} ${recycleValue(it)}</button>
@@ -4311,6 +4649,18 @@ function updateHud(force = false) {
   hudClass('outside', dom.mistEdge, 'outside', outside, force);
   hudClass('vignette', dom.vignette, 'low', p.alive && p.hp / p.maxHp < 0.3, force);
   hudClass('pulse', dom.pulseAlert, 'show', !tut.active && p.alive && p.alt === 2 && pulse.warn, force);
+  // Bénédictions d'autel actives (Fureur / Célérité), avec compte à rebours.
+  if (dom.blessingHud) {
+    const bless = [];
+    if ((p.shrineFuryT || 0) > 0) bless.push({ key: 'fury', label: 'Fureur', sec: Math.ceil(p.shrineFuryT), css: '#ff9a5a' });
+    if ((p.shrineHasteT || 0) > 0) bless.push({ key: 'haste', label: 'Célérité', sec: Math.ceil(p.shrineHasteT), css: '#8ff5ff' });
+    const bKey = bless.map((b) => b.key + b.sec).join('|');
+    if (force || hudCache.bless !== bKey) {
+      hudCache.bless = bKey;
+      dom.blessingHud.innerHTML = bless.map((b) => `<span class="blessing-pill" style="--bc:${b.css}"><b>${b.label}</b><span>${b.sec} s</span></span>`).join('');
+      dom.blessingHud.classList.toggle('hidden', !bless.length);
+    }
+  }
 }
 /* Objectif actuel unique : zone sûre si l'on est dehors ou menacé, sinon cristaux les plus intéressants (avec distance). */
 function angleToward(dx, dz) {
@@ -4332,6 +4682,15 @@ function updateHudMarkers() {
       show = true; danger = outside;
       ang = angleToward(-player.x, -player.z);
       txt = outside ? `Zone sûre · ${Math.round(r)} m` : `Zone sûre · centre à ${Math.round(r)} m`;
+    } else if (BOUNTY.active) {
+      const bt = bountyTarget();
+      if (bt) {
+        show = true;
+        const dB = Math.round(dist2d(player.x, player.z, bt.x, bt.z));
+        ang = angleToward(bt.x - player.x, bt.z - player.z);
+        txt = `Prime · ${bt.name.split(' ')[0]} · ${dB} m`;
+        if (bt.alt !== player.alt) altTxt = bt.alt > player.alt ? '▲ monter' : '▼ descendre';
+      }
     } else if (objectiveChest && !CHEST.opened) {
       // Objectif choisi par le joueur : le coffre du sommet, avec distance et indication pour monter (pas de flèche permanente).
       show = true;
@@ -4781,7 +5140,7 @@ function hitWithEffects(caster, target, baseAmount, opts = {}) {
   let amount = baseAmount, crit = false, headshot = false;
   const kind = opts.kind || 'other';
   caster._lastHitDist = dist2d(caster.x, caster.z, target.x, target.z);
-  amount *= damageMultFor(caster, kind);
+  amount *= damageMultFor(caster, kind, target);
   // Vague 242, équilibrage : le joueur commence niveau 0 (sans combo) ; léger bonus de dégâts contre les bots pour tenir la cible 20–40 % de victoires.
   if (caster.isPlayer && !target.isPlayer) amount *= PLAYER_DMG_VS_BOTS;
   if (caster.pw && caster.pw.givre && target.freeze > 0) amount *= 1.25; // Givre profond
@@ -4978,6 +5337,7 @@ function killEntity(target, source, opts = {}) {
         const it = rollGearItem(target.alt); source.killsLooted++;
         showToast(`Butin : ${itemName(it)} (${GEAR_RARITIES[it.rarity].label})`, 'gold');
       }
+      if (target.bounty) finishBounty(target, true);
     }
     gainXp(source, xpGain, source.isPlayer ? 'kill' : null);
   } else {
@@ -4998,6 +5358,7 @@ function killEntity(target, source, opts = {}) {
       }
     }
   }
+  if (target.bounty) finishBounty(target, false);
   if (player && player.alive && aliveCount <= 1) endGame(true);
 }
 
@@ -6056,7 +6417,7 @@ function tickCloudDamage(c, dt) {
     // v148 : les brumes du joueur ralentissent de 30 % (les brumes des bots restent à 15 %, comme la Pluie d’Obsidienne).
     slowEntity(t, 0.45, c.isPlayer ? 0.70 : 0.85);
     const kind = c.ult ? 'toxiccloud' : 'cloud';
-          trackDamage(kind, applyDamage(t, c.dps * dt * damageMultFor(c.owner, kind), c.owner, { kind }), c.owner);
+          trackDamage(kind, applyDamage(t, c.dps * dt * damageMultFor(c.owner, kind, t), c.owner, { kind }), c.owner);
     if (state !== 'playing') return;
   }
 }
@@ -7019,7 +7380,7 @@ function updateStatusEffects(dt) {
         const fade = clamp(d.time / d.maxTime, 0, 1);
         if (d.tick <= 0) {
           d.tick = 0.5;
-          const dmg = d.dps * 0.5 * (0.55 + 0.45 * fade) * damageMultFor(src, 'burn');
+          const dmg = d.dps * 0.5 * (0.55 + 0.45 * fade) * damageMultFor(src, 'burn', e);
           const dealt = applyDamage(e, dmg, src, { kind: 'burn', canCrit: false });
           trackDamage('burn', dealt, src);
           if (state !== 'playing') return;
@@ -7069,7 +7430,10 @@ function collectPickup(i, collector) {
     if (p.alt === 0 && collector.level >= 6) val *= 0.55;
     if (collector.b.lootPct > 0) val *= 1 + collector.b.lootPct;
   }
-  if (collector.isPlayer) tutComplete('crystal');
+  if (collector.isPlayer) {
+    tutComplete('crystal');
+    if (collector.gearDef?.crystalHeal > 0) healFromTalent(collector, collector.gearDef.crystalHeal);
+  }
   gainXp(collector, val, collector.isPlayer ? 'crystal' : null);
 }
 function updatePickups(dt) {
@@ -7333,7 +7697,7 @@ function openChest(e) {
   if (e.isPlayer) {
     // Récompense : soin complet, bouclier temporaire, puis 3 cartes au bas de l'écran sans pause.
     e.hp = e.maxHp;
-    e.tempShield = 45; e.tempShieldT = 25; e.shield = (e.shield || 0) + 45;
+    addTempShield(e, 45, 25);
     sfx('chest'); tutComplete('chest'); flashScreen('gold'); cameraShake = Math.min(1, cameraShake + 0.3);
     gainXp(e, CHEST_XP, 'chest'); // Vague 245 : le coffre donne aussi +100 XP
     showToast(`Coffre d’Aether ouvert ! +${CHEST_XP} XP, soin complet, bouclier temporaire +45 (25 s) et 3 cartes de récompense.`, 'gold');
@@ -7395,6 +7759,124 @@ function pickCrystalRainSpot() {
   const pt = clampToWalkablePoint(alt, sx, sz, 1.2);
   CRYSTAL_RAIN.x = pt.x; CRYSTAL_RAIN.z = pt.z;
 }
+function buildShrineSites() {
+  if (shrineVisuals.length) return;
+  for (const s of SHRINES) {
+    const pt = clampToWalkablePoint(s.alt, s.x, s.z, 1.6);
+    const safe = pushOutObstacles(s.alt, pt.x, pt.z, 2.2);
+    s.x = safe.x; s.z = safe.z;
+    const gy = surfaceY(s.alt, s.x, s.z);
+    const g = new THREE.Group(); g.position.set(s.x, gy, s.z);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.15, 0.38, 8), mat(0x2a3a52, { emissive: 0x152c3a, emissiveIntensity: 0.65 })); base.position.y = 0.19; base.castShadow = false; g.add(base);
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.5, 1.25, 6), mat(0x40506a, { emissive: s.hex, emissiveIntensity: 0.22 })); pillar.position.y = 0.95; pillar.castShadow = false; g.add(pillar);
+    const ring = new THREE.Mesh(GEO.ringUnit, basic(s.hex, { transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; ring.scale.setScalar(s.r + 0.35); ring.castShadow = false; g.add(ring);
+    const gem = new THREE.Mesh(GEO.octa, mat(s.hex, { emissive: s.hex, emissiveIntensity: 0.85 })); gem.position.y = 1.95; gem.scale.set(0.42, 0.68, 0.42); gem.castShadow = false; g.add(gem);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: s.hex, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.y = 1.95; halo.scale.set(3.2, 3.2, 1); g.add(halo);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.48, 9, 10, 1, true), basic(s.hex, { transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); beam.position.y = 4.6; beam.castShadow = false; g.add(beam);
+    envGroup.add(g);
+    shrineVisuals.push({ group: g, gem, halo, ring, beam });
+  }
+}
+function claimShrine(s) {
+  if (!s.active || !player || !player.alive) return;
+  s.active = false; s.cd = s.cdMax;
+  const y = surfaceY(s.alt, s.x, s.z);
+  spawnRing(s.x, y + 0.2, s.z, s.hex, 0.4, 4.2, 0.6, { opacity: 0.9, additive: true });
+  spawnRing(s.x, y + 0.18, s.z, 0xffffff, 3.2, 0.5, 0.5, { opacity: 0.85 });
+  addBurst(s.x, y + 1.5, s.z, s.hex, 0.7, 4.6, 0.55, 0.85);
+  sfx('talent'); flashScreen('gold'); cameraShake = Math.min(1, cameraShake + 0.18);
+  if (s.id === 'fury') {
+    player.shrineFuryT = s.buff;
+    showToast(`Autel de Fureur : +25 % de dégâts pendant ${s.buff} s !`, 'gold');
+  } else if (s.id === 'haste') {
+    player.shrineHasteT = s.buff;
+    showToast(`Autel de Célérité : +20 % de vitesse et −25 % de recharge pendant ${s.buff} s !`, 'gold');
+  } else {
+    player.hp = Math.min(player.maxHp, player.hp + 0.28 * player.maxHp);
+    addTempShield(player, 20, 12);
+    showToast('Autel de Vie : +28 % de PV et bouclier de 20 pendant 12 s !', 'gold');
+  }
+}
+function updateShrines(dt) {
+  buildShrineSites();
+  for (let i = 0; i < SHRINES.length; i++) {
+    const s = SHRINES[i], v = shrineVisuals[i];
+    if (!s.active) {
+      s.cd -= dt;
+      if (s.cd <= 0) { s.cd = 0; s.active = true; if (player && player.alive) showToast(`${s.name} réapparaît.`, 'good'); }
+    }
+    if (v) {
+      v.group.visible = s.active;
+      if (s.active) {
+        const t = gameTime * 2.1 + i * 1.7;
+        v.gem.rotation.y += dt * 1.7; v.gem.position.y = 1.95 + Math.sin(t) * 0.14;
+        v.ring.material.opacity = 0.62 + 0.18 * Math.sin(t * 1.3);
+        v.beam.material.opacity = 0.10 + 0.05 * Math.sin(t * 1.5);
+        v.halo.material.opacity = 0.48 + 0.12 * Math.sin(t);
+      }
+    }
+    if (s.active && player && player.alive && !player.onRamp && player.alt === s.alt && dist2d(player.x, player.z, s.x, s.z) <= s.r) claimShrine(s);
+  }
+}
+function bountyTarget() { const b = bots.find((x) => x.id === BOUNTY.targetId); return b && b.alive ? b : null; }
+function startBounty() {
+  if (BOUNTY.active || BOUNTY.done || !player || !player.alive) return false;
+  // v249 : la prime vise une cible accessible — même étage que le joueur, dans la zone sûre, de niveau proche du sien.
+  const lvl = player.level || 0;
+  const tierOrder = lvl <= 2 ? ['novice', 'adepte', 'champion', 'legende'] : lvl <= 4 ? ['adepte', 'novice', 'champion', 'legende'] : ['champion', 'legende', 'adepte', 'novice'];
+  const safeR = Math.max(4, mist.current - 2.5);
+  const onAlt = bots.filter((b) => b.alive && !b._dummy && b.alt === player.alt && !b.onRamp && Math.hypot(b.x, b.z) <= safeR);
+  if (!onAlt.length) {
+    if (!bots.some((b) => b.alive && !b._dummy)) { BOUNTY.done = true; return false; }
+    BOUNTY.nextAt = gameTime + 8; return false; // personne d'accessible pour l'instant : nouvel essai dans 8 s
+  }
+  let target = null;
+  for (const tier of tierOrder) {
+    const pool = onAlt.filter((b) => b.tier === tier);
+    if (!pool.length) continue;
+    pool.sort((a, b) => {
+      const da = Math.hypot(a.x - player.x, a.z - player.z), db = Math.hypot(b.x - player.x, b.z - player.z);
+      return ((da > 28 ? 1 : 0) - (db > 28 ? 1 : 0)) || (da - db) || (b.level - a.level) || (a.id - b.id);
+    });
+    target = pool[0]; break;
+  }
+  if (!target) { BOUNTY.nextAt = gameTime + 8; return false; }
+  BOUNTY.active = true; BOUNTY.targetId = target.id; target.bounty = true;
+  if (target.np && target.np.root) {
+    target.np.root.classList.add('bounty');
+    const nameEl = target.np.root.querySelector('.np-name');
+    if (nameEl && !nameEl.querySelector('.np-bounty')) { const tag = document.createElement('span'); tag.className = 'np-bounty'; tag.textContent = '★ Prime'; nameEl.appendChild(tag); target.np.bountyTag = tag; }
+  }
+  showToast(`Prime de l’arène : éliminez ${target.name} (${(TIERS[target.tier] || TIERS.novice).label}) pour un butin garanti !`, 'gold');
+  sfx('portal');
+  return true;
+}
+function finishBounty(target, byPlayer) {
+  if (!BOUNTY.active || BOUNTY.targetId !== target.id) return;
+  BOUNTY.active = false; target.bounty = false;
+  const np = target.np; if (np && np.root) np.root.classList.remove('bounty');
+  BOUNTY.kills += byPlayer ? 1 : 0;
+  BOUNTY.nextAt = gameTime + BOUNTY.delay;
+  if (byPlayer && player && player.alive) {
+    const it = rollGearItem(clamp(target.alt, 0, 2), BOUNTY_TABLE);
+    player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.15);
+    const y = surfaceY(target.alt, target.x, target.z);
+    spawnRing(target.x, y + 0.18, target.z, 0xffd67d, 0.5, 5.2, 0.75, { opacity: 0.95, additive: true });
+    addBurst(target.x, y + 1.4, target.z, 0xffd67d, 0.8, 5.4, 0.65, 0.9);
+    flashScreen('gold'); sfx('chest');
+    showToast(`Prime accomplie ! Butin garanti : ${itemName(it)} (${GEAR_RARITIES[it.rarity].label}) · +15 % PV.`, 'gold');
+  } else if (player && player.alive) {
+    showToast('La prime de l’arène est terminée : la cible est tombée avant vous.', 'info');
+  }
+}
+function updateBounty() {
+  if (BOUNTY.active) {
+    if (!bountyTarget()) { BOUNTY.active = false; BOUNTY.nextAt = gameTime + BOUNTY.delay; }
+    return;
+  }
+  if (!BOUNTY.done && gameTime >= BOUNTY.nextAt) startBounty();
+}
+
 function updateObjectives(dt) {
   if (state !== 'playing' || tut.active) return;
   // Relique temporaire des terrasses : disponible, ramassée par le joueur, puis réapparaît après 45 s.
@@ -7448,15 +7930,19 @@ function updateObjectives(dt) {
       if (player && player.alive) showToast('La pluie de cristaux est terminée.', 'info');
     }
   }
+  updateShrines(dt);
+  updateBounty();
 }
 
 function updatePlayer(dt) {
   const p = player;
   if (!p || !p.alive) return;
   // Bouclier temporaire du coffre : +45 PV absorbés pendant 25 s, puis il se dissipe.
+  if ((p.shrineFuryT || 0) > 0) p.shrineFuryT = Math.max(0, p.shrineFuryT - dt);
+  if ((p.shrineHasteT || 0) > 0) p.shrineHasteT = Math.max(0, p.shrineHasteT - dt);
   if (p.tempShieldT > 0) {
     p.tempShieldT -= dt;
-    if (p.tempShieldT <= 0) { p.tempShieldT = 0; p.shield = Math.max(0, p.shield - (p.tempShield || 0)); p.tempShield = 0; showToast('Bouclier temporaire du coffre dissipé.', 'info'); }
+    if (p.tempShieldT <= 0) { p.tempShieldT = 0; p.shield = Math.max(0, p.shield - (p.tempShield || 0)); p.tempShield = 0; showToast('Bouclier temporaire dissipé.', 'info'); }
   }
   // Saut (Espace / bouton SAUT) : petite impulsion verticale, physique simple.
   if (input.jump) {
@@ -9053,7 +9539,7 @@ function bindEvents() {
   if (dom.btnInventory) dom.btnInventory.addEventListener('click', () => { if (state === 'menu') openPanel('inventory'); });
   dom.btnSettings.addEventListener('click', () => { if (state === 'menu') openPanel('settings'); });
   dom.btnTutorial.addEventListener('click', () => { if (state !== 'menu') return; tut.force = true; closeSubPanels(); startGame(); });
-  initGrimoireInteractions();
+  if (dom.btnGrimoireClose) dom.btnGrimoireClose.addEventListener('click', closePanel);
   if (dom.btnRewardsClose) dom.btnRewardsClose.addEventListener('click', closePanel);
   if (dom.btnMissionsClose) dom.btnMissionsClose.addEventListener('click', closePanel);
   if (dom.menuPseudo) {
@@ -9146,7 +9632,7 @@ window.__runefall = {
   setPseudo(v) { profile.pseudo = sanitizePseudo(v); saveProfile(); refreshMenuUI(); return profile.pseudo; },
   claimMissionById(id) { const v = claimMission(id); if (state === 'menu') { renderMissions(); refreshMenuUI(); } return v; },
   claimRewardByKey(key) { const v = claimReward(key); if (state === 'menu') { renderRewards(); refreshMenuUI(); } return v; },
-  grimoireState() { const found = combosFoundSet(); const rowOf = (n) => { const r = GR_ROW_DEFS.find((x) => x.ids.includes(n.id)); return r ? r.level : 0; }; return { count: GRIMOIRE_NODES.length, discovered: grimoireDiscoveredCount(found), rows: GR_ROW_DEFS.map((r) => ({ level: r.level, title: r.title, count: r.ids.length })), nodes: GRIMOIRE_NODES.map((n) => ({ id: n.id, name: COMBOS[n.key].name, level: n.level, row: rowOf(n), recipe: grimoireReq(n), state: grimoireStateOf(n, found) })), view: { x: 0, y: 0, scale: 1, fit: 1 } }; },
+  grimoireState() { const chosen = grimoireChosenElements(), nextLevel = grimoireNextLevel(chosen); return { count: GRIMOIRE_NODES.length, circleCount: GRIMOIRE_NODES.filter((n) => n.angle !== null).length, discovered: grimoireDiscoveredCount(chosen), chosen: chosen.slice(), nextLevel, nextElements: ELEM_ORDER.filter((e) => !chosen.includes(e)), nextLabel: grimoireNextLabel(chosen), nodes: GRIMOIRE_NODES.map((n) => { const pos = grimoirePos(n); const def = grimoireDef(n); return { id: n.id, key: n.key, name: def.name, label: n.label, level: n.level, ring: n.ring, kind: n.kind, inCircle: n.angle !== null, angle: n.angle, x: pos ? pos.x : null, y: pos ? pos.y : null, recipe: grimoireReq(n), state: grimoireAvailable(n, chosen) ? 'discovered' : 'locked', special: n.id === 'fev' }; }), view: { zoom: 1, pan: false } }; },
   grimoireOpenSheet(id) { if (state === 'menu') openGrimoireSheet(id); return grimoireSelected; },
   menuInfo() { const rect = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right), bottom: Math.round(b.bottom) }; }; return { hero3d: { ready: menuHero3D.ready, failed: menuHero3D.failed, yaw: menuHero3D.yaw, w: menuHero3D.w, h: menuHero3D.h }, heroCanvas: rect(dom.menuHeroCanvas), heroStage: rect(dom.menuHeroStage), play: rect(dom.btnCombat), gear: rect(dom.menuGearSlots), hero: rect(document.querySelector('.m2-hero')), left: rect(document.querySelector('.m2-left')), right: rect(document.querySelector('.m2-right')), top: rect(document.querySelector('.m2-top')), overlayScroll: { w: dom.menu.scrollWidth, cw: dom.menu.clientWidth, h: dom.menu.scrollHeight, ch: dom.menu.clientHeight } }; },
   get aliveCount() { return aliveCount; }, get kills() { return killCount; }, get pendingLevelUps() { return pendingLevelUps; },
@@ -9182,6 +9668,9 @@ window.__runefall = {
     };
   },
   get pulse() { return { timer: pulse.timer, count: pulse.count, warn: pulse.warn }; }, get chest() { return { ...CHEST }; }, get relic() { return { ...RELIC }; }, get crystalRain() { return { ...CRYSTAL_RAIN }; }, get slot3() { return player ? { unlocked: !!player.slot3Unlocked, selected: !!player.selectedSlot3, loadout: player.loadout.slice() } : null; },
+  get shrines() { return SHRINES.map((s) => ({ id: s.id, name: s.name, alt: s.alt, x: +s.x.toFixed(2), z: +s.z.toFixed(2), r: s.r, active: s.active, cd: +Math.max(0, s.cd).toFixed(2), buff: s.buff, css: s.css })); },
+  get bounty() { const t = BOUNTY.active ? bountyTarget() : null; return { active: BOUNTY.active, nextAt: +BOUNTY.nextAt.toFixed(1), targetId: BOUNTY.targetId, targetName: t ? t.name : null, targetTier: t ? t.tier : null, targetAlt: t ? t.alt : null, kills: BOUNTY.kills }; },
+  get gearInfo() { if (!player) return null; const g = player.gearDef || computeGearBonuses(); return { ...g, dmgBySpell: { ...g.dmgBySpell }, character: player.charKey, dashCdMax: +player.dashCdMax.toFixed(2), maxHp: player.maxHp, crit: +playerCritOf(player).toFixed(3), focus: +playerFocusOf(player).toFixed(3), armor: +playerArmorOf(player).toFixed(3), regen: +playerRegenOf(player).toFixed(2), speed: +moveSpeedOf(player).toFixed(2), fury: +(player.shrineFuryT || 0).toFixed(2), haste: +(player.shrineHasteT || 0).toFixed(2), hp: +player.hp.toFixed(1) }; },
   get pickups() { return pickups; }, get traps() { return TRAPS; }, get clouds() { return clouds; }, get projectiles() { return projectiles; }, get obstacles() { return OBSTACLES; },
   get orbs() { return orbs; }, get mushrooms() { return mushrooms; }, get zones() { return zones; }, get combos() { return COMBOS; }, get basicSpells() { return BASIC_SPELLS; }, get elements() { return ELEMENTS; }, get cards() { return POWER_DEFS; }, get fallingLances() { return fallingLances; }, get beams() { return beams; }, get ultTimers() { return ultTimers; },
   get counts() { return { projectiles: projectiles.length, zones: zones.length, clouds: clouds.length, orbs: orbs.length, pickups: pickups.length, mushrooms: mushrooms.length, effects: effects.length, timers: ultTimers.length, falling: fallingLances.length }; },
@@ -9282,6 +9771,8 @@ window.__runefall = {
   unlockSlot3(src = 'api') { return player ? unlockSlot3(player, src) : false; },
   toggleObjective() { toggleObjectiveChest(); return objectiveChest; },
   hudMarkers() { updateHudMarkers(); return { visible: dom.objectiveMarker ? !dom.objectiveMarker.classList.contains('hidden') : false, text: dom.objectiveText ? dom.objectiveText.textContent : '', alt: dom.objectiveAlt ? dom.objectiveAlt.textContent : '' }; },
+  killBot(id) { const b = bots.find((x) => x.id === id); if (b && b.alive) killEntity(b, player, {}); return b ? { id: b.id, name: b.name, alive: b.alive } : null; },
+  killBotByEnv(id) { const b = bots.find((x) => x.id === id); if (b && b.alive) killEntity(b, null, { kind: 'mist' }); return b ? { id: b.id, name: b.name, alive: b.alive } : null; },
   addBot(comboKey, x, z, alt, tier = 'novice') {
     // Bot de test/capture : équipé du combo demandé (niveau 7, 3 éléments), immobile, 100 PV.
     if (!player || !COMBOS[comboKey]) return null;
@@ -9297,15 +9788,18 @@ window.__runefall = {
   freezeAI(v = true) { freezeBots = !!v; return freezeBots; },
   xp(amount) { if (player) gainXp(player, amount); return player ? { level: player.level, xp: player.xp, pending: pendingLevelUps } : null; },
   addShards(n) { profile.shards = Math.max(0, profile.shards + Math.round(Number(n) || 0)); saveProfile(); refreshMenuUI(); return profile.shards; },
+  addCoins(n) { profile.coins = Math.max(0, profile.coins + Math.round(Number(n) || 0)); saveProfile(); refreshMenuUI(); return profile.coins; },
+  openChest(id) { const res = openShopChest(id); if (state === 'menu') { if (dom.collection && !dom.collection.classList.contains('hidden')) renderCollection(); refreshMenuUI(); } return res; },
+  get skinShop() { const pool = unownedShopSkins(); return { total: SKIN_TOTAL, owned: SKIN_TOTAL - pool.length, pool: pool.length, coins: profile.coins || 0, chestsOpened: profile.shopChests || 0, chests: SHOP_CHESTS.map((c) => ({ id: c.id, name: c.name, price: c.price, odds: c.odds.slice() })), sets: SKIN_SET_KEYS.map((k) => ({ key: k, label: GEAR_FAMILIES[k].label, rarity: GEAR_FAMILIES[k].rarity, owned: ITEM_SLOTS.filter((s) => (profile.collectedSkins || []).includes(`${s}:${k}`)).length })) }; },
   grantItem(slot = 'weapon', family = 'obsidian', rarity = 1) {
     if (!ITEM_SLOTS.includes(slot)) slot = 'weapon'; if (!GEAR_FAMILIES[family]) family = 'obsidian';
-    const it = newItem(slot, family, clamp(rarity | 0, 0, 4)); profile.inventory.push(it); saveProfile(); if (state === 'menu') refreshMenuUI(); return it;
+    const it = newItem(slot, family, clamp(rarity | 0, 0, 4)); profile.inventory.push(it); markSkinCollected(it); saveProfile(); if (state === 'menu') refreshMenuUI(); return it;
   },
   equip(id) { const ok = equipItem(id); if (state === 'menu') refreshMenuUI(); return ok; },
   recycle(id) { const v = recycleItem(id); if (state === 'menu') refreshMenuUI(); return v; },
   unlockCharacter(key) { const ok = unlockCharacter(key); if (state === 'menu') refreshMenuUI(); return ok; },
   selectCharacter(key) { return selectCharacter(key); },
-  openPanel(which) { if (state === 'menu') openPanel(which); return state; },
+  openPanel(which, mode) { if (state === 'menu') openPanel(which, mode); return state; },
   closePanel() { closePanel(); },
   resetSave() { resetProfile(); selectedSpell = 'lance'; freezeBots = false; refreshMenuUI(); refreshSpellCards(); },
   refreshUI() { refreshMenuUI(); if (dom.collection && !dom.collection.classList.contains('hidden')) renderCollection(); if (dom.inventory && !dom.inventory.classList.contains('hidden')) renderInventory(); },

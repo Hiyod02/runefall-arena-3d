@@ -1,4 +1,4 @@
-# Fiche itch.io — Runefall Arena 3D (v245, textes prêts, NON publié)
+# Fiche itch.io — Runefall Arena 3D (v249, textes prêts, publié sur GitHub)
 
 ## Titre
 **Runefall Arena 3D — battle royale magique**
@@ -11,6 +11,8 @@ Runefall Arena 3D est un battle royale magique en 3D, jouable directement dans l
 
 Vous commencez au niveau 0 avec l'attaque de base. Ramassez les cristaux et éliminez vos rivaux pour monter en puissance : aux niveaux 1, 4 puis 7, vous choisissez un élément (Feu, Eau ou Vent) sur des cartes affichées en bas, sans que le combat ne s'arrête. Les trois éléments se combinent en six paires et dix triples (Feu + Feu, Eau + Vent… jusqu'à Équilibre d'Éther), chacune avec son effet et son son ; le Grimoire du menu présente les 16 sorts, leurs recettes et leurs fiches complètes.
 
+Six familles d'équipement historiques (Obsidienne, Spores, Gravité, Foudre, Marée, Aurore), quinze tenues complètes à collectionner et neuf héros à débloquer enrichissent les parties. Chaque famille porte un ensemble et des effets mythiques propres (dégâts à distance, vitesse, régénération, PV, soin sur cristaux, recharge…) ; les quinze tenues supplémentaires — Braise, Roseau, Galet, Miel, Sureau, Brume, Cuivre (communes), Givre, Sakura, Abysse, Faucon (rares), Tempête, Émeraude (épiques), Phénix (légendaire) et Nébuleuse (mythique) — s'obtiennent uniquement dans les coffres de la Boutique. Porter les trois pièces d'une même tenue déclenche un bonus d'ensemble complet (+6 % dégâts, +3 % armure, +5 % PV max, en plus du bonus 2 pièces). Un nouveau joueur commence avec l'ensemble de base Obsidienne ; les pièces gagnées en fin de partie (25 + 5 × éliminations + 4 × niveau + 40 si victoire) s'échangent contre des coffres de bois (120 pièces), d'argent (300) ou d'or (600) : chaque coffre tire un skin non possédé, avec des chances décroissantes selon la rareté (le coffre de bois donne 62 % de commun, 28 % de rare, 8 % d'épique, 1,7 % de légendaire et 0,3 % de mythique) et ne redonne jamais un skin déjà obtenu. Trois autels de bénédiction, un par étage, offrent des bonus temporaires à celui qui les touche (Fureur +25 % dégâts 15 s, Célérité +20 % vitesse et −25 % recharge 15 s, Vie +28 % PV et bouclier 20 pendant 12 s) et se rechargent en 45 secondes. Dès 30 secondes, puis toutes les 45 secondes après résolution, une prime de l'arène désigne un rival du même étage, adapté au niveau du joueur : le tuer rapporte un butin garanti épique ou mythique et un soin, mais un autre mage peut le faire avant vous.
+
 Les mages rivaux ne sont pas des cibles passives : chacun a un élément dominant visible de loin (couleur, bâton, icône au-dessus de la tête), se bat aussi contre les autres, fuit à moins de 25 % de vie pour se soigner sur les terrasses et conteste le coffre. Sous la montagne, ils ratent souvent leurs tirs ; au sommet, un champion peut lancer une combinaison à trois éléments, toujours annoncée à l'écran. La brume extérieure se referme par vagues et le sommet pulse : lisez les alertes, descendez à temps, revenez par les rampes ou les portails.
 
 La vue est une vue du dessus inclinée à 58°. Sur téléphone, un seul stick à gauche suffit : il déplace ET oriente le mage, tandis que la caméra reste fixe, nord en haut. Le gros bouton d'attaque à droite affiche l'icône, le libellé et la couleur du sort en cours ; il tire dans la direction du personnage et l'aide à la visée corrige automatiquement le tir vers le centre du corps de l'ennemi le plus proche dans un cône de 18° de demi-angle (36° au total) jusqu'à 24 m en réglage « Normale » (Faible : 12° / 18 m ; Forte : 24° / 30 m), à condition d'être au même étage et avec une ligne de vue libre. DASH (bond rapide dans la direction du stick, ou de l'orientation du personnage au repos, recharge ≈ 3,1 s), SAUT, Surcharge et les trois emplacements d'éléments sont accessibles au pouce ; les cartes de niveau et le Grimoire restent lisibles sur l'écran tactile.
@@ -19,7 +21,9 @@ Une partie dure cinq à huit minutes. Un didacticiel intégré de moins d'une mi
 
 ## Points forts
 - 3 éléments (Feu, Eau, Vent), 6 combinaisons à deux éléments, 10 combinaisons à trois éléments ; Grimoire en réseau de 17 nœuds (16 sorts + Apprenti) avec icônes, noms et fiches complètes, légende claire et recettes en pastilles (« Feu ×2 »).
-- 6 héros à débloquer aux éclats et équipement Commun → Mythique.
+- 9 héros à débloquer aux éclats (Pip, Mira, Goran, Sève Noire, Kael, Reine d'Obsidienne, Aëlis Vent-d'Argent, Naëlle Marée-d'Écume, Orin d'Aurore) et 21 familles d'équipement : 6 historiques (Obsidienne, Spores, Gravité, Foudre, Marée, Aurore) avec effets mythiques propres et 15 tenues à coffres (45 skins, Commun → Mythique), chacune avec arme, armure et chapeau ; bonus d'ensemble 2 pièces (+4 % dégâts, +2 % armure) et 3 pièces (+6 % dégâts, +3 % armure, +5 % PV max).
+- Ensemble de base Obsidienne donné au départ ; Boutique à coffres en pièces (bois 120, argent 300, or 600) : tirage parmi les skins non possédés, probabilités plus fortes sur les raretés basses, aucun doublon (même après recyclage), progression x/45 et galerie des 15 tenues.
+- Autels de bénédiction (Fureur, Célérité, Vie) sur les trois étages, avec HUD de compte à rebours et recharge de 45 s ; primes de l'arène dès 30 s puis toutes les 45 s : cible du même étage marquée « ★ Prime », butin garanti épique ou mythique et +15 % PV si le joueur l'élimine.
 - Progression lisible : niveau 0, choix d'élément aux niveaux 1, 4 et 7 sur des cartes en bas sans pause ; XP recalibré (médianes simulées : niveau 1 ≈ 35 s, niveau 4 ≈ 2 min 08, niveau 7 ≈ 5 min pour un joueur moyen) ; départ variable sans cristal aspiré au spawn.
 - 19 mages rivaux élémentaires lisibles, personnalités prudente, agressive et pillarde, ligne de vue réelle, esquive des ultimes.
 - Carte à 3 altitudes : jardins, terrasses avec relique de soin, sommet avec coffre contesté (5 s dans le cercle, récompense en 3 cartes sans pause), dessous de montagne ouvert.
@@ -35,8 +39,22 @@ Une partie dure cinq à huit minutes. Un didacticiel intégré de moins d'une mi
 ## Tags proposés
 action, magie, éléments, battle royale, arène, HTML5, WebGL, navigateur, vue du dessus, jouable au clavier, tactile, mobile, solo contre IA, français, original, sans installation, 3D low-poly.
 
-## Captures v245 pour la page (fichiers dans `tests/v245/captures/`)
-Captures réelles de la build finale v245 : desktop 1280×720 (16:9) et tactile 844×390 / 740×360. Les 21 fichiers du dossier sont listés ci-dessous.
+## Captures v249 pour la page (fichiers dans `tests/v249/`)
+Captures réelles de la build v249 (21 décembre 2026) :
+1. `boutique-1280.png` (1280×720) — Boutique à coffres : 3 coffres, chances par rareté, galerie des 15 tenues, ensemble de base Obsidienne, 0/45.
+2. `boutique-apres-ouverture-1280.png` (1280×720) — après l'achat d'un coffre de bois : 1/45, dernier coffre ouvert (Bâton de Brume, Commun) et bouton Équiper, 4880 pièces.
+3. `inventaire-ensemble-complet-1280.png` (1280×720) — ensemble Phénix 3/3 complet équipé, bonus d'ensemble affiché (+25 % dégâts, +10,5 % armure, +13,8 % PV max).
+4. `boutique-844x390.png` et `boutique-740x360.png` — boutique sur écrans bas, dernier coffre ouvert en haut de la colonne gauche, sans débordement.
+5. `partie-prime-sommet-1280.png` (1280×720) — partie complète avec Naëlle + Abysse : prime « Séléna Éclat-de-Givre » active au sommet, marqueur « Prime · Séléna · 10 m ».
+6. `partie-sommet-1280.png` (1280×720) — sommet d'Aether, coffre ouvert, choix de carte au niveau 2.
+7. `partie-autel-celerite-1280.png` (1280×720) — sommet et coffre, bénédiction Célérité active (pastille 11 s).
+8. `partie-prime-1280.png` (1280×720) — jardins après la prime réussie (niveau 1, Feu, 43 s).
+9. `partie-fin-1280.png` (1280×720) — écran de fin : défaite sur la pulse, rang 8/20, 5 éliminations, niveau 5, +80 éclats, +90 XP, +70 pièces.
+
+Captures v248 (archive, `tests/v248/`) : `menu-1280.png`, `collection-1280.png`, `inventaire-1280.png`, `inventory-844x390.png`, `jeu-autel-1280.png`, `jeu-prime-1280.png`, `jeu-844x390.png`, `jeu-740x360.png`, `jeu-touch-844x390.png`, `menu-844x390.png`, `collection-844x390.png`.
+
+## Captures v245 (archive, `tests/v245/captures/`)
+Captures réelles de la build v245 : desktop 1280×720 (16:9) et tactile 844×390 / 740×360. Les 21 fichiers du dossier sont listés ci-dessous.
 
 **Sélection principale**
 1. `tests/v245/captures/d-menu.png` (1280×720) — menu principal v245 : Pip l'Apprenti en 3D, « Grimoire des sorts · 16 sorts · 3 branches », encart « PROGRESSION EN PARTIE — Niveaux 1 · 4 · 7 », équipement et bouton JOUER.
@@ -61,8 +79,9 @@ Les anciennes captures de `captures/` (sessions 1 à 3) restent disponibles comm
 
 ## Infos de publication (à remplir au moment de publier)
 - Plateforme : HTML5 (Web), format d'affichage 16:9, paysage ; embed conseillé : plein cadre, le jeu occupe la fenêtre et propose son propre bouton Plein écran dans le menu.
-- Fichiers à envoyer : archive `runefall-arena-3d-v245.zip` — `README.md`, `index.html`, `style.css`, `style-vue.css`, `script.js`, `chargement.webp`, `vendor/` (Three.js local) et `assets/`. L'archive exclut `tests/`, les rapports, `FICHE-ITCH.md` et les sauvegardes. Versions v245 : `style-vue.css?v=245&r=2`, `script.js?v=245&r=4`.
+- Dépôt GitHub public : https://github.com/Hiyod02/runefall-arena-3d (branche `main`, version v249).
+- Fichiers du jeu (archive `runefall-arena-3d-v249.zip` si besoin) : `README.md`, `index.html`, `style.css`, `style-vue.css`, `script.js`, `chargement.webp`, `vendor/` (Three.js local) et `assets/`. Les rapports, `tests/`, `FICHE-ITCH.md` et les sauvegardes restent hors archive. Versions v249 : `style.css?v=249&r=2`, `style-vue.css?v=245&r=4`, `script.js?v=249&r=2`.
 - Tarif : à définir par l'auteur. Aucun compte, aucune donnée envoyée, sauvegarde locale (localStorage).
-- Version testée : v245 locale (21 décembre 2026), Chromium headless 844×390 et 740×360 avec événements tactiles émulés ; pas de test sur téléphone physique ni Safari iOS / Chrome Android réels.
+- Version testée : v249 (21 décembre 2026), Chromium headless 1280×720, 844×390 et 740×360 ; parties complètes pilotées via l'API publique (accélérées par pas de 1/30 s) ; pas de test sur téléphone physique ni Safari iOS / Chrome Android réels.
 
-**Statut : non publié. Ne rien mettre en ligne sans l'accord de l'auteur.**
+**Statut : publié sur GitHub (v249).**
