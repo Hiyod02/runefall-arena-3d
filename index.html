@@ -8,7 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
   <link rel="stylesheet" href="style.css?v=240" />
-  <link rel="stylesheet" href="style-vue.css?v=244" />
+  <link rel="stylesheet" href="style-vue.css?v=245&r=2" />
 </head>
 <body class="menu-open">
   <!-- Écran de chargement -->
@@ -119,14 +119,11 @@
     <div id="joystick" class="joystick" aria-label="Joystick de déplacement">
       <div class="joystick-base"><div id="joystick-knob" class="joystick-knob"></div></div>
     </div>
-    <div id="aim-joystick" class="joystick aim-joystick" aria-label="Joystick droit : viser et tirer">
-      <div class="joystick-base"><div id="aim-joystick-knob" class="joystick-knob"></div><span class="aim-joy-ico">✦</span></div>
-      <small>VISER · TIRER</small>
-    </div>
+    <!-- Vague 245 : un seul gros bouton d'attaque à droite (icône + couleur du pouvoir/élément en cours) ; plus de second joystick -->
     <div id="touch-actions">
-      <button id="btn-jump" class="touch-btn jump-btn" type="button" aria-label="Sauter"><span class="touch-icon">⤒</span><small>SAUT</small></button>
       <button id="btn-dash" class="touch-btn dash-btn" type="button" aria-label="Dash"><span class="touch-icon">➤</span><small>DASH</small><i id="touch-dash-cd"></i></button>
-      <button id="btn-fire" class="touch-btn fire-btn" type="button" aria-label="Tirer"><span class="touch-icon">✦</span><small>TIR</small></button>
+      <button id="btn-jump" class="touch-btn jump-btn" type="button" aria-label="Sauter"><span class="touch-icon">⤒</span><small>SAUT</small></button>
+      <button id="btn-fire" class="touch-btn fire-btn" type="button" aria-label="Attaquer"><img id="fire-ico" class="fire-ico" src="assets/ui/montee-niveau.webp" alt="" draggable="false" /><small id="fire-label">ATTAQUE</small></button>
     </div>
 
     <!-- Cartes de niveau : au bas de l'écran, le combat continue -->
@@ -170,7 +167,7 @@
         <div class="m2-left-main">
           <button id="btn-combos" class="m2-nav m2-nav-grimoire" type="button">
             <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-grimoire.webp" alt="" draggable="false" /></span>
-            <span class="m2-nav-txt"><strong>Grimoire des sorts</strong><small id="menu-combos-count">0 / 16 connus</small></span>
+            <span class="m2-nav-txt"><strong>Grimoire des sorts</strong><small id="menu-combos-count">16 sorts · 3 branches</small></span>
           </button>
           <button id="btn-rewards" class="m2-nav" type="button">
             <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-recompenses.webp" alt="" draggable="false" /></span>
@@ -206,9 +203,9 @@
 
       <aside class="m2-right" aria-label="Progression du compte">
         <div class="m2-next" id="menu-next-choice">
-          <small>PROCHAIN CHOIX D'ÉCOLE</small>
-          <strong id="menu-next-choice-title">Niveau 1</strong>
-          <span id="menu-next-choice-desc">Choisis ton premier élément dans le Grimoire.</span>
+          <small>PROGRESSION EN PARTIE</small>
+          <strong id="menu-next-choice-title">Niveaux 1 · 4 · 7</strong>
+          <span id="menu-next-choice-desc">Choix d’élément en partie : 1er au niveau 1, 2e au niveau 4, 3e au niveau 7 — cartes en bas, sans pause.</span>
         </div>
                   <p class="m2-controls"><b>ZQSD / flèches</b> : bouger · <b>Souris</b> : viser au sol<br /><b>Clic gauche</b> : tirer · <b>Clic droit maintenu</b> : visée précise · <b>Échap</b> : pause</p>
       </aside>
@@ -231,7 +228,7 @@
       </div>
       <div class="gr-head-mid">
         <div id="grimoire-banner" class="gr-banner">Niveau 0 · Apprenti</div>
-        <div id="grimoire-progress" class="gr-progress">0 / 16 sorts découverts</div>
+        <div id="grimoire-progress" class="gr-progress">16 sorts · 3 branches · consultation libre</div>
       </div>
       <div class="gr-head-actions">
         <button id="btn-grimoire-zoom-out" class="gr-tool" type="button" aria-label="Zoom arrière">−</button>
@@ -245,11 +242,11 @@
         <svg id="grimoire-edges" class="gr-edges" viewBox="0 0 1640 850" aria-hidden="true"></svg>
         <div id="grimoire-nodes" class="gr-nodes"></div>
       </div>
-      <div class="gr-hint">Glisse pour déplacer · molette ou pincement pour zoomer</div>
+      <div class="gr-hint">Glisse pour déplacer · pince, molette ou + / − pour zoomer</div>
       <div class="gr-legend">
-        <span><i class="gr-dot disc"></i>Découvert</span>
-        <span><i class="gr-dot next"></i>Prochain choix (halo)</span>
-        <span><i class="gr-dot locked"></i>??? à venir</span>
+        <span><i class="gr-dot disc"></i>Découvert (compte)</span>
+        <span><i class="gr-dot next"></i>Prochain palier de compte</span>
+        <span><i class="gr-dot locked"></i>Verrouillé (niveau à atteindre)</span>
       </div>
     </div>
     <aside id="grimoire-sheet" class="gr-sheet" aria-live="polite">
@@ -456,6 +453,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=244&r=1"></script>
+  <script type="module" src="script.js?v=245&r=4"></script>
 </body>
 </html>

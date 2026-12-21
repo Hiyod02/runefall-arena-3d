@@ -75,9 +75,18 @@ const XP_PLAYER_MULT = 1.0;
 const PLAYER_DMG_VS_BOTS = 1.0;
 // Refonte session 2 : paliers 2 à 5 adoucis (195 / 270 / 380 / 360) pour retrouver niveau 2 ≈ 30 s, un niveau toutes les 30–45 s
 // et un 3e emplacement (niveau 5) accessible vers 2 min–2 min 30 dans une partie normale.
-/* Vague 242 : barème joueur indexé sur le niveau atteint (0→1 = 240 XP : 1er élément en 30–60 s ; 1→2 = 270 ; 2→3 = 380 ; 3→4 = 360 ; 4→5 = 450 ; 5→6 = 480 ; 6→7 = 510). */
-const XP_PLAYER_TABLE = [0, 240, 220, 300, 330, 340, 360, 400, 480, 540, 600, 660];
+/* Vague 245 : barème joueur recalibré par simulation (calcul et médianes dans tests/v245/RAPPORT-v245.md).
+   0→1 = 190 XP ; 1→2 = 230 ; 2→3 = 290 ; 3→4 = 340 (cumul 1050) ; 4→5 = 240 ; 5→6 = 260 ; 6→7 = 290 (cumul 1840). */
+const XP_PLAYER_TABLE = [0, 190, 230, 290, 340, 240, 260, 290, 420, 480, 540, 600];
 const xpNeedFor = (e, level) => (e && e.isPlayer ? XP_PLAYER_TABLE[Math.min(Math.max(1, level + 1), MAX_LEVEL - 1)] : xpNeed(level));
+/* Vague 245 : économie d'XP du joueur — cristaux simples, kills et coffre = vrais accélérateurs.
+   - cristal : +5 (jardins, alt. 0), +5 (terrasses, alt. 1), +6 (sommet, alt. 2) ; cristal d'élimination : +3.
+   - kill : (75 + 6 × niveau de la cible) × multiplicateur d'altitude (×1 / ×1,7 / ×2,4).
+   - coffre d'Aether : +130 XP.
+   Les bonus de personnage (+6 % Pip) et d'équipement (xpPct) s'ajoutent ensuite dans gainXp(). */
+const CRYSTAL_XP_PLAYER = [5, 5, 6], CRYSTAL_XP_KILL = 3;
+const KILL_XP_BASE = 75, KILL_XP_PER_LEVEL = 6, CHEST_XP = 130;
+let xpStats = { crystals: 0, crystalXp: 0, kills: 0, killXp: 0, chests: 0, chestXp: 0, otherXp: 0 };
 /* Bords intérieurs bloquants par altitude : aucun à l'alt. 0 (dessous ouvert), garde-corps de la terrasse à l'alt. 1
    (r 25,4 + marge de sécurité), aucun à l'alt. 2 (le bord du sommet fait tomber sur les terrasses). */
 const CLIFF_RMIN = [0, 25.4 + 0.8, 0];
@@ -354,6 +363,8 @@ const SUMMIT_GRACE = 15;
 const PULSE_PERIOD = 7.5;
 /* Départ à 14 m du bord (r 72) et à 4 m sous le premier rétrécissement de brume (62 m) : jamais collé au bord. */
 const PLAYER_START = { x: 0, z: 58 };
+/* Vague 245 : point de départ tiré à chaque partie dans l'anneau des jardins (zone dégagée) ; PLAYER_START reste le repli. */
+let playerSpawn = { x: PLAYER_START.x, z: PLAYER_START.z };
 
 /* =====================================================================
    2. TALENTS — arbres par sort, ultime niveau 9, bonus communs, soins
@@ -871,7 +882,7 @@ const dom = {
   hudTime: $('hud-time'), hudAlive: $('hud-alive'), hudKills: $('hud-kills'), hudMist: $('hud-mist'), hudMistRadius: $('hud-mist-radius'),
   hudSpellMini: $('hud-spell-mini'), mistLine: document.querySelector('.mist-line'), minimap: $('minimap'), altChips: [...document.querySelectorAll('.alt-chip')],
   dashIndicator: $('dash-indicator'), dashRingFill: $('dash-ring-fill'), dashText: $('dash-text'),
-  joystick: $('joystick'), joystickKnob: $('joystick-knob'), aimJoystick: $('aim-joystick'), aimJoystickKnob: $('aim-joystick-knob'), btnFire: $('btn-fire'), btnDash: $('btn-dash'), touchDashCd: $('touch-dash-cd'),
+  joystick: $('joystick'), joystickKnob: $('joystick-knob'), btnFire: $('btn-fire'), fireIco: $('fire-ico'), fireLabel: $('fire-label'), btnDash: $('btn-dash'), touchDashCd: $('touch-dash-cd'),
   edgeChest: $('edge-chest'), edgeSafe: $('edge-safe'), edgeChestArrow: $('edge-chest-arrow'), edgeSafeArrow: $('edge-safe-arrow'), edgeChestDist: $('edge-chest-dist'),
   reticle: $('reticle'), nameplates: $('nameplates'), toasts: $('toasts'), vignette: $('vignette'), mistEdge: $('mist-edge'), pulseAlert: $('pulse-alert'),
   talentLevel: $('talent-level'), talentCards: $('talent-cards'), talentQueue: $('talent-queue'), levelCards: $('level-cards'),
@@ -1066,12 +1077,12 @@ const TUTORIAL_STEPS = [
   { id: 'move', title: 'Se déplacer',
     pc: 'Vue du dessus : déplacez-vous avec ZQSD, WASD ou les flèches. Avancez de quelques pas.',
     touch: 'Vue du dessus : poussez le joystick GAUCHE pour marcher. Avancez de quelques pas.' },
-  { id: 'look', title: 'Viser au sol',
+  { id: 'look', title: 'Orienter le personnage',
     pc: 'Déplacez la souris : le réticule vise le sol et votre mage regarde vers ce point. Clique droit maintenu = visée précise.',
-    touch: 'Joystick DROIT : inclinez-le pour orienter la visée et tirer. Glissez aussi le doigt sur l’écran pour tourner la caméra.' },
+    touch: 'Le personnage se tourne dans la direction où vous poussez le stick GAUCHE. La caméra reste fixe, nord en haut. Le gros bouton d’attaque à droite tire droit devant lui.' },
   { id: 'fire', title: 'Tirer',
     pc: 'Clic gauche (maintenu) pour tirer l’attaque de base sur le mannequin doré. Vous n’avez encore aucun élément : c’est normal.',
-    touch: 'Maintiens TIR (ou joystick droit) pour tirer l’attaque de base sur le mannequin doré.' },
+    touch: 'Maintiens le gros bouton d’attaque à droite pour tirer l’attaque de base sur le mannequin doré. Elle vise automatiquement un adversaire dans le cône devant toi.' },
   { id: 'crystal', title: 'Ramassez des cristaux',
     pc: 'Ramassez les cristaux bleus autour de vous : ils donnent de l’XP pour passer niveau 1.',
     touch: 'Ramassez les cristaux bleus autour de vous : ils donnent de l’XP pour passer niveau 1.' },
@@ -1083,7 +1094,7 @@ const TUTORIAL_STEPS = [
     touch: 'Niveau 2 : les cartes de bonus s’affichent aussi en bas. Touchez celle que vous voulez, le combat continue.' },
   { id: 'beam', title: 'Repérer le coffre du sommet',
     pc: 'Le faisceau doré marque le coffre au sommet. Une flèche en bord d’écran l’indique en permanence : tournez la caméra vers lui.',
-    touch: 'Le faisceau doré marque le coffre au sommet. La flèche « Coffre » en bord d’écran l’indique : tournez la caméra vers lui.' },
+    touch: 'Le faisceau doré marque le coffre au sommet. La flèche « Coffre » en bord d’écran l’indique : pousse le stick GAUCHE dans sa direction pour avancer vers lui.' },
   { id: 'under', title: 'Brume et abri',
     pc: 'La brume violette se referme du bord vers le centre. Suivez l’indicateur vert « Zone sûre » et mettez-vous à l’abri sous la montagne.',
     touch: 'La brume violette se referme du bord vers le centre. Suivez l’indicateur vert « Zone sûre » et mettez-vous à l’abri sous la montagne.' },
@@ -1255,7 +1266,7 @@ function spawnTutorialCrystals() {
     spots.push(pushOutObstacles(player.alt, pt.x, pt.z, 1.0));
   }
   while (spots.length < 4) spots.push({ x: player.x, z: player.z });
-  // 4 cristaux à 125 XP : niveau 1 (195 XP) puis niveau 2 (465 XP) atteints en quelques secondes → cartes élément puis bonus.
+  // 4 cristaux à 125 XP : niveau 1 (160 XP) puis niveau 2 (360 XP) atteints en quelques secondes → cartes élément puis bonus.
   for (const s of spots) { const pk = spawnPickup(player.alt, s.x, s.z, 125, { size: 1.18 }); pk._tutorial = true; }
   syncPickupInstances();
   spawnRing(player.x, player.y + 0.15, player.z, 0x8ff5ff, 0.6, 4.2, 0.6, { opacity: 0.6, additive: true });
@@ -2546,6 +2557,26 @@ function recalcMaxHp(e, healFrac = 0) {
   }
 }
 
+/* Vague 245 : point de départ varié — anneau des jardins (r 47–59 m), zone dégagée de 3 m, loin des obstacles et des traînées de cristaux. */
+function pickPlayerSpawn() {
+  buildTrailPoints();
+  for (let i = 0; i < 160; i++) {
+    const a = grandom() * TAU, r = rand(47, 59);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (pointBlockedForPickup(0, x, z, 1.4)) continue;
+    let clear = true;
+    for (let k = 0; k < 8; k++) {
+      const aa = (k / 8) * TAU, qx = x + Math.cos(aa) * 3.0, qz = z + Math.sin(aa) * 3.0;
+      if (Math.hypot(qx, qz) > 67 || pointBlockedForPickup(0, qx, qz, 0.4)) { clear = false; break; }
+    }
+    if (!clear) continue;
+    for (const o of OBSTACLES[0]) if (dist2d(x, z, o.x, o.z) < o.r + 3.2) { clear = false; break; }
+    if (!clear) continue;
+    if (trailPoints.some((tp) => tp.alt === 0 && dist2d(tp.x, tp.z, x, z) < 9)) continue;
+    return { x, z };
+  }
+  return { x: PLAYER_START.x, z: PLAYER_START.z };
+}
 function findSpawnPoint(alt, { avoidPlayer = false, minR, maxR } = {}) {
   // Spawns à au moins ~4,5 m du bord extérieur de l'étage, 5,5 m de tout autre bot, 9 m du joueur et hors obstacles.
   const lo = alt === 0 ? 46.5 : alt === 1 ? 28.2 : 13.5;
@@ -2554,7 +2585,7 @@ function findSpawnPoint(alt, { avoidPlayer = false, minR, maxR } = {}) {
     const a = grandom() * TAU;
     const r = rand(minR ?? lo, maxR ?? Math.max(lo + 0.2, hi));
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (avoidPlayer && dist2d(x, z, PLAYER_START.x, PLAYER_START.z) < 9) continue;
+    if (avoidPlayer && dist2d(x, z, playerSpawn.x, playerSpawn.z) < 9) continue;
     let ok = true;
     for (const b of bots) if (b.alt === alt && dist2d(x, z, b.x, b.z) < 5.5) { ok = false; break; }
     if (!ok) continue;
@@ -2583,7 +2614,7 @@ function findSpawnPoint(alt, { avoidPlayer = false, minR, maxR } = {}) {
       const a = (k / n) * TAU + ring * 0.37 + alt * 0.7;
       const x = Math.cos(a) * rr2, z = Math.sin(a) * rr2;
       let ok = true;
-      if (avoidPlayer && dist2d(x, z, PLAYER_START.x, PLAYER_START.z) < 6.5) ok = false;
+      if (avoidPlayer && dist2d(x, z, playerSpawn.x, playerSpawn.z) < 6.5) ok = false;
       if (ok) for (const b of bots) if (b.alt === alt && dist2d(x, z, b.x, b.z) < 3.8) { ok = false; break; }
       if (ok) for (const o of OBSTACLES[alt]) if (dist2d(x, z, o.x, o.z) < o.r + 1.1) { ok = false; break; }
       if (ok) for (const p of PORTALS) {
@@ -2598,8 +2629,8 @@ function findSpawnPoint(alt, { avoidPlayer = false, minR, maxR } = {}) {
 
 function createPlayerEntity(spellKey) {
   const p = createCombatantBase(nextEntityId++, 'Vous', true, spellKey, 'joueur');
-  p.level = 0; p.alt = 0; p.x = PLAYER_START.x; p.z = PLAYER_START.z; p.y = LEVEL_Y[0];
-  p.aimX = 0; p.aimZ = 40; p.facing = Math.PI;
+  p.level = 0; p.alt = 0; p.x = playerSpawn.x; p.z = playerSpawn.z; p.y = LEVEL_Y[0];
+  p.aimX = p.x; p.aimZ = p.z - 12; p.facing = Math.PI;
   p.loadout = []; p.comboKey = 'base'; // niveau 0 : aucun élément, attaque de base seulement
   // Refonte session 2 : 3e emplacement (débloqué par le choix du niveau 7), relique temporaire, bouclier temporaire du coffre.
   p.slot3Unlocked = false; p.selectedSlot3 = false; p.relicT = 0; p.tempShield = 0; p.tempShieldT = 0; p.launchT = 0;
@@ -2722,10 +2753,19 @@ function findCrystalPoint(alt) {
   // environ un tiers des cristaux pousse sous la structure.
   const lo = alt === 0 ? 8 : alt === 1 ? 27.6 : 4.4;
   const hi = alt === 0 ? 69 : alt === 1 ? 39.6 : 22.2;
-  for (let i = 0; i < 40; i++) {
-    const a = grandom() * TAU, r = alt === 0 ? Math.sqrt(rand(lo * lo, hi * hi)) : rand(lo, hi);
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (!pointBlockedForPickup(alt, x, z)) return { x, z };
+  // Vague 245 : aucun cristal aléatoire (ni réapparition) à moins de 12 m du départ du joueur, ni à moins de 11 m de sa position.
+  const nearSpawnOrPlayer = (x, z) => (alt === 0 && dist2d(x, z, playerSpawn.x, playerSpawn.z) < 12) || (player && player.alive && dist2d(x, z, player.x, player.z) < 11);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    for (let i = 0; i < 40; i++) {
+      const a = grandom() * TAU, r = alt === 0 ? Math.sqrt(rand(lo * lo, hi * hi)) : rand(lo, hi);
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (!pointBlockedForPickup(alt, x, z) && !nearSpawnOrPlayer(x, z)) return { x, z };
+    }
+  }
+  for (let k = 0; k < 28; k++) {
+    const a = grandom() * TAU, r = alt === 0 ? 56 : alt === 1 ? 33 : 13;
+    const pt = findSafeDropPoint(alt, Math.cos(a) * r, Math.sin(a) * r);
+    if (!pointBlockedForPickup(alt, pt.x, pt.z) && !nearSpawnOrPlayer(pt.x, pt.z)) return pt;
   }
   const fa = grandom() * TAU;
   return findSafeDropPoint(alt, Math.cos(fa) * ((lo + hi) / 2), Math.sin(fa) * ((lo + hi) / 2));
@@ -2741,7 +2781,7 @@ function findSafeDropPoint(alt, x, z) {
 }
 function spawnPickup(alt, x, z, baseXp, opts = {}) {
   const size = opts.size || vrand(1.0, 1.35);
-  const p = { id: nextPickupId++, alt, x, z, baseXp, value: (opts.value != null ? opts.value : baseXp) * ALT_XP_MULT[alt], phase: vrand(TAU), rot: vrand(TAU), baseY: LEVEL_Y[alt] + 0.72, temp: !!opts.temp, expire: opts.temp ? 38 : 0, size, pullX: 0, pullZ: 0, owner: opts.owner || null, trailKey: opts.trailKey || null };
+  const p = { id: nextPickupId++, alt, x, z, baseXp, value: (opts.value != null ? opts.value : baseXp) * ALT_XP_MULT[alt], phase: vrand(TAU), rot: vrand(TAU), baseY: LEVEL_Y[alt] + 0.72, temp: !!opts.temp, killDrop: !!opts.killDrop, expire: opts.temp ? 38 : 0, size, pullX: 0, pullZ: 0, owner: opts.owner || null, trailKey: opts.trailKey || null };
   pickups.push(p);
   return p;
 }
@@ -2794,19 +2834,22 @@ function spawnCrystalCluster(alt, want) {
     const pt = clampToWalkablePoint(alt, c.x + Math.cos(a) * rr, c.z + Math.sin(a) * rr, 0.4);
     if (placed > 0 && pointBlockedForPickup(alt, pt.x, pt.z, 0)) continue;
     if (placed > 0 && pickups.some((p) => p.alt === alt && dist2d(p.x, p.z, pt.x, pt.z) < 2.5)) continue;
+    // Vague 245 : un groupe ne doit jamais poser un cristal dans la zone d'aimantation du joueur (départ ou position actuelle).
+    if ((alt === 0 && dist2d(pt.x, pt.z, playerSpawn.x, playerSpawn.z) < 11.5) || (player && player.alive && dist2d(pt.x, pt.z, player.x, player.z) < 10.5)) continue;
     spawnPickup(alt, pt.x, pt.z, crystalBaseXp(alt));
     placed++;
   }
   return placed;
 }
-/* v147 : groupe de cristaux garanti autour du spawn du joueur (visible et ramassable dès les premières secondes). */
+/* Vague 245 : groupe de cristaux visible autour du point de départ du joueur, hors rayon d'aimantation (≥ 7,2 m). */
 function spawnSpawnCrystals(want) {
-  const spots = [[-4.5, 62.5], [4.5, 62.5], [-8, 59.5], [8, 59.5], [0, 65.5], [-6, 66.5], [6, 66.5]];
+  const spots = [[-6.5, -5.8], [6.5, -5.8], [-9.2, -1.0], [9.2, -1.0], [0, -9.4], [-5.2, 7.4], [5.2, 7.4]];
   let placed = 0;
   for (const [ptx, ptz] of spots) {
     if (placed >= want) break;
-    const pt = clampToWalkablePoint(0, PLAYER_START.x + ptx, PLAYER_START.z + ptz, 0.4);
+    const pt = clampToWalkablePoint(0, playerSpawn.x + ptx, playerSpawn.z + ptz, 0.4);
     if (pointBlockedForPickup(0, pt.x, pt.z, 0)) continue;
+    if (dist2d(pt.x, pt.z, playerSpawn.x, playerSpawn.z) < 7.2) continue;
     if (pickups.some((p) => p.alt === 0 && dist2d(p.x, p.z, pt.x, pt.z) < 2.2)) continue;
     spawnPickup(0, pt.x, pt.z, crystalBaseXp(0));
     placed++;
@@ -2857,6 +2900,7 @@ function resetSession() {
   projectiles = []; zones = []; clouds = []; orbs = []; pickups = []; mushrooms = []; effects = []; fallingLances = []; beams = []; ultTimers = []; telegraphs = [];
   for (const k in dmgTotals) delete dmgTotals[k];
   currentOffer = []; offerMode = 'normal'; offerGuardUntil = 0; clearTimeout(armTimer);
+  xpStats = { crystals: 0, crystalXp: 0, kills: 0, killXp: 0, chests: 0, chestXp: 0, otherXp: 0 };
   combatants = []; bots = []; player = null;
   gameTime = 0; killCount = 0; aliveCount = 20; playerRank = 20; pendingLevelUps = 0; pendingElemChoices = 0; currentOffer = [];
   nextEntityId = 1; nextPickupId = 1; crystalSpawnTimer = 0; endStats = null;
@@ -2897,14 +2941,15 @@ function resetSession() {
 
 function setupTutorialScene() {
   if (!tut.active || !player) return;
-  // Quatre mannequins d'entraînement immobiles, de chaque côté de la rampe devant le joueur.
-  const spots = [[-5.6, 54.5], [5.6, 54.5], [-9.4, 49.5], [9.4, 49.5]];
+  // Quatre mannequins d'entraînement immobiles, devant le joueur (vers le nord, quel que soit le point de départ).
+  const bx = playerSpawn.x, bz = playerSpawn.z;
+  const spots = [[-5.6, -4.5], [5.6, -4.5], [-9.4, -9.5], [9.4, -9.5]];
   let n = 0;
   for (const b of bots) {
     if (n >= spots.length) break;
     if (b.alt !== 0) continue;
-    const [sx, sz] = spots[n++];
-    const pt = clampToWalkablePoint(0, sx, sz, 0.6);
+    const [ox, oz] = spots[n++];
+    const pt = clampToWalkablePoint(0, bx + ox, bz + oz, 0.6);
     const safe = pushOutObstacles(0, pt.x, pt.z, b.radius + 0.6);
     b.x = safe.x; b.z = safe.z; b.y = LEVEL_Y[0]; b.alt = 0; b.onRamp = null; b.dashT = 0;
     b.mesh.position.set(b.x, b.y, b.z);
@@ -2930,6 +2975,7 @@ function setupTutorialScene() {
 
 function startGame(spellKey) {
   resetSession();
+  playerSpawn = pickPlayerSpawn(); // Vague 245 : départ différent à chaque partie
   state = 'playing';
   document.body.classList.remove('menu-open');
   camState.yaw = Math.PI; camState.pitch = -0.03; camState.recoil = 0; camState.recoilVel = 0; camState.bobT = 0; camState.lookId = null; camState.aimBlend = 0;
@@ -3048,10 +3094,16 @@ function flashScreen(kind = 'gold') {
   flashTimer = setTimeout(() => { el.className = ''; }, 950);
 }
 
-function gainXp(e, amount) {
+function gainXp(e, amount, source = null) {
   if (!e || !e.alive || amount <= 0) return;
   if (e.isPlayer) amount *= XP_PLAYER_MULT * (1 + clamp((e.gearDef?.xpPct || 0) + (e.charKey === 'pip' ? 0.06 : 0), 0, 0.4));
   else amount *= 0.62;
+  if (e.isPlayer) {
+    if (source === 'crystal') { xpStats.crystals++; xpStats.crystalXp += amount; }
+    else if (source === 'kill') { xpStats.kills++; xpStats.killXp += amount; }
+    else if (source === 'chest') { xpStats.chests++; xpStats.chestXp += amount; }
+    else xpStats.otherXp += amount;
+  }
   e.xp += amount;
   let ups = 0;
   const oldLevel = e.level;
@@ -3291,6 +3343,7 @@ function presentTalentOffer(mode = 'normal') {
 function renderTalentOffer() {
   dom.talentCards.innerHTML = '';
   dom.talentCards.classList.toggle('two', currentOffer.length === 2);
+  dom.talentCards.classList.toggle('one', currentOffer.length === 1);
   currentOffer.forEach((card, i) => {
     const R = RARITIES[card.rarity] || RARITIES[0];
     const btn = document.createElement('button');
@@ -3492,7 +3545,7 @@ function renderCombosScreen() {
       <div class="cmb-glyph">${ok ? talentIcon(c.icon) : '?'}</div>
       <div class="cmb-body"><div class="cmb-tag">${icons}</div><strong class="cmb-name">${ok ? c.name : 'Combinaison inconnue'}</strong><p class="cmb-desc">${ok ? c.desc : 'Découvrez-la en jeu pour révéler son nom et son effet.'}</p></div></article>`;
   }
-  html += `<div class="combo-two-line"><span>À 2 éléments (6) :</span>${ELEM_COMBO_LIST.map((k) => { const c = COMBOS[k], ok = found.has(k); return `<b class="${ok ? 'ok' : ''}" style="color:${ok ? c.css : '#8b93a6'}">${ok ? c.name : '???'}</b>`; }).join('')}</div>`;
+  html += `<div class="combo-two-line"><span>À 2 éléments (6) :</span>${ELEM_COMBO_LIST.map((k) => { const c = COMBOS[k], ok = found.has(k); return `<b class="${ok ? 'ok' : ''}" style="color:${c.css}">${c.name}</b>`; }).join('')}</div>`;
   dom.combosGrid.innerHTML = html;
 }
 /* =====================================================================
@@ -3573,14 +3626,22 @@ function grimoireDiscoveredCount() {
   return GRIMOIRE_NODES.filter((n) => n.id !== 'start' && grimoireStateOf(n, prog) === 'discovered').length;
 }
 function elementPillsHtml(req, withNames = false) {
-  return req.map((e) => `<span class="gr-pill" style="--ec:${ELEMENTS[e].css}"><i></i>${withNames ? ELEMENTS[e].name : ''}</span>`).join('');
+  if (!withNames) return req.map((e) => `<span class="gr-pill" style="--ec:${ELEMENTS[e].css}"><i></i></span>`).join('');
+  // Vague 245 (revue visuelle) : une seule pastille « Feu ×2 » au lieu de « Feu Feu » dans les fiches.
+  const counts = new Map();
+  for (const e of req) counts.set(e, (counts.get(e) || 0) + 1);
+  return [...counts.entries()].map(([e, n]) => `<span class="gr-pill" style="--ec:${ELEMENTS[e].css}"><i></i>${ELEMENTS[e].name}${n > 1 ? ` ×${n}` : ''}</span>`).join('');
 }
 function grimoireFit() {
   const vp = dom.grimoireViewport; if (!vp) return;
   const w = Math.max(1, vp.clientWidth), h = Math.max(1, vp.clientHeight);
-  const s = clamp(Math.min((w - 28) / GR_WORLD_W, (h - 24) / GR_WORLD_H), 0.12, 1.3);
-  grView.fitScale = s; grView.minScale = s * 0.72; grView.scale = s;
-  grView.x = (w - GR_WORLD_W * s) / 2; grView.y = (h - GR_WORLD_H * s) / 2;
+  const baseFit = clamp(Math.min((w - 28) / GR_WORLD_W, (h - 24) / GR_WORLD_H), 0.12, 1.3);
+  const touch = isTouchUi();
+  // Vague 245 (revue visuelle) : sur téléphone, ouvrir le Grimoire sur une échelle lisible (0,73 ; 0,68 sous 800 px) centrée sur le départ ; le joueur déplace/zoome pour explorer.
+  const s = clamp(touch ? Math.max(baseFit, innerWidth < 800 ? 0.68 : 0.73) : baseFit, 0.12, 1.3);
+  grView.fitScale = s; grView.minScale = baseFit * 0.72; grView.scale = s;
+  const cx = touch ? GR_OX : GR_WORLD_W / 2, cy = touch ? GR_OY + 100 : GR_WORLD_H / 2;
+  grView.x = w / 2 - cx * s; grView.y = h / 2 - cy * s;
   applyGrimoireTransform();
 }
 function applyGrimoireTransform() {
@@ -3611,14 +3672,15 @@ function renderGrimoire(resetView = false) {
   const branchLabels = `<div class="gr-branch-label gr-bl-feu" style="left:140px;top:448px"><i></i>FEU</div><div class="gr-branch-label gr-bl-eau" style="left:1396px;top:448px"><i></i>EAU</div><div class="gr-branch-label gr-bl-vent" style="left:916px;top:684px"><i></i>VENT</div>`;
   dom.grimoireNodes.innerHTML = branchLabels + GRIMOIRE_NODES.map((node) => {
     const com = node.key ? COMBOS[node.key] : null;
-    const st = states[node.id], full = st === 'discovered';
-    const nm = node.id === 'start' ? 'Apprenti' : full ? com.name : '???';
+    const st = states[node.id];
+    // Vague 245 : tout le Grimoire est lisible (vraies icônes, noms et fiches), plus aucun « ??? ».
+    const nm = node.id === 'start' ? 'Apprenti' : com.name;
     const req = grimoireReq(node);
     const lvlTxt = node.level === 0 ? 'Niv. 0' : `Niv. ${node.level}`;
-    const tag = st === 'next' ? `<span class="gr-node-tag">${prog.pending ? 'À choisir' : 'Prochain choix'}</span>` : '';
+    const tag = st === 'next' && prog.pending ? `<span class="gr-node-tag">Choix de compte</span>` : '';
     const per = ELEMENTS[node.elem] ? node.elem : node.branch === 'mix' ? 'mix' : 'start';
-    const nodeAsset = node.id === 'start' ? 'assets/ui/montee-niveau.webp' : (full && node.key) ? comboAsset(node.key) : (st === 'next' && req.length === 1 ? `assets/icons/element-${req[0]}.webp` : null);
-    const nodeIc = nodeAsset ? imgTag(nodeAsset, 'gr-ico-img', nm) : `<b class="gr-ico-q">?</b>`;
+    const nodeAsset = node.id === 'start' ? 'assets/ui/montee-niveau.webp' : comboAsset(node.key);
+    const nodeIc = imgTag(nodeAsset, 'gr-ico-img', nm);
     return `<button class="gr-node is-${st} br-${per}${grimoireSelected === node.id ? ' sel' : ''}" type="button" data-node="${node.id}" style="left:${xy[node.id].x}px;top:${xy[node.id].y}px;--nc:${node.color}" aria-label="${nm} — ${lvlTxt}">
       <span class="gr-node-ic">${nodeIc}</span>
       <strong class="gr-node-nm">${nm}</strong>
@@ -3628,11 +3690,12 @@ function renderGrimoire(resetView = false) {
     </button>`;
   }).join('');
   for (const b of dom.grimoireNodes.querySelectorAll('.gr-node')) b.addEventListener('click', (e) => { e.stopPropagation(); openGrimoireSheet(b.dataset.node); });
-  if (dom.grimoireProgress) dom.grimoireProgress.textContent = `${disc} / 16 sorts découverts · ${prog.chosen.length} école${prog.chosen.length > 1 ? 's' : ''} choisie${prog.chosen.length > 1 ? 's' : ''}`;
+  // Vague 245 : plus de « 0 / 16 connus » anxiogène — les 16 sorts sont consultables, on indique seulement les écoles choisies du compte.
+  if (dom.grimoireProgress) dom.grimoireProgress.textContent = `16 sorts · 3 branches · ${prog.chosen.length} école${prog.chosen.length > 1 ? 's' : ''} choisie${prog.chosen.length > 1 ? 's' : ''} (compte)`;
   if (dom.grimoireBanner) {
     const schools = prog.chosen.length ? prog.chosen.map((e) => ELEMENTS[e].name).join(' + ') : 'Apprenti';
-    const nextTxt = prog.nextLevel == null ? 'toutes les écoles maîtrisées' : prog.pending ? `choix disponible : ${CHOICE_LABELS[prog.nextLevel]}` : `prochain choix : ${CHOICE_LABELS[prog.nextLevel]} au niveau ${prog.nextLevel}`;
-    dom.grimoireBanner.textContent = `Niveau ${prog.level} · ${schools} · ${nextTxt}`;
+    // Vague 245 (revue visuelle) : plus de « prochain choix de compte » dans le bandeau, qui mélangeait compte et niveaux 1/4/7 du match.
+    dom.grimoireBanner.textContent = `Compte niveau ${prog.level} · ${schools} · en partie : choix d'élément aux niveaux 1, 4 et 7`;
   }
   if (resetView) { grimoireFit(); requestAnimationFrame(() => { if (state === 'menu' && dom.grimoire && !dom.grimoire.classList.contains('hidden')) grimoireFit(); }); }
 }
@@ -3672,45 +3735,48 @@ function openGrimoireSheet(nodeId) {
   const com = node.key ? COMBOS[node.key] : null;
   const full = st === 'discovered';
   const req = grimoireReq(node);
-  const title = node.id === 'start' ? 'Apprenti' : full ? com.name : '???';
-  const stateTxt = node.id === 'start' ? 'Point de départ' : full ? 'Découvert' : st === 'next' ? 'Prochain choix' : 'À découvrir';
+  // Vague 245 : fiche toujours complète (nom, description, dégâts, recharge réels) — alignée sur COMBOS, plus aucun « ??? ».
+  const title = node.id === 'start' ? 'Apprenti' : com.name;
+  const stateTxt = node.id === 'start' ? 'Point de départ' : full ? 'Découvert (compte)' : st === 'next' ? 'Prochain palier de compte' : 'Consultable — verrouillé pour le compte';
   const stateCls = st === 'discovered' ? 'ok' : st === 'next' ? 'next' : 'locked';
   const fmtN = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
-  const lvlTxt = node.level === 0 ? 'Niveau 0 (départ)' : `Niveau ${node.level} du compte`;
+  const lvlTxt = node.level === 0 ? 'Niveau 0 (départ)' : `Palier ${node.level} du compte`;
   const lvlNote = node.level === 1 ? '1er choix d’école' : node.level === 4 ? '2e choix d’école' : node.level === 7 ? '3e choix d’école' : 'aucune école choisie';
+  const matchChoiceTxt = node.level === 1 ? '1er élément au niveau 1' : node.level === 4 ? '2e élément au niveau 4' : node.level === 7 ? '3e élément au niveau 7' : '';
   const recipeHtml = req.length ? `<div class="gr-sheet-pills">${elementPillsHtml(req, true)}</div>` : '<em>Aucune — point de départ</em>';
   const effectTxt = node.id === 'start'
-    ? 'Tu débutes comme Apprenti : aucune école choisie. Au niveau 1 du compte, choisis ton premier élément (Feu, Eau ou Vent) pour ouvrir ses sorts.'
-    : full ? com.desc
-    : st === 'next' ? `Sort encore inconnu (???) : il s'ouvrira avec le prochain choix d'élément (${CHOICE_LABELS[node.level]}).`
-    : `Sort encore inconnu (???) : il demande le palier de compte ${node.level} et les écoles ${[...new Set(req)].map((e) => ELEMENTS[e].name).join(' + ')}.`;
+    ? 'Tu débutes comme Apprenti : aucune école choisie. En partie, choisis ton premier élément (Feu, Eau ou Vent) au niveau 1 ; les 16 sorts du Grimoire restent consultables ici.'
+    : com.desc;
   let dmgTxt = '—', cdTxt = '—';
   if (node.id === 'start') { dmgTxt = '—'; cdTxt = '—'; }
-  else if (full && com) {
+  else if (com) {
     dmgTxt = fmtN(com.dmg) + (com.key === 'vvf' ? ' × 5 lames' : com.zoneT ? ` (puis ${fmtN(com.dmg)}/tick, ${fmtN(com.zoneT)} s)` : '');
     cdTxt = fmtN(com.cd) + ' s';
-  } else { dmgTxt = '???'; cdTxt = '???'; }
+  }
   let action = '';
   if (node.id === 'start') {
-    action = '<p class="gr-sheet-note">Le réseau s\'ouvre à partir d\'ici : chaque branche colorée mène à une école (Feu à gauche, Eau à droite, Vent en bas).</p>';
+    action = '<p class="gr-sheet-note">Le réseau s\'ouvre à partir d\'ici : chaque branche colorée mène à une école (Feu à gauche, Eau à droite, Vent en bas). En partie, les choix d’élément se font aux niveaux 1, 4 et 7 (cartes en bas, sans pause).</p>';
   } else if (full) {
-    action = `<div class="gr-sheet-ok">✓ Découvert — ${com.tag}</div>`;
-  } else if (st === 'next') {
-    const missingForNode = [...new Set(req)].filter((e) => !prog.chosen.includes(e));
-    if (prog.pending && missingForNode.length === 1) {
-      const el = missingForNode[0];
-      action = `<button class="gr-choose-btn" type="button" data-choose-level="${node.level}" data-choose-elem="${el}" style="--ec:${ELEMENTS[el].css}">Choisir ${ELEMENTS[el].name} — ${CHOICE_LABELS[node.level]}</button><p class="gr-sheet-note">Choix disponible maintenant (niveau de compte ${prog.level}).</p>`;
-    } else {
-      action = `<p class="gr-sheet-note">Choix disponible au niveau de compte ${prog.nextLevel} (actuel : ${prog.level}${prog.next ? ` — encore ${Math.max(0, prog.next - prog.xp)} XP` : ''}).</p>`;
-    }
+    action = `<div class="gr-sheet-ok">✓ Découvert sur ce compte — ${com.tag} · en partie : ${matchChoiceTxt}</div>`;
   } else {
-    action = `<p class="gr-sheet-note">Obtenir ce sort : palier de compte ${node.level} et écoles ${[...new Set(req)].map((e) => ELEMENTS[e].name).join(' + ')}.</p>`;
+    // Le déblocage en partie est toujours aux niveaux 1 / 4 / 7 ; le palier de compte ne sert qu'aux choix persistants du Grimoire.
+    const missingForNode = [...new Set(req)].filter((e) => !prog.chosen.includes(e));
+    let accountLine = '';
+    if (st === 'next' && prog.pending && missingForNode.length === 1) {
+      const el = missingForNode[0];
+      accountLine = `<button class="gr-choose-btn" type="button" data-choose-level="${node.level}" data-choose-elem="${el}" style="--ec:${ELEMENTS[el].css}">Choisir ${ELEMENTS[el].name} — choix de compte</button><p class="gr-sheet-note">Choix de compte disponible maintenant (niveau de compte ${prog.level}).</p>`;
+    } else if (st === 'next') {
+      accountLine = `<p class="gr-sheet-note">Côté compte : choix disponible au niveau ${prog.nextLevel} (actuel : ${prog.level}${prog.next ? ` — encore ${Math.max(0, prog.next - prog.xp)} XP de compte` : ''}).</p>`;
+    } else {
+      accountLine = `<p class="gr-sheet-note">Côté compte : palier ${node.level}, écoles ${[...new Set(req)].map((e) => ELEMENTS[e].name).join(' + ')}.</p>`;
+    }
+    action = `<p class="gr-sheet-note">En partie : ${matchChoiceTxt}${req.length ? ` (école ${[...new Set(req)].map((e) => ELEMENTS[e].name).join(' + ')})` : ''}. Le sort s’utilise dès ce niveau atteint en match.</p>${accountLine}`;
   }
-  const sheetAsset = node.id === 'start' ? 'assets/ui/montee-niveau.webp' : (full && node.key) ? comboAsset(node.key) : (st === 'next' && req.length === 1 ? `assets/icons/element-${req[0]}.webp` : null);
-  const sheetIc = sheetAsset ? imgTag(sheetAsset, 'gr-ico-img', title) : `<b class="gr-ico-q">?</b>`;
+  const sheetAsset = node.id === 'start' ? 'assets/ui/montee-niveau.webp' : comboAsset(node.key);
+  const sheetIc = imgTag(sheetAsset, 'gr-ico-img', title);
   dom.grimoireSheetBody.innerHTML = `
     <div class="gr-sheet-head" style="--nc:${node.color}">
-      <span class="gr-sheet-ic ${full ? '' : 'sil'}">${sheetIc}</span>
+      <span class="gr-sheet-ic">${sheetIc}</span>
       <div><small>${lvlTxt} · ${lvlNote}</small><h3>${title}</h3><span class="gr-state ${stateCls}">${stateTxt}</span></div>
     </div>
     <div class="gr-sheet-block"><span class="gr-k">Recette</span>${recipeHtml}</div>
@@ -3826,14 +3892,14 @@ function refreshAccountUI() {
   if (dom.menuCharName) { dom.menuCharName.textContent = ch.name; dom.menuCharName.style.color = GEAR_RARITIES[ch.rarity].color; }
   if (dom.menuCharPassive) dom.menuCharPassive.textContent = ch.passive;
   if (dom.menuCollectionCount) dom.menuCollectionCount.textContent = `${profile.characters.length} / 6`;
-  if (dom.menuCombosCount) dom.menuCombosCount.textContent = `${grimoireDiscoveredCount()} / 16 connus`;
+  // Vague 245 : le menu ne montre plus « 0 / 16 connus » ni un « prochain choix d'école » qui contredit les niveaux 1/4/7 du match.
+  if (dom.menuCombosCount) dom.menuCombosCount.textContent = '16 sorts · 3 branches';
   const tEl = $('menu-next-choice-title'), dEl = $('menu-next-choice-desc'), cEl = $('menu-next-choice');
   if (tEl && dEl) {
-    if (prog.nextLevel == null) { tEl.textContent = 'Toutes les écoles'; dEl.textContent = 'Les trois éléments sont choisis : tout le Grimoire est ouvert.'; }
-    else if (prog.pending) { tEl.textContent = `Niveau ${prog.level} · Choix disponible`; dEl.textContent = `Choisis ton ${CHOICE_ORDINAL[prog.nextLevel]} élément dans le Grimoire.`; }
-    else { tEl.textContent = `Niveau ${prog.nextLevel} · ${CHOICE_LABELS[prog.nextLevel]}`; dEl.textContent = `Encore ${Math.max(0, prog.next - prog.xp)} XP de compte avant le prochain choix d'école.`; }
+    tEl.textContent = 'Niveaux 1 · 4 · 7';
+    dEl.textContent = 'Choix d’élément en partie : 1er au niveau 1, 2e au niveau 4, 3e au niveau 7 — cartes en bas, sans pause.';
   }
-  if (cEl) cEl.classList.toggle('pending', !!prog.pending);
+  if (cEl) cEl.classList.remove('pending');
   const rwEl = $('menu-rewards-count'), msEl = $('menu-missions-count');
   if (rwEl) { const n = REWARD_TIERS.filter((t) => rewardTierInfo(t).claimable).length; rwEl.textContent = n ? `${n} à récupérer` : `Niveau ${prog.level}`; }
   if (msEl) { const n = MISSIONS.filter((m) => { const s = missionState(m); return s.done && !s.claimed; }).length; msEl.textContent = n ? `${n} à récupérer` : 'Objectifs de l\'arène'; }
@@ -4337,6 +4403,14 @@ function updateHud(force = false) {
     dom.comboName.textContent = combo.name; dom.comboName.style.color = combo.css;
     dom.comboCdFill.style.background = combo.css;
   }
+  // Vague 245 : le gros bouton d'attaque tactile porte l'icône, la couleur et le nom du pouvoir/élément en cours.
+  if (dom.btnFire && (force || hudCache.fireKey !== combo.key)) {
+    hudCache.fireKey = combo.key;
+    dom.btnFire.style.setProperty('--fc', combo.css);
+    if (dom.fireIco) { dom.fireIco.src = comboAsset(combo.key); dom.fireIco.alt = ''; }
+    if (dom.fireLabel) dom.fireLabel.textContent = combo.key === 'base' ? 'ATTAQUE' : combo.tag;
+    dom.btnFire.setAttribute('aria-label', `Attaquer — ${combo.name}${combo.key === 'base' ? '' : ' (' + combo.tag + ')'}`);
+  }
   // Recharge courte et lisible : barre qui se remplit entre deux tirs de la combinaison.
   const interval = Math.max(0.05, getCastInterval(p));
   const cdLeft = clamp(p.fireTimer, 0, interval);
@@ -4449,13 +4523,22 @@ function updateHudMarkers() {
       if (!el) return;
       el.classList.toggle('hidden', !vis);
       if (!vis) return;
-      const rad = deg * Math.PI / 180, cx = innerWidth * 0.5, cy = innerHeight * 0.5;
+      const rad = deg * Math.PI / 180, cx = innerWidth * 0.5;
       const smallH = innerHeight < 480;
-      const rx = innerWidth * 0.5 - (smallH ? 62 : 70);
-      // Marge haute plus grande pour ne jamais recouvrir le bandeau HUD ni l'objectif.
-      const topPad = smallH ? 96 : 124, botPad = smallH ? 64 : 74;
-      const ry = (innerHeight - topPad - botPad) * 0.5, yMid = (innerHeight + topPad - botPad) * 0.5;
-      const x = cx + Math.sin(rad) * rx, y = yMid - Math.cos(rad) * ry;
+      let x, y;
+      if (isTouchUi()) {
+        // Vague 245 (revue visuelle) : sur tactile, l'indicateur reste dans une bande centrale dégagée (sous le HUD haut, au-dessus des sorts et boutons).
+        const rx = Math.max(70, innerWidth * 0.5 - 150);
+        const ry = smallH ? 40 : 58;
+        const yMid = smallH ? 126 : innerHeight * 0.26;
+        x = cx + Math.sin(rad) * rx; y = yMid - Math.cos(rad) * ry;
+      } else {
+        const rx = innerWidth * 0.5 - (smallH ? 62 : 70);
+        // Marge haute plus grande pour ne jamais recouvrir le bandeau HUD ni l'objectif.
+        const topPad = smallH ? 96 : 124, botPad = smallH ? 64 : 74;
+        const ry = (innerHeight - topPad - botPad) * 0.5, yMid = (innerHeight + topPad - botPad) * 0.5;
+        x = cx + Math.sin(rad) * rx; y = yMid - Math.cos(rad) * ry;
+      }
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
       if (arrowEl) arrowEl.style.transform = `rotate(${deg.toFixed(0)}deg)`;
     };
@@ -4952,7 +5035,7 @@ function spawnKillCrystals(target, extra = 0, owner = null) {
     const a = grandom() * TAU, off = rand(0.9, 2.4);
     const pt = findSafeDropPoint(target.alt, target.x + Math.cos(a) * off, target.z + Math.sin(a) * off);
     // v148 : les cristaux d'une élimination du joueur sont marqués à son nom (attirés de plus loin).
-    spawnPickup(target.alt, pt.x, pt.z, 5 + target.level * 0.8, { temp: true, owner });
+    spawnPickup(target.alt, pt.x, pt.z, 5 + target.level * 0.8, { temp: true, owner, killDrop: true });
   }
 }
 
@@ -5002,10 +5085,14 @@ function killEntity(target, source, opts = {}) {
   if (source && source.alive) {
     source.frenzyTime = 4.5;
     addKillFeed(source, target, source.isPlayer);
+    // Vague 245 : le kill est le vrai accélérateur d'XP du joueur ; le gain est affiché dans le toast. Les bots gardent leur barème.
+    const xpGain = source.isPlayer
+      ? Math.round((KILL_XP_BASE + target.level * KILL_XP_PER_LEVEL) * ALT_XP_MULT[target.alt])
+      : Math.round((12 + target.level * 5) * ALT_XP_MULT[target.alt]);
     if (source.isPlayer) {
       sfx('kill');
       killCount++; source.kills++;
-      showToast(target.tier === 'legende' ? '♛ Vesper, la Légende, est tombée !' : `${target.name} éliminé !`, 'gold');
+      showToast(target.tier === 'legende' ? `♛ Vesper, la Légende, est tombée ! +${xpGain} XP` : `${target.name} éliminé ! +${xpGain} XP`, 'gold');
       if ((source.up.soulHeal || 0) > 0) source.hp = Math.min(source.maxHp, source.hp + source.up.soulHeal * source.maxHp);
       // Butin : une élimination peut déposer un objet d'équipement de l'altitude (Commun/Rare en bas...).
       source.killsLooted = source.killsLooted || 0;
@@ -5014,8 +5101,7 @@ function killEntity(target, source, opts = {}) {
         showToast(`Butin : ${itemName(it)} (${GEAR_RARITIES[it.rarity].label})`, 'gold');
       }
     }
-    const xpGain = Math.round((12 + target.level * 5) * ALT_XP_MULT[target.alt]);
-    gainXp(source, xpGain);
+    gainXp(source, xpGain, source.isPlayer ? 'kill' : null);
   } else {
     addKillFeed(null, target, false, opts.kind);
   }
@@ -5074,7 +5160,8 @@ function rayGroundTarget(ox, oy, oz, dir, alt, maxRange) {
 /* =====================================================================
    v240 — AIDE À LA VISÉE (TÉLÉPHONE) & ZONES DE TÊTE
    ===================================================================== */
-const AIM_STRENGTH = { low: { deg: 6, range: 18, label: 'Faible' }, normal: { deg: 7, range: 24, label: 'Normale' }, high: { deg: 8, range: 30, label: 'Forte' } };
+/* Vague 245 : cône d'aide à la visée élargi pour le tir tactile (demi-angle : 12° / 18° / 24°, soit 24° / 36° / 48° de cône total). */
+const AIM_STRENGTH = { low: { deg: 12, range: 18, label: 'Faible' }, normal: { deg: 18, range: 24, label: 'Normale' }, high: { deg: 24, range: 30, label: 'Forte' } };
 const HEAD_MIN_Y = 1.70, HEAD_MAX_Y = 2.40, HEAD_CENTER_Y = 1.98, HEAD_HIT_RADIUS = 0.46;
 const DIRECT_AIM_COMBOS = new Set(['base', 'feu', 'eau', 'vent', 'vv', 'ev', 'eev', 'vvf']); // sorts directs (dont attaque de base et 1er élément) : l'accroche téléphone vise le centre du corps
 const BOT_HEADSHOT_CHANCE = 0.07; // les bots visent la tête rarement (critique plafonné pour ne jamais tuer en un tir)
@@ -5121,7 +5208,9 @@ function getAimLockForPlayer(dir) {
   return computeAimLock(playerEyeOrigin(), dir, cfg, player);
 }
 function refreshAimLock() {
-  const dir = dirFromYawPitch(camState.yaw, camState.pitch);
+  // Vague 245 : sur téléphone, le cône d'aide part de la direction où regarde le personnage (celle du stick).
+  const touch = isTouchUi() && player;
+  const dir = touch ? { x: Math.sin(player.facing || 0), y: 0, z: Math.cos(player.facing || 0) } : dirFromYawPitch(camState.yaw, camState.pitch);
   const cfg = aimAssistSettings();
   const lock = state === 'playing' && player && player.alive ? getAimLockForPlayer(dir) : null;
   if (lock) {
@@ -5200,11 +5289,13 @@ function castSpell(caster, tx, tz, aimDir = null) {
   // ---- Direction de tir ----
   let info;
   if (caster.isPlayer) {
-    const yaw = camState.yaw;
-    let dir = aimDir || dirFromYawPitch(yaw, camState.pitch);
-    if (DIRECT_AIM_COMBOS.has(combo.key)) {
-      const lock = getAimLockForPlayer(dir);
-      if (lock) dir = { x: lock.dir.x, y: 0, z: lock.dir.z }; // accroche douce (téléphone) : le tir direct part au centre du corps, à l'horizontale
+    const touch = isTouchUi();
+    // Vague 245 : sur téléphone, le tir part dans la direction du personnage (stick), avec correction vers l'ennemi dans le cône.
+    const yaw = touch ? (Number.isFinite(caster.facing) ? caster.facing : Math.PI) : camState.yaw;
+    let dir = aimDir || (touch ? { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) } : dirFromYawPitch(yaw, camState.pitch));
+    const lock = getAimLockForPlayer(dir);
+    if (lock && (touch || DIRECT_AIM_COMBOS.has(combo.key))) {
+      dir = { x: lock.dir.x, y: 0, z: lock.dir.z }; // accroche (téléphone) : le tir part vers le centre du corps, à l'horizontale
     }
     const hl = Math.hypot(dir.x, dir.z) || 0.0001;
     info = { dir, ux: dir.x / hl, uz: dir.z / hl, eyeY: (caster.y || 0) + (caster.airY || 0) + EYE_H, yaw };
@@ -6998,7 +7089,8 @@ function updateStatusEffects(dt) {
       e.dashCd = Math.max(0, e.dashCd - dt);
       if (e.dashCd <= 0) {
         const maxC = e.b.dashMaxCharges || 1;
-        if ((e.dashCharges || 1) < maxC) { e.dashCharges = (e.dashCharges || 0) + 1; if (e.dashCharges < maxC) e.dashCd = e.dashCdMax || getDashMax(e); }
+        const curC = e.dashCharges ?? 1;
+        if (curC < maxC) { e.dashCharges = curC + 1; if (e.dashCharges < maxC) e.dashCd = e.dashCdMax || getDashMax(e); }
       }
     }
     if (e.frenzyTime > 0) e.frenzyTime = Math.max(0, e.frenzyTime - dt);
@@ -7087,13 +7179,20 @@ function collectPickup(i, collector) {
   const p = pickups[i];
   pickups.splice(i, 1);
   if (p.trailKey) { const tp = trailPoints.find((t) => t.key === p.trailKey); if (tp) tp.respawnAt = gameTime + 35; }
-  let val = p.value;
-  // Moins d'XP des cristaux du niveau 0 après le niveau 5 : il faut monter ou éliminer.
-  if (p.alt === 0 && collector.level >= 6) val *= 0.55;
-  // Chance du pillard : bonus d'XP sur les cristaux ramassés.
-  if (collector.b.lootPct > 0) val *= 1 + collector.b.lootPct;
+  let val;
+  if (collector.isPlayer) {
+    // Vague 245 : XP de cristal lisible et fixe pour le joueur (les bots gardent l'ancien barème via p.value).
+    // Les cristaux du didacticiel gardent leur valeur 125 XP pour ouvrir les cartes en quelques secondes.
+    val = p._tutorial ? 125 : p.killDrop ? CRYSTAL_XP_KILL : (CRYSTAL_XP_PLAYER[p.alt] ?? 5);
+    if (collector.b.lootPct > 0) val *= 1 + collector.b.lootPct;
+  } else {
+    val = p.value;
+    // Moins d'XP des cristaux du niveau 0 après le niveau 5 : il faut monter ou éliminer.
+    if (p.alt === 0 && collector.level >= 6) val *= 0.55;
+    if (collector.b.lootPct > 0) val *= 1 + collector.b.lootPct;
+  }
   if (collector.isPlayer) tutComplete('crystal');
-  gainXp(collector, val);
+  gainXp(collector, val, collector.isPlayer ? 'crystal' : null);
 }
 function updatePickups(dt) {
   for (let i = pickups.length - 1; i >= 0; i--) {
@@ -7198,7 +7297,9 @@ function requestDash() {
   const mv = getMoveInput();
   let dx = mv.x, dz = mv.z;
   if (Math.hypot(dx, dz) < 0.15) {
-    dx = Math.sin(camState.yaw); dz = Math.cos(camState.yaw);
+    // Vague 245 : en tactile, stick au repos, le dash suit l'orientation du personnage (la caméra ne tourne plus).
+    if (isTouchUi() && Number.isFinite(player.facing)) { dx = Math.sin(player.facing); dz = Math.cos(player.facing); }
+    else { dx = Math.sin(camState.yaw); dz = Math.cos(camState.yaw); }
     const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
   } else { const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d; }
   player.dashCharges = Math.max(0, (player.dashCharges ?? maxCharges) - 1);
@@ -7356,7 +7457,8 @@ function openChest(e) {
     e.hp = e.maxHp;
     e.tempShield = 45; e.tempShieldT = 25; e.shield = (e.shield || 0) + 45;
     sfx('chest'); tutComplete('chest'); flashScreen('gold'); cameraShake = Math.min(1, cameraShake + 0.3);
-    showToast('Coffre d’Aether ouvert ! Soin complet, bouclier temporaire +45 (25 s) et 3 cartes de récompense.', 'gold');
+    gainXp(e, CHEST_XP, 'chest'); // Vague 245 : le coffre donne aussi +100 XP
+    showToast(`Coffre d’Aether ouvert ! +${CHEST_XP} XP, soin complet, bouclier temporaire +45 (25 s) et 3 cartes de récompense.`, 'gold');
     scheduleUlt(0.45, () => {
       if (state !== 'playing' || !player || !player.alive || offerMode === 'chest') return;
       if (currentOffer.length) pendingChestOffer = true; else presentTalentOffer('chest');
@@ -7499,13 +7601,18 @@ function updatePlayer(dt) {
     moveEntity(p, mv.x * sp * dt, mv.z * sp * dt, dt);
     camState.bobT += dt * 7.4 * mv.len;
   }
-  // Visée : souris au sol sur PC ; joystick droit (ou glissement) sur téléphone. Le personnage regarde vers la visée.
+  // Visée : souris au sol sur PC ; sur téléphone, le stick GAUCHE déplace ET oriente le personnage, la caméra reste fixe (nord en haut).
   if (isTouchUi()) {
+    camState.yaw = Math.PI;
     input.mousePx.x = innerWidth * 0.5; input.mousePx.y = innerHeight * 0.42;
-    if (Math.hypot(input.aimJoyX || 0, input.aimJoyY || 0) > 0.22) {
-      camState.yaw = normAngle(camState.yaw + input.aimJoyX * 2.5 * dt);
+    if (mv.len > 0.08) {
+      const wantFace = Math.atan2(mv.x, mv.z);
+      p.facing = normAngle(p.facing + normAngle(wantFace - p.facing) * Math.min(1, dt * 14));
+      p.touchFacing = p.facing;
+      if (tut.active && !tut.flags.look) { tut.lookAcc += dt * 60 * mv.len; if (tut.lookAcc > 30) tutComplete('look'); }
     }
-    p.aimX = p.x + Math.sin(camState.yaw) * 14; p.aimZ = p.z + Math.cos(camState.yaw) * 14;
+    const fy = Number.isFinite(p.facing) ? p.facing : Math.PI;
+    p.aimX = p.x + Math.sin(fy) * 14; p.aimZ = p.z + Math.cos(fy) * 14;
   } else if (!mouseAimOff) {
     computeMouseAim();
   } else {
@@ -8358,11 +8465,18 @@ function updateNameplates() {
     if (visible && !hasLineOfSight(player.alt, player.x, player.z, b.x, b.z)) visible = false;
     if (visible) {
       npVec.set(b.x, (b.y || 0) + (b.hopY || 0) + 2.95, b.z).project(camera);
-      const sx = (npVec.x * 0.5 + 0.5) * W, sy = (-npVec.y * 0.5 + 0.5) * H;
-      visible = npVec.z < 1 && npVec.z > -1 && sx > -70 && sx < W + 70 && sy > -30 && sy < H + 30;
+      const rawSx = (npVec.x * 0.5 + 0.5) * W, rawSy = (-npVec.y * 0.5 + 0.5) * H;
+      visible = npVec.z < 1 && npVec.z > -1 && rawSx > -12 && rawSx < W + 12 && rawSy > -12 && rawSy < H + 12;
       if (visible) {
         if (b.np.shown !== true) { root.style.display = 'flex'; b.np.shown = true; }
         const sc = clamp(1.12 - dPlayer / 60, 0.82, 1.08);
+        // Vague 245 : étiquette maintenue entièrement dans l'écran, jamais coupée aux bords.
+        if (!b.np.w) { b.np.w = root.offsetWidth || 128; b.np.h = root.offsetHeight || 34; }
+        const hw = b.np.w * sc * 0.5, hh = b.np.h * sc;
+        const sx = clamp(rawSx, hw + 6, Math.max(hw + 6, W - hw - 6));
+        // Vague 245 (revue visuelle) : l'étiquette reste sous le bandeau HUD haut au lieu de passer derrière (desktop et tactile).
+        const topSafe = isTouchUi() ? 84 : 82;
+        const sy = clamp(rawSy, hh + topSafe, Math.max(hh + topSafe, H - 4));
         const tr = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%) scale(${sc.toFixed(2)})`;
         if (b.np.transform !== tr) { b.np.transform = tr; root.style.transform = tr; }
         const op = clamp(1.25 - dPlayer / 34, 0.65, 1).toFixed(2);
@@ -8421,16 +8535,18 @@ function updateCamera(dt) {
   camState.aimBlend = (camState.aimBlend || 0) + ((aimingNow ? 1 : 0) - (camState.aimBlend || 0)) * (1 - Math.exp(-dt * 14));
   if (camState.aimBlend < 0.002) camState.aimBlend = 0;
   const aim = camState.aimBlend;
-  const dist = (isTouchUi() ? TOP_DIST + 2.0 : TOP_DIST) * (1 - 0.17 * aim); // léger zoom en visée précise
+  const touchCam = isTouchUi();
+  const dist = (touchCam ? TOP_DIST + 2.0 : TOP_DIST) * (1 - 0.17 * aim); // léger zoom en visée précise
   const fy = Math.sin(camState.yaw), fz = Math.cos(camState.yaw);
-  const lead = 2.4 + aim * 1.8;
+  // Vague 245 : sur téléphone, caméra fixe (yaw = π) et décalage réduit : le personnage reste près du centre, suivi sans à-coup.
+  const lead = touchCam ? 1.2 : 2.4 + aim * 1.8;
   const px = player.x - fy * dist * Math.cos(TOP_PITCH);
   const py = player.y + 1.1 + dist * Math.sin(TOP_PITCH) + Math.max(0, player.fallDrop || 0) * 0.25;
   const pz = player.z - fz * dist * Math.cos(TOP_PITCH);
   const lx = player.x + fy * lead, ly = player.y + 1.05, lz = player.z + fz * lead;
   if (!camState.topReady) { camState.pos.set(px, py, pz); camState.look.set(lx, ly, lz); camState.topReady = true; }
   else {
-    const kp = 1 - Math.exp(-dt * 8.5), kl = 1 - Math.exp(-dt * 11);
+    const kp = 1 - Math.exp(-dt * (touchCam ? 9.5 : 8.5)), kl = 1 - Math.exp(-dt * (touchCam ? 12 : 11));
     camState.pos.x += (px - camState.pos.x) * kp; camState.pos.y += (py - camState.pos.y) * kp; camState.pos.z += (pz - camState.pos.z) * kp;
     camState.look.x += (lx - camState.look.x) * kl; camState.look.y += (ly - camState.look.y) * kl; camState.look.z += (lz - camState.look.z) * kl;
   }
@@ -8828,6 +8944,7 @@ function bindJoystick() {
   };
   joy.addEventListener('pointerdown', (e) => {
     if (state !== 'playing') return;
+    if (e.pointerType && e.pointerType !== 'mouse') document.body.classList.add('touch-ui');
     e.preventDefault(); e.stopPropagation(); input.joyId = e.pointerId;
     try { joy.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     update(e);
@@ -8836,33 +8953,8 @@ function bindJoystick() {
   const end = (e) => { if (input.joyId !== e.pointerId) return; input.joyId = null; input.joyX = 0; input.joyY = 0; dom.joystickKnob.style.transform = 'translate(0px, 0px)'; };
   joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end); joy.addEventListener('lostpointercapture', end);
 
-  // Joystick droit (téléphone) : visée + tir. Incliner à droite/gauche fait pivoter la visée autour du joueur ;
-  // au-delà d'un petit seuil, le mage tire en continu. Aucun tir ne part tant que le doigt n'a pas bougé.
-  const ajoy = dom.aimJoystick, aknob = dom.aimJoystickKnob;
-  if (ajoy && aknob) {
-    const updateAim = (e) => {
-      const r = ajoy.getBoundingClientRect();
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      let nx = (e.clientX - cx) / (r.width * 0.32), ny = (e.clientY - cy) / (r.height * 0.32);
-      const l = Math.hypot(nx, ny); if (l > 1) { nx /= l; ny /= l; }
-      input.aimJoyX = nx; input.aimJoyY = ny;
-      input.aimFiring = Math.hypot(nx, ny) > 0.28;
-      if (state === 'playing' && tut.active && !tut.flags.look && Math.hypot(nx, ny) > 0.3) { tut.lookAcc += Math.abs(nx) * 40; if (tut.lookAcc > 240) tutComplete('look'); }
-      const travel = r.width * 0.28;
-      aknob.style.transform = `translate(${(nx * travel).toFixed(1)}px, ${(ny * travel).toFixed(1)}px)`;
-    };
-    ajoy.addEventListener('pointerdown', (e) => {
-      if (state !== 'playing') return;
-      e.preventDefault(); e.stopPropagation(); input.aimJoyId = e.pointerId;
-      try { ajoy.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-      updateAim(e);
-    });
-    ajoy.addEventListener('pointermove', (e) => { if (input.aimJoyId !== e.pointerId) return; e.preventDefault(); e.stopPropagation(); updateAim(e); });
-    const aend = (e) => { if (input.aimJoyId !== e.pointerId) return; input.aimJoyId = null; input.aimJoyX = 0; input.aimJoyY = 0; input.aimFiring = false; aknob.style.transform = 'translate(0px, 0px)'; };
-    ajoy.addEventListener('pointerup', aend); ajoy.addEventListener('pointercancel', aend); ajoy.addEventListener('lostpointercapture', aend);
-  }
-
-  // Boutons tactiles : TIR maintenu, DASH, SAUT. Ils ne font jamais tourner la caméra (propagation stoppée, capture du pointeur).
+  // Vague 245 : plus de second joystick ni de rotation au doigt — le stick gauche oriente le personnage, la caméra reste fixe.
+  // Boutons tactiles : ATTAQUE maintenue, DASH, SAUT (propagation stoppée, capture du pointeur).
   const hold = (el, onDown, onUp) => {
     if (!el) return;
     el.addEventListener('pointerdown', (e) => {
@@ -8890,24 +8982,12 @@ function bindJoystick() {
   hold(dom.btnDash, () => requestDash(), null);
   hold(dom.btnJump, () => { input.jump = true; }, null);
 
-  // Regarder au doigt : glisser sur l'écran de jeu (le canvas). Les boutons et le joystick sont au-dessus et stoppent la propagation.
+  // Un premier toucher sur le canvas active les commandes tactiles (tablettes/hybrides où la détection initiale a échoué).
+  // Aucun glissement ne fait tourner la caméra : elle garde son orientation fixe.
   dom.canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' || e.pointerType === 'pen') return;
-    // Un premier toucher active les commandes tactiles (tablettes/hybrides où la détection initiale a échoué).
     if (!document.body.classList.contains('touch-ui')) document.body.classList.add('touch-ui');
-    if (state !== 'playing' || rotatingNow()) return;
-    camState.lookId = e.pointerId; camState.lastLX = e.clientX; camState.lastLY = e.clientY;
-    try { dom.canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
   });
-  window.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse' || e.pointerType === 'pen') return;
-    if (camState.lookId !== e.pointerId) return;
-    const dx = e.clientX - camState.lastLX, dy = e.clientY - camState.lastLY;
-    camState.lastLX = e.clientX; camState.lastLY = e.clientY;
-    applyLookDelta(dx, dy, 0.0048);
-  });
-  const endLook = (e) => { if (camState.lookId === e.pointerId) camState.lookId = null; };
-  window.addEventListener('pointerup', endLook); window.addEventListener('pointercancel', endLook);
 }
 
 function onResize() {
@@ -9235,6 +9315,15 @@ window.__runefall = {
   camSync(dt = 1 / 60) { updateCamera(dt); return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
   get dmgTotals() { return dmgTotals; }, get cam() { return { yaw: camState.yaw, pitch: camState.pitch, locked: input.locked, fov: camera.fov, rotating: rotatingNow(), touch: isTouchUi(), aiming: input.aiming, aimBlend: camState.aimBlend }; },
   get xpTable() { return { bots: XP_TABLE, player: XP_PLAYER_TABLE }; }, get playerL2Xp() { return XP_PLAYER_TABLE[1]; }, get xpPlayerMult() { return XP_PLAYER_MULT; }, get altXpMult() { return ALT_XP_MULT; }, get botGateT() { return BOT_LEVEL_GATE_T; },
+  get xpStats() { return { ...xpStats }; },
+  get xpConfig() { return { table: XP_PLAYER_TABLE.slice(), crystal: { jardins: CRYSTAL_XP_PLAYER[0], terrasses: CRYSTAL_XP_PLAYER[1], sommet: CRYSTAL_XP_PLAYER[2], elimination: CRYSTAL_XP_KILL }, killBase: KILL_XP_BASE, killPerLevel: KILL_XP_PER_LEVEL, chest: CHEST_XP, playerMult: XP_PLAYER_MULT, altMult: ALT_XP_MULT.slice(), pipBonus: 0.06, aimStrength: AIM_STRENGTH }; },
+  get spawn() { return { x: +playerSpawn.x.toFixed(2), z: +playerSpawn.z.toFixed(2), r: +Math.hypot(playerSpawn.x, playerSpawn.z).toFixed(2) }; },
+  get touchUiInfo() {
+    const rect = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right), bottom: Math.round(b.bottom) }; };
+    const vis = (el) => !!el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getClientRects().length > 0;
+    return { touch: isTouchUi(), joystick: vis(dom.joystick), aimJoystick: !!document.getElementById('aim-joystick'), fire: vis(dom.btnFire), dash: vis(dom.btnDash), jump: vis(dom.btnJump), power: vis(dom.btnPower), fireIcon: dom.fireIco ? dom.fireIco.getAttribute('src') : null, fireLabel: dom.fireLabel ? dom.fireLabel.textContent : '', fireColor: dom.btnFire ? dom.btnFire.style.getPropertyValue('--fc') : '', joystickRect: rect(dom.joystick), fireRect: rect(dom.btnFire), dashRect: rect(dom.btnDash), jumpRect: rect(dom.btnJump), powerRect: rect(dom.btnPower), cardsRect: rect(dom.levelCards), viewport: { w: innerWidth, h: innerHeight } };
+  },
+  get nameplateBoxes() { if (!player || !dom.nameplates) return []; const W = innerWidth, H = innerHeight; return bots.filter((b) => b.np && b.np.shown === true).map((b) => { const r = b.np.root.getBoundingClientRect(); return { name: b.name, left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), w: W, h: H, inside: r.left >= -1 && r.top >= -1 && r.right <= W + 1 && r.bottom <= H + 1 }; }); },
   get discoveredCombos() { return [...discoveredCombos]; }, get spawnGrace() { return SPAWN_GRACE; }, get botDmgAlt() { return BOT_DMG_ALT; }, get comboDefs() { return COMBOS; },
   get champAlert() { return { ...champAlert }; },
   get botElements() { return bots.map((b) => ({ name: b.name, dom: dominantElemOf(b), comboKey: b.comboKey, alt: b.alt, persona: b.persona, relicHeals: b._relicHeals || 0, goal: b.ai ? b.ai.goal : null })); },
