@@ -1,0 +1,45 @@
+name: sync-runefall
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-runefall.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild v245 archive
+        run: |
+          set -euo pipefail
+          test "$(git hash-object README.md)" = "5a852251dec8034eb593810def1c6fba79942677"
+          test "$(git hash-object runefall-arena-3d-v245.zip)" = "2629b1cd3a3fdb41ab8a33d1dd5bba5379566488"
+          git show HEAD:runefall-arena-3d-v245.zip > /tmp/old-v245.zip
+          rm -f runefall-arena-3d-v245.zip
+          zip -r -q runefall-arena-3d-v245.zip README.md index.html style.css style-vue.css script.js chargement.webp vendor assets
+          unzip -t -q runefall-arena-3d-v245.zip
+          test "$(unzip -Z1 runefall-arena-3d-v245.zip | wc -l)" = "69"
+          unzip -Z1 /tmp/old-v245.zip | sort > /tmp/old.list
+          unzip -Z1 runefall-arena-3d-v245.zip | sort > /tmp/new.list
+          diff -u /tmp/old.list /tmp/new.list
+          rm -rf /tmp/old-v245 /tmp/new-v245 && mkdir -p /tmp/old-v245 /tmp/new-v245
+          unzip -q /tmp/old-v245.zip -d /tmp/old-v245
+          unzip -q runefall-arena-3d-v245.zip -d /tmp/new-v245
+          diff -qr /tmp/old-v245 /tmp/new-v245 > /tmp/archive-diff.txt || true
+          cat /tmp/archive-diff.txt
+          test "$(grep -c . /tmp/archive-diff.txt)" = "1"
+          grep -q 'README.md' /tmp/archive-diff.txt
+          unzip -p runefall-arena-3d-v245.zip README.md > /tmp/readme-in-zip.md
+          cmp /tmp/readme-in-zip.md README.md
+          test "$(head -1 /tmp/readme-in-zip.md)" = "# Runefall Arena 3D — V3.3 (v245)"
+          echo "new zip: $(wc -c < runefall-arena-3d-v245.zip) bytes, blob $(git hash-object runefall-arena-3d-v245.zip)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/sync-runefall.yml
+          git add -A
+          git status --short
+          git commit -m "Archive v245 regeneree avec le README mis a jour"
+          git push
