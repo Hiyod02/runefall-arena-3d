@@ -1,0 +1,43 @@
+name: sync-runefall
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-runefall.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and commit v245 update
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 3 https://paste.rs/Zs3no | tr -d '\r\n ' > /tmp/payload.b64
+          echo "3370e5efbbee603ecf2e81df0f8f475255ed7b51081b99fee1c91397af4d1038  /tmp/payload.b64" | sha256sum -c -
+          base64 -d /tmp/payload.b64 > /tmp/payload.tar.xz
+          echo "b093bf166daa04d74ae6f51627270fb90b92ce9334c7518f661ea41d7f0d4824  /tmp/payload.tar.xz" | sha256sum -c -
+          rm -rf /tmp/payload && mkdir -p /tmp/payload
+          tar -xJf /tmp/payload.tar.xz -C /tmp/payload
+          test "$(git hash-object script.js)" = "9b673b127504b428bef1456a8ff039b826a57b4b"
+          cp /tmp/payload/README.md /tmp/payload/FICHE-ITCH.md /tmp/payload/index.html /tmp/payload/style-vue.css .
+          git apply --index /tmp/payload/script.patch
+          test "$(git hash-object script.js)" = "0cd0a6abd528122488c6b1afe2aeaafd5ae07c85"
+          test "$(git hash-object index.html)" = "934d3c2860a176534b99ad341593c843f462e85f"
+          test "$(git hash-object style-vue.css)" = "1465dcd59744891b3ff9397324c3d378e8f88cdb"
+          test "$(git hash-object README.md)" = "06ae5340d4018597f3e2e28dfd4d0655f939902a"
+          test "$(git hash-object FICHE-ITCH.md)" = "b1efa5c293e81537787b5f194b0ce463dc640442"
+          grep -q 'script.js?v=245&r=4' index.html
+          rm -f runefall-arena-3d-v245.zip
+          zip -r -q runefall-arena-3d-v245.zip README.md index.html style.css style-vue.css script.js chargement.webp vendor assets
+          unzip -t -q runefall-arena-3d-v245.zip
+          echo "archive files: $(unzip -Z1 runefall-arena-3d-v245.zip | wc -l)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/sync-runefall.yml
+          git add -A
+          git status --short
+          git commit -m "Runefall Arena 3D v245 : tactile, camera fixe, visee assistee, DASH et archive"
+          git push
