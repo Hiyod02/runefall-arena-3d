@@ -1,101 +1,89 @@
-# Runefall Arena 3D — Rapport final (vague 244 : hasards séparés, rééquilibrage A/C, audit bots/brume, aide à la visée, sons, effets, mobile, didacticiel)
+# Runefall Arena 3D — Rapport final (v245, version actuelle)
 
-Date : 20 décembre 2026. Version importée sur le dépôt GitHub public `Hiyod02/runefall-arena-3d` (branche `main`) le 20 décembre 2026 ; rien n'a été publié sur itch.io ni sur un site. Branche locale `freebuff/8d17e34ce4ab95f6c9abeeec` ; sauvegardes, archives de sauvegarde, `tests/` et `captures/` restent locaux. `index.html` pointe `style-vue.css?v=244` et `script.js?v=244&r=1`.
+Date : 21 décembre 2026. Version actuelle publiée sur le dépôt GitHub public `Hiyod02/runefall-arena-3d` (branche `main`, commit `d4a1268`) ; rien n'est publié sur itch.io ni sur un autre site. Build : `index.html` pointe `style.css?v=240`, `style-vue.css?v=245&r=2` et `script.js?v=245&r=4`. Archive publiée : `runefall-arena-3d-v245.zip` (69 fichiers, 1 871 759 octets) ; l'archive précédente `runefall-arena-3d-v3.2.zip` (v244) est conservée. Les tests (`tests/`), captures et sauvegardes restent locaux et ne sont pas dans le dépôt.
 
-## Sauvegarde et fichiers
+## Archives et rapports liés
 
-- **Sauvegarde d'avant refonte** : `sauvegarde-fps-avant-vue-dessus/` et son `.zip` (1 895 161 octets) intacts ; les 3 empreintes de `SHA1.txt` (`index.html`, `script.js`, `style.css`) sont vérifiées OK. Clé `localStorage` `runefall.profile.v1` inchangée.
-- **Fichiers modifiés cette vague** : `script.js` (hasard de jeu dédié `grandom`/`rand`/`pick`, hasard visuel `vrand`, hooks `R.setGameSeed`/`R.setVisualSeed`, effets, didacticiel, `R.testPoison`), `tests/sim.js` (pilote simulé), `style-vue.css` (position Surcharge mobile), `index.html` (numéro anti-cache v244), `README.md`, `RAPPORT-FPS.md`, ce rapport.
-- **Fichiers créés** : `tests/v244/sim-results.json` (mesures de référence, y compris les rejeux v244), `captures/v244-01` à `v244-09` (aide à la visée, sons, effets rejoués sur v244), `captures/v243-*.png` (13 captures : effets, didacticiel, mobile).
+- **Version actuelle** : ce rapport v245. Rapport détaillé de la vague : `tests/v245/RAPPORT-v245.md` (local, avec `tests/v245/sim-results.json`, `tests/v245/tests-tactiles-v245.json` et 21 captures dans `tests/v245/captures/`).
+- **Rapport final v244 (archivé)** : [archives/RAPPORT-FINAL-v244.md](archives/RAPPORT-FINAL-v244.md). Il décrit la vague 244 (hasards séparés, A/C, audit bots/brume, aide à la visée, sons, effets, mobile, didacticiel) et ne doit plus être lu comme l'état de la version actuelle.
+- **Rapport historique par vague (v150 → v245)** : [RAPPORT-FPS.md](RAPPORT-FPS.md). Les sections § 1 à § 13 sont conservées pour l'historique et les renvois du README ; le § 14 résume la v245. Les mentions FPS, première personne, joystick droit ou 6 combinaisons de ce document concernent les versions anciennes (v150 à v244).
+- Les liens du README vers `RAPPORT-FINAL.md` et ses renvois à `RAPPORT-FPS.md` restent valides.
 
-## Ce qui est fait, avec preuves
+## Ce qui est fait en v245, avec preuves
 
-### 1. Hasard des effets visuels séparé du PRNG de jeu
+### 1. Progression et XP
 
-- **Trois flux distincts** :
-  - **Jeu** : `gameState` + `grandom()` ; `rand()`, `pick()` et tous les tirages de gameplay (IA, cartes, butin, placements, critique, pluie de lances, Forêt Toxique, etc.) passent par ce PRNG dédié. Seed de test : `R.setGameSeed(seed)`.
-  - **Visuel** : `fxState` + `vrand()` pour particules, phases, secousse caméra, bruit audio, apparence des cristaux, chiffres de dégâts. Seed de test : `R.setVisualSeed(seed)`.
-  - **`Math.random` global** : plus aucun code de gameplay ne l'appelle. Il reste utilisé par Three.js (UUID d'objets, ~8 appels par objet créé) et pour l'init du seed de partie.
-- **Cause réelle de la dérive trouvée** : Three.js appelle `Math.random()` en interne à chaque création d'objet. Avant, ces appels consommaient le `Math.random` seedé par `tests/sim.js` ; ajouter un effet (ou un simple maillage) changeait donc le flux aléatoire du jeu. C'était la fuite principale, en plus des `rand()` visuels appelés directement.
-- **`tests/sim.js`** : ne remplace plus `Math.random`. Il appelle `R.setGameSeed(seed)` pour le jeu et utilise un `mulberry32(seed)` local (`simRnd`) pour le pilote simulé. Option `visualSeed` pour les tests d'invariance.
-- **Preuves d'invariance** (`tests/v244/sim-results.json`) :
-  - `R.visualRand(1000)` : **0 appel** à `Math.random` ; même graine visuelle → même suite ; graines différentes → suites différentes.
-  - Graine 101, profil prudent, 560 s, **pages fraîches** : `visualSeed` 1, 999, 424242, puis `visualSeed` 1 avec `Math.random` global remplacé par une constante → **résultat strictement identique** (défaite 463,5 s, 3 éliminations, niveau 12, 13 vivants à 120 s, 6 à 240 s, brume extérieure, 13 choix ; trace identique).
-  - **Même page**, 4 exécutions (visuel 1, 1, 999, 4242 + `Math.random` bruité) → **identique**.
-- **Limite** : aucune constante de gameplay n'a été modifiée ; seuls les flux aléatoires changent, donc les résultats par graine diffèrent de la v243 (attendu).
+- Progression inchangée : départ niveau 0, choix d'élément aux niveaux 1, 4 et 7, cartes en bas sans pause.
+- Barème joueur : `XP_PLAYER_TABLE = [0, 190, 230, 290, 340, 240, 260, 290, 420, 480, 540, 600]` ; cumul 190 / 1 050 / 1 840 XP pour les niveaux 1 / 4 / 7.
+- Sources : cristaux +5 (jardins), +5 (terrasses), +6 (sommet), +3 (cristal d'élimination) ; élimination `(75 + 6 × niveau de la cible) × 1 / 1,7 / 2,4` selon l'altitude ; coffre d'Aether +130 XP ; aucun XP passif immobile. Les bonus Pip (+6 %) et d'équipement s'appliquent ensuite dans `gainXp`.
+- Simulation (`tests/sim.js`, graines fixes, autopilote clavier/souris par API, pas 1/30 s, 560 s max) : **132 parties complètes** + 220 graines immobiles 4 s.
 
-### 2. Équilibrage — cible 20–40 % atteinte sur A et sur le jeu neuf C
+| Profil | n | Médiane niveau 1 | Médiane niveau 4 | Médiane niveau 7 | Parties avec niveau 7 | Médiane fin |
+|---|---:|---:|---:|---:|---:|---:|
+| moyen (référence) | 36 | 34,6 s | 128,1 s | 299,4 s | 24/36 | 341,5 s |
+| prudent | 36 | 36,5 s | 127,5 s | 306,1 s | 30/36 | 447,8 s |
+| agressif | 36 | 31,9 s | 121,9 s | 266,4 s | 9/36 | 252,8 s |
+| cristaux seuls | 24 | 57,5 s | 199,5 s | 379,4 s | 4/24 | 362,4 s |
 
-- **Méthode** : même protocole que la v243 — page fraîche par lot, `requestAnimationFrame` désactivé, `tests/sim.js` (`window.__sim`), PRNG mulberry32, pas 1/30 s, 18 bots, 3 profils (prudent, moyen, agressif), 12 graines, 560 s max. Réglage uniquement sur A ; C neuf sert seulement de validation, aucun réglage sur C. Aucune constante de gameplay, de dégâts ou d'IA modifiée pour ces chiffres.
-- **Jeu A (réglage, 101–112)** : **12/36 = 33 %** — prudent 7/12 (58 %), moyen 2/12 (17 %), agressif 3/12 (25 %). Défaites (24) : brume 15 (9 pulse du sommet, 6 brume extérieure), bots 9.
-- **Jeu neuf C (validation, 501–512)** : **13/36 = 36 %** — prudent 8/12 (67 %), moyen 5/12 (42 %), agressif 0/12 (0 %). Défaites (23) : brume 14 (11 pulse du sommet, 3 brume extérieure), bots 9.
-- **Limite honnête** : les deux lots sont dans la cible, mais l'agressif reste à 0/12 sur C et 15/24 défaites de A (14/23 sur C) sont des morts dans la brume. C'est un pilote simulé, pas un joueur humain.
-- Détail brut des 72 parties : `tests/v244/sim-results.json`.
+- Détail par graine : `tests/v245/sim-results.json` (local).
 
-### 3. Effets de sorts — ajoutés en v243, rejoués sur v244 (conformes)
+### 2. Anomalie « 8/240 XP à 00:02 » corrigée
 
-Ajouts en v243 (spec `references/drive/Runefall - animations des sorts.md`), rejoués le 20 décembre sur v244 : page fraîche 1280×720, pas 1/30 s, cible isolée à 100 PV sur une allée dégagée sans obstacle ni rampe, télégraphes 0,8 s et temps de vol inclus, `R.renderNow()` avant lecture des visuels. **Mêmes effets, aucune correction nécessaire.** Captures : `v244-01` à `v244-09`.
-- **Pluie de Givre (`eev`)** : bloc de glace fissuré + croûte au sol + corps figé semi-transparent bleuté. Vérifié v244 : `freeze 0,67 s`, `iceBlock.visible`, `bodyMat.opacity 0,55`, `transparent true`, fissures `0,78` (formule dynamique 0,62–0,94 ; 0,66 en v243), bot à 71 PV (3 éclats touchés dont 1 critique). Capture `v244-01-pluie-de-givre.png`.
-- **Nuage de Braise (`ffe`)** : braises spiralées + flammes sur les épaules (`e.braiseFx`). Vérifié v244 : `braiseFx.visible`, 4 sprites de flammes, 7 puffs, 7 braises, bot à 85 PV à zone t = 0,9 s (identique v243 ; 93,2 PV au premier tick), brûlure 3,08 dps. Capture `v244-02-nuage-de-braise.png`.
-- **Source Bouillante (`eef`)** : fissures orange + vapeur au télégraphe, puis fissures persistantes et gouttes. Vérifié v244 : télégraphe `kind 'geyser'` centré sur la cible, 6 vapeurs, fissures, éruption `launchT 0,85`, `launchH 2,6`, 16 gouttes, fissures persistantes, bot à 80,6 PV. Captures `v244-03-source-bouillante-telegraphe.png`, `v244-04-source-bouillante.png`.
-- **Cœur de Fournaise (`fff`)** : anneau de flammes (24 sprites) + 10 braises + sol noirci 4,2 s. Vérifié v244 : bot à 61,3 PV (61 en v243), sol noirci 4,2 s. Capture `v244-07-coeur-de-fournaise.png`.
-- **Lame de Marée (`eee`)** : traînée d'eau + flaques + gouttes + `wetT`. Vérifié v244 : traînée et flaques présentes, `wetT 2,17`, `slowTime 2,17`, bot repoussé de 9 m (10 → 19 m du lanceur ; v243 : z 49 → 40). Capture `v244-05-lame-de-maree.png`.
-- **Pas de Tempête (`vvv`)** : images fantômes (3) + 10 feuilles + anneaux départ/arrivée + éclat vert. Vérifié v244 : dash de 13 m (0 → 13 m ; v243 : z 64 → 51), bot à 78,7 PV (79 en v243) et poussé de 2,4 m. Capture `v244-06-pas-de-tempete.png`.
-- **Brume Tourbillonnante (`vve`)** : silhouettes floues (6) + gouttelettes (8) + lanceur/ennemis à opacité 0,4 dans la zone. Vérifié v244 : 6 silhouettes, 8 gouttelettes, opacité 0,4 joueur et bot (joueur placé dans la zone après le premier tick, la zone étant posée à 12 m), aveuglé 0,78, ralenti 0,58 (`slowMul 0,72`). Capture `v244-08-brume-tourbillonnante.png`.
-- **Aile Incendiaire (`vvf`)** : croix d'entailles (lames de vent) et croûte/pointes (éclats de glace) à l'impact + brûlure. Vérifié v244 : 5 lames touchent, 3 fx, brûlure 1,6 s ; bot à 57,9 PV avec une cible centrée contre 74 PV en v243 : même base (5,28 par lame = 6 × 0,88 ; non-critique 5,808 ; critique de précision 10,164 = ×1,75), mais 3 lames passent dans la bande de précision et critiquent. Capture `v244-09-aile-incendiaire.png`.
-- Les effets visuels utilisent maintenant `vrand()` (flux séparé) ; les positions qui comptent pour le gameplay (lances de la Pluie d'Obsidienne, champignons de la Forêt Toxique, placements de cristaux) restent sur le PRNG de jeu.
-- **Limite** : sur `v244-09`, l'impact reste discret (brûlure visible, entailles peu lisibles) ; les détails sont prouvés par les assertions et les captures `v244-01` à `v244-09` (les anciennes `v243-01` à `v243-09` restent pour l'historique).
+- Cause en v244 : départ fixe à (0, 58) et cristaux aléatoires pouvant apparaître dans le rayon d'aimantation de 5,4 m ; 14/220 graines immobiles auto-ramassaient un cristal en 0,03–2,8 s (8,5–9,8 XP).
+- Correctif : départ tiré dans l'anneau des jardins r 47–59 m (3 m dégagés, 40/40 départs distincts, r 47,02–58,36) ; aucun cristal aléatoire à moins de 12 m du départ (11,5 m pour les groupes) ni à moins de 11 m du joueur (10,5 m pour les groupes) ; groupe de départ à ≥ 7,2 m.
+- Vérification : 220 graines immobiles 4 s → **0 XP**, 0 niveau, cristal le plus proche mesuré à 6,17 m.
 
-### 4. Mobile 844×390 — Surcharge dégagée
+### 3. Contrôles téléphone et caméra
 
-- `style-vue.css` : `body.touch-ui #hud #btn-power { bottom: calc(232px + var(--safe-bottom)); }`.
-- Mesures `?touch=1` : Surcharge x705 y121 131×37 (bas 158) ; actions x622 y170 206×70 ; TIR x758 y170 70×70 ; Dash x690 y176 60×60 ; joystick droit x704 y252 122×122 ; éléments x8 y201 280×47. Chevauchements Surcharge/actions, /TIR, /joystick, /éléments et actions/joystick : tous `false`. Capture `v243-20-mobile.png`.
-- Limite : vérifié en émulation navigateur, pas sur un vrai téléphone.
+- **Stick gauche uniquement** : il déplace le personnage et l'oriente (`p.facing` lissé 14/s, `aimX/aimZ` recalculés devant lui). Plus de joystick droit (`#aim-joystick` absent) ni de rotation par glissement du doigt.
+- **Caméra fixe** : `camState.yaw = π` (nord en haut), vue du dessus inclinée 58°, distance 23,5 m, décalage avant réduit à 1,2 m, suivi lissé en position (9,5/s) et cible (12/s).
+- **Gros bouton d'attaque** 100×100 px : icône, libellé et couleur du combo — base `montee-niveau.webp` / « ATTAQUE » / `#ffe2b0` ; Feu `element-feu.webp` / « Feu » / `#ffb066` ; Feu+Eau `feu-eau.webp` / « Feu + Eau » / `#f1f7fa` ; Feu+Eau+Vent `feu-eau-vent.webp` / « Feu + Eau + Vent » / `#e6c8ff`. Le tir part dans la direction du personnage.
+- **Aide à la visée tactile** : réglage par défaut « Normale » = 18° de demi-angle (36° de cône total), portée 24 m (Faible 12°/18 m, Forte 24°/30 m), même étage et ligne de vue libres, accroche sur le centre du corps, corrige tous les sorts tactiles et aligne `p.facing` sur le tir corrigé.
+- Rejeu final sur cible isolée : verrou actif à 15,22° / 8,01 m, inactif à 26° / 8 m ; tir brut à -120,00° pour un facing à -120° ; tir assisté à -105,00° pour une cible à -105,00° (bot 100 → 77,3 PV) ; combo Feu+Eau+Vent : orbe `etherorb` à -105,02° pour un facing à -105° (écart 0,02°).
 
-### 5. Didacticiel — rejoué de bout en bout
+### 4. DASH, SAUT et boutons tactiles
 
-- Bugs corrigés : l'étape `beam` exigeait `p.alt >= 1` (retiré) ; le clic sur une carte élément validait à tort l'étape bonus `talent` (`resolveTalentChoice` n'appelle `tutComplete('talent')` que si `card.cat !== 'elem'`).
-- Parcours réel (clavier et souris réels) : `move → look → fire → crystal → element → talent → beam → under` validées dans l'ordre. Fin : `tutorial {active:false, done:true}`, nouvelle partie (niveau 0, XP 0, loadout vide, 118 PV), toast « Didacticiel terminé ! Bonne chance dans l'arène. », `#tuto-box` masqué, HUD visible. Captures `v243-10-didacticiel-element.png`, `v243-11-didacticiel-termine.png`.
-- Rejeu depuis le menu vérifié (étape 0 « Se déplacer », « Passer · K ») : `v243-12-didacticiel-rejoue.png`. Bouton Passer : confirmation « Passer le didacticiel ? » → « Passer et jouer » → `tutorial.active=false`, nouvelle partie, toast « Didacticiel passé : à vous de jouer ! ».
-- Durée : ~15 s de temps de jeu (horloge murale ~120 s sur la VM à ~3 i/s, à cause du rendu logiciel).
+- DASH et SAUT 50×50 px empilés à gauche de l'attaque ; Surcharge 131×37 px au-dessus, sans chevauchement ; boutons masqués hors partie et sur PC. Bouton plein écran du HUD masqué en tactile.
+- Deux défauts corrigés pendant le rejeu final : au repos, le DASH suit l'orientation du personnage (`player.facing`, `sin/cos`) et non plus le nord de la caméra fixe ; la recharge redonne la dernière charge (`dashCharges ?? 1` au lieu de `|| 1`, qui bloquait la recharge quand le maximum était de 1).
+- Vérifié : facing 90° → dash à 90° (+6,2 m sur x) ; facing 180° → dash à 180° (-6,2 m sur z) ; facing -105° → dash à -105,01° ; charges 1 → 0 puis retour à 1 après 3,05–3,15 s de temps de jeu ; SAUT : `airY` 0 → 0,84 m, retour au sol.
 
-### 6. Aide à la visée mobile — rejouée sur v244 (cible isolée, identique à la v243)
+### 5. Cartes de niveau, HUD et étiquettes
 
-- Rejeu v244 (page fraîche 844×390 `?touch=1`, cible isolée `Test vv`, forçage `R.forceAimAssist`) : **toutes les mesures ci-dessous sont identiques à la v243** (`tests/v244/sim-results.json`, section `aideViseeMobile`). Réglages : activée, normale, cône 7°, portée 24 m.
-- Cônes 3D : faible 6° (accroche max 5,99°, dernier angle horizontal actif 5,6°, premier inactif 5,65°), normal 7° (6,98°, 6,65°, 6,7°), forte 8° (7,98°, 7,7°, 7,75°).
-- Portées : faible 18 m (17,5 accroche / 19 non), normale 24 m (23,5 / 25), forte 30 m (29,5 / 31).
-- Ligne de vue : obstacle (31,86 ; 10,35 ; r 1,8), `losBetween false` → pas d'accroche ; en champ libre à 10 m → accroche. Mauvais étage (bot alt 1, joueur alt 0) → pas d'accroche.
-- Activation : réglage activé → accroche, désactivé → non ; `forceOff` → non, `forceOn` → oui.
-- Accroche : visée à 185° (5° d'écart), verrou 5,43° ; projectile avec aide à 180° (centre du corps), sans aide à 185°, corps du joueur à 180°. Sorts directs : `base, feu, eau, vent, vv, ev, eev, vvf`.
+- **Tactile** : icône 24 px, description sur 2 lignes et « Rang x/3 » réaffichés ; panneau élargi et recentré (500 px à 844×390, 430 px à 740×360), sans chevauchement avec stick, DASH, SAUT, Surcharge ou attaque ; toasts masqués pendant le choix ; carte unique du niveau 7 centrée (280 px).
+- **Desktop** : cartes remontées à 92 px du bas (plus de chevauchement avec le panneau d'éléments), toasts au-dessus des cartes, carte unique centrée (300 px).
+- **Rejeu tactile** : taps réels sur Feu (niveau 1), Eau (niveau 4) et Vent (niveau 7) → loadouts `[feu]`, `[feu, eau]`, `[feu, eau, vent]`, bouton d'attaque mis à jour (icône, libellé, couleur), `state = playing`, pause masquée.
+- **HUD** : indicateur de direction du coffre dans une bande centrale dégagée (844×390 : [407, 151, 123, 28] ; 740×360 : [413, 77, 123, 28]).
+- **Étiquettes de bots** : bornées dans l'écran et sous le bandeau HUD haut (haut ≥ 84 px tactile, 82 px desktop ; boîte mesurée [358, 83, 486, 109] dans 844×390).
 
-### 7. Bots et brume — audit 101–112 rejoué sur v244 (aucune correction nécessaire)
+### 6. Grimoire et menu
 
-- **Audit bots** (12 graines A 101–112, profil moyen, 480 s, `botAudit`) : 0 bot coincé (immobilité max 2,5 s ; seuil de signalement 10 s), 0 violation d'obstacle (dépassement max 0), 0 traversée de rampe ; 456 entrées / 397 sorties sous le toit, toutes les graines y passent et en ressortent (l'écart = bots encore vivants sous le toit à la fin) ; 5 025 s cumulées sous le toit. Les 12 parties redonnent exactement les lignes « moyen » du lot A de l'équilibrage v244 (issue, durée, cause, éliminations, vivants) : l'audit ne perturbe pas le déroulé.
-- **Justice** : 0 dégât pendant la grâce de spawn 15 s (12 parties + 3 parties immobiles de 70 s ; premier dégât au plus tôt à 18,7 s en actif ; en immobile, graine 101 touchée à 44,8 s, graines 102 et 103 non touchées avant 70 s) ; au plus 2 bots sur le joueur (1 max à l'altitude 0) ; niveau max des bots au spawn 0.
-- **Lignes de vue** : tout tir de bot est conditionné à `hasLineOfSight(b.alt, b.x, b.z, target.x, target.z)` (`script.js` l. 8145) et l'acquisition passe aussi par `botCanSee` (l. 7665-7670). Test aide à la visée sur l'obstacle support (31,86 ; 10,35 ; r 1,8, alt. 0) : `losBetween false`, pas d'accroche derrière l'obstacle, accroche en champ libre à 10 m (`Test fff`, 2,12°, 10,01 m). Test dynamique avec un vrai bot (Milo Brindepousse, novice, base) : 5 s (150 pas) de l'autre côté de l'obstacle → 0 ciblage du joueur, 0 tir, 0 PV perdu ; 5 s en champ libre à 10 m → 150 pas de ciblage, 3 tirs, 9,6 PV perdus.
-- **Poison non cumulable** : `applyPoison` passe par `applyIgnite` (un seul `dot` par entité). Vérifié sur v244 avec `R.testPoison` (cible = bot 0 gardé à 3 m du joueur, même étage, IA gelée pour éviter la rupture du dot au-delà de 26 m) : après 3 applications (1, 3 puis 2 piles ; durées 1 s puis 2,5 s), un seul dot, DPS inchangé 3, durée plafonnée à 2,5 s (le `maxTime` d'origine est conservé), disparu après ~2,8 s de plus. Chiffres identiques à la v243.
-- **Brume progressive** : 12 paliers `[72, 62, 53, 46, 40, 35, 29, 21, 14, 7.5, 3, 0]`, un toutes les 45 s, transition 8 s. Mesuré : t=1 phase 0 (72, prochain rétrécissement 45 s) ; t=46 phase 1 (71,67 → 62, prochain 90 s) ; t=99 palier 2 (53, prochain 135 s). Identique à la v243.
-- **Conclusion** : la séparation des flux aléatoires n'a dégradé aucun de ces contrôles. Les écarts de compteurs avec la v243 (entrées/sorties, temps sous le toit, premier dégât) viennent de la nouvelle séquence de tirages de jeu, pas d'une régression.
+- Les 17 nœuds (16 sorts + Apprenti) affichent leur vraie icône, leur nom et une fiche complète, sans « ??? » ; légende « Découvert (compte) / Prochain palier de compte / Verrouillé (niveau à atteindre) » ; bandeau simplifié « Compte niveau X · … · en partie : choix d'élément aux niveaux 1, 4 et 7 » ; recettes regroupées (« Feu ×2 ») ; titre desktop sur une ligne.
+- En tactile, le Grimoire s'ouvre à l'échelle 0,73 (844) ou 0,68 (740), centré sur le départ : 7 nœuds du cœur lisibles (101×79 px à 844, 94×73 px à 740), pan/zoom et « Recentrer » pour le reste.
+- Menu : bloc « PROGRESSION EN PARTIE — Niveaux 1 · 4 · 7 », sous-titre « 16 sorts · 3 branches ».
 
-### 8. Sons en 3 phases — vérifiés par instrumentation en v243, rejoués sur v244 (20/20), pas écoutés
+### 7. Didacticiel tactile
 
-- Rejeu v244 : instrumentation WebAudio (`createOscillator` / `createBufferSource`), déverrouillage par un vrai clic (`audio.unlocked true`, volume 0,6). **20/20 combinaisons** (base, 3 éléments seuls, 6 paires, 10 triples) : chaque tir crée 3 tons aux rapports `f` (0,12 s), `1,3f` (0,10 s), `0,55f` (0,22 s), programmés à t+0, t+0,09 s et t+hit (0,15 à 1,2 s selon le sort), plus 3 bruits (0,11 / 0,19 / 0,27 s) et le son propre du sort (2 à 3 nœuds ; 8 à 9 nœuds par tir). Muet → 0 nœud créé (`osc 0`, `src 0`). **Identique à la v243** (`tests/v244/sim-results.json`, section `sons`).
-- **Limite** : aucun son n'a pu être écouté à l'oreille (VM sans sortie audio) ; c'est une preuve de déclenchement et de timbre programmé, pas un avis d'oreille.
+- 8 étapes, textes mis à jour (plus de joystick droit ni de rotation caméra) ; l'étape « orienter » se valide en poussant le stick.
+- Rejeu final : départ étape 0 « Se déplacer » ; un vrai glissement du stick vers la droite valide `move` puis `look` et affiche l'étape 2 « Tirer » avec le texte tactile du gros bouton et du cône ; au relâchement, stick recentré.
 
-### 9. Performances et console
+## Preuves et vérifications
 
-- **Console : 0 erreur, 0 exception** sur les tests de la vague 243 (didacticiel, mobile, 72 simulations), sur les tests d'invariance et les lots A/C de la vague 244, sur l'audit bots/brume rejoué en v244 (12 graines, poison, brume, lignes de vue) et sur les rejeux v244 de l'aide à la visée, des sons et des 8 effets (contrôle console dédié : 8 sorts + `vv`, 21 s de jeu simulé, 0 message).
-- **60 i/s PC et 30 i/s téléphone réels : non vérifiés.** Seuls les coûts CPU par image mesurés en v242 sur la VM sans GPU sont disponibles (PC 1280×720 : 3,43 ms ; mobile 844×390 : 8,41 ms). Les images/s affichées par la VM logicielle ne sont pas représentatives.
+- **Rejeu fonctionnel tactile final** sur la build `style-vue.css?v=245&r=2` / `script.js?v=245&r=4` : Chromium headless (WebGL logiciel), viewport 844×390, `?touch=1`, événements tactiles réels via CDP ; mesures dans `tests/v245/tests-tactiles-v245.json` (local) et `tests/v245/RAPPORT-v245.md` § 8.
+- **Revue visuelle** : 21 captures réelles dans `tests/v245/captures/` (desktop 1280×720, tactile 844×390 et 740×360) : menu, Grimoire, fiches, HUD de base, cartes niveaux 1/4/7, HUD combo complet, bouton d'attaque aux 4 états.
+- **Contrôles de build** : `node --check script.js` et `tests/sim.js` OK ; JSON valides ; README, FICHE-ITCH et archive v245 vérifiés (69 fichiers, `unzip -t` OK, mêmes membres que le dossier local).
+- **Vérification de l'archive publiée** (21 décembre 2026) : `runefall-arena-3d-v245.zip` téléchargée depuis GitHub, extraite dans un dossier temporaire, servie en local et chargée dans Chromium en 844×390. `index.html`, `style-vue.css` (111 règles chargées), `style.css`, `script.js` et `vendor/three.module.min.js` répondent 200 ; les 55 images `assets/**/*.webp` se chargent et se décodent (256×256 minimum) ; le menu s'affiche, un clic sur JOUER démarre la partie (`state = playing`, HUD visible, temps `00:01`, 20 vivants, vie `118 / 118`) ; aucune erreur console, aucune erreur de page, aucune requête échouée, aucune réponse 4xx/5xx.
 
-## Non fait / limites
+## Limites
 
-- Pas de test sur matériel réel (vrai téléphone, GPU réel) ni de playtest humain.
-- FPS réels 60/30 non mesurés ; sons non écoutés.
-- Équilibrage inégal selon les profils simulés (agressif 0/12 sur C) et défaites encore majoritairement liées à la brume (15/24 sur A, 14/23 sur C).
-- Tout le build v244 est mesuré sur la même version : invariance, équilibrage A/C, audit bots/brume, aide à la visée mobile, sons et effets (`tests/v244/sim-results.json`). Le didacticiel et la Surcharge mobile restent mesurés en v243 (code et captures inchangés, aucun élément v244 ne les touche).
-- Captures `v243-08` et `v243-09` peu démonstratives ; les rejeux v244 (`v244-01` à `v244-09`) les remplacent.
-- Aucune publication, aucun push, aucun commit ; zip de sauvegarde non régénéré.
+- Pas de test sur téléphone physique, ni Safari iOS / Chrome Android réels, ni GPU réel ; WebGL logiciel de la VM uniquement.
+- Multi-touch simultané (stick + attaque + dash en même temps), ressenti et latence non mesurés ; l'ergonomie réelle du pouce reste à valider.
+- En rendu logiciel headless, le temps de jeu avance moins vite que le temps réel (recharge DASH mesurée à 7,8 s murales pour 3,05–3,15 s de jeu).
+- L'équilibrage est simulé avec l'autopilote clavier/souris par API, pas avec le contrôle tactile ; les médianes tactiles réelles peuvent différer. Le profil agressif reste dispersé (9/36 atteignent le niveau 7).
+- 60 i/s PC et 30 i/s téléphone réels non mesurés ; sons non écoutés (instrumentation WebAudio seulement).
+- Les tests, captures, sauvegardes et journaux locaux ne sont pas publiés dans le dépôt GitHub ni dans l'archive.
 
-## Captures (`captures/`, 1280×720 sauf mobile 844×390)
+## Fichiers et publication
 
-Rejeux v244 : `v244-01-pluie-de-givre.png` · `v244-02-nuage-de-braise.png` · `v244-03-source-bouillante-telegraphe.png` · `v244-04-source-bouillante.png` · `v244-05-lame-de-maree.png` · `v244-06-pas-de-tempete.png` · `v244-07-coeur-de-fournaise.png` · `v244-08-brume-tourbillonnante.png` · `v244-09-aile-incendiaire.png`. Vague 243 (didacticiel, mobile, historique des effets) : `v243-01` à `v243-09` · `v243-10-didacticiel-element.png` · `v243-11-didacticiel-termine.png` · `v243-12-didacticiel-rejoue.png` · `v243-20-mobile.png`.
+- **Fichiers du jeu v245** : `index.html`, `style-vue.css`, `script.js` (modifiés) ; `style.css`, `assets/` (55 WebP), `chargement.webp`, `vendor/three.module.min.js` (inchangés). Documentation : `README.md`, `FICHE-ITCH.md`, `RAPPORT-FINAL.md`, `RAPPORT-FPS.md`, `archives/RAPPORT-FINAL-v244.md`.
+- **Archive** : `runefall-arena-3d-v245.zip` contient `README.md`, `index.html`, `style.css`, `style-vue.css`, `script.js`, `chargement.webp`, `vendor/` et `assets/` (69 entrées) ; elle ne contient ni tests, ni rapports, ni `FICHE-ITCH.md`, ni sauvegardes. L'ancienne archive `runefall-arena-3d-v3.2.zip` reste dans le dépôt.
+- **Dépôt GitHub** : `Hiyod02/runefall-arena-3d`, branche `main`, commit `d4a1268` (21 décembre 2026). Aucune autre publication.
