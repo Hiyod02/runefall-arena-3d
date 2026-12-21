@@ -1,0 +1,42 @@
+name: sync-runefall
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-runefall.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and commit v245 docs
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 3 https://paste.rs/FpBfD | tr -d '\r\n ' > /tmp/docs.b64
+          echo "dad803db95f73162f0ea6072d3b5d85137ca51744f4d0836d72c1f3d41a3a634  /tmp/docs.b64" | sha256sum -c -
+          base64 -d /tmp/docs.b64 > /tmp/docs.tar.xz
+          echo "962983bc1a60acc8d6cac4c31d0611a0b772dda560b2fb1ae9a8027c03cf2772  /tmp/docs.tar.xz" | sha256sum -c -
+          rm -rf /tmp/docs && mkdir -p /tmp/docs
+          tar -xJf /tmp/docs.tar.xz -C /tmp/docs
+          test "$(git hash-object RAPPORT-FINAL.md)" = "d638e19bd4cccafb52cadc45b754f58833ce6280"
+          test "$(git hash-object RAPPORT-FPS.md)" = "4bb78f82b89bf67234343ae1dea8dd55a9d21e0d"
+          cp /tmp/docs/RAPPORT-FINAL.md RAPPORT-FINAL.md
+          cp /tmp/docs/RAPPORT-FPS.md RAPPORT-FPS.md
+          mkdir -p archives
+          cp /tmp/docs/rapport-final-v244.md archives/RAPPORT-FINAL-v244.md
+          test "$(git hash-object RAPPORT-FINAL.md)" = "75dfc7c841c2e513e7b2f8846c2d45cfca7d83a5"
+          test "$(git hash-object RAPPORT-FPS.md)" = "daee9d80268c286edf31f48aabc4c9fa028d8578"
+          test "$(git hash-object archives/RAPPORT-FINAL-v244.md)" = "b9df12130f0b9d62992179d7577754b25a691baf"
+          test -f RAPPORT-FINAL.md
+          test -f RAPPORT-FPS.md
+          test -f archives/RAPPORT-FINAL-v244.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/sync-runefall.yml
+          git add -A
+          git status --short
+          git commit -m "Docs v245 : RAPPORT-FINAL mis a jour, RAPPORT-FPS archive, rapport v244 archive"
+          git push
