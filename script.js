@@ -755,15 +755,15 @@ const DRIVE_SKIN_FAMILIES = ['braise', 'roseau', 'galet', 'miel', 'sureau', 'bru
 const DRIVE_SKIN_VIEWS = ['avant', 'arriere', 'gauche', 'droite', 'dessus', 'dessous'];
 /* Alignement de l'armure par-dessus le skin (sprite avant) : y = centre vertical local, s = taille. */
 const DRIVE_ARMOR_ART = {
-  braise: { y: 1.95, s: 2.05 }, roseau: { y: 1.86, s: 2.15 }, galet: { y: 1.58, s: 2.35 }, miel: { y: 1.52, s: 2.55 }, sureau: { y: 1.56, s: 2.45 },
-  brume: { y: 1.78, s: 2.20 }, cuivre: { y: 1.56, s: 2.40 }, givre: { y: 1.54, s: 2.55 }, sakura: { y: 1.56, s: 2.45 }, abysse: { y: 1.58, s: 2.45 },
+  braise: { y: 1.95, s: 2.05 }, roseau: { y: 1.24, s: 2.28 }, galet: { y: 1.58, s: 2.35 }, miel: { y: 1.52, s: 2.55 }, sureau: { y: 1.56, s: 2.45 },
+  brume: { y: 1.28, s: 2.35 }, cuivre: { y: 1.56, s: 2.40 }, givre: { y: 1.54, s: 2.55 }, sakura: { y: 1.56, s: 2.45 }, abysse: { y: 1.58, s: 2.45 },
   faucon: { y: 1.66, s: 2.30 }, tempete: { y: 1.56, s: 2.36 }, emeraude: { y: 1.58, s: 2.36 }, phenix: { y: 1.56, s: 2.45 }, nebuleuse: { y: 1.70, s: 3.15 }
 };
 const DRIVE_SKIN_SPRITE = { y: 1.72, s: 3.35 };
 const driveTexCache = new Map();
 function driveTex(path) {
   if (driveTexCache.has(path)) return driveTexCache.get(path);
-  const tex = new THREE.TextureLoader().load(path);
+  const tex = new THREE.TextureLoader().load(path + (path.includes('?') ? '&' : '?') + 'v=250r2');
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   driveTexCache.set(path, tex);
   return tex;
@@ -777,7 +777,23 @@ const SHOP_CHESTS = [
   { id: 'or', name: 'Coffre d’or', price: 600, asset: 'assets/ui/coffre-or.webp', css: '#ffd166', desc: 'Le coffre des collectionneurs : plus de rares et de mythiques.', odds: [15, 35, 35, 12, 3] }
 ];
 const HERO_PORTRAIT = { pip: 'pip', mira: 'mira', goran: 'goran', seveNoire: 'seve', kael: 'kael', reine: 'reine', aelis: 'aelis', naelle: 'naelle', orin: 'orin' };
-function equipAsset(it) { return it && EQUIP_ASSET[it.slot] && EQUIP_ASSET[it.slot][it.family] ? `assets/equip/${EQUIP_ASSET[it.slot][it.family]}.webp` : null; }
+/* v250 Nexus : 5 skins et 5 armes fournis dans assets/nexus/ (fichiers d'origine, jamais retouchés).
+   Remplacent uniquement l'art affiché (menu + écran équipement) de familles existantes ; stats, raretés, butin et progression inchangés. */
+const NEXUS_SKIN_ART = {
+  braise: 'nexus-skin-gardien-braise.webp', givre: 'nexus-skin-erudit-givre.webp', roseau: 'nexus-skin-marche-vent.webp',
+  tide: 'nexus-skin-veilleur-maree.webp', nebuleuse: 'nexus-skin-ombre-nebuleuse.webp'
+};
+const NEXUS_WEAPON_ART = {
+  dawn: 'nexus-arme-baton-aster.webp', storm: 'nexus-arme-lance-orage.webp', abysse: 'nexus-arme-sceptre-abime.webp',
+  gravity: 'nexus-arme-orbe-aether.webp', spores: 'nexus-arme-faux-sylve.webp'
+};
+function nexusEquipAsset(it) {
+  if (!it) return null;
+  if (it.slot === 'hat' && NEXUS_SKIN_ART[it.family]) return `assets/nexus/skins/${NEXUS_SKIN_ART[it.family]}`;
+  if (it.slot === 'weapon' && NEXUS_WEAPON_ART[it.family]) return `assets/nexus/armes/${NEXUS_WEAPON_ART[it.family]}`;
+  return null;
+}
+function equipAsset(it) { return nexusEquipAsset(it) || (it && EQUIP_ASSET[it.slot] && EQUIP_ASSET[it.slot][it.family] ? `assets/equip/${EQUIP_ASSET[it.slot][it.family]}.webp` : null); }
 function rarityAsset(r) { return `assets/rarity/${RARITY_ASSET[r] || 'commun'}.webp`; }
 function heroPortraitAsset(key) { return `assets/heroes/${HERO_PORTRAIT[key] || 'pip'}.webp`; }
 const SHARD_ICO = '<img class="cur-ico-img" src="assets/ui/monnaie-eclats.webp" alt="éclats" draggable="false" />';
@@ -2136,6 +2152,36 @@ function buildDriveDecorSprites() {
     driveDecorSprites.push({ file: d.file, source: `assets/drive/decor/${d.file}.png`, spritePath: path, alt: d.alt, x: +x.toFixed(2), z: +z.toFixed(2), sprite: spr });
   }
 }
+/* v250 Nexus : les 10 décors fournis dans assets/nexus/decor/ (fichiers d'origine tels quels, ratio conservé).
+   Répartition par altitude : 4 jardins (bas), 3 terrasses (milieu), 3 sommet (haut). */
+const NEXUS_DECOR = [
+  { file: 'nexus-decor-arbre-luciole', alt: 0, angle: 95, radius: 67.6, h: 7.0, aspect: 512 / 768 },
+  { file: 'nexus-decor-arbre-ancien', alt: 0, angle: 205, radius: 68.0, h: 8.4, aspect: 768 / 1024 },
+  { file: 'nexus-decor-rocher-mousse', alt: 0, angle: 315, radius: 67.2, h: 4.2, aspect: 1 },
+  { file: 'nexus-decor-ruine-arche', alt: 0, angle: 355, radius: 66.8, h: 4.6, aspect: 2 },
+  { file: 'nexus-decor-ruine-colonne', alt: 1, angle: 116, radius: 38.3, h: 5.6, aspect: 256 / 768 },
+  { file: 'nexus-decor-rocher-runique', alt: 1, angle: 236, radius: 38.6, h: 3.8, aspect: 1 },
+  { file: 'nexus-decor-lanterne-runique', alt: 1, angle: 356, radius: 38.2, h: 4.4, aspect: 256 / 512 },
+  { file: 'nexus-decor-portail-ancien', alt: 2, angle: 12, radius: 20.6, h: 5.4, aspect: 512 / 768 },
+  { file: 'nexus-decor-statue-gardien', alt: 2, angle: 132, radius: 20.9, h: 5.2, aspect: 512 / 768 },
+  { file: 'nexus-decor-cristal-geant', alt: 2, angle: 252, radius: 21.0, h: 4.8, aspect: 384 / 512 }
+];
+let nexusDecorGroup = null;
+const nexusDecorSprites = [];
+function buildNexusDecorSprites() {
+  nexusDecorGroup = new THREE.Group(); nexusDecorGroup.name = 'nexusDecor'; scene.add(nexusDecorGroup);
+  for (const d of NEXUS_DECOR) {
+    const path = `assets/nexus/decor/${d.file}.webp`;
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: driveTex(path), transparent: true, alphaTest: 0.12, depthWrite: false }));
+    const a = d.angle * Math.PI / 180, x = Math.cos(a) * d.radius, z = Math.sin(a) * d.radius;
+    spr.center.set(0.5, 0.02);
+    spr.position.set(x, LEVEL_Y[d.alt] + 0.05, z);
+    spr.scale.set(d.h * d.aspect, d.h, 1);
+    spr.renderOrder = 1; spr.castShadow = false;
+    nexusDecorGroup.add(spr);
+    nexusDecorSprites.push({ file: d.file, sourcePath: path, alt: d.alt, angle: d.angle, radius: d.radius, width: +(d.h * d.aspect).toFixed(2), height: d.h, x: +x.toFixed(2), z: +z.toFixed(2), sprite: spr });
+  }
+}
 function buildV250Decor(drng) {
   const T_DECK = V250_T_DECK, S_DECK = V250_S_DECK;
   const mStone = mat(0x8b93b5, { flatShading: true }), mStoneDark = mat(0x5d6688, { flatShading: true });
@@ -2325,6 +2371,7 @@ function buildEnvironment() {
   }
   buildV250Decor(drng);
   buildDriveDecorSprites();
+  buildNexusDecorSprites();
 
   mergeStaticEnvironment();
   buildFog();
@@ -10225,6 +10272,15 @@ window.__runefall = {
       views: { skins: 90, armures: 90, zombies: 6, total: 186 },
       zombiePower: { period: ZOMBIE_POWER_PERIOD, count: ZOMBIE_COUNT, dmg: ZOMBIE_DMG, life: ZOMBIE_LIFE, icon: driveBonusIcon('zombies'), sprite: 'assets/drive/zombies/zombie-nebuleuse-avant.webp' },
       missing: []
+    };
+  },
+  // Images Nexus fournies : 5 skins, 5 armes, 10 décors (fichiers d'origine dans assets/nexus/).
+  get nexusAssets() {
+    return {
+      counts: { skins: Object.keys(NEXUS_SKIN_ART).length, armes: Object.keys(NEXUS_WEAPON_ART).length, decor: nexusDecorSprites.length, total: Object.keys(NEXUS_SKIN_ART).length + Object.keys(NEXUS_WEAPON_ART).length + nexusDecorSprites.length },
+      skins: Object.entries(NEXUS_SKIN_ART).map(([family, file]) => ({ family, path: `assets/nexus/skins/${file}` })),
+      armes: Object.entries(NEXUS_WEAPON_ART).map(([family, file]) => ({ family, path: `assets/nexus/armes/${file}` })),
+      decor: nexusDecorSprites.map((s) => ({ file: s.file, path: s.sourcePath, alt: s.alt, angle: s.angle, radius: s.radius, width: s.width, height: s.height, x: s.x, z: s.z, loaded: !!(s.sprite.material.map && s.sprite.material.map.image) }))
     };
   },
   get zombies() { return { active: !!(player && player.zombieActive), timer: player ? +(player.zombieT || 0).toFixed(2) : 0, period: ZOMBIE_POWER_PERIOD, summons: zombieSummonCount, list: zombieMinions.map((z) => ({ x: +z.x.toFixed(2), z: +z.z.toFixed(2), alt: z.alt, life: +z.life.toFixed(1), targetId: z.targetId })) }; },
