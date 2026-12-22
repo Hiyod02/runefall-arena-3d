@@ -1,0 +1,6 @@
+Runefall Arena 3D v251 - console et reseau (Playwright, pages servies en local)
+- Sessions testees : menu (defaut + skin equipe), reglages, boutique, Grimoire (Ether + FFF), 3 familles en partie, sous-arene, pause, pause > reglages, didacticiel depuis la pause, test souris.
+- Erreurs console : 0
+- Erreurs JavaScript (pageerror) : 0
+- Requetes HTTP >= 400 : 0
+- Dernier releve : logs=[] bad=[]

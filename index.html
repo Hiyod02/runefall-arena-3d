@@ -7,9 +7,10 @@
   <title>Runefall Arena 3D</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
-  <link rel="stylesheet" href="style.css?v=250&r=1" />
-  <link rel="stylesheet" href="style-vue.css?v=245&r=4" />
-  <link rel="stylesheet" href="style-v250.css?v=250&r=7" />
+  <link rel="stylesheet" href="style.css?v=251&r=12" />
+  <link rel="stylesheet" href="style-vue.css?v=251&r=12" />
+  <link rel="stylesheet" href="style-v250.css?v=251&r=12" />
+  <link rel="stylesheet" href="style-v251.css?v=251&r=12" />
 </head>
 <body class="menu-open">
   <!-- Écran de chargement -->
@@ -159,17 +160,22 @@
         </div>
       </div>
 
-      <section class="m3-center" id="menu-gear-slots" aria-label="Équipement équipé"></section>
+      <section class="m3-center mh-center" id="menu-hero-stage" aria-label="Mon personnage équipé">
+        <canvas id="menu-hero-canvas" class="mh-canvas" aria-label="Mon skin avec son armure, son arme et son chapeau équipés"></canvas>
+        <div id="menu-hero-fallback" class="mh-fallback hidden" aria-hidden="true"></div>
+      </section>
 
       <div class="m3-right">
         <div class="m3-top-right">
           <button id="btn-menu-fullscreen" class="m3-ico-btn m3-fs" type="button" aria-label="Passer en plein écran" title="Plein écran">⛶</button>
-          <button id="btn-settings" class="m3-ico-btn m3-settings" type="button" aria-label="Paramètres" title="Paramètres"><img src="assets/ui/menu-parametres.webp" alt="" draggable="false" /></button>
+          <button id="btn-settings" class="m3-ico-btn m3-settings" type="button" aria-label="Paramètres" title="Paramètres">
+            <svg class="m3-gear-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.23.4.32.61.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.1.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+          </button>
         </div>
-        <button id="btn-combat" class="m3-play" type="button" aria-label="Jouer">
-          <img src="assets/ui/menu-jouer.webp" alt="" draggable="false" />
-          <strong>JOUER</strong>
-        </button>
+        <div class="m3-bottom-right">
+          <div id="menu-gear-slots" class="m3-gear-details" aria-label="Détails de l'armure, de l'arme et du chapeau équipés"></div>
+          <button id="btn-combat" class="m3-play" type="button" aria-label="Jouer"><strong>JOUER</strong></button>
+        </div>
       </div>
     </div>
   </div>
@@ -197,7 +203,6 @@
         </div>
       </div>
       <aside class="grc-panel" aria-live="polite">
-        <button id="grimoire-special" class="grc-special" type="button" data-node="fev"></button>
         <div id="grimoire-sheet" class="grc-sheet-panel">
           <div id="grimoire-sheet-body" class="grc-sheet-body"></div>
         </div>
@@ -224,6 +229,7 @@
         </div>
         <div class="tree-actions">
           <button id="btn-resume" class="btn-primary" type="button">Reprendre</button>
+          <button id="btn-pause-settings" class="btn-ghost" type="button">Paramètres</button>
           <button id="btn-quit" class="btn-ghost" type="button">Quitter</button>
         </div>
       </header>
@@ -320,42 +326,22 @@
   </div>
 
   <!-- Paramètres -->
-  <div id="settings" class="overlay panel-overlay hidden" role="dialog" aria-label="Paramètres">
+  <div id="settings" class="overlay panel-overlay hidden" role="dialog" aria-label="Réglages">
     <div class="panel-shell glass settings-shell">
       <header class="panel-head">
-        <div><div class="modal-kicker">PARAMÈTRES</div><h2>Contrôles & confort</h2></div>
+        <div><h2>Réglages</h2></div>
         <div class="panel-head-right"><button id="btn-settings-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
-      <div class="settings-grid">
-        <div class="set-help" aria-label="Aide des contrôles">
-          <strong>Commandes</strong>
-          <span class="desktop-help">PC (vue du dessus) : <b>ZQSD / WASD / flèches</b> bouger · <b>Souris</b> viser au sol · <b>Clic gauche</b> tirer · <b>Clic droit maintenu</b> visée précise (léger zoom, déplacement ralenti, dispersion réduite, trajectoire pointillée) · <b>Maj</b> dash · <b>Espace</b> saut · <b>Échap</b> pause. Critique de précision : tir direct au centre de la cible = ×1,75 (chiffre doré).</span>
-          <span class="mobile-help">Téléphone : <b>Joystick gauche</b> bouger · <b>Joystick droit</b> viser et tirer · <b>Glisser</b> tourner la caméra · <b>DASH / SAUT</b> · l'aide douce accroche le centre du corps dans un cône de 6 à 8°, à portée et en ligne de vue réelle ; elle se coupe dès qu'un obstacle passe entre vous.</span>
-        </div>
-        <label class="set-row"><span>Sensibilité souris / tactile <b id="val-sens">1,0</b></span><input id="set-sens" type="range" min="0.3" max="2.5" step="0.05" value="1" /></label>
-        <label class="set-row"><span>Champ de vision <b id="val-fov">78°</b></span><input id="set-fov" type="range" min="70" max="90" step="1" value="78" /></label>
-        <div class="set-row"><span>Aide à la visée (téléphone) <b id="val-assist">Activée · Normale</b></span>
-          <div class="set-assist-row">
-            <label class="set-toggle"><input id="set-assist-on" type="checkbox" checked /><span>Aide activée (accroche le corps)</span></label>
-            <select id="set-assist-strength" aria-label="Force de l'aide à la visée">
-              <option value="low">Faible (6° · 18 m)</option>
-              <option value="normal" selected>Normale (7° · 24 m)</option>
-              <option value="high">Forte (8° · 30 m)</option>
-            </select>
-          </div>
-        </div>
-        <label class="set-row"><span>Volume des effets <b id="val-volume">60 %</b></span><input id="set-volume" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
-        <label class="set-row"><span>Volume de la musique <b id="val-music">35 %</b></span><input id="set-music" type="range" min="0" max="1" step="0.05" value="0.35" /></label>
-        <div class="set-toggles">
-          <label class="set-toggle"><input id="set-mute" type="checkbox" /><span>Couper tous les sons (muet)</span></label>
-          <label class="set-toggle"><input id="set-invert" type="checkbox" /><span>Inverser l'axe Y</span></label>
-          <label class="set-toggle"><input id="set-shake" type="checkbox" checked /><span>Secousses d'écran</span></label>
-          <label class="set-toggle"><input id="set-bob" type="checkbox" checked /><span>Balancement de caméra</span></label>
-        </div>
+      <div class="settings-grid settings-light">
+        <label class="set-row"><span>Sensibilité <b id="val-sens">1,00</b></span><input id="set-sens" type="range" min="0.3" max="2.5" step="0.05" value="1" /></label>
+        <label class="set-toggle"><input id="set-assist-on" type="checkbox" checked /><span>Aide à la visée</span></label>
+        <label class="set-row"><span>Volume effets <b id="val-volume">60 %</b></span><input id="set-volume" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
+        <label class="set-row"><span>Volume musique <b id="val-music">35 %</b></span><input id="set-music" type="range" min="0" max="1" step="0.05" value="0.35" /></label>
+        <label class="set-toggle"><input id="set-mute" type="checkbox" /><span>Muet</span></label>
         <label class="set-row set-quality-row"><span>Qualité graphique</span>
-          <select id="set-quality-select"><option value="auto">Automatique (selon l'appareil)</option><option value="high">Haute</option><option value="low">Basse (mobile)</option></select>
+          <select id="set-quality-select"><option value="auto">Automatique</option><option value="high">Haute</option><option value="low">Basse</option></select>
         </label>
-        <div class="set-actions"><button id="btn-tutorial" class="btn-ghost" type="button">Rejouer le didacticiel</button><button id="btn-reset-save" class="btn-danger" type="button">Réinitialiser la sauvegarde</button></div>
+        <div class="set-actions"><button id="btn-tutorial" class="btn-ghost" type="button">Rejouer le didacticiel</button></div>
       </div>
     </div>
   </div>
@@ -416,6 +402,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=250&r=7"></script>
+  <script type="module" src="script.js?v=251&r=12"></script>
 </body>
 </html>

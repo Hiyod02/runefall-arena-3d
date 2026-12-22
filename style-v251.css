@@ -1,0 +1,225 @@
+/* =====================================================================
+   RUNEFALL ARENA 3D — v251
+   Menu refait (skin géant au centre, JOUER sans icône, détails compacts,
+   engrenage simple), réglages allégés, boutique allégée, Équilibre d'Éther
+   dans le cercle, animation des pouvoirs, pause + paramètres.
+   Chargée après style-v250.css (surcharges uniquement).
+   ===================================================================== */
+
+/* =====================================================================
+   1. MENU PRINCIPAL
+   ===================================================================== */
+#menu.m3-overlay {
+  background:
+    radial-gradient(ellipse at 50% 52%, rgba(20, 62, 86, 0.34), transparent 58%),
+    linear-gradient(90deg, rgba(3, 12, 22, 0.82) 0%, rgba(3, 12, 22, 0.24) 24%, rgba(3, 10, 18, 0.10) 52%, rgba(3, 12, 22, 0.72) 100%),
+    linear-gradient(180deg, rgba(3, 10, 18, 0.26), rgba(2, 8, 15, 0.62));
+}
+.m3-menu {
+  grid-template-columns: minmax(120px, 0.55fr) minmax(0, 1.15fr) minmax(350px, 1.2fr);
+  gap: clamp(6px, 1.6vw, 22px);
+}
+/* Le centre du menu : le personnage en GRAND, visible en entier. */
+.mh-center, .m3-center {
+  position: relative; align-self: stretch; display: flex; align-items: center; justify-content: center;
+  min-width: 0; min-height: 0; width: 100%; height: 100%;
+}
+.mh-canvas {
+  display: block; width: 100%; height: 100%; max-width: min(44vw, 560px); max-height: 100%;
+  pointer-events: none; filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.42));
+}
+.mh-fallback { position: absolute; inset: 0; display: grid; place-items: center; }
+.mh-fallback.hidden { display: none !important; }
+
+/* Engrenage simple et reconnaissable, en haut à droite. */
+.m3-settings { border-color: rgba(255, 207, 112, 0.5); color: #ffe3a8; }
+.m3-gear-svg { display: block; width: 62%; height: 62%; color: #ffe3a8; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
+.m3-settings:hover .m3-gear-svg { color: #fff6df; }
+
+/* JOUER : texte seul, très grand, en bas à droite. */
+.m3-bottom-right { display: flex; align-items: flex-end; justify-content: flex-end; gap: clamp(6px, 1vw, 16px); width: 100%; min-width: 0; }
+.m3-play {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 0;
+  padding: clamp(10px, 2.1vh, 20px) clamp(16px, 2vw, 30px); border-radius: clamp(18px, 3.4vh, 32px);
+  border: 2px solid rgba(255, 248, 222, 0.95);
+  background: linear-gradient(160deg, #ffe89b 0%, #f7b94e 52%, #e0912a 100%);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5), 0 0 38px rgba(255, 190, 90, 0.38), inset 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+.m3-play strong {
+  font-family: Georgia, "Times New Roman", serif; font-size: clamp(30px, 9.2vh, 78px); line-height: 0.94;
+  letter-spacing: 0.035em; color: #2a1604; text-shadow: 0 1px 0 rgba(255, 246, 214, 0.72);
+}
+.m3-play img { display: none !important; }
+
+/* Détails armure / arme / chapeau : petits, empilés, rapprochés à gauche de JOUER. */
+.m3-gear-details {
+  flex: 0 0 auto; width: fit-content; min-width: 0; max-width: clamp(104px, 15vw, 182px);
+  display: flex; flex-direction: column; align-items: stretch; gap: clamp(3px, 0.75vh, 6px);
+}
+.m3-gear-details .m3-gear-slot {
+  width: 100%; max-width: 100%; overflow: hidden; aspect-ratio: auto; display: flex; align-items: center; justify-content: flex-start;
+  gap: clamp(4px, 0.7vw, 8px); padding: clamp(2px, 0.6vh, 5px) clamp(6px, 0.8vw, 9px) clamp(2px, 0.6vh, 5px) clamp(3px, 0.5vw, 5px);
+  border-radius: clamp(8px, 1.5vh, 12px); border-width: 1.5px;
+  background: linear-gradient(120deg, rgba(8, 24, 38, 0.88), rgba(4, 14, 24, 0.84));
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transform: none;
+}
+.m3-gear-details .m3-gear-slot:hover { transform: translateY(-1px); box-shadow: 0 7px 14px rgba(0, 0, 0, 0.38), 0 0 16px color-mix(in srgb, var(--rc, #ffd67d) 26%, transparent); }
+.m3-gear-details .m3-gear-ico {
+  flex: 0 0 auto; width: clamp(22px, 5.4vh, 36px); height: clamp(22px, 5.4vh, 36px);
+  border-radius: clamp(6px, 1.2vh, 9px); padding: 0; overflow: hidden; background: rgba(4, 12, 22, 0.7);
+}
+.m3-gear-details .m3-gear-ico .gear-ico-img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; filter: none; }
+.m3-gear-details .m3-gear-ico svg { width: 66%; height: 66%; }
+.m3-gear-txt { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; overflow: hidden; line-height: 1.05; text-align: left; }
+.m3-gear-txt small { font-size: clamp(6px, 1.4vh, 9px); font-weight: 900; letter-spacing: 0.07em; text-transform: uppercase; color: #9db9c6; }
+.m3-gear-txt b { display: -webkit-box; width: 100%; font-size: clamp(8.5px, 1.85vh, 12.5px); font-weight: 800; color: #fff2da; line-height: 1.02; white-space: normal; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.m3-gear-dot { display: none !important; }
+
+@media (max-width: 900px), (max-height: 430px) {
+  #menu.m3-overlay { padding: calc(5px + var(--safe-top)) calc(9px + var(--safe-right)) calc(5px + var(--safe-bottom)) calc(9px + var(--safe-left)); }
+  .m3-menu { grid-template-columns: minmax(86px, 0.52fr) minmax(0, 1.24fr) minmax(235px, 1.12fr); gap: 5px; }
+  .m3-gear-details { flex: 0 1 auto; width: fit-content; max-width: 112px; }
+  .mh-canvas { max-width: min(41vw, 330px); }
+  .m3-gear-details { max-width: 112px; gap: 3px; }
+  .m3-gear-details .m3-gear-slot { padding: 2px 4px 2px 2px; gap: 4px; border-radius: 8px; }
+  .m3-gear-details .m3-gear-ico { width: 22px; height: 22px; border-radius: 6px; }
+  .m3-gear-txt small { font-size: 6.5px; }
+  .m3-gear-txt b { font-size: 8.5px; }
+  .m3-play { padding: 9px 16px; border-radius: 20px; }
+  .m3-play strong { font-size: clamp(26px, 9.6vh, 39px); }
+  .m3-bottom-right { gap: 5px; }
+  .m3-ico-btn { width: clamp(34px, 10.8vh, 48px); height: clamp(34px, 10.8vh, 48px); }
+  .m3-top-right { gap: 5px; }
+}
+@media (max-width: 720px) {
+  .m3-menu { grid-template-columns: minmax(86px, 0.5fr) minmax(0, 1.28fr) minmax(208px, 1fr); gap: 4px; }
+  .m3-gear-details { max-width: 96px; }
+  .m3-play { padding: 8px 13px; }
+  .m3-play strong { font-size: clamp(24px, 9.2vh, 34px); }
+}
+
+/* =====================================================================
+   2. RÉGLAGES ALLÉGÉS (menu et pause)
+   ===================================================================== */
+#settings { z-index: 86; }
+.settings-shell { width: min(720px, 100%); max-height: 100%; padding: clamp(10px, 2vh, 18px) clamp(12px, 2vw, 22px); gap: clamp(5px, 1.2vh, 10px); }
+.settings-shell .panel-head h2 { font-size: clamp(18px, 3.2vh, 28px); }
+.settings-shell .panel-head .modal-kicker { display: none; }
+.settings-light {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: clamp(6px, 1.2vh, 11px) clamp(8px, 1.6vw, 16px);
+  padding: 2px; overflow-y: auto;
+}
+.settings-light .set-row, .settings-light .set-toggle {
+  display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: clamp(3px, 0.7vh, 6px);
+  padding: clamp(6px, 1.3vh, 10px) clamp(8px, 1.1vw, 12px); border-radius: 12px;
+  border: 1px solid rgba(130, 193, 207, 0.2); background: rgba(8, 24, 38, 0.62);
+  font-size: clamp(10.5px, 2.2vh, 13px); font-weight: 800; color: #d9ebef;
+}
+.settings-light .set-row > span { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.settings-light .set-row b { color: #ffd68a; font-variant-numeric: tabular-nums; }
+.settings-light .set-row input[type="range"] { height: clamp(16px, 3.2vh, 22px); margin: 0; }
+.settings-light .set-row select { width: 100%; padding: clamp(4px, 0.9vh, 8px) 8px; border-radius: 9px; font-size: clamp(10.5px, 2.2vh, 13px); }
+.settings-light .set-toggle { flex-direction: row; align-items: center; justify-content: flex-start; gap: 9px; cursor: pointer; }
+.settings-light .set-toggle input { width: clamp(15px, 3vh, 18px); height: clamp(15px, 3vh, 18px); margin: 0; flex: 0 0 auto; }
+.settings-light .set-quality-row { grid-column: auto !important; }
+.settings-light .set-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; padding-top: 1px; }
+.settings-light .set-actions .btn-ghost { padding: clamp(6px, 1.4vh, 10px) clamp(12px, 2vw, 18px); font-size: clamp(10.5px, 2.2vh, 13px); border-radius: 11px; }
+@media (max-width: 560px) {
+  .settings-light { grid-template-columns: 1fr; }
+}
+
+/* =====================================================================
+   3. BOUTIQUE ALLÉGÉE : 3 coffres image + prix, collection x/45, 15 tenues en images
+   ===================================================================== */
+#collection .collection-note { display: none !important; }
+#collection.shop-mode #collection-coin-pill { display: none !important; }
+#collection .shop-body {
+  display: flex; flex-direction: column; gap: clamp(5px, 1.3vh, 11px); min-height: 0; flex: 1 1 auto; overflow: hidden;
+}
+#collection .shop-body.hidden { display: none !important; }
+#collection .shop-side {
+  flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: 10px;
+  padding: 0; border: 0; background: none; overflow: visible;
+}
+#collection .shop-progress-card { display: flex; flex-direction: row; align-items: center; gap: 10px; width: 100%; }
+#collection #shop-owned-count { flex: 0 0 auto; font-family: Georgia, "Times New Roman", serif; font-size: clamp(15px, 3.6vh, 24px); line-height: 1; color: #fff3d9; white-space: nowrap; }
+#collection .shop-progress { flex: 1 1 auto; height: clamp(5px, 1.4vh, 9px); }
+#collection .shop-main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: clamp(5px, 1.4vh, 11px); overflow: hidden; padding-right: 0; }
+#collection .shop-chests { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 1.4vw, 14px); flex: 0 0 auto; }
+#collection .chest-card.chest-buy {
+  flex-direction: row; align-items: center; justify-content: center; text-align: center;
+  gap: clamp(5px, 1.2vw, 14px); padding: clamp(4px, 1vh, 9px) clamp(5px, 1vw, 12px);
+  border-radius: clamp(10px, 2.2vh, 16px); cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+#collection .chest-card.chest-buy:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36), 0 0 16px color-mix(in srgb, var(--rc, #ffd166) 24%, transparent); }
+#collection .chest-card.chest-buy.poor { opacity: 0.72; }
+#collection .chest-card .chest-art { width: clamp(38px, 10.2vh, 82px); height: clamp(38px, 10.2vh, 82px); flex: 0 0 auto; }
+#collection .chest-card .chest-price {
+  display: inline-flex; align-items: center; gap: 4px; padding: clamp(2px, 0.6vh, 5px) clamp(7px, 1vw, 12px);
+  border-radius: 999px; background: rgba(40, 28, 8, 0.66); border: 1px solid rgba(255, 205, 110, 0.42);
+  font-size: clamp(12px, 2.9vh, 19px); font-weight: 900; color: #ffe3a8; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+#collection .chest-card .chest-price .cur-ico-img { width: clamp(14px, 3vh, 21px); height: clamp(14px, 3vh, 21px); }
+#collection .shop-sets {
+  flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr)); gap: clamp(4px, 1.1vh, 10px) clamp(4px, 1vw, 10px);
+  align-content: stretch; overflow: hidden;
+}
+#collection .skin-set {
+  position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0;
+  padding: clamp(2px, 0.6vh, 5px); border-radius: clamp(8px, 1.8vh, 13px);
+  border: 1px solid color-mix(in srgb, var(--rc, #ffd67d) 44%, transparent);
+  background: radial-gradient(ellipse at 50% 26%, color-mix(in srgb, var(--rc, #ffd67d) 16%, transparent), transparent 66%), linear-gradient(160deg, rgba(9, 27, 40, 0.86), rgba(4, 14, 24, 0.9));
+}
+#collection .skin-set.complete { border-color: var(--rc, #ffd67d); box-shadow: 0 0 12px color-mix(in srgb, var(--rc, #ffd67d) 22%, transparent); }
+#collection .skin-set-art { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; display: block; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.42)); }
+#collection .skin-set-dots { display: none; }
+#collection .panel-head { flex: 0 0 auto; }
+@media (max-height: 430px) {
+  #collection .panel-shell { padding: clamp(6px, 1.4vh, 10px) clamp(8px, 1.4vw, 14px); gap: clamp(4px, 1vh, 8px); border-radius: 16px; }
+  #collection .panel-head h2 { font-size: clamp(15px, 4vh, 22px); }
+  #collection .panel-head .modal-kicker { display: none; }
+  #collection .shards-pill { padding: 4px 9px; font-size: 10px; }
+  #collection .btn-ghost.small { padding: 5px 11px; font-size: 10.5px; border-radius: 9px; }
+  #collection .shop-body { gap: 5px; }
+  #collection .shop-chests { gap: 6px; }
+  #collection .chest-card .chest-art { width: clamp(34px, 12.5vh, 54px); height: clamp(34px, 12.5vh, 54px); }
+  #collection .chest-card .chest-price { font-size: clamp(11px, 3.6vh, 15px); padding: 1px 7px; }
+  #collection .chest-card .chest-price .cur-ico-img { width: 14px; height: 14px; }
+  #collection .shop-sets { gap: 4px 6px; }
+  #collection .skin-set { padding: 2px; border-radius: 8px; }
+}
+@media (min-height: 560px) {
+  #collection .skin-set-art { width: auto; height: 100%; max-width: 100%; }
+}
+
+/* =====================================================================
+   4. GRIMOIRE : Équilibre d'Éther dans le cercle + animation de chaque pouvoir
+   ===================================================================== */
+.grc-node[data-node="fev"] { --nc: #ffcf70; }
+.grc-anim-wrap {
+  margin: clamp(4px, 1.1vh, 9px) 0; border-radius: clamp(8px, 1.8vh, 13px); overflow: hidden;
+  border: 1px solid rgba(140, 200, 220, 0.28); background: #071624;
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.5), 0 5px 14px rgba(0, 0, 0, 0.28);
+  flex: 0 0 auto;
+}
+.grc-anim { display: block; width: 100%; height: auto; aspect-ratio: 640 / 240; max-height: clamp(110px, 27vh, 186px); background: #071624; }
+@media (max-height: 430px) {
+  .grc-anim-wrap { margin: 3px 0 4px; border-radius: 8px; }
+  .grc-anim { max-height: clamp(92px, 25vh, 132px); }
+}
+
+/* =====================================================================
+   9. PAUSE : bouton Paramètres
+   ===================================================================== */
+.tree-actions { display: flex; align-items: center; justify-content: flex-end; gap: clamp(5px, 1vw, 10px); flex-wrap: wrap; }
+#btn-pause-settings {
+  border-color: rgba(255, 208, 120, 0.55); color: #ffe4a8;
+  background: linear-gradient(180deg, rgba(58, 43, 16, 0.85), rgba(22, 18, 10, 0.85));
+}
+#btn-pause-settings:hover { border-color: #ffd67d; color: #fff4da; }
+@media (max-height: 430px) {
+  .tree-actions { gap: 5px; }
+  .tree-actions .btn-primary, .tree-actions .btn-ghost { padding: clamp(5px, 1.2vh, 8px) clamp(9px, 1.4vw, 14px); font-size: clamp(10px, 2.3vh, 12.5px); border-radius: 10px; }
+}
