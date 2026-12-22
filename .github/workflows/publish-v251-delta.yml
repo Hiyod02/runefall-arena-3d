@@ -11,7 +11,13 @@ jobs:
           fetch-depth: 0
       - name: Recuperer le paquet v251 delta
         run: |
-          curl -fL --retry 3 -o /tmp/pkg.zip "https://tmpfiles.org/dl/wfAq4owp7QUj/runefall-v251-delta-publish.zip"
+          set -euo pipefail
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+          PAGE=$(curl -fsL -A "$UA" "https://tmpfiles.org/wfAq4owp7QUj/runefall-v251-delta-publish.zip")
+          URL=$(printf '%s' "$PAGE" | grep -oE 'https://tmpfiles.org/dl/[^"]+' | head -1)
+          echo "lien signe: $URL"
+          test -n "$URL"
+          curl -fsL -A "$UA" --retry 3 -o /tmp/pkg.zip "$URL"
           ls -l /tmp/pkg.zip
           unzip -o /tmp/pkg.zip -d .
       - name: Commit et push
