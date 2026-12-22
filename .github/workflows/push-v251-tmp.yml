@@ -1,6 +1,8 @@
 name: push-v251
 on:
-  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/push-v251-tmp.yml'
 permissions:
   contents: write
 jobs:
