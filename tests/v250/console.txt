@@ -1,0 +1,21 @@
+Console navigateur — Runefall Arena 3D v250 (locale)
+Date : 2026-12-22
+Navigateur de test : Chromium (preview Freebuff), viewport 844x390 et 740x360
+
+Parcours testés :
+- chargement du menu (localStorage vidé)
+- ouverture/fermeture des paramètres, curseur musique réglé à 0.55 (label « 55 % »)
+- clic JOUER, didacticiel passé
+- kill d'un bot à 0 XP, cartes élément Feu/Eau/Vent
+- choix d'élément, montée de niveaux, cartes bonus classiques, choix aux niveaux 4 et 7
+- Grimoire complet + fiche Éclats de glace (844x390 et 740x360)
+- écran équipement : onglet armes puis onglet chapeaux (skins)
+- relances avec vidage du localStorage
+
+Résultat :
+pageerror : 0
+console.error : 0
+console.warn : 0
+requêtes en échec : 0 (aucun prechargement des images Nexus manquantes au démarrage)
+
+Note : les 20 images Nexus ne sont pas appelées au chargement du jeu ; elles ne sont vérifiées que sur demande via __runefall.detectNexusAssets(), ce qui évite tout 404 en console.

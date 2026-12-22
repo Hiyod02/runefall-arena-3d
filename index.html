@@ -7,8 +7,9 @@
   <title>Runefall Arena 3D</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
-  <link rel="stylesheet" href="style.css?v=249&r=2" />
+  <link rel="stylesheet" href="style.css?v=250&r=1" />
   <link rel="stylesheet" href="style-vue.css?v=245&r=4" />
+  <link rel="stylesheet" href="style-v250.css?v=250&r=6" />
 </head>
 <body class="menu-open">
   <!-- Écran de chargement -->
@@ -43,34 +44,19 @@
 
   <!-- HUD de partie allégé (v150) : vie, XP et niveau, vivants, temps, brume, altitude, dash, éléments + recharge, objectif + distance -->
   <div id="hud" class="hidden" aria-label="Interface de combat">
-    <section class="hud-player glass">
-      <div class="level-badge"><span class="level-label">NIV</span><strong id="hud-level">1</strong></div>
-      <div class="vitals">
-        <div class="vital-row">
-          <span class="vital-name">Vie</span>
-          <span id="hud-hp-text">130 / 130</span>
-        </div>
-        <div class="bar hp-bar"><i id="hud-hp-fill"></i><b id="hud-shield-fill"></b></div>
-        <div class="vital-row xp-row">
-          <span class="vital-name">XP</span>
-          <span id="hud-xp-text">0 / 100</span>
-        </div>
-        <div class="bar xp-bar"><i id="hud-xp-fill"></i></div>
-      </div>
+    <!-- HUD minimal v250 : vivants, temps, niveau + XP en haut au centre ; vie compacte en haut à gauche (sous les boutons pause) -->
+    <section class="hud-top glass hud-mini" aria-label="Partie en cours">
+      <div class="hud-mini-item"><span>Vivants</span><strong id="hud-alive">20</strong></div>
+      <i class="hud-mini-sep"></i>
+      <div class="hud-mini-item"><span>Temps</span><strong id="hud-time">00:00</strong></div>
+      <i class="hud-mini-sep"></i>
+      <div class="hud-mini-item"><span>Niv.</span><strong id="hud-level">1</strong></div>
+      <div class="hud-mini-xp"><div class="bar xp-bar"><i id="hud-xp-fill"></i></div><span id="hud-xp-text">0 / 190 XP</span></div>
+      <span id="hud-mist" class="hud-extra"></span><span id="hud-mist-radius" class="hud-extra"></span>
     </section>
-
-    <section class="hud-top glass">
-      <div class="hud-stats">
-        <div class="stat"><span class="stat-label">Vivants</span><strong id="hud-alive">20</strong></div>
-        <div class="stat"><span class="stat-label">Temps</span><strong id="hud-time">00:00</strong></div>
-      </div>
-      <div class="mist-line"><span class="mist-dot"></span><span id="hud-mist">Brume dans 0:45</span><span id="hud-mist-radius">Rayon 58 m</span></div>
-      <div class="altimeter" aria-label="Altitude actuelle">
-        <span class="alt-title">ALT</span>
-        <button class="alt-chip" data-alt="0" type="button">0</button>
-        <button class="alt-chip" data-alt="1" type="button">1</button>
-        <button class="alt-chip" data-alt="2" type="button">2</button>
-      </div>
+    <section class="hud-player glass hud-vitals-mini" aria-label="Points de vie">
+      <div class="bar hp-bar"><i id="hud-hp-fill"></i><b id="hud-shield-fill"></b></div>
+      <span id="hud-hp-text">130 / 130</span>
     </section>
     <!-- Indicateurs en bord d'écran : coffre du sommet et direction sûre quand la brume arrive -->
     <div id="edge-chest" class="edge-ind edge-chest hidden" aria-hidden="true"><span class="edge-arrow" id="edge-chest-arrow">▲</span><span class="edge-ico"><img src="assets/ui/coffre-sommet.webp" alt="" draggable="false" /></span><span class="edge-label" id="edge-chest-dist">Coffre</span></div>
@@ -139,86 +125,52 @@
     <button id="btn-fullscreen" class="icon-btn glass icon-btn-fs" type="button" aria-label="Passer en plein écran" title="Plein écran">⛶</button>
   </div>
 
-  <!-- v240 : Menu principal horizontal — personnage 3D au centre, tout visible sans défilement -->
-  <div id="menu" class="overlay menu-overlay m2-overlay">
-    <div class="m2-menu" id="menu-inner">
-      <header class="m2-top">
-        <div class="m2-id">
-          <div class="m2-id-row">
-            <label class="m2-pseudo-wrap" title="Modifier mon pseudo">
-              <input id="menu-pseudo" class="m2-pseudo" type="text" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Mon pseudo" value="Apprenti" />
-              <span class="m2-pencil" aria-hidden="true">✎</span>
-            </label>
-            <span class="m2-level-badge" title="Niveau du compte"><small>NIV.</small><strong id="menu-account-level">0</strong></span>
+  <!-- v250 : menu simplifié, presque uniquement des icônes -->
+  <div id="menu" class="overlay menu-overlay m3-overlay">
+    <div class="m3-menu" id="menu-inner">
+      <div class="m3-left">
+        <div class="m3-id">
+          <label class="m3-pseudo-wrap" title="Modifier mon pseudo">
+            <input id="menu-pseudo" class="m3-pseudo" type="text" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Mon pseudo" value="Apprenti" />
+            <span class="m3-pencil" aria-hidden="true">✎</span>
+          </label>
+          <div class="m3-xp-row" aria-label="Expérience du compte">
+            <span class="m3-level" title="Niveau du compte">Niv. <strong id="menu-account-level">0</strong></span>
+            <div class="m3-xp-bar"><i id="menu-account-xp-fill"></i></div>
+            <span id="menu-account-xp-text" class="sr-only">0 / 40 XP</span>
           </div>
-          <div class="m2-xp" aria-label="Expérience du compte">
-            <div class="m2-xp-bar"><i id="menu-account-xp-fill"></i></div>
-            <span id="menu-account-xp-text">0 / 40 XP</span>
+          <div class="m3-wallet" aria-label="Monnaies">
+            <span class="m3-cur" title="Pièces gagnées en jouant"><img src="assets/ui/monnaie-pieces.webp" alt="Pièces" draggable="false" /><strong id="menu-coins">0</strong></span>
+            <span class="m3-cur" title="Éclats gagnés en jouant"><img src="assets/ui/monnaie-eclats.webp" alt="Éclats" draggable="false" /><strong id="menu-shards">0</strong></span>
           </div>
         </div>
-        <div class="m2-top-right">
-          <div class="m2-wallet" aria-label="Monnaies gagnées en jouant uniquement">
-            <span class="m2-cur m2-coin" title="Pièces gagnées en jouant"><i class="m2-cur-ico"><img src="assets/ui/monnaie-pieces.webp" alt="Pièces" draggable="false" /></i><strong id="menu-coins">0</strong><small>pièces</small></span>
-            <span class="m2-cur m2-shard" title="Éclats gagnés en jouant"><i class="m2-cur-ico"><img src="assets/ui/monnaie-eclats.webp" alt="Éclats" draggable="false" /></i><strong id="menu-shards">0</strong><small>éclats</small></span>
-          </div>
-          <button id="btn-menu-fullscreen" class="m2-icon-btn" type="button" aria-label="Passer en plein écran" title="Plein écran">⛶</button>
-          <button id="btn-settings" class="m2-icon-btn m2-settings" type="button" aria-label="Paramètres" title="Paramètres">⚙</button>
+        <div class="m3-left-main">
+          <button id="btn-combos" class="m3-ico-btn m3-ico-grimoire" type="button" aria-label="Grimoire des sorts" title="Grimoire"><img src="assets/ui/menu-grimoire.webp" alt="" draggable="false" /><i class="m3-badge hidden" id="menu-combos-badge"></i></button>
+          <span id="menu-combos-count" class="sr-only">20 emplacements</span>
+          <button id="btn-missions" class="m3-ico-btn" type="button" aria-label="Missions" title="Missions"><img src="assets/ui/menu-missions.webp" alt="" draggable="false" /><i class="m3-badge hidden" id="menu-missions-dot"></i></button>
+          <span id="menu-missions-count" class="sr-only">0 à récupérer</span>
         </div>
-      </header>
+        <div class="m3-left-bottom">
+          <button id="btn-shop" class="m3-ico-btn" type="button" aria-label="Boutique" title="Boutique"><img src="assets/ui/menu-boutique.webp" alt="" draggable="false" /></button>
+          <button id="btn-collection" class="m3-ico-btn" type="button" aria-label="Héros" title="Héros"><img src="assets/ui/menu-heros.webp" alt="" draggable="false" /></button>
+          <button id="btn-rewards" class="m3-ico-btn" type="button" aria-label="Récompenses" title="Récompenses"><img src="assets/ui/menu-recompenses.webp" alt="" draggable="false" /><i class="m3-badge hidden" id="menu-rewards-dot"></i></button>
+          <span id="menu-collection-count" class="sr-only">1 / 9</span>
+          <span id="menu-rewards-count" class="sr-only">Niveau 0</span>
+        </div>
+      </div>
 
-      <nav class="m2-left" aria-label="Navigation du menu">
-        <div class="m2-left-main">
-          <button id="btn-combos" class="m2-nav m2-nav-grimoire" type="button">
-            <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-grimoire.webp" alt="" draggable="false" /></span>
-            <span class="m2-nav-txt"><strong>Grimoire des sorts</strong><small id="menu-combos-count">20 emplacements · cercle runique</small></span>
-          </button>
-          <button id="btn-rewards" class="m2-nav" type="button">
-            <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-recompenses.webp" alt="" draggable="false" /></span>
-            <span class="m2-nav-txt"><strong>Récompenses</strong><small id="menu-rewards-count">Niveau 0</small></span>
-          </button>
-          <button id="btn-missions" class="m2-nav" type="button">
-            <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-missions.webp" alt="" draggable="false" /></span>
-            <span class="m2-nav-txt"><strong>Missions</strong><small id="menu-missions-count">0 à récupérer</small></span>
-          </button>
-        </div>
-        <div class="m2-left-bottom">
-          <button id="btn-collection" class="m2-nav m2-nav-alt" type="button">
-            <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-heros.webp" alt="" draggable="false" /></span>
-            <span class="m2-nav-txt"><strong>Héros</strong><small id="menu-collection-count">1 / 9</small></span>
-          </button>
-          <button id="btn-shop" class="m2-nav m2-nav-alt" type="button">
-            <span class="m2-nav-ico" aria-hidden="true"><img src="assets/ui/menu-boutique.webp" alt="" draggable="false" /></span>
-            <span class="m2-nav-txt"><strong>Boutique</strong><small>coffres en pièces</small></span>
-          </button>
-        </div>
-      </nav>
+      <section class="m3-center" id="menu-gear-slots" aria-label="Équipement équipé"></section>
 
-      <section class="m2-hero" aria-label="Personnage équipé en 3D">
-        <div class="m2-hero-stage" id="menu-hero-stage">
-          <canvas id="menu-hero-canvas" aria-label="Personnage équipé en 3D — glisser pour pivoter"></canvas>
-          <div class="m2-hero-hint" aria-hidden="true">Glisse pour pivoter</div>
+      <div class="m3-right">
+        <div class="m3-top-right">
+          <button id="btn-menu-fullscreen" class="m3-ico-btn m3-fs" type="button" aria-label="Passer en plein écran" title="Plein écran">⛶</button>
+          <button id="btn-settings" class="m3-ico-btn m3-settings" type="button" aria-label="Paramètres" title="Paramètres"><img src="assets/ui/menu-parametres.webp" alt="" draggable="false" /></button>
         </div>
-        <div class="m2-hero-meta">
-          <strong id="menu-char-name">Pip l'Apprenti</strong>
-          <span id="menu-char-passive">+6 % d'XP gagnée.</span>
-        </div>
-      </section>
-
-      <aside class="m2-right" aria-label="Progression du compte">
-        <div class="m2-next" id="menu-next-choice">
-          <small>PROGRESSION EN PARTIE</small>
-          <strong id="menu-next-choice-title">Niveaux 1 · 4 · 7</strong>
-          <span id="menu-next-choice-desc">Choix d’élément en partie : 1er au niveau 1, 2e au niveau 4, 3e au niveau 7 — cartes en bas, sans pause.</span>
-        </div>
-                  <p class="m2-controls"><b>ZQSD / flèches</b> : bouger · <b>Souris</b> : viser au sol<br /><b>Clic gauche</b> : tirer · <b>Clic droit maintenu</b> : visée précise · <b>Échap</b> : pause</p>
-      </aside>
-
-      <section class="m2-gear" id="menu-gear-slots" aria-label="Équipements équipés"></section>
-
-      <button id="btn-combat" class="m2-play" type="button" aria-label="Jouer">
-        <span class="m2-play-ico" aria-hidden="true"><img src="assets/ui/menu-jouer.webp" alt="" draggable="false" /></span>
-        <span class="m2-play-txt"><strong>JOUER</strong><small>Entrer dans l'arène</small></span>
-      </button>
+        <button id="btn-combat" class="m3-play" type="button" aria-label="Jouer">
+          <img src="assets/ui/menu-jouer.webp" alt="" draggable="false" />
+          <strong>JOUER</strong>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -324,26 +276,24 @@
     </div>
   </div>
 
-  <!-- Inventaire -->
-  <div id="inventory" class="overlay panel-overlay hidden" role="dialog" aria-label="Inventaire et équipement">
-    <div class="panel-shell glass">
-      <header class="panel-head">
-        <div><div class="modal-kicker">INVENTAIRE</div><h2>Équipement du mage</h2></div>
-        <div class="panel-head-right"><span class="shards-pill"><img class="cur-ico-img" src="assets/ui/monnaie-eclats.webp" alt="Éclats" /> <strong id="inventory-shards">0</strong> éclats</span><button id="btn-inventory-close" class="btn-ghost small" type="button">Retour</button></div>
+  <!-- Équipement / skins v250 : une seule catégorie à la fois, liste possédée à gauche, objet équipé en grand à droite -->
+  <div id="inventory" class="overlay panel-overlay hidden inv-overlay-v250" role="dialog" aria-label="Équipement et skins">
+    <div class="inv-v250">
+      <header class="inv-v250-top">
+        <div id="inv-set-banner" class="inv-v250-set"></div>
+        <button id="btn-inventory-close" class="inv-v250-close" type="button" aria-label="Retour">✕</button>
       </header>
-      <div class="inv-body">
-        <aside class="inv-equipped" id="inv-equipped"></aside>
-        <section class="inv-list-wrap">
-          <div class="inv-tabs" id="inv-tabs">
-            <button class="inv-tab active" data-slot="all" type="button">Tout</button>
-            <button class="inv-tab" data-slot="weapon" type="button">Arme</button>
-            <button class="inv-tab" data-slot="armor" type="button">Armure</button>
-            <button class="inv-tab" data-slot="hat" type="button">Chapeau</button>
-          </div>
-          <div class="inv-list" id="inv-list"></div>
-        </section>
-        <aside class="inv-compare" id="inv-compare"></aside>
+      <div class="inv-v250-body">
+        <aside class="inv-v250-left" aria-label="Objets possédés">
+          <div class="inv-list inv-v250-list" id="inv-list"></div>
+        </aside>
+        <section class="inv-v250-right" id="inv-compare" aria-live="polite"></section>
       </div>
+      <nav class="inv-v250-nav" id="inv-tabs" aria-label="Catégories d'équipement">
+        <button class="inv-tab inv-nav-btn inv-nav-left" data-slot="weapon" type="button" aria-label="Armes"><img src="assets/equip/baton-obsidienne.webp" alt="" draggable="false" /><span>Arme</span></button>
+        <button class="inv-tab inv-nav-btn inv-nav-mid" data-slot="armor" type="button" aria-label="Armures"><img src="assets/equip/robe-obsidienne.webp" alt="" draggable="false" /><span>Armure</span></button>
+        <button class="inv-tab inv-nav-btn inv-nav-right" data-slot="hat" type="button" aria-label="Chapeaux"><img src="assets/equip/chapeau-obsidienne.webp" alt="" draggable="false" /><span>Chapeau</span></button>
+      </nav>
     </div>
   </div>
 
@@ -394,9 +344,10 @@
             </select>
           </div>
         </div>
-        <label class="set-row"><span>Volume des sons <b id="val-volume">60 %</b></span><input id="set-volume" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
+        <label class="set-row"><span>Volume des effets <b id="val-volume">60 %</b></span><input id="set-volume" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
+        <label class="set-row"><span>Volume de la musique <b id="val-music">35 %</b></span><input id="set-music" type="range" min="0" max="1" step="0.05" value="0.35" /></label>
         <div class="set-toggles">
-          <label class="set-toggle"><input id="set-mute" type="checkbox" /><span>Sons coupés (muet)</span></label>
+          <label class="set-toggle"><input id="set-mute" type="checkbox" /><span>Couper tous les sons (muet)</span></label>
           <label class="set-toggle"><input id="set-invert" type="checkbox" /><span>Inverser l'axe Y</span></label>
           <label class="set-toggle"><input id="set-shake" type="checkbox" checked /><span>Secousses d'écran</span></label>
           <label class="set-toggle"><input id="set-bob" type="checkbox" checked /><span>Balancement de caméra</span></label>
@@ -465,6 +416,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=249&r=2"></script>
+  <script type="module" src="script.js?v=250&r=6"></script>
 </body>
 </html>

@@ -1,0 +1,155 @@
+{
+  "version": "v250 (locale, non publiee, non poussee)",
+  "date": "2026-12-22",
+  "sauvegarde_v249": {
+    "dossier": "sauvegarde-v249-avant-refonte/",
+    "archive": "runefall-arena-3d-v249-sauvegarde.zip",
+    "verification": "sha256sum -c SHA256.txt --quiet : OK (avant modification)"
+  },
+  "vitesse_deplacement": {
+    "joueur": { "avant": 10.2, "apres": 7.14, "variation_pct": -30.0 },
+    "bots": {
+      "novice": { "avant": 8.3, "apres": 5.81 },
+      "adepte": { "avant": 8.8, "apres": 6.16 },
+      "champion": { "avant": 9.2, "apres": 6.44 },
+      "legende": { "avant": 9.6, "apres": 6.72 },
+      "variation_pct": -30.0
+    }
+  },
+  "projectiles": {
+    "vitesse_echelle": 0.60,
+    "vitesse_par_sort": {
+      "base": { "avant": 34, "apres": 20.4 },
+      "feu": { "avant": 34, "apres": 20.4 },
+      "eau": { "avant": 32, "apres": 19.2 },
+      "vent": { "avant": 40, "apres": 24.0, "note": "exception rapide et plus petite" },
+      "vv": { "avant": 46, "apres": 27.6 },
+      "ev": { "avant": 34, "apres": 20.4 },
+      "eev": { "avant": 38, "apres": 22.8 },
+      "vvf": { "avant": 46, "apres": 27.6 }
+    },
+    "variation_vitesse_pct": -40.0,
+    "taille_par_nb_elements": {
+      "1_element": { "multiplicateur": 1.45, "rayon_collision_avant": 0.42, "rayon_collision_apres": 0.609, "exemple": "base/feu/eau" },
+      "1_element_vent": { "multiplicateur": 1.15, "rayon_collision_apres": 0.483, "note": "exception Vent" },
+      "2_elements": { "multiplicateur": 2.05, "rayon_collision_avant": 0.42, "rayon_collision_apres": 0.861, "exemple": "ev (mesure reelle : 3 eclats a 0.861)" },
+      "3_elements": { "multiplicateur": 2.65, "rayon_collision_avant": 0.42, "rayon_collision_apres": 1.113, "exemple": "eev (mesure reelle : 5 eclats a 1.113)" }
+    },
+    "mesures_reelles_fireOnce": {
+      "base": { "kind": "windblade", "speed": 20.4, "radius": 0.609 },
+      "feu": { "kind": "windblade", "speed": 20.4, "radius": 0.609 },
+      "eau": { "kind": "windblade", "speed": 19.2, "radius": 0.609 },
+      "vent": { "kind": "windblade", "speed": 24.0, "radius": 0.483 },
+      "vv": { "kind": "windblade", "speed": 27.6, "radius": 0.861 },
+      "ev": { "kind": "iceshard", "speed": 20.4, "radius": 0.861, "size": 2.05, "count": 3 },
+      "eev": { "kind": "iceshard", "speed": 22.8, "radius": 1.113, "size": 2.65, "count": 5 }
+    }
+  },
+  "recharges_secondes": {
+    "base": { "avant": 0.55, "apres": 1.0 },
+    "feu": { "avant": 0.5, "apres": 1.0 },
+    "eau": { "avant": 0.55, "apres": 1.05 },
+    "vent": { "avant": 0.48, "apres": 0.92 },
+    "ff": { "avant": 0.85, "apres": 1.55 },
+    "ee": { "avant": 0.85, "apres": 1.55 },
+    "vv": { "avant": 0.55, "apres": 1.45 },
+    "fe": { "avant": 1.15, "apres": 1.85 },
+    "fv": { "avant": 1.55, "apres": 2.15 },
+    "ev": { "avant": 1.1, "apres": 1.8 },
+    "fff": { "avant": 4.6, "apres": 5.4 },
+    "eee": { "avant": 3.6, "apres": 4.4 },
+    "vvv": { "avant": 2.6, "apres": 3.4 },
+    "ffe": { "avant": 3.4, "apres": 4.2 },
+    "ffv": { "avant": 3.8, "apres": 4.6 },
+    "eef": { "avant": 3.6, "apres": 4.4 },
+    "eev": { "avant": 2.2, "apres": 3.0 },
+    "vvf": { "avant": 2.8, "apres": 3.6 },
+    "vve": { "avant": 3.2, "apres": 4.0 },
+    "fev": { "avant": 3.4, "apres": 4.2 }
+  },
+  "test_esquive_10m": {
+    "protocole": "1 bot base niveau 0 (Yuna, cadence de bot niveau 1), joueur niveau 0 a 10 m, deplacement lateral en orbite a la vitesse joueur, 28 s",
+    "duree_s": 28,
+    "distance_moyenne_m": 10.37,
+    "distance_min_m": 10.0,
+    "distance_max_m": 10.43,
+    "tirs_bot": 8,
+    "tirs_touches": 0,
+    "taux_esquive_pct": 100,
+    "vitesse_projectile_mesuree": 20.4,
+    "pv_joueur_fin": 124,
+    "degats_subis": 0
+  },
+  "test_visee_cible_mobile": {
+    "protocole": "cible glissant lateralement a 5.81 m/s, joueur fixe a 10 m, sort Feu (projectile 20.4 m/s, recharge 1.0 s), visee avec anticipation distance/vitesse via setAimPoint (meme API souris/stick), 16 s",
+    "tirs": 16,
+    "touches": 10,
+    "taux_touche_pct": 62.5,
+    "degats": 146
+  },
+  "bots_repartition_altitude": {
+    "intentions_depart": { "summit": 5, "terrace": 7, "garden": 7, "total": 19 },
+    "timeline": [
+      { "t": 0, "alt0": 7, "alt1": 7, "alt2": 5, "vivants": 19 },
+      { "t": 10, "alt0": 7, "alt1": 7, "alt2": 5, "vivants": 19 },
+      { "t": 20, "alt0": 7, "alt1": 7, "alt2": 5, "vivants": 19 },
+      { "t": 30, "alt0": 7, "alt1": 7, "alt2": 5, "vivants": 19 }
+    ],
+    "coffre": {
+      "bots_sommet_a_moins_de_12m_du_coffre_t30": 5,
+      "conteste_paused": true,
+      "progression_t30": 0,
+      "ouvert_t30": false
+    },
+    "difficulte_niveau_1": {
+      "difficultyLevel": 1,
+      "config": { "tierCap": "novice", "maxGearRarity": 0, "allowFullSet": false, "botHpMult": 0.7, "botDmgMult": 0.5, "botCastMult": 1.3, "botXpMult": 0.75, "botGearPiecesMax": 2 },
+      "tiers_bots": ["novice"],
+      "rarete_equipement_bots": [0],
+      "ensembles_complets_bots": 0
+    }
+  },
+  "kill_0xp": {
+    "avant": { "niveau": 0, "xp": 0 },
+    "apres": { "niveau": 1, "xp": 5.3, "pending": 1 },
+    "offre": ["elem:feu", "elem:eau", "elem:vent"],
+    "classe_cartes": "level-cards elem-only",
+    "images_cartes": ["assets/icons/element-feu.webp", "assets/icons/element-eau.webp", "assets/icons/element-vent.webp"],
+    "toast_kill": "Milo Brindepousse éliminé ! +180 XP",
+    "hud_apres_frame": { "niveau": 1, "xp": "5 / 230" }
+  },
+  "grimoire": {
+    "noeuds_dans_cercle": 19,
+    "emplacements_total": 20,
+    "844x390": { "chevauchements": 0, "cartes_tournees": 0, "hors_cercle": 0, "icone_fiche": { "tag": "IMG", "src": "assets/icons/eau-vent.webp", "taille_px": [49, 49], "naturelle_px": [256, 256] } },
+    "740x360": { "chevauchements": 0, "cartes_tournees": 0, "hors_cercle": 0, "icone_fiche": { "tag": "IMG", "src": "assets/icons/eau-vent.webp", "taille_px": [40, 40] } },
+    "fiche_eclats_de_glace": "NIVEAU 4 EN PARTIE · 2E ÉLÉMENT · DOUBLE — Éclats de glace — RECETTE Vent Eau — Éventail de 3 éclats qui gèlent brièvement (0,8 s). — DÉGÂTS 6,5 — PORTÉE 22 m — RECHARGE 1,8 s — OBTENTION Niveau 4 en partie"
+  },
+  "equipement_et_skins": {
+    "categories": "un seul onglet a la fois : armes (bas gauche), armures (bas milieu), chapeaux (bas droite)",
+    "stats_par_objet": 2,
+    "stats_avec_icones": true,
+    "pouvoirs_par_rarete": { "commun": 0, "rare": 1, "epique": 1, "legendaire": 2, "mythique": 2 },
+    "pv_dmg_bonus_par_rarete": [ { "rarete": "commun", "hpPct": 0, "dmgPct": 0 }, { "rarete": "rare", "hpPct": 4, "dmgPct": 3 }, { "rarete": "epique", "hpPct": 8, "dmgPct": 6 }, { "rarete": "legendaire", "hpPct": 14, "dmgPct": 10 }, { "rarete": "mythique", "hpPct": 22, "dmgPct": 16 } ],
+    "exemple_verifie": { "arme": "Aile de Phénix souverain (Légendaire) : 2 stats + 2 pouvoirs", "chapeau": "Halo de Nébuleuse mythique : 2 stats + 2 pouvoirs", "bandeau": "Ensemble Émeraude 1/3 — Bonus complet (3 pièces) : +6 % dégâts · +3 % armure · +5 % PV max" },
+    "visible_en_partie": "couleur de rareté + couleur et forme de famille pour arme, armure (plaque, cape, épaulettes) et chapeau (4 variantes), plus apparence du personnage"
+  },
+  "audio": {
+    "musique": { "unlocked": true, "running": true, "step_apres_10s": 5, "volume_reglable": "set-music (0-100 %), label 55 % pour 0.55" },
+    "muet": "Couper tous les sons (muet)",
+    "sfx": ["tir", "impact", "dash", "cristal", "montee_de_niveau", "kill", "coffre", "clics_menu"]
+  },
+  "graphismes": {
+    "lumiere": "hemisphere 1.72, soleil chaud 2.38, rim 1.05, exposition 1.22, shadow radius 4, normalBias 0.035",
+    "couleurs_altitude": "3 lampes sans ombre (jardins cyan-vert, terrasses violet, sommet or) + 3 liseres emissifs",
+    "decor_ajoute": "20 lanternes, 7 arbres stylises, 3 arches en ruine, 9 rochers moussus, amas de cristaux (16 groupes), fusionnes dans le decor statique",
+    "perf_mesuree_844x390_mobileQ": { "calls": 256, "triangles": 52479, "geometries": 192, "textures": 7, "ombres": false, "canvas": [844, 390] }
+  },
+  "console": { "erreurs": 0, "pageerrors": 0, "avertissements": 0, "parcours": ["menu", "reglages + musique", "partie + didacticiel passe", "kill 0 XP + cartes element", "cartes bonus", "niveaux 4/7", "grimoire 844x390 et 740x360", "inventaire armes/chapeaux"] },
+  "nexus_images_manquantes": 20,
+  "fichiers": {
+    "modifies": ["index.html", "script.js"],
+    "ajoutes": ["style-v250.css", "assets/icons/bonus/*.svg (13)", "assets/nexus/A-FOURNIR-NEXUS.md", "assets/nexus/manifest.json", "tests/v250/*", "RAPPORT-v250.md"],
+    "inchanges": ["style.css", "style-vue.css"]
+  }
+}

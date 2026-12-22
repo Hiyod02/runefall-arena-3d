@@ -1,0 +1,39 @@
+{
+  "version": "v250-correctif",
+  "viewPort": [844, 390],
+  "consoleErrors": 0,
+  "failedRequests": 0,
+  "driveAssets": { "bonus": 8, "decor": 9, "decorCut": 9, "skins": 90, "armures": 90, "zombies": 6, "totalIntegres": 203 },
+  "bonusCards": {
+    "iconsDrive": ["assets/drive/bonus/bonus-recharge-reduite.png", "assets/drive/bonus/bonus-poison.png", "assets/drive/bonus/bonus-corps-a-corps.png"],
+    "naturalWidth": [256, 256, 256],
+    "tousLes7Png": { "bonus-poison.png": 256, "bonus-corps-a-corps.png": 256, "bonus-pv.png": 256, "bonus-degats.png": 256, "bonus-projectiles-rapides.png": 256, "bonus-recharge-reduite.png": 256, "bonus-vitesse.png": 256 }
+  },
+  "decor": { "spritesCharges": 9, "alt0": "decor-arbre-runique", "alt1": "decor-cristaux-amethyste", "alt2": "decor-obelisque-dore" },
+  "skins": {
+    "nebuleuse": { "skin": "assets/drive/skins/skin-nebuleuse-avant.webp", "armure": "assets/drive/armures/armure-nebuleuse-avant.webp", "corps3DVisible": false, "batons3DVisible": false },
+    "braise": { "skin": "assets/drive/skins/skin-braise-avant.webp", "armure": "assets/drive/armures/armure-braise-avant.webp", "corps3DVisible": false, "batons3DVisible": false }
+  },
+  "pouvoirNebuleuse": {
+    "chapeauNebuleuseRarete4": { "actif": true, "zombies": 3, "periode": 30, "dgt": 4, "cible": "bot vivant le plus proche, meme altitude", "testPV": { "avant": 89, "apres": 65 } },
+    "chapeauNebuleuseRarete3": { "actif": false },
+    "chapeauBraiseRarete4": { "actif": false },
+    "carteBonusZombies": false,
+    "fiche": { "stats": 2, "pouvoirs": 2, "invocationMythique": "assets/drive/bonus/bonus-invocation-zombies.png", "iconeChargee": 256 }
+  },
+  "xpKill": {
+    "sommetNiv0_0xp": { "base": 180, "mult": 1.085, "toast": "+195 XP", "credite": 195, "killXp": 195, "niveau": 1, "xp": 5, "hud": "NIV. 1 5 / 230", "choix": ["Feu", "Eau", "Vent"] },
+    "jardinsNiv0_0xp": { "base": 80, "mult": 1.085, "complement": 190, "toast": "+190 XP", "credite": 190, "killXp": 190, "niveau": 1, "xp": 0, "hud": "NIV. 1 0 / 230", "choix": ["Feu", "Eau", "Vent"] }
+  },
+  "captures": [
+    "tests/v251/bonus-drive-844x390.png",
+    "tests/v251/skin-nebuleuse-844x390.png",
+    "tests/v251/skin-braise-844x390.png",
+    "tests/v251/decor-alt0-844x390.png",
+    "tests/v251/decor-alt1-844x390.png",
+    "tests/v251/decor-alt2-844x390.png",
+    "tests/v251/kill-0xp-844x390.png"
+  ],
+  "supprimes": ["assets/icons/bonus/*.svg (13)", "assets/nexus/* (20)"],
+  "manque": []
+}

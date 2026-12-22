@@ -290,6 +290,68 @@ const TIERS = {
   legende: { label: 'Légende', color: '#ffb54a', hex: 0xffae45, css: '#ffd08a', inaccuracy: 0.12, aggression: 1.04, speed: 9.6, dashChance: 0.8 }
 };
 
+/* =====================================================================
+   v250 — RÉGLAGES CENTRAUX : VITESSE, PROJECTILES, RECHARGES, DIFFICULTÉ
+   ===================================================================== */
+const V250 = {
+  version: 250,
+  moveScale: 0.70,          // déplacement joueur + bots : −30 %
+  projSpeedScale: 0.60,     // vitesse des projectiles : −40 %
+  projSize: { one: 1.45, oneVent: 1.15, two: 2.05, three: 2.65 }, // multiplicateur de rayon/visuel
+  cdSingle: { base: 1.0, feu: 1.0, eau: 1.05, vent: 0.92 },
+  cdPair: { ff: 1.55, ee: 1.55, vv: 1.45, fe: 1.85, fv: 2.15, ev: 1.80 },
+  cdTripleAdd: 0.8,
+  baseProjSpeeds: { base: 34, feu: 34, eau: 32, vent: 40, vv: 46, ev: 34, eev: 38, vvf: 46 },
+  projRadiusBase: 0.42
+};
+const V250_AVANT = {
+  playerSpeed: 10.2, botSpeed: Object.fromEntries(Object.keys(TIERS).map((k) => [k, TIERS[k].speed])),
+  cd: { base: BASIC_SPELLS.base.cd, feu: BASIC_SPELLS.feu.cd, eau: BASIC_SPELLS.eau.cd, vent: BASIC_SPELLS.vent.cd, ...Object.fromEntries(ELEM_COMBO_LIST.concat(TRIPLE_COMBO_LIST).map((k) => [k, COMBOS[k].cd])) },
+  projSpeed: { ...V250.baseProjSpeeds, ff: 0, ee: 0, fe: 0, fv: 0, fev: 0, vvv: 0, fff: 0, ffe: 0, ffv: 0, eef: 0, vve: 0 },
+  projRadius: { one: 0.42, two: 0.42, three: 0.42, note: 'rayon de collision historique : 0,42 pour lame de vent et éclat de glace' }
+};
+/* Application unique des nouveaux réglages aux données de sorts (les bots Vent utilisent la même base que COMBOS.vv). */
+for (const k of ['base', 'feu', 'eau', 'vent']) BASIC_SPELLS[k].cd = V250.cdSingle[k];
+for (const k of ELEM_COMBO_LIST) COMBOS[k].cd = V250.cdPair[k];
+for (const k of TRIPLE_COMBO_LIST) COMBOS[k].cd = Math.round((COMBOS[k].cd + V250.cdTripleAdd) * 10) / 10;
+BOT_VV.cd = COMBOS.vv.cd; BOT_VV.speed = V250.baseProjSpeeds.vv * V250.projSpeedScale;
+const V250_APRES = {
+  playerSpeed: 10.2 * V250.moveScale, botSpeed: Object.fromEntries(Object.keys(TIERS).map((k) => [k, TIERS[k].speed * V250.moveScale])),
+  cd: { base: BASIC_SPELLS.base.cd, feu: BASIC_SPELLS.feu.cd, eau: BASIC_SPELLS.eau.cd, vent: BASIC_SPELLS.vent.cd, ...Object.fromEntries(ELEM_COMBO_LIST.concat(TRIPLE_COMBO_LIST).map((k) => [k, COMBOS[k].cd])) },
+  projSpeed: { base: 34 * V250.projSpeedScale, feu: 34 * V250.projSpeedScale, eau: 32 * V250.projSpeedScale, vent: 40 * V250.projSpeedScale, vv: 46 * V250.projSpeedScale, ev: 34 * V250.projSpeedScale, eev: 38 * V250.projSpeedScale, vvf: 46 * V250.projSpeedScale }
+};
+function projElemCountForCombo(combo) { if (!combo) return 1; if (Array.isArray(combo.triple)) return 3; if (Array.isArray(combo.pair)) return 2; return 1; }
+function projSizeForCombo(combo) {
+  if (!combo) return V250.projSize.one;
+  if (combo.key === 'vent') return V250.projSize.oneVent;
+  const n = projElemCountForCombo(combo);
+  return n >= 3 ? V250.projSize.three : n === 2 ? V250.projSize.two : V250.projSize.one;
+}
+function v250ProjSpeed(caster, baseSpeed) {
+  const bonus = caster && caster.isPlayer ? clamp(caster.bonusProjSpeedPct || 0, 0, 1.5) : 0;
+  return baseSpeed * V250.projSpeedScale * (1 + bonus);
+}
+
+/* =====================================================================
+   DIFFICULTÉ : UN SEUL PARAMÈTRE (difficultyLevel) POUR TOUS LES BOTS
+   Le niveau 1 est le seul réglé et utilisé ici ; les paliers suivants sont des structures prêtes à être équilibrées.
+   ===================================================================== */
+const DIFFICULTY_LEVELS = {
+  1: { key: 1, label: 'Niveau 1 — Novices', tierCap: 'novice', maxGearRarity: 0, allowFullSet: false, botHpMult: 0.70, botDmgMult: 0.50, botCastMult: 1.30, botXpMult: 0.75, botGearPiecesMax: 2 },
+  2: { key: 2, label: 'Niveau 2 — Apprentis', tierCap: 'adepte', maxGearRarity: 1, allowFullSet: false, botHpMult: 0.90, botDmgMult: 0.72, botCastMult: 1.15, botXpMult: 0.90, botGearPiecesMax: 3 },
+  3: { key: 3, label: 'Niveau 3 — Adeptes', tierCap: 'champion', maxGearRarity: 2, allowFullSet: false, botHpMult: 1.05, botDmgMult: 0.90, botCastMult: 1.05, botXpMult: 1.0, botGearPiecesMax: 3 },
+  4: { key: 4, label: 'Niveau 4 — Champions', tierCap: 'champion', maxGearRarity: 3, allowFullSet: true, botHpMult: 1.25, botDmgMult: 1.05, botCastMult: 1.0, botXpMult: 1.0, botGearPiecesMax: 3 },
+  5: { key: 5, label: 'Niveau 5 — Légendes', tierCap: 'legende', maxGearRarity: 4, allowFullSet: true, botHpMult: 1.50, botDmgMult: 1.20, botCastMult: 0.95, botXpMult: 1.0, botGearPiecesMax: 3 }
+};
+let difficultyLevel = 1;
+function difficultyConfig() { return DIFFICULTY_LEVELS[difficultyLevel] || DIFFICULTY_LEVELS[1]; }
+const TIER_RANK = { novice: 0, adepte: 1, champion: 2, legende: 3 };
+const TIER_BY_RANK = ['novice', 'adepte', 'champion', 'legende'];
+function botTierForDifficulty(defTier) {
+  const cfg = difficultyConfig();
+  return TIER_BY_RANK[Math.min(TIER_RANK[defTier] || 0, TIER_RANK[cfg.tierCap] || 0)];
+}
+
 /* Personnalités des bots : prudents, agressifs ou pillards (cristaux et coffre). */
 /* Refonte session 3 : tous les bots fuient sous 25 % de vie (le prudent anticipe un peu, à 30 %). */
 const BOT_PERSONAS = {
@@ -669,6 +731,44 @@ const EQUIP_ASSET = {
     givre: 'tiare-givre', sakura: 'epingles-sakura', abysse: 'couronne-abysse', faucon: 'plumage-faucon', tempete: 'diademe-tempete', emeraude: 'bandeau-emeraude', phenix: 'couronne-phenix', nebuleuse: 'halo-nebuleuse' }
 };
 const RARITY_ASSET = ['commun', 'rare', 'epique', 'legendaire', 'mythique'];
+/* Correctif v250 : assets fournis par Nexus dans le Drive « Partage de fichier ». Noms de fichiers d'origine conservés.
+   - Icônes bonus : PNG 256x256 d'origine (dossier assets/drive/bonus).
+   - Décor : 9 PNG 384x384 d'origine (assets/drive/decor) + versions détourées pour sprites (assets/drive/decor-cut).
+   - Skins / armures / zombies : 186 vues détourées en WebP 512x512 (assets/drive/skins, armures, zombies), noms d'origine. */
+const DRIVE_BONUS_ICONS = {
+  poison: 'bonus-poison.png', melee: 'bonus-corps-a-corps.png', hp: 'bonus-pv.png', dmg: 'bonus-degats.png',
+  projSpeed: 'bonus-projectiles-rapides.png', cooldown: 'bonus-recharge-reduite.png', speed: 'bonus-vitesse.png', zombies: 'bonus-invocation-zombies.png'
+};
+function driveBonusIcon(k) { return 'assets/drive/bonus/' + (DRIVE_BONUS_ICONS[k] || DRIVE_BONUS_ICONS.dmg); }
+const DRIVE_DECOR = [
+  { file: 'decor-arbre-runique', alt: 0, angle: 40, radius: 67.0, scale: 8.6 },
+  { file: 'decor-cristaux-cyan', alt: 0, angle: 150, radius: 67.2, scale: 5.6 },
+  { file: 'decor-arche-jardin', alt: 0, angle: 260, radius: 66.6, scale: 6.4 },
+  { file: 'decor-cristaux-amethyste', alt: 1, angle: 56, radius: 38.2, scale: 5.6 },
+  { file: 'decor-brasero', alt: 1, angle: 176, radius: 38.4, scale: 5.2 },
+  { file: 'decor-pilier-violet', alt: 1, angle: 296, radius: 38.6, scale: 6.2 },
+  { file: 'decor-obelisque-dore', alt: 2, angle: 72, radius: 21.0, scale: 6.4 },
+  { file: 'decor-rochers-sommet', alt: 2, angle: 192, radius: 21.2, scale: 5.4 },
+  { file: 'decor-pedestal-runique', alt: 2, angle: 312, radius: 21.0, scale: 5.2 }
+];
+const DRIVE_SKIN_FAMILIES = ['braise', 'roseau', 'galet', 'miel', 'sureau', 'brume', 'cuivre', 'givre', 'sakura', 'abysse', 'faucon', 'tempete', 'emeraude', 'phenix', 'nebuleuse'];
+const DRIVE_SKIN_VIEWS = ['avant', 'arriere', 'gauche', 'droite', 'dessus', 'dessous'];
+/* Alignement de l'armure par-dessus le skin (sprite avant) : y = centre vertical local, s = taille. */
+const DRIVE_ARMOR_ART = {
+  braise: { y: 1.95, s: 2.05 }, roseau: { y: 1.86, s: 2.15 }, galet: { y: 1.58, s: 2.35 }, miel: { y: 1.52, s: 2.55 }, sureau: { y: 1.56, s: 2.45 },
+  brume: { y: 1.78, s: 2.20 }, cuivre: { y: 1.56, s: 2.40 }, givre: { y: 1.54, s: 2.55 }, sakura: { y: 1.56, s: 2.45 }, abysse: { y: 1.58, s: 2.45 },
+  faucon: { y: 1.66, s: 2.30 }, tempete: { y: 1.56, s: 2.36 }, emeraude: { y: 1.58, s: 2.36 }, phenix: { y: 1.56, s: 2.45 }, nebuleuse: { y: 1.70, s: 3.15 }
+};
+const DRIVE_SKIN_SPRITE = { y: 1.72, s: 3.35 };
+const driveTexCache = new Map();
+function driveTex(path) {
+  if (driveTexCache.has(path)) return driveTexCache.get(path);
+  const tex = new THREE.TextureLoader().load(path);
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  driveTexCache.set(path, tex);
+  return tex;
+}
+function driveAssetCount() { return { bonus: Object.keys(DRIVE_BONUS_ICONS).length, decor: DRIVE_DECOR.length, skins: DRIVE_SKIN_FAMILIES.length * DRIVE_SKIN_VIEWS.length, armures: DRIVE_SKIN_FAMILIES.length * DRIVE_SKIN_VIEWS.length, zombies: DRIVE_SKIN_VIEWS.length, total: Object.keys(DRIVE_BONUS_ICONS).length + DRIVE_DECOR.length + DRIVE_SKIN_FAMILIES.length * DRIVE_SKIN_VIEWS.length * 2 + DRIVE_SKIN_VIEWS.length }; }
 /* v249 : coffres de la boutique, achetés avec les pièces gagnées en jouant. Odds en % par rareté (Commun, Rare, Épique, Légendaire, Mythique). */
 const SKIN_TOTAL = SKIN_SET_KEYS.length * ITEM_SLOTS.length;
 const SHOP_CHESTS = [
@@ -746,7 +846,7 @@ function pickedElements(prof = profile) {
   const ep = (prof && prof.elementPicks) || {};
   return ELEMENT_CHOICE_LEVELS.map((lvl) => ep[lvl]).filter((e) => ELEMENTS[e]);
 }
-const DEFAULT_SETTINGS = { sens: 1, invertY: false, fov: 78, shake: true, bob: true, aimAssistOn: true, aimAssistStrength: 'normal', quality: 'auto', volume: 0.6, mute: false };
+const DEFAULT_SETTINGS = { sens: 1, invertY: false, fov: 78, shake: true, bob: true, aimAssistOn: true, aimAssistStrength: 'normal', quality: 'auto', volume: 0.6, music: 0.35, mute: false };
 const SAVE_KEY = 'runefall.profile.v1';
 
 function newItem(slot, family, rarity, id) {
@@ -885,14 +985,60 @@ function itemStatLines(it) {
 }
 function isEquipped(it) { return profile.equipped[it.slot] === it.id; }
 function equippedItems() { return ITEM_SLOTS.map((s) => itemById(profile.equipped[s])); }
+/* v250 — Skins : la rareté fait la puissance. Aucun pouvoir pour un skin de base, jusqu'à 2 pouvoirs forts pour la rareté max.
+   Chaque skin apporte aussi des PV et des dégâts supplémentaires selon sa rareté, sans plafond d'équité (jeu contre des bots). */
+const SKIN_RARITY_BASE = [
+  { hpPct: 0, dmgPct: 0 }, { hpPct: 4, dmgPct: 3 }, { hpPct: 8, dmgPct: 6 }, { hpPct: 14, dmgPct: 10 }, { hpPct: 22, dmgPct: 16 }
+];
+const SKIN_POWER_TABLE = {
+  weapon: [
+    [],
+    [{ key: 'frappe', name: 'Frappe rare', text: '+5 % dégâts', dmgPct: 5 }],
+    [{ key: 'frappe', name: 'Frappe épique', text: '+9 % dégâts', dmgPct: 9 }],
+    [{ key: 'frappe', name: 'Frappe légendaire', text: '+14 % dégâts', dmgPct: 14 }, { key: 'focus', name: 'Célérité runique', text: '−8 % recharge', focusPct: 8 }],
+    [{ key: 'frappe', name: 'Frappe mythique', text: '+20 % dégâts', dmgPct: 20 }, { key: 'focus', name: 'Maîtrise absolue', text: '−12 % recharge', focusPct: 12 }]
+  ],
+  armor: [
+    [],
+    [{ key: 'shield', name: 'Égide rare', text: 'Bouclier 15', shieldCap: 15 }],
+    [{ key: 'shield', name: 'Égide épique', text: 'Bouclier 28', shieldCap: 28 }],
+    [{ key: 'shield', name: 'Égide légendaire', text: 'Bouclier 42', shieldCap: 42 }, { key: 'regen', name: 'Sève légendaire', text: '+1,2 PV/s', regen: 1.2 }],
+    [{ key: 'shield', name: 'Égide mythique', text: 'Bouclier 65', shieldCap: 65 }, { key: 'regen', name: 'Sève mythique', text: '+2,0 PV/s', regen: 2.0 }]
+  ],
+  hat: [
+    [],
+    [{ key: 'speed', name: 'Célérité rare', text: '+4 % vitesse', speedPct: 4 }],
+    [{ key: 'speed', name: 'Célérité épique', text: '+7 % vitesse', speedPct: 7 }],
+    [{ key: 'speed', name: 'Célérité légendaire', text: '+10 % vitesse', speedPct: 10 }, { key: 'crit', name: 'Regard légendaire', text: '+6 % critique', critPct: 6 }],
+    [{ key: 'speed', name: 'Célérité mythique', text: '+15 % vitesse', speedPct: 15 }, { key: 'zombies', name: 'Invocation mythique', text: '3 zombies faibles / 30 s', icon: 'assets/drive/bonus/bonus-invocation-zombies.png' }]
+  ]
+};
+function skinPowersFor(it) {
+  if (!it || !SKIN_POWER_TABLE[it.slot]) return [];
+  // Correctif v250 : le pouvoir de zombies est réservé au skin le plus fort (chapeau Nébuleuse mythique).
+  if (it.slot === 'hat' && !(it.family === 'nebuleuse' && it.rarity === 4)) return SKIN_POWER_TABLE[it.slot][clamp(it.rarity | 0, 0, 4)].filter((p) => p.key !== 'zombies').slice(0, 2);
+  return SKIN_POWER_TABLE[it.slot][clamp(it.rarity | 0, 0, 4)].slice(0, 2);
+}
+function statIconFor(key) {
+  const k = String(key || '').split(':')[0];
+  const map = {
+    dmg: 'assets/drive/bonus/bonus-degats.png', focus: 'assets/drive/bonus/bonus-recharge-reduite.png', armor: 'assets/equip/armure-emeraude.webp',
+    hp: 'assets/drive/bonus/bonus-pv.png', xp: 'assets/ui/cristal-xp.webp', crit: 'assets/equip/aile-phenix.webp'
+  };
+  return map[k] || 'assets/drive/bonus/bonus-degats.png';
+}
 function computeGearBonuses() {
-  const gb = { dmgBySpell: { lance: 0, spores: 0, gravity: 0 }, elemDmg: 0, focusPct: 0, armorPct: 0, hpPct: 0, xpPct: 0, critPct: 0, shieldCap: 0, speedPct: 0, regen: 0, crystalHeal: 0, mythicWeapon: false, mythicFar: false, mythicSlowed: false, mythicZenith: false, setFamily: null, setPieces: 0, setFull: false };
+  const gb = { dmgBySpell: { lance: 0, spores: 0, gravity: 0 }, elemDmg: 0, focusPct: 0, armorPct: 0, hpPct: 0, xpPct: 0, critPct: 0, shieldCap: 0, speedPct: 0, regen: 0, crystalHeal: 0, dmgAllPct: 0, mythicWeapon: false, mythicFar: false, mythicSlowed: false, mythicZenith: false, setFamily: null, setPieces: 0, setFull: false };
   const famCount = {};
+  const pw = { dmgPct: 0, hpPct: 0, shieldCap: 0, regen: 0, speedPct: 0, critPct: 0, focusPct: 0 };
   let elemRaw = 0;
   for (const it of equippedItems()) {
     if (!it) continue;
     const st = itemStats(it), fam = GEAR_FAMILIES[it.family];
     famCount[it.family] = (famCount[it.family] || 0) + 1;
+    const rarBase = SKIN_RARITY_BASE[clamp(it.rarity | 0, 0, 4)];
+    pw.hpPct += rarBase.hpPct; pw.dmgPct += rarBase.dmgPct;
+    for (const power of skinPowersFor(it)) for (const k in pw) if (power[k]) pw[k] += power[k];
     if (it.slot === 'weapon') {
       gb.dmgBySpell[fam.spell] += st.dmg; elemRaw += st.dmg; gb.focusPct += st.focus;
       if (it.rarity === 4) {
@@ -930,6 +1076,9 @@ function computeGearBonuses() {
   gb.focusPct = Math.min(0.30, gb.focusPct / 100); gb.armorPct = Math.min(0.20, gb.armorPct / 100); gb.hpPct = Math.min(0.35, gb.hpPct / 100);
   gb.xpPct = Math.min(0.25, gb.xpPct / 100); gb.critPct = Math.min(0.20, gb.critPct / 100);
   gb.speedPct = Math.min(0.25, gb.speedPct / 100);
+  // Bonus de rareté et pouvoirs de skin : ajoutés APRÈS les plafonds historiques (pas de plafond d'équité).
+  gb.elemDmg += pw.dmgPct / 100; gb.hpPct += pw.hpPct / 100; gb.shieldCap += pw.shieldCap; gb.regen += pw.regen;
+  gb.speedPct += pw.speedPct / 100; gb.critPct += pw.critPct / 100; gb.focusPct += pw.focusPct / 100;
   return gb;
 }
 function playerCharacterKey() { return profile.characters.includes(profile.selectedCharacter) ? profile.selectedCharacter : 'pip'; }
@@ -978,6 +1127,8 @@ function damageMultFor(caster, kind, target = null) {
   if (!caster) return 1;
   let m = 1;
   if (caster.isPlayer) {
+    m += caster.bonusDmgPct || 0;
+    if (target && caster._lastHitDist != null && caster._lastHitDist < 6.5) m += caster.closeDmgPct || 0;
     const g = caster.gearDef;
     if (g) {
       m += g.elemDmg || 0;
@@ -992,6 +1143,8 @@ function damageMultFor(caster, kind, target = null) {
     if (caster.charKey === 'orin' && caster.maxHp > 0 && caster.hp / caster.maxHp > 0.65) m += 0.12;
     if ((caster.shrineFuryT || 0) > 0) m += 0.25;
     if (caster.relicT > 0) m += RELIC.buffDmg; // relique temporaire des terrasses
+  } else {
+    m *= difficultyConfig().botDmgMult; // un seul paramètre de difficulté pour la force des bots
   }
   return m;
 }
@@ -1033,7 +1186,7 @@ const dom = {
   btnJump: $('btn-jump'), btnCollection: $('btn-collection'), btnInventory: $('btn-inventory'), btnSettings: $('btn-settings'), btnTutorial: $('btn-tutorial'),
   tutoBox: $('tuto-box'), tutoTitle: $('tuto-title'), tutoText: $('tuto-text'), tutoStep: $('tuto-step'), tutoDots: $('tuto-dots'), btnTutoSkip: $('btn-tuto-skip'),
   tutoGuide: $('tuto-guide'), tutoGuideArrow: $('tuto-guide-arrow'), tutoGuideText: $('tuto-guide-text'), btnTutoNext: $('btn-tuto-next'),
-  setVolume: $('set-volume'), setMute: $('set-mute'), valVolume: $('val-volume'), resultShardsDetail: $('result-shards-detail'),
+  setVolume: $('set-volume'), setMute: $('set-mute'), valVolume: $('val-volume'), setMusic: $('set-music'), valMusic: $('val-music'), resultShardsDetail: $('result-shards-detail'), invSetBanner: $('inv-set-banner'),
   btnCollectionClose: $('btn-collection-close'), btnInventoryClose: $('btn-inventory-close'), btnSettingsClose: $('btn-settings-close'),
   menuHeroStage: $('menu-hero-stage'), menuCharName: $('menu-char-name'), menuCharPassive: $('menu-char-passive'), menuShards: $('menu-shards'), menuRecord: $('menu-record'), menuGearSummary: $('menu-gear-summary'), menuCollectionCount: $('menu-collection-count'), menuInventoryCount: $('menu-inventory-count'),
   collection: $('collection'), collectionBody: $('collection-body'), shopBody: $('shop-body'), shopSide: $('shop-side'), shopMain: $('shop-main'), collectionShardPill: $('collection-shard-pill'), collectionCoinPill: $('collection-coin-pill'), collectionCoins: $('collection-coins'), collectionStage: $('collection-stage'), collectionCharName: $('collection-char-name'), collectionCharRarity: $('collection-char-rarity'), collectionCharPassive: $('collection-char-passive'), collectionCharGear: $('collection-char-gear'), collectionGrid: $('collection-grid'), collectionShards: $('collection-shards'),
@@ -1069,6 +1222,7 @@ const Sfx = (() => {
     unlocked = true;
     const c = ensure();
     if (c && c.state === 'suspended') { try { c.resume(); } catch { /* ignore */ } }
+    try { if (typeof Music !== 'undefined' && Music && Music.unlock) Music.unlock(); } catch { /* musique indisponible */ }
   }
   function vol() { const s = profile.settings; const v = s.mute ? 0 : clamp(Number(s.volume), 0, 1); return Number.isFinite(v) ? v : 0.6; }
   function tone(freq, dur, opts = {}) {
@@ -1110,6 +1264,7 @@ const Sfx = (() => {
   }
   const LIB = {
     click: () => { tone(660, 0.06, { type: 'triangle', vol: 0.16 }); tone(990, 0.05, { type: 'sine', vol: 0.08, delay: 0.02 }); },
+    crystal: () => { tone(1320, 0.09, { type: 'triangle', vol: 0.14 }); tone(1760, 0.12, { type: 'sine', vol: 0.10, delay: 0.05 }); noise(0.05, { freq: 3200, vol: 0.05 }); },
     lance: () => { tone(880, 0.12, { type: 'sawtooth', to: 320, vol: 0.16 }); noise(0.08, { freq: 2600, to: 900, vol: 0.1 }); },
     spores: () => { noise(0.3, { freq: 520, to: 240, vol: 0.2, q: 0.8 }); tone(190, 0.26, { type: 'sine', to: 120, vol: 0.14 }); },
     gravity: () => { tone(170, 0.34, { type: 'sine', to: 420, vol: 0.2 }); tone(340, 0.3, { type: 'triangle', to: 680, vol: 0.08, delay: 0.04 }); },
@@ -1171,6 +1326,55 @@ const Sfx = (() => {
   return { play, unlock, isUnlocked: () => unlocked };
 })();
 function sfx(name, opts) { Sfx.play(name, opts); }
+/* Musique d'ambiance discrète, générée en WebAudio (aucun fichier externe) : nappe douce + arpège lent.
+   Volume réglable dans les paramètres (set-music) et coupée par le muet général. */
+const Music = (() => {
+  let ctx = null, out = null, timer = null, step = 0, unlocked = false;
+  const SEQ = [220, 261.63, 293.66, 329.63, 392, 329.63, 293.66, 261.63];
+  const ROOTS = [110, 98, 130.81, 123.47];
+  function ensure() {
+    if (ctx) return ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { ctx = new AC(); out = ctx.createGain(); out.gain.value = 1; out.connect(ctx.destination); } catch { ctx = null; }
+    return ctx;
+  }
+  function vol() {
+    const s = profile.settings || {};
+    const v = s.mute ? 0 : clamp((Number(s.volume) + 0.4) * Number(s.music), 0, 1.4);
+    return Number.isFinite(v) ? v : 0;
+  }
+  function note(freq, dur, delay, v, type) {
+    if (!ctx || !out) return;
+    try {
+      const t0 = ctx.currentTime + delay;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t0 + Math.min(0.9, dur * 0.3));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.05);
+    } catch { /* audio indisponible */ }
+  }
+  function tick() {
+    const v = vol(); if (v <= 0.001 || !ctx || ctx.state === 'suspended' || document.hidden) return;
+    const root = ROOTS[Math.floor(step / 4) % ROOTS.length];
+    if (step % 4 === 0) { note(root, 4.4, 0, 0.030 * v, 'sine'); note(root * 1.5, 4.2, 0.1, 0.016 * v, 'triangle'); }
+    const n = SEQ[step % SEQ.length];
+    note(n, 1.5, 0, 0.038 * v, 'sine');
+    note(n * 1.5, 1.2, 0.45, 0.022 * v, 'triangle');
+    if (step % 2 === 1) note(n * 2, 0.9, 0.9, 0.013 * v, 'sine');
+    step++;
+  }
+  function unlock() {
+    unlocked = true;
+    const c = ensure(); if (!c) return;
+    if (c.state === 'suspended') { try { c.resume(); } catch { /* ignore */ } }
+    if (!timer) { timer = setInterval(tick, 1500); tick(); }
+  }
+  return { unlock, isRunning: () => !!timer && !!ctx, isUnlocked: () => unlocked, tickOnce: tick, get step() { return step; } };
+})();
+window.__rfMusic = Music;
 // Son d'un bot/allié proche : volume selon la distance, panoramique simple gauche/droite (indication de direction).
 function sfxAt(name, x, z, alt, baseVol = 0.6) {
   if (!player || !player.alive || player.alt !== alt) return;
@@ -1436,7 +1640,7 @@ const rendererAA = !!( _glAttrs && _glAttrs.antialias );
 renderer.setPixelRatio(targetPixelRatio());
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.26;
+renderer.toneMappingExposure = 1.22;
 renderer.shadowMap.enabled = !MOBILE_Q;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -1481,9 +1685,10 @@ scene.add(skyGroup);
 })();
 
 // Lumières
-const hemi = new THREE.HemisphereLight(0xffd6b8, 0x352a5e, 1.62);
+// v250 : lumière plus douce (soleil chaud moins dur, ciel plus clair, ombres adoucies par un rayon PCF).
+const hemi = new THREE.HemisphereLight(0xffe4cc, 0x3b2f6a, 1.72);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffc48a, 2.65);
+const sun = new THREE.DirectionalLight(0xffd2a4, 2.38);
 sun.position.set(46, 44, 30);
 sun.target.position.set(0, 6, 0);
 scene.add(sun, sun.target);
@@ -1492,8 +1697,10 @@ sun.castShadow = !MOBILE_Q;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -86; sun.shadow.camera.right = 86; sun.shadow.camera.top = 86; sun.shadow.camera.bottom = -86;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 176;
-sun.shadow.bias = -0.0008;
-const rimLight = new THREE.DirectionalLight(0xa98cff, 0.95);
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.035;
+sun.shadow.radius = 4;
+const rimLight = new THREE.DirectionalLight(0xa98cff, 1.05);
 rimLight.position.set(-42, 26, -36);
 scene.add(rimLight);
 
@@ -1908,6 +2115,89 @@ function addGroundPath(x1, z1, x2, z2, w = 2.6) {
   return m;
 }
 
+/* v250 : décor stylisé supplémentaire (lanternes runiques, arbres à étages, arches en ruine, rochers moussus,
+   cristaux décoratifs) + liserés colorés par altitude. Tout est fusionné dans le décor statique (aucun appel de rendu en plus),
+   sans collision : ce sont des éléments purement visuels placés près des bords. */
+const V250_T_DECK = 7.52, V250_S_DECK = 15.52; // hauteurs des terrasses et du sommet (miroir des constantes locales de buildIslandTiers)
+/* Correctif v250 : les 9 décors du Drive (3 par altitude), détourés, posés en sprites/billboards dans l'arène. */
+let driveDecorGroup = null;
+const driveDecorSprites = [];
+function buildDriveDecorSprites() {
+  driveDecorGroup = new THREE.Group(); driveDecorGroup.name = 'driveDecor'; scene.add(driveDecorGroup);
+  for (const d of DRIVE_DECOR) {
+    const path = `assets/drive/decor-cut/${d.file}.webp`;
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: driveTex(path), transparent: true, alphaTest: 0.18, depthWrite: false }));
+    const a = d.angle * Math.PI / 180, x = Math.cos(a) * d.radius, z = Math.sin(a) * d.radius;
+    spr.center.set(0.5, 0.02);
+    spr.position.set(x, LEVEL_Y[d.alt] + 0.05, z);
+    spr.scale.set(d.scale, d.scale, 1);
+    spr.renderOrder = 1; spr.castShadow = false;
+    driveDecorGroup.add(spr);
+    driveDecorSprites.push({ file: d.file, source: `assets/drive/decor/${d.file}.png`, spritePath: path, alt: d.alt, x: +x.toFixed(2), z: +z.toFixed(2), sprite: spr });
+  }
+}
+function buildV250Decor(drng) {
+  const T_DECK = V250_T_DECK, S_DECK = V250_S_DECK;
+  const mStone = mat(0x8b93b5, { flatShading: true }), mStoneDark = mat(0x5d6688, { flatShading: true });
+  const mTrunk = mat(0x6b4630, { flatShading: true });
+  const mLeafA = mat(0x2f9c74, { flatShading: true }), mLeafB = mat(0x49c48f, { flatShading: true }), mLeafC = mat(0x7be0b0, { flatShading: true });
+  const mRock = mat(0x566080, { flatShading: true }), mRockLight = mat(0x7a86a8, { flatShading: true }), mMoss = mat(0x4fae7a, { flatShading: true });
+  const mPost = mat(0x34465f), mCap = mat(0xd9ad5b, { flatShading: true });
+  const lanternCols = [0x6ff5d0, 0xc5a6ff, 0xffd27a];
+  const mOrb = lanternCols.map((c) => mat(c, { emissive: c, emissiveIntensity: 0.85 }));
+  const addLantern = (x, y, z, ci, h) => {
+    addMesh(staticEnvGroup, new THREE.CylinderGeometry(0.08, 0.13, h, 5), mPost, x, y + h / 2, z).castShadow = true;
+    addMesh(staticEnvGroup, new THREE.ConeGeometry(0.3, 0.26, 5), mCap, x, y + h + 0.06, z).castShadow = false;
+    const orb = addMesh(staticEnvGroup, GEO.octa, mOrb[ci], x, y + h + 0.42, z, 0.42, 0.62, 0.42); orb.castShadow = false;
+  };
+  // Lanternes le long des bords : cyan-vert aux jardins, violet aux terrasses, or au sommet.
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.22; addLantern(Math.cos(a) * 70.6, 0, Math.sin(a) * 70.6, 0, 2.3); }
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.14; addLantern(Math.cos(a) * 40.55, T_DECK, Math.sin(a) * 40.55, 1, 1.9); }
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + Math.PI / 4; addLantern(Math.cos(a) * 23.3, S_DECK, Math.sin(a) * 23.3, 2, 1.7); }
+  // Liserés lumineux colorés par altitude (lisibilité immédiate de l'étage).
+  const band = (r, y, col, rad) => { const m = addMesh(staticEnvGroup, new THREE.TorusGeometry(r, rad, 5, 72), mat(col, { emissive: col, emissiveIntensity: 0.55 }), 0, y, 0); m.rotation.x = Math.PI / 2; m.castShadow = false; };
+  band(71.1, 0.16, 0x4fe0b0, 0.20); band(41.7, T_DECK + 0.08, 0xb290ff, 0.15); band(24.72, S_DECK + 0.08, 0xffc866, 0.16);
+  // Arbres stylisés à deux étages de feuillage, près de la bordure des jardins.
+  for (const deg of [70, 112, 152, 200, 242, 286, 328]) {
+    const a = deg * Math.PI / 180, r = 67.9 + drng() * 1.1, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const h = 2.5 + drng() * 0.9;
+    addMesh(staticEnvGroup, new THREE.CylinderGeometry(0.26, 0.42, h, 6), mTrunk, x, h / 2, z);
+    addMesh(staticEnvGroup, new THREE.ConeGeometry(1.55, 2.5, 7), mLeafA, x, h + 0.85, z);
+    addMesh(staticEnvGroup, new THREE.ConeGeometry(1.15, 2.1, 7), mLeafB, x, h + 1.95, z).rotation.y = drng() * TAU;
+    addMesh(staticEnvGroup, new THREE.ConeGeometry(0.72, 1.5, 6), mLeafC, x, h + 2.95, z).rotation.y = drng() * TAU;
+    const fire = addMesh(staticEnvGroup, GEO.octa, mOrb[0], x + 0.5, h + 1.6, z + 0.35, 0.16, 0.24, 0.16); fire.castShadow = false;
+  }
+  // Arches en ruine (colonnes + linteau) sur le pourtour des jardins.
+  for (const deg of [95, 205, 315]) {
+    const a = deg * Math.PI / 180, r = 65.6, cx = Math.cos(a) * r, cz = Math.sin(a) * r;
+    const tx = -Math.sin(a), tz = Math.cos(a);
+    for (const s of [-1.5, 1.5]) {
+      addMesh(staticEnvGroup, new THREE.BoxGeometry(0.62, 3.4, 0.62), mStone, cx + tx * s, 1.7, cz + tz * s);
+      addMesh(staticEnvGroup, new THREE.BoxGeometry(0.82, 0.3, 0.82), mStoneDark, cx + tx * s, 0.15, cz + tz * s);
+      addMesh(staticEnvGroup, new THREE.BoxGeometry(0.82, 0.28, 0.82), mStoneDark, cx + tx * s, 3.5, cz + tz * s);
+    }
+    const lintel = addMesh(staticEnvGroup, new THREE.BoxGeometry(3.9, 0.5, 0.72), mStone, cx, 3.86, cz); lintel.rotation.y = -a;
+    const rune = addMesh(staticEnvGroup, GEO.octa, mOrb[0], cx, 3.86, cz, 0.34, 0.5, 0.34); rune.castShadow = false;
+  }
+  // Rochers moussus et amas de cristaux décoratifs.
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU + 0.35, r = 68.4 + drng() * 1.2, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const s = 0.7 + drng() * 0.7;
+    addMesh(staticEnvGroup, new THREE.DodecahedronGeometry(0.9, 0), i % 2 ? mRock : mRockLight, x, 0.55 * s, z, s, s * 0.8, s).rotation.y = drng() * TAU;
+    addMesh(staticEnvGroup, new THREE.DodecahedronGeometry(0.5, 0), mMoss, x + 0.35, 0.98 * s, z - 0.2, s, s * 0.5, s).rotation.y = drng() * TAU;
+  }
+  for (const [r, y, ci, n] of [[69.6, 0, 0, 6], [40.8, T_DECK, 1, 6], [23.7, S_DECK, 2, 4]]) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + 0.5 + ci * 0.3, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      for (let k = 0; k < 3; k++) {
+        const ox = (drng() - 0.5) * 0.8, oz = (drng() - 0.5) * 0.8, h = 0.5 + drng() * 0.8;
+        const c = addMesh(staticEnvGroup, GEO.octa, mOrb[ci], x + ox, y + h * 0.55, z + oz, 0.38, h, 0.38);
+        c.rotation.y = drng() * TAU; c.rotation.z = (drng() - 0.5) * 0.35; c.castShadow = false;
+      }
+    }
+  }
+}
+
 function buildEnvironment() {
   buildIslandTiers();
   RAMPS.forEach(buildRampMesh);
@@ -2028,6 +2318,13 @@ function buildEnvironment() {
   for (const [lx, ly, lz, lc, li, ld] of [[-33.5, 5.6, 0, 0x9fdcff, 240, 34], [16.75, 5.6, 29, 0x9fdcff, 240, 34], [16.75, 5.6, -29, 0x9fdcff, 240, 34], [0, 11.2, 0, 0xffd9a2, 300, 46]]) {
     const pl = new THREE.PointLight(lc, li, ld, 2); pl.position.set(lx, ly, lz); pl.castShadow = false; scene.add(pl);
   }
+
+  // v250 : couleurs franches par altitude (3 lampes sans ombre, une par étage) + décor stylisé supplémentaire.
+  for (const [lx, ly, lz, lc, li, ld] of [[-50, 5.5, 22, 0x63ffc4, 120, 52], [0, V250_T_DECK + 4.5, -34, 0xb18cff, 130, 44], [0, V250_S_DECK + 5.5, 0, 0xffd27a, 150, 30]]) {
+    const pl = new THREE.PointLight(lc, li, ld, 2); pl.position.set(lx, ly, lz); pl.castShadow = false; scene.add(pl);
+  }
+  buildV250Decor(drng);
+  buildDriveDecorSprites();
 
   mergeStaticEnvironment();
   buildFog();
@@ -2307,6 +2604,7 @@ let freezeBots = false; // captures/tests : fige l'IA des bots (mannequins)
 let fallingLances = [], beams = [], ultTimers = [], telegraphs = [];
 let offerMode = 'normal', offerGuardUntil = 0, armTimer = 0, flashTimer = 0;
 let pendingLevelUps = 0, pendingElemChoices = 0, currentOffer = [], killCount = 0, aliveCount = 20, playerRank = 20;
+let zombieMinions = [], zombieSummonCount = 0; // pouvoir du skin Nébuleuse mythique (3 petits zombies faibles toutes les 30 s)
 let nextEntityId = 1, nextPickupId = 1, crystalSpawnTimer = 0, gameSpeed = 1;
 let endStats = null, lastFrame = performance.now(), uiAccum = 0, minimapAccum = 0, lastHudSeconds = -1;
 /* Mesure de performance (dev / rapport) : temps par section de frame et i/s réels (rAF). */
@@ -2401,10 +2699,10 @@ const levelFactor = (e) => 1 + 0.12 * (e.level - 1);
 const powerScale = (e) => levelFactor(e) * (e.isPlayer ? 1 : ALT_MULT[e.alt]);
 // Ralentissement : slowMul est la vitesse résiduelle (0,65 = −35 % pour l'implosion de Gravité du joueur, 0,70 = −30 % pour ses brumes, 0,85 = −15 % sinon).
 function slowEntity(t, dur, mul) { if (dur >= t.slowTime || mul < t.slowMul) { t.slowTime = Math.max(t.slowTime, dur); t.slowMul = mul; } }
-const moveSpeedOf = (e) => (e.freeze > 0 ? 0 : (e.isPlayer ? 10.2 : TIERS[e.tier].speed) * (1 + Math.min(SPEED_CAP, e.b.speedPct + (e.isPlayer ? (e.gearDef?.speedPct || 0) + (e.charKey === 'aelis' ? 0.08 : 0) : 0)) + (e.relicT > 0 ? RELIC.buffSpeed : 0) + (e.isPlayer && (e.shrineHasteT || 0) > 0 ? 0.20 : 0)) * (e.slowTime > 0 ? (e.slowMul || 0.85) : 1) * (e.onRamp ? 0.86 : 1));
+const moveSpeedOf = (e) => (e.freeze > 0 ? 0 : (e.isPlayer ? 10.2 : TIERS[e.tier].speed) * V250.moveScale * (1 + Math.min(SPEED_CAP, e.b.speedPct + (e.isPlayer ? (e.gearDef?.speedPct || 0) + (e.charKey === 'aelis' ? 0.08 : 0) : 0)) + (e.relicT > 0 ? RELIC.buffSpeed : 0) + (e.isPlayer && (e.shrineHasteT || 0) > 0 ? 0.20 : 0)) * (e.slowTime > 0 ? (e.slowMul || 0.85) : 1) * (e.onRamp ? 0.86 : 1));
 /* Refonte session 1 : cadence = recharge de la combinaison équipée (réduite par la recharge, multipliée pour les bots). */
 const spellCooldownOf = (e) => botComboOf(e).cd;
-const getCastInterval = (e) => spellCooldownOf(e) * Math.max(0.35, 1 - playerFocusOf(e)) * (e.isPlayer ? 1 : BOT_CAST_MULT[e.tier]) / (e.frenzyTime > 0 ? 1 + clamp(e.b.frenzyPct, 0, FRENZY_CAP) : 1);
+const getCastInterval = (e) => spellCooldownOf(e) * Math.max(0.35, 1 - playerFocusOf(e)) * (e.isPlayer ? 1 : BOT_CAST_MULT[e.tier] * difficultyConfig().botCastMult) / (e.frenzyTime > 0 ? 1 + clamp(e.b.frenzyPct, 0, FRENZY_CAP) : 1);
 const getDashMax = (e) => Math.max(1.3, 3.6 * (1 - playerFocusOf(e)) * (1 - clamp(e.b.dashCdRed, 0, 0.5)) * (1 - (e.isPlayer && e.charKey === 'aelis' ? 0.20 : 0)));
 /* v147 : aimantation du joueur portée à 5,4 m (les cristaux visés par le marqueur à ~5 m sont attirés). */
 const pickupRadiusOf = (e) => (e.isPlayer ? 5.4 : 2.25) * (1 + (e.b.magnetPct || 0));
@@ -2543,6 +2841,21 @@ function _tint(hex, mul = 1, addHex = null, addK = 0) {
   if (addHex != null && addK) { const e = new THREE.Color(addHex); c.r += e.r * addK; c.g += e.g * addK; c.b += e.b * addK; }
   return c;
 }
+/* Correctif v250 : art des tenues du Drive appliqué sur le modèle existant du combattant.
+   Le corps 3D reste en place ; son maillage est remplacé visuellement par le sprite du skin (vue avant détourée),
+   et le sprite de l'armure équipée est dessiné par-dessus (renderOrder supérieur). Le bâton, l'orbe et l'anneau 3D restent. */
+function driveCharacterArt(e) {
+  const hatIt = e.isPlayer ? itemById(profile.equipped.hat) : (e.gear && e.gear.hat);
+  const armIt = e.isPlayer ? itemById(profile.equipped.armor) : (e.gear && e.gear.armor);
+  const eligible = (it) => !!(it && GEAR_FAMILIES[it.family] && GEAR_FAMILIES[it.family].chestOnly && DRIVE_SKIN_FAMILIES.includes(it.family));
+  const skinFam = eligible(hatIt) ? hatIt.family : null;
+  const armorFam = eligible(armIt) ? armIt.family : null;
+  return {
+    skinFam, armorFam,
+    skin: skinFam ? `assets/drive/skins/skin-${skinFam}-avant.webp` : null,
+    armor: armorFam ? `assets/drive/armures/armure-${armorFam}-avant.webp` : null
+  };
+}
 function createMageVisual(e) {
   const isPlayer = e.isPlayer;
   const tier = TIERS[e.tier] || TIERS.novice;
@@ -2551,6 +2864,18 @@ function createMageVisual(e) {
     if (isPlayer) { const it = itemById(profile.equipped[slot]); return it ? GEAR_RARITIES[it.rarity].color : fallback; }
     return e.gear ? GEAR_RARITIES[e.gear[slot].rarity].color : fallback;
   };
+  // v250 : lecture en partie de l'équipement porté — chaque pièce (arme, armure, chapeau) garde la couleur de sa rareté
+  // et reçoit la couleur + une forme propre à sa famille, pour voir d'un coup d'œil ce que porte le combattant.
+  const gearFamKey = (slot) => {
+    if (isPlayer) { const it = itemById(profile.equipped[slot]); return it && GEAR_FAMILIES[it.family] ? it.family : null; }
+    return e.gear && e.gear[slot] && GEAR_FAMILIES[e.gear[slot].family] ? e.gear[slot].family : null;
+  };
+  const gearFamCol = (slot, fallback) => { const k = gearFamKey(slot); return k ? GEAR_FAMILIES[k].color : new THREE.Color(fallback).getHex(); };
+  const gearFamVar = (slot) => { const k = gearFamKey(slot); return k ? ((GEAR_FAMILY_KEYS.indexOf(k) % 5) + 5) % 5 : 0; };
+  const armorFamCol = gearFamCol('armor', gearCol('armor', '#8d8271'));
+  const hatFamCol = gearFamCol('hat', gearCol('hat', '#8d8271'));
+  const weaponFamCol = gearFamCol('weapon', gearCol('weapon', '#8d8271'));
+  const weaponVar = gearFamVar('weapon'), hatVar = gearFamVar('hat'), armorVar = gearFamVar('armor');
   // Refonte session 3 : la robe et le chapeau d'un bot prennent la couleur de son élément dominant (lisible de loin),
   // teintée par son rang ; le bâton et l'anneau au sol portent aussi l'élément.
   const domKey = isPlayer ? null : dominantElemOf(e);
@@ -2568,7 +2893,8 @@ function createMageVisual(e) {
   const cRobe = _tint(primary, 1.045), cHat = _tint(hatCol, 1.045), cArmor = _tint(armorCol, 1.07);
   const cAccent = _tint(accentCol, 1.30), cGold = _tint(0xffc65d, 1, 0x9c5d12, 0.17);
   const cDark = _tint(darkCol), cFace = _tint(faceCol), cGem = _tint(armorCol, 1.55), cEye = _tint(0xfff2bd, 1.35);
-  const cShaft = _tint(weaponCol, 0.55), cWeapon = isPlayer ? _tint(weaponCol) : _tint(domHex, 1.18), cWeaponRing = isPlayer ? _tint(weaponCol, 1.055) : _tint(domHex, 1.4);
+  const cArmorFam = _tint(armorFamCol, 1.24), cHatBand = _tint(hatFamCol, 1.32), cWeaponFam = _tint(weaponFamCol, 1.22);
+  const cShaft = _tint(weaponCol, 0.55), cWeapon = isPlayer ? _tint(weaponCol) : _tint(domHex, 1.18), cWeaponRing = _tint(weaponFamCol, 1.3);
   const g = new THREE.Group();
   const body = new THREE.Group();
   g.add(body);
@@ -2578,18 +2904,27 @@ function createMageVisual(e) {
     { geo: ACTOR_GEO.belt, col: cDark, y: 0.92 },
     { geo: ACTOR_GEO.chestTrim, col: cAccent, y: 1.48 },
     { geo: ACTOR_GEO.armorPlate, col: cArmor, y: 1.42, z: 0.42 },
-    { geo: GEO.ico1, col: cArmor, x: -0.72, y: 1.72, z: 0.02, sx: 1.15, sy: 0.8, sz: 1.15 },
-    { geo: GEO.ico1, col: cArmor, x: 0.72, y: 1.72, z: 0.02, sx: 1.15, sy: 0.8, sz: 1.15 },
+    // Cape dorsale dans la couleur de la famille d'armure (la plaque garde la couleur de rareté).
+    { geo: GEO.box, col: cArmorFam, y: 1.26, z: -0.44, sx: 0.98, sy: 1.22, sz: 0.12, rx: 0.14 },
+    { geo: GEO.ico1, col: cArmorFam, x: -0.72, y: 1.72, z: 0.02, sx: 1.15, sy: 0.8, sz: 1.15 },
+    { geo: GEO.ico1, col: cArmorFam, x: 0.72, y: 1.72, z: 0.02, sx: 1.15, sy: 0.8, sz: 1.15 },
     { geo: GEO.octa, col: cGem, x: -0.72, y: 1.74, z: 0.38, sx: 0.22, sy: 0.34, sz: 0.22 },
     { geo: GEO.octa, col: cGem, x: 0.72, y: 1.74, z: 0.38, sx: 0.22, sy: 0.34, sz: 0.22 },
-    { geo: GEO.octa, col: cAccent, y: 1.42, z: 0.56, sx: 0.26, sy: 0.38, sz: 0.16 },
+    { geo: GEO.octa, col: cArmorFam, y: 1.42, z: 0.56, sx: 0.26, sy: 0.38, sz: 0.16 },
+    ...(armorVar === 1 ? [{ geo: GEO.box, col: cArmorFam, y: 1.68, z: -0.22, sx: 1.5, sy: 0.18, sz: 0.34, rz: 0 }] : []),
+    ...(armorVar === 2 ? [{ geo: ACTOR_GEO.chestTrim, col: cArmorFam, y: 1.32, z: -0.04, sx: 1.08, sy: 0.5, sz: 1.08 }] : []),
+    ...(armorVar === 3 ? [{ geo: GEO.octa, col: cArmorFam, x: -0.5, y: 1.5, z: 0.34, sx: 0.22, sy: 0.22, sz: 0.16 }, { geo: GEO.octa, col: cArmorFam, x: 0.5, y: 1.5, z: 0.34, sx: 0.22, sy: 0.22, sz: 0.16 }] : []),
+    ...(armorVar === 4 ? [{ geo: ACTOR_GEO.belt, col: cArmorFam, y: 1.28, sx: 1.12, sy: 0.7, sz: 1.12 }] : []),
     { geo: GEO.sphere, col: cFace, y: 1.98, sx: 0.72, sy: 0.72, sz: 0.72 },
     { geo: ACTOR_GEO.mask, col: cDark, y: 2.0, z: 0.28 },
     { geo: GEO.sphere, col: cEye, x: -0.11, y: 2.0, z: 0.36, sx: 0.085, sy: 0.07, sz: 0.05 },
     { geo: GEO.sphere, col: cEye, x: 0.11, y: 2.0, z: 0.36, sx: 0.085, sy: 0.07, sz: 0.05 },
-    { geo: ACTOR_GEO.hatBrim, col: cHat, y: 2.3 },
-    { geo: ACTOR_GEO.hatCone, col: cHat, x: 0.04, y: 2.86, rz: -0.12 },
-    { geo: ACTOR_GEO.hatRing, col: cAccent, y: 2.42, rx: Math.PI / 2 }
+    { geo: ACTOR_GEO.hatBrim, col: cHat, y: 2.3, sx: hatVar === 1 ? 1.22 : 1, sz: hatVar === 1 ? 1.22 : 1 },
+    { geo: ACTOR_GEO.hatCone, col: cHat, x: 0.04, y: hatVar === 1 ? 2.64 : hatVar === 4 ? 3.04 : 2.86, rz: -0.12, sy: hatVar === 1 ? 0.62 : hatVar === 4 ? 1.22 : 1, sx: hatVar === 4 ? 0.68 : 1, sz: hatVar === 4 ? 0.68 : 1 },
+    { geo: ACTOR_GEO.hatRing, col: cHatBand, y: 2.42, rx: Math.PI / 2, sx: hatVar === 2 ? 1.2 : 1, sz: hatVar === 2 ? 1.2 : 1 },
+    ...(hatVar === 2 ? [{ geo: ACTOR_GEO.crownBase, col: cHatBand, y: 2.44, sx: 0.98, sy: 0.8, sz: 0.98 }] : []),
+    ...(hatVar === 3 ? [{ geo: ACTOR_GEO.staffCone, col: cHatBand, x: 0.24, y: 2.66, z: -0.06, rz: -0.95, sx: 1.1, sy: 1.1, sz: 1.1 }, { geo: ACTOR_GEO.staffCone, col: cHatBand, x: -0.22, y: 2.72, z: 0.06, rz: 0.8, sx: 1.05, sy: 1.05, sz: 1.05 }] : []),
+    ...(hatVar === 4 ? [{ geo: ACTOR_GEO.hatRing, col: cHatBand, y: 3.2, rx: Math.PI / 2, sx: 0.82, sy: 0.82, sz: 0.82 }] : [])
   ];
   if (e.tier === 'legende') {
     bodyParts.push({ geo: ACTOR_GEO.crownBase, col: cGold, y: 2.62 });
@@ -2599,14 +2934,35 @@ function createMageVisual(e) {
   const actorMat = ACTOR_LIT_MAT.clone();
   const bodyMesh = new THREE.Mesh(mergeActorParts(bodyParts), actorMat); markShared(bodyMesh.geometry);
   bodyMesh.castShadow = true; bodyMesh.receiveShadow = true; body.add(bodyMesh);
+  const driveArt = driveCharacterArt(e);
+  if (driveArt.skin) {
+    bodyMesh.visible = false; // le skin du Drive remplace le corps primitif ; le reste du modèle 3D est conservé
+    const skinSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: driveTex(driveArt.skin), transparent: true, alphaTest: 0.12, depthWrite: false }));
+    skinSpr.position.set(0, DRIVE_SKIN_SPRITE.y, 0); skinSpr.scale.set(DRIVE_SKIN_SPRITE.s, DRIVE_SKIN_SPRITE.s, 1); skinSpr.renderOrder = 2; skinSpr.castShadow = false;
+    body.add(skinSpr);
+    let armorSpr = null;
+    if (driveArt.armor) {
+      const cfg = DRIVE_ARMOR_ART[driveArt.armorFam] || { y: 1.6, s: 2.35 };
+      armorSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: driveTex(driveArt.armor), transparent: true, alphaTest: 0.12, depthWrite: false, depthTest: false }));
+      armorSpr.position.set(0, cfg.y, 0.02); armorSpr.scale.set(cfg.s, cfg.s, 1); armorSpr.renderOrder = 8; armorSpr.castShadow = false;
+      body.add(armorSpr);
+    }
+    g.userData.driveArt = { skin: driveArt.skin, armor: driveArt.armor, skinFam: driveArt.skinFam, armorFam: driveArt.armorFam, skinSpr, armorSpr };
+  }
   // Bâton : tige + anneau + pointe fusionnés ; orbe et halo séparés (animés).
   const staff = new THREE.Group();
   staff.position.set(0.74, 0.86, 0.14); staff.rotation.z = -0.12;
-  const staffMesh = new THREE.Mesh(mergeActorParts([
+  const staffParts = [
     { geo: ACTOR_GEO.staffShaft, col: cShaft, y: 0.95 },
-    { geo: ACTOR_GEO.staffRing, col: cWeaponRing, y: 2.02, rx: Math.PI / 2 },
+    { geo: ACTOR_GEO.staffRing, col: cWeaponRing, y: 2.02, rx: Math.PI / 2, sx: weaponVar === 4 ? 1.3 : 1, sy: weaponVar === 4 ? 1.3 : 1, sz: weaponVar === 4 ? 1.3 : 1 },
     { geo: ACTOR_GEO.staffCone, col: cWeapon, y: 1.72 }
-  ]), actorMat); markShared(staffMesh.geometry);
+  ];
+  // Forme propre à la famille d'arme : anneau double, trident, cristal ou croissant.
+  if (weaponVar === 1) staffParts.push({ geo: ACTOR_GEO.staffRing, col: cWeaponFam, y: 2.02, rx: Math.PI / 2, ry: Math.PI / 2, sx: 0.84, sy: 0.84, sz: 0.84 });
+  if (weaponVar === 2) staffParts.push({ geo: ACTOR_GEO.staffCone, col: cWeaponFam, x: -0.2, y: 1.86, z: 0.02, sy: 0.78 }, { geo: ACTOR_GEO.staffCone, col: cWeaponFam, x: 0.2, y: 1.86, z: -0.02, sy: 0.78 });
+  if (weaponVar === 3) staffParts.push({ geo: GEO.octa, col: cWeaponFam, y: 2.3, sx: 0.92, sy: 1.3, sz: 0.92 });
+  if (weaponVar === 4) staffParts.push({ geo: ACTOR_GEO.staffCone, col: cWeaponFam, y: 2.08, x: 0.16, sy: 1.05, rz: -0.5 }, { geo: ACTOR_GEO.staffCone, col: cWeaponFam, y: 2.08, x: -0.16, sy: 1.05, rz: 0.5 });
+  const staffMesh = new THREE.Mesh(mergeActorParts(staffParts), actorMat); markShared(staffMesh.geometry);
   staffMesh.castShadow = true; staffMesh.receiveShadow = true; staff.add(staffMesh);
   const orbCol = isPlayer ? accentCol : domHex;
   const orbS = isPlayer ? 1 : 1.3;
@@ -2614,6 +2970,7 @@ function createMageVisual(e) {
   orb.position.set(0, 2.22, 0); orb.scale.set(orbS, orbS * 1.5, orbS); orb.castShadow = false; orb.receiveShadow = false; staff.add(orb);
   const orbGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: orbCol, transparent: true, opacity: isPlayer ? 0.5 : 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
   orbGlow.position.set(0, 2.22, 0); orbGlow.scale.set(isPlayer ? 1.5 : 2.3, isPlayer ? 1.5 : 2.3, 1); staff.add(orbGlow);
+  staff.visible = !driveArt.skin; // le skin du Drive dessine déjà son arme : pas de bâton 3D en double
   body.add(staff);
   // Couronne pour la Légende
   if (e.tier === 'legende') {
@@ -2657,7 +3014,7 @@ function createMageVisual(e) {
     g.add(iceBlock);
   }
   // Flash de coup
-  g.userData = { body, bodyMesh, staff, staffMesh, orb, orbGlow, groundRing, bubble, bodyMat: actorMat, iceBlock, iceCrackMat };
+  g.userData = { body, bodyMesh, staff, staffMesh, orb, orbGlow, groundRing, bubble, bodyMat: actorMat, iceBlock, iceCrackMat, driveArt: g.userData.driveArt || null };
   g.scale.setScalar(1.14); // personnages plus grands et lisibles en vue du dessus
   actorsGroup.add(g);
   // Ombre au sol (blob) sous chaque personnage : permet de lire son altitude et sa position au sol.
@@ -2681,13 +3038,14 @@ function createCombatantBase(id, name, isPlayer, spell, tierKey) {
     upCount: {}, up: makeUpState(), b: makeBonusState(), bonusStacks: {}, frenzyTime: 0, pendingLevelUps: 0, satHits: new Map(), satMeshes: [],
     ult: null, ultCd: 0, ultActiveT: 0, secondWind: false, secondWindUsed: false, healWindowT: 0, healWindowUsed: 0, levelTimes: {},
     airY: 0, jumpV: 0, grounded: true, maxAltReached: 0, reactT: 0,
+    bonusDmgPct: 0, bonusHpPct: 0, closeDmgPct: 0, poisonBonusPct: 0, bonusProjSpeedPct: 0,
     mesh: null, visual: null, colorCss: '#ffffff', ai: null, np: null
   };
 }
 
 function recalcMaxHp(e, healFrac = 0) {
   const old = e.maxHp;
-  const base = e.isPlayer ? PLAYER_BASE_HP * (1 + (e.gearDef?.hpPct || 0)) : BOT_BASE_HP * (BOT_TIER_HP[e.tier] || 1);
+  const base = e.isPlayer ? PLAYER_BASE_HP * (1 + (e.gearDef?.hpPct || 0) + (e.bonusHpPct || 0)) : BOT_BASE_HP * (BOT_TIER_HP[e.tier] || 1) * difficultyConfig().botHpMult;
   e.maxHp = Math.round(base * powerScale(e));
   if (e.alive) {
     e.hp = clamp(e.hp + Math.max(0, e.maxHp - old) + healFrac * e.maxHp, 1, e.maxHp);
@@ -2773,8 +3131,10 @@ function createPlayerEntity(spellKey) {
   p.slot3Unlocked = false; p.selectedSlot3 = false; p.relicT = 0; p.tempShield = 0; p.tempShieldT = 0; p.launchT = 0;
   p.shrineFuryT = 0; p.shrineHasteT = 0;
   p.fireTimer = 0; p.dashCharges = 1; p.dashCdMax = 3.6;
-  // Équipement et personnage choisis dans le menu : bonus plafonnés.
+  p.bonusDmgPct = 0; p.bonusHpPct = 0; p.closeDmgPct = 0; p.poisonBonusPct = 0; p.bonusProjSpeedPct = 0;
+  // Équipement et personnage choisis dans le menu : bonus et pouvoirs de skin (rareté = puissance).
   p.gearDef = computeGearBonuses(); p.charKey = playerCharacterKey();
+  p.zombieT = 0; p.zombieActive = playerHasZombieSkin(); p.zombieSummons = 0;
   refreshSpellDerived(p);
   p.dashCdMax = getDashMax(p); p.dashCharges = p.b.dashMaxCharges || 1;
   if (p.gearDef.shieldCap > 0) { p.b.shieldCap += p.gearDef.shieldCap; p.b.shieldRechargeTime = 8; p.shield = p.b.shieldCap; }
@@ -2788,15 +3148,24 @@ function createPlayerEntity(spellKey) {
   return p;
 }
 
-/* Équipement des bots : visible par rareté (gris, bleu, violet, orange, rouge). */
-function botGearFor(def) {
-  const famIdx = ((def.level || 1) + (def.alt || 0)) % 3;
-  const family = ['obsidian', 'spores', 'gravity'][famIdx];
-  if (def.tier === 'novice') return { weapon: { rarity: 0, family }, armor: { rarity: 0, family }, hat: { rarity: 0, family } };
-  if (def.tier === 'adepte') return { weapon: { rarity: 1, family }, armor: { rarity: def.alt >= 1 ? 1 : 0, family }, hat: { rarity: 1, family } };
-  if (def.tier === 'champion') return { weapon: { rarity: def.level >= 8 ? 3 : 2, family }, armor: { rarity: 2, family }, hat: { rarity: 2, family } };
-  return { weapon: { rarity: 4, family }, armor: { rarity: 3, family }, hat: { rarity: 3, family } };
+/* Équipement des bots : entièrement contrôlé par difficultyLevel (rareté max, ensemble complet autorisé ou non). */
+function botGearFor(def, botId = 0) {
+  const cfg = difficultyConfig();
+  const fams = ['obsidian', 'spores', 'gravity'];
+  const tier = botTierForDifficulty(def.tier);
+  const maxR = Math.max(0, Math.min(4, cfg.maxGearRarity));
+  const rawW = tier === 'novice' ? 0 : tier === 'adepte' ? 1 : tier === 'champion' ? ((def.level || 0) >= 8 ? 3 : 2) : 4;
+  const rawA = tier === 'novice' ? 0 : tier === 'adepte' ? ((def.alt || 0) >= 1 ? 1 : 0) : tier === 'champion' ? 2 : 3;
+  const rawH = rawA;
+  if (cfg.allowFullSet) {
+    const family = fams[(botId + (def.level || 0)) % 3];
+    return { weapon: { rarity: Math.min(rawW, maxR), family }, armor: { rarity: Math.min(rawA, maxR), family }, hat: { rarity: Math.min(rawH, maxR), family } };
+  }
+  // Pas d'ensemble complet : les 3 pièces viennent de familles différentes.
+  return { weapon: { rarity: Math.min(rawW, maxR), family: fams[botId % 3] }, armor: { rarity: Math.min(rawA, maxR), family: fams[(botId + 1) % 3] }, hat: { rarity: Math.min(rawH, maxR), family: fams[(botId + 2) % 3] } };
 }
+let botSpawnCounter = 0;
+function botIntentForSlot(slot) { const k = ((slot % 19) + 19) % 19; return k < 5 ? 'summit' : k < 12 ? 'terrace' : 'garden'; }
 
 function addNameplate(e) {
   const tier = TIERS[e.tier] || TIERS.novice;
@@ -2822,26 +3191,29 @@ function addNameplate(e) {
 
 function createBotEntity(def) {
   const id = nextEntityId++;
-  const b = createCombatantBase(id, def.name, false, def.combo, def.tier);
+  const tierKey = botTierForDifficulty(def.tier);
+  const b = createCombatantBase(id, def.name, false, def.combo, tierKey);
   // Vague 242 : tous les bots suivent la même progression que le joueur (niveau 0, choix d'élément aux niveaux 1, 4, 7).
   b.elemPlan = (COMBOS[def.combo].triple || COMBOS[def.combo].pair).slice(); b.targetComboKey = def.combo;
   b.comboKey = 'base'; b.loadout = [];
-  // v241 : tous les bots, même les champions et la Légende, commencent à l'altitude 0 (en bas).
-  const spawnAlt = 0;
+  // v250 : répartition par intention dès le départ — 5 au sommet (coffre), 7 au deuxième étage, 7 en bas (cristaux).
+  const intent = botIntentForSlot(botSpawnCounter++);
+  const spawnAlt = intent === 'summit' ? 2 : intent === 'terrace' ? 1 : 0;
   b.level = 0; b.alt = spawnAlt; b.baseLevel = 0; b.maxAltReached = spawnAlt;
   const sp = findSpawnPoint(spawnAlt, { avoidPlayer: true });
   b.x = sp.x; b.z = sp.z; b.y = LEVEL_Y[spawnAlt];
-  b.gear = botGearFor(def);
+  b.gear = botGearFor(def, id);
   createMageVisual(b);
-  b.maxHp = Math.round(BOT_BASE_HP * (BOT_TIER_HP[b.tier] || 1) * powerScale(b)); b.hp = b.maxHp;
+  b.maxHp = Math.round(BOT_BASE_HP * (BOT_TIER_HP[b.tier] || 1) * difficultyConfig().botHpMult * powerScale(b)); b.hp = b.maxHp;
   b.fireTimer = rand(1.8, 3.4); b.portalCd = rand(1.5, 3.5); b.dashCd = rand(1, 3);
   b.aimX = 0; b.aimZ = 0;
-  const tier = TIERS[def.tier];
-  b.persona = def.tier === 'legende' ? 'prudent' : BOT_PERSONA_ORDER[(id - 2) % 3];
+  const tier = TIERS[tierKey];
+  b.persona = tierKey === 'legende' ? 'prudent' : BOT_PERSONA_ORDER[(id - 2) % 3];
+  b.spawnIntent = intent;
   b.ai = {
-    think: rand(1.0, 2.2), targetId: null, lastTargetId: null, reactT: 0, goal: 'crystal', goalX: sp.x, goalZ: sp.z, strafeDir: grandom() < 0.5 ? -1 : 1,
+    think: rand(0.4, 1.2), targetId: null, lastTargetId: null, reactT: 0, goal: intent === 'summit' ? 'chest' : 'crystal', goalX: sp.x, goalZ: sp.z, strafeDir: grandom() < 0.5 ? -1 : 1,
     strafeT: rand(0.6, 1.6), wanderT: 0, dashCheckT: 0, retreatT: 0, climbT: 0, inaccuracy: tier.inaccuracy, aggr: tier.aggression, dashChance: tier.dashChance,
-    lastGoalX: sp.x, lastGoalZ: sp.z, stuckT: 0, rampId: null,
+    lastGoalX: sp.x, lastGoalZ: sp.z, stuckT: 0, rampId: null, spawnIntent: intent,
     persona: b.persona, trackX: null, trackZ: null, lastSeenX: null, lastSeenZ: null, lastSeenT: -99, gardenSince: null, underSince: null
   };
   b.mesh.position.set(b.x, b.y, b.z);
@@ -2849,6 +3221,73 @@ function createBotEntity(def) {
   return b;
 }
 
+/* ---------- Pouvoir du skin le plus fort : Nébuleuse mythique (chapeau) ----------
+   Toutes les 30 s : 3 petits zombies faibles apparaissent autour du joueur, vont vers la cible la plus proche et l'attaquent.
+   Uniquement ce skin : ce n'est pas une carte bonus et aucun autre skin ne l'obtient. */
+const ZOMBIE_POWER_PERIOD = 30, ZOMBIE_COUNT = 3, ZOMBIE_DMG = 4, ZOMBIE_SPEED = 5.4, ZOMBIE_LIFE = 18, ZOMBIE_ATK_CD = 1.1, ZOMBIE_RANGE = 1.6;
+function playerHasZombieSkin() {
+  const it = itemById(profile.equipped.hat);
+  return !!(it && it.family === 'nebuleuse' && it.rarity === 4);
+}
+function summonNebuleuseZombies() {
+  if (!player || !player.alive) return 0;
+  const texPath = 'assets/drive/zombies/zombie-nebuleuse-avant.webp';
+  let n = 0;
+  for (let i = 0; i < ZOMBIE_COUNT; i++) {
+    const a = player.facing + 0.7 + i * (TAU / ZOMBIE_COUNT);
+    const rawX = player.x + Math.cos(a) * 2.0, rawZ = player.z + Math.sin(a) * 2.0;
+    const safe = pushOutObstacles(player.alt, rawX, rawZ, 0.45);
+    const mat = new THREE.SpriteMaterial({ map: driveTex(texPath), transparent: true, alphaTest: 0.12, depthWrite: false });
+    const spr = new THREE.Sprite(mat);
+    spr.scale.set(1.45, 1.45, 1); spr.renderOrder = 2;
+    spr.position.set(safe.x, LEVEL_Y[player.alt] + 0.95, safe.z);
+    actorsGroup.add(spr);
+    zombieMinions.push({ mesh: spr, x: safe.x, z: safe.z, alt: player.alt, life: ZOMBIE_LIFE, atk: 0.25, phase: a, targetId: null, hitT: 0, spawnT: 0 });
+    n++;
+  }
+  zombieSummonCount++;
+  spawnRing(player.x, LEVEL_Y[player.alt] + 0.14, player.z, 0xd5a6ff, 0.5, 3.4, 0.5, { opacity: 0.85 });
+  sfx('portal');
+  showToast('Nébuleuse : 3 petits zombies invoqués !', 'violet');
+  return n;
+}
+function updateNebuleuseZombies(dt) {
+  if (!player || !player.alive) return;
+  if (player.zombieActive) {
+    player.zombieT = (player.zombieT || 0) + dt;
+    if (player.zombieT >= ZOMBIE_POWER_PERIOD) { player.zombieT -= ZOMBIE_POWER_PERIOD; summonNebuleuseZombies(); }
+  }
+  for (let i = zombieMinions.length - 1; i >= 0; i--) {
+    const z = zombieMinions[i];
+    z.life -= dt; z.atk -= dt; z.spawnT += dt; z.hitT = Math.max(0, z.hitT - dt);
+    if (z.life <= 0) { if (z.mesh.parent) z.mesh.parent.remove(z.mesh); if (z.mesh.material) z.mesh.material.dispose(); zombieMinions.splice(i, 1); continue; }
+    let best = null, bd = 1e9;
+    for (const b of bots) {
+      if (!b.alive || b._dummy || b.alt !== z.alt) continue;
+      const d = dist2d(z.x, z.z, b.x, b.z);
+      if (d < bd) { bd = d; best = b; }
+    }
+    let tx, tz, target = null;
+    if (best) { tx = best.x; tz = best.z; target = best; z.targetId = best.id; } else { tx = player.x - Math.cos(z.phase) * 2.2; tz = player.z - Math.sin(z.phase) * 2.2; z.targetId = null; }
+    const dx = tx - z.x, dz = tz - z.z, d = Math.hypot(dx, dz);
+    if (target && d <= ZOMBIE_RANGE) {
+      if (z.atk <= 0) {
+        z.atk = ZOMBIE_ATK_CD;
+        applyDamage(target, ZOMBIE_DMG, player, { kind: 'zombie' });
+        z.hitT = 0.18;
+        spawnRing(target.x, LEVEL_Y[target.alt] + 1.0, target.z, 0x9dffc0, 0.2, 1.3, 0.28, { opacity: 0.8 });
+      }
+    } else if (d > 0.15) {
+      const step = Math.min(d, ZOMBIE_SPEED * dt);
+      const safe = pushOutObstacles(z.alt, z.x + (dx / d) * step, z.z + (dz / d) * step, 0.4);
+      z.x = safe.x; z.z = safe.z;
+    }
+    const hop = Math.abs(Math.sin(gameTime * 8 + z.phase)) * 0.12;
+    z.mesh.position.set(z.x, LEVEL_Y[z.alt] + 0.95 + hop, z.z);
+    const sc = (0.35 + 0.65 * Math.min(1, z.spawnT / 0.28)) * (z.hitT > 0 ? 1.16 : 1);
+    z.mesh.scale.set(1.45 * sc, 1.45 * sc, 1);
+  }
+}
 function syncSatellites(e) {
   if (!e) return;
   if (e.satMeshes) for (const s of e.satMeshes) { disposeObject3D(s.group); if (s.group.parent) s.group.parent.remove(s.group); }
@@ -3031,6 +3470,7 @@ function resetSession() {
   for (const im of beamInstances) im.count = 0;
   // Les satellites des bots sont rattachés aux entités : on vide aussi leurs listes.
   if (combatants) for (const c of combatants) c.satMeshes = [];
+  zombieMinions = []; zombieSummonCount = 0; // leurs sprites sont dans actorsGroup, vidé juste au-dessus
   dom.nameplates.innerHTML = '';
   dom.toasts.innerHTML = '';
   discoveredCombos.clear(); objectiveChest = false;
@@ -3041,7 +3481,7 @@ function resetSession() {
   xpStats = { crystals: 0, crystalXp: 0, kills: 0, killXp: 0, chests: 0, chestXp: 0, otherXp: 0 };
   combatants = []; bots = []; player = null;
   gameTime = 0; killCount = 0; aliveCount = 20; playerRank = 20; pendingLevelUps = 0; pendingElemChoices = 0; currentOffer = [];
-  nextEntityId = 1; nextPickupId = 1; crystalSpawnTimer = 0; endStats = null;
+  nextEntityId = 1; nextPickupId = 1; botSpawnCounter = 0; crystalSpawnTimer = 0; endStats = null;
   if (dom.levelCards) dom.levelCards.classList.add('hidden');
   if (dom.talentCards) { dom.talentCards.innerHTML = ''; dom.talentCards.classList.remove('arming'); }
   if (dom.steamOverlay) dom.steamOverlay.classList.remove('show');
@@ -3073,6 +3513,7 @@ function resetSession() {
   for (const t of TRAPS) { t.cd = 0; }
   for (const tm of TRAP_MESHES) { tm.flash = 0; tm.group.scale.setScalar(1); }
   dom.mistEdge.classList.remove('outside'); dom.vignette.classList.remove('low'); dom.pulseAlert.classList.remove('show');
+  photoZoom = 1; photoCentered = false;
   input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.power = false; input.powerPending = false; input.joyX = 0; input.joyY = 0; input.joyId = null; input.aiming = false;
   input.aimJoyId = null; input.aimJoyX = 0; input.aimJoyY = 0; input.aimFiring = false; camState.topReady = false; camState.yaw = Math.PI; camState.pitch = 0; camState.aimBlend = 0;
   dom.joystickKnob.style.transform = 'translate(0px, 0px)'; dom.btnFire.classList.remove('pressed');
@@ -3236,10 +3677,16 @@ function flashScreen(kind = 'gold') {
   flashTimer = setTimeout(() => { el.className = ''; }, 950);
 }
 
-function gainXp(e, amount, source = null) {
-  if (!e || !e.alive || amount <= 0) return;
-  if (e.isPlayer) amount *= XP_PLAYER_MULT * (1 + clamp((e.gearDef?.xpPct || 0) + (e.charKey === 'pip' ? 0.06 : 0), 0, 0.4));
-  else amount *= 0.62;
+function playerXpMult(e) { return XP_PLAYER_MULT * (1 + clamp((e.gearDef?.xpPct || 0) + (e.charKey === 'pip' ? 0.06 : 0), 0, 0.4)); }
+/* Correctif v250 : gainXp accepte un montant déjà final (opts.final) pour que le montant affiché au kill
+   soit exactement celui crédité. Retourne le montant crédité (avant conversion en niveaux). */
+function gainXp(e, amount, source = null, opts = {}) {
+  if (!e || !e.alive || amount <= 0) return 0;
+  if (!opts.final) {
+    if (e.isPlayer) amount *= playerXpMult(e);
+    else amount *= 0.62;
+  }
+  const credited = amount;
   if (e.isPlayer) {
     if (source === 'crystal') { xpStats.crystals++; xpStats.crystalXp += amount; }
     else if (source === 'kill') { xpStats.kills++; xpStats.killXp += amount; }
@@ -3273,6 +3720,7 @@ function gainXp(e, amount, source = null) {
       if (e.np) e.np.lvl.textContent = `Nv ${e.level}`;
     }
   }
+  return credited;
 }
 /* Vague 242 : même progression pour les bots — 1er élément au niveau 1, 2e au niveau 4, 3e au niveau 7 ; bonus ailleurs. */
 function botProgressOnLevel(b, lv) {
@@ -3363,34 +3811,36 @@ function makeHealCard(p, exclude, allowDup = false, suffix = '') {
   exclude.add(id);
   return card;
 }
+/* v250 — Cartes de niveau classiques : une image, un nom court, un chiffre. Rien d'autre. */
+const V250_BONUS_CARDS = [
+  { key: 'poison', name: 'Dégâts de poison', value: '+12 %', icon: driveBonusIcon('poison'), detail: 'Dégâts de poison +12 %' },
+  { key: 'melee', name: 'Corps à corps', value: '+15 %', icon: driveBonusIcon('melee'), detail: 'Dégâts à moins de 6,5 m +15 %' },
+  { key: 'hp', name: '+PV max', value: '+12 %', icon: driveBonusIcon('hp'), detail: 'PV maximum +12 %' },
+  { key: 'dmg', name: '+Dégâts', value: '+8 %', icon: driveBonusIcon('dmg'), detail: 'Tous les dégâts +8 %' },
+  { key: 'projSpeed', name: 'Projectiles rapides', value: '+10 %', icon: driveBonusIcon('projSpeed'), detail: 'Vitesse des projectiles +10 %' },
+  { key: 'cooldown', name: 'Recharge réduite', value: '−8 %', icon: driveBonusIcon('cooldown'), detail: 'Recharge des sorts −8 %' },
+  { key: 'speed', name: '+Vitesse', value: '+6 %', icon: driveBonusIcon('speed'), detail: 'Vitesse de déplacement +6 %' }
+];
+function applyV250Bonus(p, key) {
+  if (!p) return false;
+  if (key === 'poison') p.poisonBonusPct = (p.poisonBonusPct || 0) + 0.12;
+  else if (key === 'melee') p.closeDmgPct = (p.closeDmgPct || 0) + 0.15;
+  else if (key === 'hp') { p.bonusHpPct = (p.bonusHpPct || 0) + 0.12; recalcMaxHp(p, 0.10); }
+  else if (key === 'dmg') p.bonusDmgPct = (p.bonusDmgPct || 0) + 0.08;
+  else if (key === 'projSpeed') p.bonusProjSpeedPct = (p.bonusProjSpeedPct || 0) + 0.10;
+  else if (key === 'cooldown') p.b.focusPct = Math.min(FOCUS_CAP, p.b.focusPct + 0.08);
+  else if (key === 'speed') p.b.speedPct = Math.min(SPEED_CAP, p.b.speedPct + 0.06);
+  else return false;
+  p.dashCdMax = getDashMax(p);
+  return true;
+}
 function buildTalentOffer(p) {
-  const cards = [], ids = new Set();
-  const lv = p.level;
-  // Pouvoir majeur : proposé à coup sûr au niveau 5, puis de nouveau au niveau 6 s'il n'est pas encore pris.
-  if (!p.ultUnlocked && lv >= 5) { const c = makePowerCard(p, 'surcharge', ids); if (c) cards.push(c); }
-  // Soin d'urgence quand les PV sont bas.
-  const hpFrac = p.hp / p.maxHp;
-  if (hpFrac < 0.62 && grandom() < (hpFrac < 0.4 ? 1 : 0.5)) { const h = makeHealCard(p, ids); if (h) cards.push(h); }
-  // Au moins un pouvoir élémentaire (nouvel effet, pas un pourcentage) tant qu'il en reste.
-  const elemPool = ELEMENT_POWER_KEYS.filter((k) => (p.pw[k] || 0) < POWER_DEFS[k].max && !ids.has('p_' + k));
-  if (cards.length < 3 && elemPool.length && grandom() < 0.85) { const c = makePowerCard(p, pick(elemPool), ids); if (c) cards.push(c); }
-  // Compléter par tirage pondéré parmi les pouvoirs disponibles.
-  let guard = 0;
-  while (cards.length < 3 && guard++ < 40) {
-    const pool = Object.keys(POWER_DEFS).filter((k) => k !== 'surcharge' && (p.pw[k] || 0) < POWER_DEFS[k].max && !ids.has('p_' + k));
-    if (!pool.length) break;
-    const weights = pool.map((k) => {
-      let w = POWER_DEFS[k].weight || 1;
-      if (k === 'secondWind' && hpFrac > 0.7) w *= 0.35;
-      return Math.max(0.01, w);
-    });
-    let r = grandom() * weights.reduce((a, b) => a + b, 0), idx = 0;
-    for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) { idx = i; break; } }
-    const c = makePowerCard(p, pool[idx], ids); if (c) cards.push(c);
+  const pool = V250_BONUS_CARDS.slice(), out = [];
+  while (out.length < 3 && pool.length) {
+    const def = pool.splice(Math.floor(grandom() * pool.length), 1)[0];
+    out.push({ id: 'v250_' + def.key, cat: 'bonus', key: def.key, v250: true, name: def.name, number: def.value, icon: def.icon, desc: def.detail });
   }
-  // Filet de sécurité : toujours 3 cartes.
-  while (cards.length < 3) { const h = makeHealCard(p, ids, true, '_' + cards.length); if (!h) break; cards.push(h); }
-  return cards.slice(0, 3);
+  return out;
 }
 function applyPowerCard(p, key) {
   const def = POWER_DEFS[key]; if (!def) return false;
@@ -3484,21 +3934,45 @@ function presentTalentOffer(mode = 'normal') {
 
 function renderTalentOffer() {
   dom.talentCards.innerHTML = '';
-  dom.talentCards.classList.toggle('two', currentOffer.length === 2);
+  const elemOnly = offerMode === 'normal' && currentOffer.length > 0 && currentOffer.every((c) => c.cat === 'elem');
+  const classic = offerMode === 'normal' && currentOffer.length > 0 && currentOffer.every((c) => c.v250);
+  dom.levelCards.classList.toggle('elem-only', elemOnly);
+  dom.levelCards.classList.toggle('classic-only', classic);
+  dom.talentCards.classList.toggle('two', currentOffer.length === 2 && !elemOnly);
   dom.talentCards.classList.toggle('one', currentOffer.length === 1);
+  dom.talentCards.classList.toggle('v250-elem-row', elemOnly);
+  dom.talentCards.classList.toggle('v250-bonus-row', classic);
   currentOffer.forEach((card, i) => {
-    const R = RARITIES[card.rarity] || RARITIES[0];
     const btn = document.createElement('button');
-    btn.type = 'button'; btn.className = `talent-card rarity-${R.css}`; btn.dataset.index = String(i); btn.dataset.cat = card.cat;
-    btn.style.animationDelay = `${i * 0.06}s`;
-    const pips = card.pips ? `<span>Rang ${card.pips.n}/${card.pips.max}</span><span class="tc-pips">${Array.from({ length: card.pips.max }, (_, k) => `<i class="${k < card.pips.n ? 'on' : ''}"></i>`).join('')}</span>` : '<span>Soin immédiat</span>';
-    btn.innerHTML = `<span class="tc-key">${i + 1}</span><span class="tc-rarity">${R.label}</span><span class="tc-glyph">${card.asset ? imgTag(card.asset, 'tc-ico-img', card.name) : talentIcon(card.icon)}</span><div class="tc-name">${card.name}</div><div class="tc-cat">${card.catLabel}</div><p class="tc-desc">${card.desc}</p><div class="tc-foot">${pips}</div>`;
+    btn.type = 'button'; btn.dataset.index = String(i); btn.dataset.cat = card.cat;
+    btn.style.animationDelay = `${i * 0.05}s`;
+    if (elemOnly) {
+      // Niveaux 1, 4, 7 : uniquement l'icône de l'élément de base, rien en dessous.
+      btn.className = 'talent-card v250-elem-card'; btn.setAttribute('aria-label', card.name);
+      btn.innerHTML = `<img class="v250-elem-img" src="${card.asset}" alt="${card.name}" draggable="false" />`;
+    } else if (classic) {
+      // Autres niveaux : une image, un nom court, un chiffre. Rien d'autre.
+      btn.className = 'talent-card v250-bonus-card';
+      btn.setAttribute('aria-label', `${card.name} ${card.number}`);
+      btn.innerHTML = `<span class="v250-bonus-ico"><img src="${card.icon}" alt="" draggable="false" /></span><span class="v250-bonus-name">${card.name}</span><span class="v250-bonus-val">${card.number}</span>`;
+    } else {
+      const R = RARITIES[card.rarity] || RARITIES[0];
+      btn.className = `talent-card rarity-${R.css}`;
+      const pips = card.pips ? `<span>Rang ${card.pips.n}/${card.pips.max}</span><span class="tc-pips">${Array.from({ length: card.pips.max }, (_, k) => `<i class="${k < card.pips.n ? 'on' : ''}"></i>`).join('')}</span>` : '<span>Soin immédiat</span>';
+      btn.innerHTML = `<span class="tc-key">${i + 1}</span><span class="tc-rarity">${R.label}</span><span class="tc-glyph">${card.asset ? imgTag(card.asset, 'tc-ico-img', card.name) : talentIcon(card.icon)}</span><div class="tc-name">${card.name}</div><div class="tc-cat">${card.catLabel}</div><p class="tc-desc">${card.desc}</p><div class="tc-foot">${pips}</div>`;
+    }
     btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); chooseTalent(i); });
     dom.talentCards.appendChild(btn);
   });
 }
 
 function applyCard(p, card) {
+  if (card.v250) {
+    applyV250Bonus(p, card.key);
+    showToast(`${card.name} : ${card.number}`, 'good');
+    updateHud(true);
+    return;
+  }
   if (card.cat === 'elem') {
     // Choix d'élément en partie : l'élément choisi remplit le prochain emplacement (1, 4 ou 7).
     const idx = p.loadout.length;
@@ -3804,6 +4278,8 @@ function grimoireCircleArtHtml(nextLevel) {
     ${rings}${seps}${lineRunes}<g class="grc-art-runes">${runes}</g>
   </svg>`;
 }
+/* v250 : libellés courts lisibles sur les petites cartes du Grimoire (nom complet dans la fiche à droite). */
+const GR_SHORT_LABELS = { ff: 'Boule', vv: 'Lame', ee: 'Torrent', fv: 'Tornade', ev: 'Éclats', fe: 'Vapeur', fff: 'Fournaise', vvv: 'Tempête', eee: 'Marée', ffv: 'Serpent', vvf: 'Aile', vve: 'Brume', eev: 'Givre', eef: 'Source', ffe: 'Nuage', fev: 'Éther' };
 function renderGrimoire() {
   if (!dom.grimoireNodes) return;
   const chosen = grimoireChosenElements();
@@ -3818,11 +4294,11 @@ function renderGrimoire() {
     const req = grimoireReq(node);
     const pills = isBase ? '' : `<span class="grc-node-pills">${elementPillsHtml(req)}</span>`;
     const aria = `${node.label}${def && def.name !== node.label ? ` (${def.name})` : ''} — niveau ${node.level} en partie — ${avail ? 'en couleur' : 'en gris'}`;
-    const rot = node.angle === 30 ? -60 : node.angle === 150 ? 60 : 0;
+    const rot = 0; // v250 : toutes les cartes du Grimoire restent à l'endroit (texte horizontal)
     const cls = ['grc-node', isBase ? 'grc-node-base' : `grc-lvl-${node.level}`, avail ? 'is-found' : 'is-locked', grimoireSelected === node.id && 'sel', isNext && 'is-next'].filter(Boolean).join(' ');
     return `<button class="${cls}" type="button" data-node="${node.id}" style="--x:${pos.x}%;--y:${pos.y}%;--nc:${node.color};--rot:${rot}deg" aria-label="${aria}" aria-pressed="${grimoireSelected === node.id}">
       <span class="grc-node-ic" aria-hidden="true">${grimoireIconHtml(node)}</span>
-      <strong class="grc-node-nm">${node.label}</strong>${pills}
+      <strong class="grc-node-nm"><span class="nm-full">${node.label}</span><span class="nm-short">${GR_SHORT_LABELS[node.id] || node.label}</span></strong>${pills}
     </button>`;
   }).join('');
   const special = grimoireNode('fev');
@@ -3903,7 +4379,7 @@ function openPanel(which, mode) {
   closeSubPanels();
   document.body.classList.add('sub-open');
   if (which === 'collection') { collectionMode = mode === 'shop' ? 'shop' : 'heroes'; dom.collection.classList.remove('hidden'); renderCollection(); }
-  else if (which === 'inventory') { dom.inventory.classList.remove('hidden'); renderInventory(); }
+  else if (which === 'inventory') { if (!ITEM_SLOTS.includes(invFilter)) invFilter = 'weapon'; dom.inventory.classList.remove('hidden'); renderInventory(); }
   else if (which === 'combos') { openGrimoire(); return; }
   else if (which === 'grimoire') { openGrimoire(); return; }
   else if (which === 'rewards') { dom.rewards.classList.remove('hidden'); renderRewards(); }
@@ -3980,17 +4456,18 @@ function shortItemName(it) {
 }
 function renderMenuGearSlots() {
   if (!dom.menuGearSlots) return;
+  // v250 : 3 icônes seulement au centre (arme, armure, chapeau équipés), aucun texte visible.
   dom.menuGearSlots.innerHTML = ITEM_SLOTS.map((slot) => {
     const it = itemById(profile.equipped[slot]);
     const rar = it ? GEAR_RARITIES[it.rarity] : GEAR_RARITIES[0];
-    const slotName = slot === 'hat' ? 'Anneau / Chapeau' : SLOT_LABELS[slot];
+    const slotName = SLOT_LABELS[slot];
     const ico = equipAsset(it);
-    return `<button class="m2-gear-slot" type="button" data-slot="${slot}" style="--rc:${rar.color}" aria-label="${slotName} équipé : ${it ? itemName(it) : 'aucun'} — ouvrir l'inventaire">
-      <span class="m2-gear-ico">${ico ? imgTag(ico, 'gear-ico-img', it ? itemName(it) : '') : M2_SLOT_SVG[slot]}</span>
-      <span class="m2-gear-txt"><small>${slotName}</small><strong>${it ? shortItemName(it) : 'Aucun'}</strong><em>${it ? `${rar.label} · Niv. ${itemLevel(it)}` : '—'}</em></span>
+    return `<button class="m3-gear-slot" type="button" data-slot="${slot}" style="--rc:${rar.color}" aria-label="${slotName} équipé : ${it ? itemName(it) : 'aucun'} — ouvrir l'écran ${slotName.toLowerCase()}" title="${it ? itemName(it) : slotName}">
+      <span class="m3-gear-ico" style="border-color:${rar.color}">${ico ? imgTag(ico, 'gear-ico-img', it ? itemName(it) : '') : M2_SLOT_SVG[slot]}</span>
+      <span class="m3-gear-dot" style="background:${rar.color}"></span>
     </button>`;
   }).join('');
-  for (const btn of dom.menuGearSlots.querySelectorAll('.m2-gear-slot')) btn.addEventListener('click', () => { if (state === 'menu') openInventorySlot(btn.dataset.slot); });
+  for (const btn of dom.menuGearSlots.querySelectorAll('.m3-gear-slot')) btn.addEventListener('click', () => { if (state === 'menu') openInventorySlot(btn.dataset.slot); });
 }
 function openInventorySlot(slot) {
   invFilter = ITEM_SLOTS.includes(slot) ? slot : 'all';
@@ -4323,60 +4800,58 @@ function gearBonusesSummary() {
   if (gb.setFull) rows.push([`Ensemble ${GEAR_FAMILIES[gb.setFamily].label} complet (3 pièces)`, `+${FULL_SET_BONUS.elemDmg} % dégâts, +${FULL_SET_BONUS.armorPct} % armure, +${FULL_SET_BONUS.hpPct} % PV max (inclus)`]);
   return rows;
 }
+/* v250 — Écran équipement / skins : une catégorie à la fois, liste possédée à gauche, objet équipé en grand à droite. */
+function invSetBannerHtml() {
+  const counts = {};
+  for (const it of equippedItems()) if (it) counts[it.family] = (counts[it.family] || 0) + 1;
+  let bestFam = null, bestN = 0;
+  for (const k of GEAR_FAMILY_KEYS) { const n = counts[k] || 0; if (n > bestN) { bestFam = k; bestN = n; } }
+  if (!bestFam) return '<b>Aucun ensemble complet</b>';
+  const fam = GEAR_FAMILIES[bestFam], full = bestN >= 3;
+  return `<b>Ensemble ${fam.label} ${full ? 'complet ✓' : bestN + '/3'}</b><span>${full ? 'Bonus actif' : 'Bonus complet (3 pièces)'} : +${FULL_SET_BONUS.elemDmg} % dégâts · +${FULL_SET_BONUS.armorPct} % armure · +${FULL_SET_BONUS.hpPct} % PV max</span>`;
+}
 function renderInventory() {
-  dom.inventoryShards.textContent = String(profile.shards);
-  const eq = ITEM_SLOTS.map((slot) => {
-    const it = itemById(profile.equipped[slot]);
-    if (!it) return `<div class="eq-slot empty"><span class="eq-slot-label">${SLOT_LABELS[slot]}</span><span class="eq-slot-name">Aucun</span></div>`;
-    const rar = GEAR_RARITIES[it.rarity];
-    return `<div class="eq-slot" style="--rc:${rar.color};background-image:linear-gradient(165deg, color-mix(in srgb, ${rar.color} 16%, rgba(10, 16, 32, 0.92)), rgba(8, 10, 26, 0.95))"><span class="eq-slot-ico">${imgTag(equipAsset(it), 'equip-ico-img', itemName(it))}<img class="rar-badge" src="${rarityAsset(it.rarity)}" alt="${rar.label}" draggable="false" /></span><span class="eq-slot-label">${SLOT_LABELS[slot]}</span><strong class="eq-slot-name">${itemName(it)}</strong><span class="eq-slot-rar">${rar.label} · ${GEAR_FAMILIES[it.family].label}</span><span class="eq-slot-stats">${itemStatLines(it).map((l) => `${l.label} <b>${l.text}</b>`).join(' · ')}</span></div>`;
-  }).join('');
-  dom.invEquipped.innerHTML = `<h3>Équipé</h3>${eq}<h3>Bonus totaux <small>(plafonnés)</small></h3><div class="eq-totals">${gearBonusesSummary().map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
-  for (const tab of dom.invTabs.querySelectorAll('.inv-tab')) tab.classList.toggle('active', tab.dataset.slot === invFilter);
-  const sorted = profile.inventory.slice().sort((a, b) => (isEquipped(b) - isEquipped(a)) || (b.rarity - a.rarity) || ITEM_SLOTS.indexOf(a.slot) - ITEM_SLOTS.indexOf(b.slot));
-  const list = sorted.filter((it) => invFilter === 'all' || it.slot === invFilter);
-  if (!invSelected || !itemById(invSelected) || !list.some((it) => it.id === invSelected)) invSelected = list[0] ? list[0].id : null;
+  if (!dom.invList || !dom.invCompare) return;
+  if (!ITEM_SLOTS.includes(invFilter)) invFilter = 'weapon';
+  if (dom.invSetBanner) dom.invSetBanner.innerHTML = invSetBannerHtml();
+  for (const tab of dom.invTabs.querySelectorAll('.inv-tab')) {
+    const on = tab.dataset.slot === invFilter;
+    tab.classList.toggle('active', on); tab.setAttribute('aria-pressed', String(on));
+  }
+  const sorted = profile.inventory.filter((it) => it.slot === invFilter).sort((a, b) => (isEquipped(b) - isEquipped(a)) || (b.rarity - a.rarity) || GEAR_FAMILY_KEYS.indexOf(a.family) - GEAR_FAMILY_KEYS.indexOf(b.family));
   dom.invList.innerHTML = '';
-  for (const it of list) {
-    const rar = GEAR_RARITIES[it.rarity], fam = GEAR_FAMILIES[it.family];
+  for (const it of sorted) {
+    const rar = GEAR_RARITIES[it.rarity], eqd = isEquipped(it);
     const tile = document.createElement('button'); tile.type = 'button';
-    tile.className = 'inv-item' + (invSelected === it.id ? ' selected' : '') + (isEquipped(it) ? ' equipped' : '');
-    tile.dataset.id = it.id; tile.style.setProperty('--rc', rar.color);
-    tile.innerHTML = `<span class="ii-ico" style="border-color:${rar.color}">${imgTag(equipAsset(it), 'equip-ico-img', itemName(it))}<img class="rar-badge" src="${rarityAsset(it.rarity)}" alt="${rar.label}" draggable="false" /></span><span class="ii-dot" style="background:${rar.color}"></span><span class="ii-main"><strong>${itemName(it)}</strong><small>${SLOT_LABELS[it.slot]} · ${fam.label} · ${rar.label}${isEquipped(it) ? ' · équipé' : ''}</small></span><span class="ii-mult">×${String(rar.mult).replace('.', ',')}</span>`;
-    tile.addEventListener('click', () => { invSelected = it.id; renderInventory(); });
+    tile.className = 'v250-inv-tile' + (eqd ? ' equipped' : '');
+    tile.dataset.id = it.id; tile.style.setProperty('--rc', rar.color); tile.setAttribute('aria-pressed', String(eqd));
+    tile.innerHTML = `<span class="v250-tile-ico">${imgTag(equipAsset(it), 'equip-ico-img', itemName(it))}<img class="rar-badge" src="${rarityAsset(it.rarity)}" alt="" draggable="false" /></span><span class="v250-tile-info"><strong>${itemName(it)}</strong><small>${rar.label}</small></span>${eqd ? '<i class="v250-tile-check">✓</i>' : ''}`;
+    tile.addEventListener('click', () => {
+      if (equipItem(it.id)) {
+        invSelected = it.id; sfx('click');
+        showToast(`${itemName(it)} équipé.`, 'good');
+        renderInventory(); refreshMenuUI();
+      }
+    });
     dom.invList.appendChild(tile);
   }
-  if (!list.length) dom.invList.innerHTML = '<p class="inv-empty">Aucun objet ici. Éliminez des mages, ouvrez le coffre du sommet ou terminez une partie pour gagner du butin.</p>';
+  if (!sorted.length) dom.invList.innerHTML = '<p class="inv-empty">Aucun objet dans cette catégorie.</p>';
   renderInventoryCompare();
 }
 function renderInventoryCompare() {
-  const it = invSelected ? itemById(invSelected) : null;
-  if (!it) { dom.invCompare.innerHTML = '<p class="inv-empty">Choisissez un objet pour comparer ses statistiques avec l’équipement porté.</p>'; return; }
-  const rar = GEAR_RARITIES[it.rarity], fam = GEAR_FAMILIES[it.family], eqd = isEquipped(it);
-  const lines = statCompareLines(it).map((l) => {
-    const cls = l.delta > 0.001 ? 'up' : l.delta < -0.001 ? 'down' : 'same';
-    const arrow = l.delta > 0.001 ? '▲' : l.delta < -0.001 ? '▼' : '=';
-    return `<div class="cmp-row ${cls}"><span class="cmp-label">${l.label}</span><span class="cmp-new">${l.text} <i>${arrow}</i></span><small>Porté : ${l.cur}</small></div>`;
-  }).join('');
-  dom.invCompare.innerHTML = `<div class="cmp-head" style="--rc:${rar.color}"><span class="cmp-ico">${imgTag(equipAsset(it), 'equip-ico-img', itemName(it))}<img class="rar-badge" src="${rarityAsset(it.rarity)}" alt="${rar.label}" draggable="false" /></span><span class="cmp-rar">${rar.label} · ${fam.label}</span><strong>${itemName(it)}</strong><small>${SLOT_LABELS[it.slot]} · puissance ×${String(rar.mult).replace('.', ',')}</small></div>
-    <div class="cmp-stats">${lines}</div>
-    ${it.rarity === 4 ? `<div class="cmp-mythic"><b>Effet mythique</b>${mythicEffectFor(it)}</div>` : ''}
-    ${setBonusHtmlFor(it)}
-    <div class="cmp-actions">
-      <button id="inv-equip" class="btn-primary small" type="button" ${eqd ? 'disabled' : ''}>${eqd ? 'Équipé' : 'Équiper'}</button>
-      <button id="inv-recycle" class="btn-danger small" type="button" ${eqd ? 'disabled' : ''}>Recycler · ${SHARD_ICO} ${recycleValue(it)}</button>
-    </div>
-    ${eqd ? '<small class="cmp-note">Objet porté : remplacez-le pour pouvoir le recycler.</small>' : ''}`;
-  const eqBtn = $('inv-equip'), rcBtn = $('inv-recycle');
-  if (eqBtn) eqBtn.addEventListener('click', () => { if (equipItem(it.id)) { showToast(`${itemName(it)} équipé.`, 'good'); renderInventory(); refreshMenuUI(); } });
-  if (rcBtn) rcBtn.addEventListener('click', () => {
-    const doRecycle = () => {
-      const label = itemName(it), v = recycleItem(it.id);
-      if (v > 0) { showToast(`${label} recyclé : +${v} éclats.`, 'gold'); invSelected = null; renderInventory(); refreshMenuUI(); }
-    };
-    if (it.rarity >= 2) askConfirm('RECYCLAGE', `Recycler ${itemName(it)} ?`, `Cet objet ${rar.label} sera détruit et rapportera ${recycleValue(it)} éclats. Action définitive.`, 'Recycler', doRecycle);
-    else doRecycle();
-  });
+  if (!dom.invCompare) return;
+  const it = itemById(profile.equipped[invFilter]) || profile.inventory.find((x) => x.slot === invFilter) || null;
+  invSelected = it ? it.id : null;
+  if (!it) { dom.invCompare.innerHTML = '<p class="inv-empty">Aucun objet équipé.</p>'; return; }
+  const rar = GEAR_RARITIES[it.rarity], fam = GEAR_FAMILIES[it.family];
+  const lines = itemStatLines(it).slice(0, 2); // exactement 2 statistiques
+  const powers = skinPowersFor(it).slice(0, 2); // 0 pour un skin de base, jusqu'à 2 pour la rareté max
+  dom.invCompare.innerHTML = `<div class="v250-detail" style="--rc:${rar.color}">
+    <div class="v250-detail-head"><span class="v250-detail-rar">${rar.label} · ${fam.label}</span><strong class="v250-detail-name">${itemName(it)}</strong></div>
+    <div class="v250-detail-art"><span class="v250-detail-glow"></span>${imgTag(equipAsset(it), 'v250-detail-img', itemName(it))}<img class="rar-badge" src="${rarityAsset(it.rarity)}" alt="${rar.label}" draggable="false" /></div>
+    <div class="v250-detail-stats">${lines.map((l) => `<div class="v250-stat"><img src="${statIconFor(l.key)}" alt="" draggable="false" /><span>${l.label}</span><b>${l.text}</b></div>`).join('')}</div>
+    <div class="v250-detail-powers">${powers.length ? powers.map((p) => `<div class="v250-power">${p.icon ? `<img src="${p.icon}" alt="" draggable="false" />` : '<i>✦</i>'}<span><b>${p.name}</b><em>${p.text}</em></span></div>`).join('') : '<div class="v250-power none"><i>◇</i><span><b>Aucun pouvoir</b><em>Skin de base</em></span></div>'}</div>
+  </div>`;
 }
 
 /* ---------- Paramètres ---------- */
@@ -4389,6 +4864,7 @@ function syncSettingsUI() {
   if (dom.valAssist) dom.valAssist.textContent = `${s.aimAssistOn !== false ? 'Activée' : 'Désactivée'} · ${(AIM_STRENGTH[s.aimAssistStrength] || AIM_STRENGTH.normal).label}`;
   dom.setInvert.checked = s.invertY; dom.setShake.checked = s.shake; dom.setBob.checked = s.bob; dom.setQuality.value = s.quality;
   if (dom.setVolume) { dom.setVolume.value = s.volume; dom.valVolume.textContent = Math.round(s.volume * 100) + ' %'; dom.setMute.checked = !!s.mute; }
+  if (dom.setMusic) { const mv = s.music != null ? s.music : 0.35; dom.setMusic.value = mv; dom.valMusic.textContent = Math.round(mv * 100) + ' %'; }
 }
 
 /* ---------- Fin de partie ---------- */
@@ -4527,10 +5003,10 @@ function renderMissions() {
 /* ---------- HUD ---------- */
 /* Cache du HUD : n'écrit dans le DOM que lorsque la valeur change (évite des dizaines de recalculs de style par seconde). */
 const hudCache = {};
-function hudText(key, el, val, force) { if (force || hudCache[key] !== val) { hudCache[key] = val; el.textContent = val; } }
-function hudWidth(key, el, val, force) { if (force || hudCache[key] !== val) { hudCache[key] = val; el.style.width = val; } }
-function hudClass(key, el, cls, on, force) { if (force || hudCache[key] !== on) { hudCache[key] = on; el.classList.toggle(cls, on); } }
-function hudVar(key, el, prop, val, force) { if (force || hudCache[key] !== val) { hudCache[key] = val; el.style.setProperty(prop, val); } }
+function hudText(key, el, val, force) { if (!el) return; if (force || hudCache[key] !== val) { hudCache[key] = val; el.textContent = val; } }
+function hudWidth(key, el, val, force) { if (!el) return; if (force || hudCache[key] !== val) { hudCache[key] = val; el.style.width = val; } }
+function hudClass(key, el, cls, on, force) { if (!el) return; if (force || hudCache[key] !== on) { hudCache[key] = on; el.classList.toggle(cls, on); } }
+function hudVar(key, el, prop, val, force) { if (!el) return; if (force || hudCache[key] !== val) { hudCache[key] = val; el.style.setProperty(prop, val); } }
 function updateHud(force = false) {
   if (!player) return;
   const p = player;
@@ -5104,7 +5580,7 @@ function applyIgnite(target, source, dps, duration = 2.5) {
   }
   target.dot = { kind: 'burn', dps, time: cap, maxTime: cap, src: source, srcId: source.id, tick: 0.4 };
 }
-function applyPoison(target, stacks, source, duration = 3.2) { applyIgnite(target, source, 3.0, Math.min(duration, 2.5)); }
+function applyPoison(target, stacks, source, duration = 3.2) { applyIgnite(target, source, 3.0 * (1 + (source && source.isPlayer ? (source.poisonBonusPct || 0) : 0)), Math.min(duration, 2.5)); }
 /* Gel : les bots sont immobilisés brièvement (puis immunisés 2,2 s) ; le joueur est seulement ralenti, jamais bloqué. */
 function applyFreeze(target, time, source) {
   if (!target || !target.alive) return;
@@ -5322,13 +5798,18 @@ function killEntity(target, source, opts = {}) {
   if (source && source.alive) {
     source.frenzyTime = 4.5;
     addKillFeed(source, target, source.isPlayer);
-    // Vague 245 : le kill est le vrai accélérateur d'XP du joueur ; le gain est affiché dans le toast. Les bots gardent leur barème.
-    const xpGain = source.isPlayer
-      ? Math.round((KILL_XP_BASE + target.level * KILL_XP_PER_LEVEL) * ALT_XP_MULT[target.alt])
-      : Math.round((12 + target.level * 5) * ALT_XP_MULT[target.alt]);
+    // Correctif v250 : le toast de kill affiche exactement l'XP créditée (multiplicateurs de compte et d'équipement inclus).
+    // À 0 XP, un kill garantit le niveau 1 : le complément est inclus dans le montant affiché et crédité.
     if (source.isPlayer) {
+      const base = Math.round((KILL_XP_BASE + target.level * KILL_XP_PER_LEVEL) * ALT_XP_MULT[target.alt]);
+      let xpGain = Math.round(base * playerXpMult(source));
+      if (source.level === 0) {
+        const need = xpNeedFor(source, 0) - source.xp;
+        if (need > 0 && xpGain < need) xpGain = Math.ceil(need);
+      }
       sfx('kill');
       killCount++; source.kills++;
+      gainXp(source, xpGain, 'kill', { final: true });
       showToast(target.tier === 'legende' ? `♛ Vesper, la Légende, est tombée ! +${xpGain} XP` : `${target.name} éliminé ! +${xpGain} XP`, 'gold');
       if ((source.up.soulHeal || 0) > 0) source.hp = Math.min(source.maxHp, source.hp + source.up.soulHeal * source.maxHp);
       // Butin : une élimination peut déposer un objet d'équipement de l'altitude (Commun/Rare en bas...).
@@ -5338,8 +5819,9 @@ function killEntity(target, source, opts = {}) {
         showToast(`Butin : ${itemName(it)} (${GEAR_RARITIES[it.rarity].label})`, 'gold');
       }
       if (target.bounty) finishBounty(target, true);
+    } else {
+      gainXp(source, Math.round((12 + target.level * 5) * ALT_XP_MULT[target.alt]), null);
     }
-    gainXp(source, xpGain, source.isPlayer ? 'kill' : null);
   } else {
     addKillFeed(null, target, false, opts.kind);
   }
@@ -5606,8 +6088,9 @@ function castComboEffect(caster, combo, info, opts = {}) {
     case 'base': case 'feu': case 'eau': case 'vent': {
       // Niveau 0 : attaque de base neutre ; niveaux 1 à 3 : attaque du 1er élément choisi.
       const dmg = combo.dmg * scale * (power ? 1.5 : 1) * (echo ? 0.8 : 1);
-      const speed = combo.key === 'vent' ? 40 : combo.key === 'eau' ? 32 : 34;
-      spawnWindBlade(caster, info.ux, info.uz, alt, dmg, power, { range: combo.range, color: combo.color, speed, single: true, critBonus: 0, ignite: combo.key === 'feu', vy: directShotVy(caster, info, speed) });
+      const baseSpeed = combo.key === 'vent' ? 40 : combo.key === 'eau' ? 32 : 34;
+      const speed = v250ProjSpeed(caster, baseSpeed);
+      spawnWindBlade(caster, info.ux, info.uz, alt, dmg, power, { range: combo.range, color: combo.color, speed, size: projSizeForCombo(combo), single: true, critBonus: 0, ignite: combo.key === 'feu', vy: directShotVy(caster, info, speed) });
       break;
     }
     case 'ff': {
@@ -5615,7 +6098,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       let pt = castGroundPoint(caster, info, combo.range);
       if (echo) pt = clampToWalkablePoint(alt, pt.x - info.uz * 2.0, pt.z + info.ux * 2.0, 0.3);
       const radius = combo.zoneR * (power ? 1.3 : 1) * (echo ? 0.85 : 1);
-      spawnBomb(caster, pt.x, pt.z, alt, { power, dmg: combo.dmg * scale * (power ? 1.7 : 1) * (echo ? 0.8 : 1), radius });
+      spawnBomb(caster, pt.x, pt.z, alt, { power, dmg: combo.dmg * scale * (power ? 1.7 : 1) * (echo ? 0.8 : 1), radius, size: projSizeForCombo(combo) });
       break;
     }
     case 'ee': {
@@ -5656,7 +6139,8 @@ function castComboEffect(caster, combo, info, opts = {}) {
       const stepA = power ? 0.10 : 0.09;
       for (let i = 0; i < count; i++) {
         const a = baseA + (count > 1 ? lerp(-stepA * (count - 1) / 2, stepA * (count - 1) / 2, i / (count - 1)) : 0);
-        spawnWindBlade(caster, Math.sin(a), Math.cos(a), alt, combo.dmg * scale * (power ? 1.35 : 1) * (echo ? 0.75 : 1), power, { range: combo.range, speed: combo.speed || 46, critBonus: combo.crit != null ? combo.crit : 0.20, vy: directShotVy(caster, info, combo.speed || 46) });
+        const vvSpeed = v250ProjSpeed(caster, combo.speed || 46);
+        spawnWindBlade(caster, Math.sin(a), Math.cos(a), alt, combo.dmg * scale * (power ? 1.35 : 1) * (echo ? 0.75 : 1), power, { range: combo.range, speed: vvSpeed, size: projSizeForCombo(combo), critBonus: combo.crit != null ? combo.crit : 0.20, vy: directShotVy(caster, info, vvSpeed) });
       }
       break;
     }
@@ -5700,7 +6184,8 @@ function castComboEffect(caster, combo, info, opts = {}) {
       const dmgBase = combo.dmg * scale * (power ? 1.4 : 1) * (echo ? 0.75 : 1);
       for (let i = 0; i < count; i++) {
         const a = yaw0 + (count > 1 ? lerp(-spread, spread, i / (count - 1)) : 0);
-        spawnIceShard(caster, a, alt, dmgBase, freezeT, power, { vy: directShotVy(caster, info, 34) });
+        const evSpeed = v250ProjSpeed(caster, 34);
+        spawnIceShard(caster, a, alt, dmgBase, freezeT, power, { speed: evSpeed, size: projSizeForCombo(combo), vy: directShotVy(caster, info, evSpeed) });
       }
       break;
     }
@@ -5709,7 +6194,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       let pt = castGroundPoint(caster, info, combo.range);
       if (echo) pt = clampToWalkablePoint(alt, pt.x - info.uz * 2.4, pt.z + info.ux * 2.4, 0.3);
       const radius = combo.zoneR * (power ? 1.25 : 1) * (echo ? 0.85 : 1);
-      spawnBomb(caster, pt.x, pt.z, alt, { power, dmg: combo.dmg * scale * (power ? 1.6 : 1) * (echo ? 0.8 : 1), radius, color: combo.color, comboKey: 'fff' });
+      spawnBomb(caster, pt.x, pt.z, alt, { power, dmg: combo.dmg * scale * (power ? 1.6 : 1) * (echo ? 0.8 : 1), radius, color: combo.color, comboKey: 'fff', size: projSizeForCombo(combo) });
       break;
     }
     case 'eee': {
@@ -5766,7 +6251,8 @@ function castComboEffect(caster, combo, info, opts = {}) {
       const dmg = combo.dmg * scale * (power ? 1.35 : 1) * (echo ? 0.75 : 1);
       for (let i = 0; i < count; i++) {
         const a = yaw0 + (count > 1 ? lerp(-spread, spread, i / (count - 1)) : 0);
-        spawnIceShard(caster, a, alt, dmg, combo.freeze + (power ? 0.25 : 0), power, { range: combo.range, color: combo.color, speed: 38, vy: directShotVy(caster, info, 38) });
+        const eevSpeed = v250ProjSpeed(caster, 38);
+        spawnIceShard(caster, a, alt, dmg, combo.freeze + (power ? 0.25 : 0), power, { range: combo.range, color: combo.color, speed: eevSpeed, size: projSizeForCombo(combo), vy: directShotVy(caster, info, eevSpeed) });
       }
       break;
     }
@@ -5778,7 +6264,8 @@ function castComboEffect(caster, combo, info, opts = {}) {
         scheduleUlt(delay, () => {
           if (!c || !c.alive || state !== 'playing') return;
           const a = yaw0 + (i - (count - 1) / 2) * 0.035 * tight;
-          spawnWindBlade(c, Math.sin(a), Math.cos(a), alt, dmg, power, { range: combo.range, color: combo.color, speed: 46, size: 1.2, ignite: true, single: true, vy: directShotVy(c, info, 46) }); // v223 : 46 m/s au lieu de 54 ; v230 : single = pas de perforation (opts.range ne l'implique plus) ; v240 : vy suit le tangage
+          const vvfSpeed = v250ProjSpeed(c, 46);
+          spawnWindBlade(c, Math.sin(a), Math.cos(a), alt, dmg, power, { range: combo.range, color: combo.color, speed: vvfSpeed, size: projSizeForCombo(COMBOS.vvf), ignite: true, single: true, vy: directShotVy(c, info, vvfSpeed) });
         });
       }
       break;
@@ -5795,7 +6282,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       let pt = castGroundPoint(caster, info, combo.range);
       if (echo) pt = clampToWalkablePoint(alt, pt.x - info.uz * 2.2, pt.z + info.ux * 2.2, 0.3);
       const radius = combo.zoneR * (power ? 1.2 : 1) * (echo ? 0.85 : 1);
-      spawnEtherOrb(caster, pt.x, pt.z, alt, { radius, dmg: combo.dmg * scale * (power ? 1.5 : 1) * (echo ? 0.8 : 1), push: combo.push * (power ? 1.3 : 1), power, echo });
+      spawnEtherOrb(caster, pt.x, pt.z, alt, { radius, dmg: combo.dmg * scale * (power ? 1.5 : 1) * (echo ? 0.8 : 1), push: combo.push * (power ? 1.3 : 1), power, echo, size: projSizeForCombo(combo) });
       break;
     }
   }
@@ -6001,12 +6488,14 @@ function spawnEtherOrb(caster, tx, tz, alt, o) {
   const sy = caster.isPlayer ? (caster.y + (caster.airY || 0) + EYE_H - 0.2) : (caster.y + 1.3);
   const dist = Math.hypot(tx - sx, tz - sz), speed = 8.5;
   const g = new THREE.Group();
-  const core = new THREE.Mesh(FX_BALL_GEO, mat(0xe8dcff, { emissive: COMBOS.fev.color, emissiveIntensity: 1.1 })); core.scale.setScalar(1.05); core.castShadow = false;
+  const szk = (o.size || V250.projSize.two) / V250.projSize.two;
+  const core = new THREE.Mesh(FX_BALL_GEO, mat(0xe8dcff, { emissive: COMBOS.fev.color, emissiveIntensity: 1.1 })); core.scale.setScalar(1.05 * szk); core.castShadow = false;
   // Trois rubans Rouge / Bleu / Vert en spirale autour de l'orbe violette (spec Équilibre d'Éther).
   const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.06, 6, 20), basic(0xff6b6b, { transparent: true, opacity: 0.9 })); ring1.rotation.x = 1.1;
   const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.045, 6, 20), basic(0x6bb8ff, { transparent: true, opacity: 0.85 })); ring2.rotation.x = -0.6; ring2.rotation.y = 0.8;
   const ring3 = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.036, 6, 20), basic(0x7dffa8, { transparent: true, opacity: 0.8 })); ring3.rotation.x = 0.35; ring3.rotation.y = -0.7;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: COMBOS.fev.color, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.set(2.8, 2.8, 1);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: COMBOS.fev.color, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.set(2.8 * szk, 2.8 * szk, 1);
+  ring1.scale.setScalar(szk); ring2.scale.setScalar(szk); ring3.scale.setScalar(szk);
   g.add(core, ring1, ring2, ring3, sp); g.position.set(sx, sy, sz); projectilesGroup.add(g);
   projectiles.push({ kind: 'etherorb', owner: caster, alt, x: sx, z: sz, y: sy, sx, sz, tx, tz, t: 0, dur: clamp(dist / speed, 0.35, 1.9), radius: o.radius, dmg: o.dmg, push: o.push, power: !!o.power, echo: !!o.echo, mesh: g, ring1, ring2, ring3 });
 }
@@ -6140,9 +6629,10 @@ function spawnBomb(caster, tx, tz, alt, opts = {}) {
   const ty = surfaceY(alt, tx, tz) + 0.3;
   const g = new THREE.Group();
   const bcol = opts.color || COMBOS.ff.color;
-  const core = new THREE.Mesh(FX_BALL_GEO, mat(opts.color ? 0xffd0a0 : 0xffb066, { emissive: opts.color ? 0xff3a10 : 0xff6a1e, emissiveIntensity: 1.0 })); core.castShadow = false; if (opts.color) core.scale.setScalar(1.9);
+  const szk = (opts.size || V250.projSize.two) / V250.projSize.two;
+  const core = new THREE.Mesh(FX_BALL_GEO, mat(opts.color ? 0xffd0a0 : 0xffb066, { emissive: opts.color ? 0xff3a10 : 0xff6a1e, emissiveIntensity: 1.0 })); core.castShadow = false; if (opts.color || szk !== 1) core.scale.setScalar((opts.color ? 1.9 : 1) * szk);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: bcol, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
-  sp.scale.set(opts.color ? 4.6 : 2.0, opts.color ? 4.6 : 2.0, 1);
+  sp.scale.set((opts.color ? 4.6 : 2.0) * szk, (opts.color ? 4.6 : 2.0) * szk, 1);
   g.add(core, sp); g.position.set(sx, sy, sz); projectilesGroup.add(g);
   projectiles.push({ kind: 'bomb', owner: caster, alt, x: sx, z: sz, y: sy, sx, sy, sz, tx, tz, ty, t: 0, dur: clamp(0.24 + dist * 0.024, 0.26, 0.55), arc: 1.0 + dist * 0.14, radius: opts.radius || 3.2, dmg: opts.dmg || 20, power: !!opts.power, comboKey: opts.comboKey || 'ff', mesh: g });
 }
@@ -6150,28 +6640,28 @@ function spawnWindBlade(caster, dx, dz, alt, dmg, power, opts = {}) {
   const isP = caster.isPlayer, col = opts.color || COMBOS.vv.color, size = opts.size || 1;
   const g = new THREE.Group();
   const body = new THREE.Mesh(FX_SHARD_GEO, basic(col, { transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending }));
-  body.scale.set(1.9 * size, 0.26 * size, 0.8 * size); g.add(body);
+  body.scale.set(2.5 * size, 0.36 * size, 1.05 * size); g.add(body);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
-  sp.scale.set(1.7 * size, 0.9 * size, 1); g.add(sp);
+  sp.scale.set(2.1 * size, 1.2 * size, 1); g.add(sp);
   const y = isP ? (caster.y + (caster.airY || 0) + EYE_H - 0.12) : (caster.y + 1.25);
   const x = caster.x + dx * 0.7, z = caster.z + dz * 0.7;
   g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(dx, dz); projectilesGroup.add(g);
-  const speed = opts.speed || 46;
+  const speed = opts.speed || (46 * V250.projSpeedScale);
   // v230 : portée et bonus de critique portés par l'appelant (stats du joueur ou BOT_VV pour les bots) ; single = lame sans perforation (Aile Incendiaire).
   projectiles.push({ kind: 'windblade', owner: caster, alt, x, z, y, vy: opts.vy || 0, vx: dx * speed, vz: dz * speed, speed, life: (opts.range || COMBOS.vv.range) / speed, damage: dmg, pierce: opts.single ? 0 : (1 + ((caster.pw && caster.pw.rafale) ? 2 : 0) + (power ? 1 : 0)), radius: 0.42 * size, color: col, hitSet: new Set(), mesh: g, isPlayer: isP, ignite: !!opts.ignite, burnT: opts.ignite ? 1.6 : 0, critBonus: opts.critBonus != null ? opts.critBonus : (opts.ignite ? 0.05 : 0.20) });
 }
 function spawnIceShard(caster, a, alt, dmg, freeze, power, opts = {}) {
-  const isP = caster.isPlayer, col = opts.color || COMBOS.ev.color;
+  const isP = caster.isPlayer, col = opts.color || COMBOS.ev.color, size = opts.size || 1;
   const dx = Math.sin(a), dz = Math.cos(a);
   const g = new THREE.Group();
-  const body = new THREE.Mesh(FX_SHARD_GEO, mat(0x2b5f86, { emissive: col, emissiveIntensity: 0.95 })); body.scale.set(0.55, 0.85, 2.2); g.add(body);
+  const body = new THREE.Mesh(FX_SHARD_GEO, mat(0x2b5f86, { emissive: col, emissiveIntensity: 0.95 })); body.scale.set(0.62 * size, 0.95 * size, 2.5 * size); g.add(body);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.65, depthWrite: false, blending: THREE.AdditiveBlending }));
-  sp.scale.set(1.2, 1.2, 1); g.add(sp);
+  sp.scale.set(1.45 * size, 1.45 * size, 1); g.add(sp);
   const y = isP ? (caster.y + (caster.airY || 0) + EYE_H - 0.14) : (caster.y + 1.25);
   const x = caster.x + dx * 0.7, z = caster.z + dz * 0.7;
   g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(dx, dz); projectilesGroup.add(g);
-  const speed = opts.speed || 34;
-  projectiles.push({ kind: 'iceshard', owner: caster, alt, x, z, y, vy: opts.vy || 0, vx: dx * speed, vz: dz * speed, speed, life: (opts.range || COMBOS.ev.range) / speed, damage: dmg, freeze, radius: 0.42, color: col, hitSet: new Set(), mesh: g, isPlayer: isP });
+  const speed = opts.speed || (34 * V250.projSpeedScale);
+  projectiles.push({ kind: 'iceshard', owner: caster, alt, x, z, y, vy: opts.vy || 0, vx: dx * speed, vz: dz * speed, speed, life: (opts.range || COMBOS.ev.range) / speed, damage: dmg, freeze, radius: V250.projRadiusBase * size, size, color: col, hitSet: new Set(), mesh: g, isPlayer: isP });
 }
 
 function findRicochetTarget(pr, owner) {
@@ -7432,6 +7922,7 @@ function collectPickup(i, collector) {
   }
   if (collector.isPlayer) {
     tutComplete('crystal');
+    sfx('crystal', { minGap: 35 });
     if (collector.gearDef?.crystalHeal > 0) healFromTalent(collector, collector.gearDef.crystalHeal);
   }
   gainXp(collector, val, collector.isPlayer ? 'crystal' : null);
@@ -8146,6 +8637,10 @@ function botCanSee(b, t) {
 const BOT_CLIMB_ALT1_T = 35, BOT_CLIMB_ALT1_STEP = 5;
 const BOT_CLIMB_ALT2_T = 80, BOT_CLIMB_ALT2_STEP = 8;
 function botClimbOpen(b) {
+  // v250 : les intentions de départ sont respectées longtemps (les jardiniers restent en bas, les terrassiers au 2e étage).
+  if (b.spawnIntent === 'summit' && b.alt === 2) return false;
+  if (b.spawnIntent === 'garden' && gameTime < 95) return false;
+  if (b.spawnIntent === 'terrace' && b.alt === 1 && gameTime < 150) return false;
   const lv = clamp(8 - (b.level || 1), 0, 7);
   if (b.alt === 0) return gameTime >= BOT_CLIMB_ALT1_T + lv * BOT_CLIMB_ALT1_STEP;
   if (b.alt === 1) return gameTime >= BOT_CLIMB_ALT2_T + lv * BOT_CLIMB_ALT2_STEP;
@@ -8286,7 +8781,8 @@ function botThink(b, ai) {
     // v195–v199 : une ouverture du joueur rameute tous les bots du sommet (même blessés, même en train de se battre) pour bloquer le cercle.
     // v201 : les bots ne bloquent pas l'ouverture d'un autre bot ; ils ne contestent que celle du joueur (l'ouvreur bot garde sa chance tant que le joueur ne vient pas).
     const chestOwnerIsPlayer = !!(chestOwnerEnt && chestOwnerEnt.isPlayer);
-    const chestContest = b.alt === 2 && !CHEST.opened && (CHEST.prog || 0) > 0.04 && hpFrac > 0.2 && chestDB < 26 && chestOwnerInRing && chestOwnerIsPlayer;
+    const summitRush = b.spawnIntent === 'summit' && b.alt === 2;
+    const chestContest = b.alt === 2 && !CHEST.opened && (CHEST.prog || 0) > 0.04 && hpFrac > 0.2 && chestDB < 30 && chestOwnerInRing && (chestOwnerIsPlayer || summitRush);
     if (mustClimb) {
       const p = nearestPortalFor(b, b.alt + 1);
       const rp = nearestRampFor(b, b.alt + 1);
@@ -8316,7 +8812,7 @@ function botThink(b, ai) {
         const a = gameTime * 0.32 + b.id * 1.3, rr = 3.0 + 0.8 * Math.sin(gameTime * 0.45 + b.id);
         ai.goal = 'defend'; ai.goalX = Math.cos(a) * rr; ai.goalZ = Math.sin(a) * rr;
       }
-    } else if (b.alt === 2 && !CHEST.opened && (chestContest || (hpFrac > per.chestAt + 0.12 && !chestThreat && !chestCamp && (!target || chestDB < (b.persona === 'pillard' ? 24 : 17)) && gameTime > (b.persona === 'pillard' ? 175 : 205)))) {
+    } else if (b.alt === 2 && !CHEST.opened && (chestContest || (summitRush && !chestThreat && !chestCamp && hpFrac > 0.28 && (!target || chestDB < 22 || threatD > 9)) || (hpFrac > per.chestAt + 0.12 && !chestThreat && !chestCamp && (!target || chestDB < (b.persona === 'pillard' ? 24 : 17)) && gameTime > (b.persona === 'pillard' ? 175 : 205)))) {
       // Refonte session 3 : les bots du sommet ouvrent le coffre plus tard, mais accourent contester dès que quelqu'un l'ouvre.
       ai.goal = 'chest'; ai.goalX = CHEST.x; ai.goalZ = CHEST.z;
     } else if (target && targetVisible && (hpFrac >= 0.36 || threatD < 11)) {
@@ -8680,6 +9176,7 @@ function updateBots(dt) {
 const npVec = new THREE.Vector3();
 let attractAngle = 0.7;
 const attCam = { ready: false };
+let photoZoom = 1, photoCentered = false; // zoom de capture (API de test uniquement) ; 1 = caméra de jeu normale
 const camLook = new THREE.Vector3(0, 7.5, 0);
 const camDesired = new THREE.Vector3();
 const camTarget = new THREE.Vector3();
@@ -8900,14 +9397,15 @@ function updateCamera(dt) {
   if (camState.aimBlend < 0.002) camState.aimBlend = 0;
   const aim = camState.aimBlend;
   const touchCam = isTouchUi();
-  const dist = (touchCam ? TOP_DIST + 2.0 : TOP_DIST) * (1 - 0.17 * aim); // léger zoom en visée précise
+  const dist = (touchCam ? TOP_DIST + 2.0 : TOP_DIST) * (1 - 0.17 * aim) * photoZoom; // léger zoom en visée précise ; photoZoom = 1 en jeu
   const fy = Math.sin(camState.yaw), fz = Math.cos(camState.yaw);
   // Vague 245 : sur téléphone, caméra fixe (yaw = π) et décalage réduit : le personnage reste près du centre, suivi sans à-coup.
-  const lead = touchCam ? 1.2 : 2.4 + aim * 1.8;
-  const px = player.x - fy * dist * Math.cos(TOP_PITCH);
-  const py = player.y + 1.1 + dist * Math.sin(TOP_PITCH) + Math.max(0, player.fallDrop || 0) * 0.25;
-  const pz = player.z - fz * dist * Math.cos(TOP_PITCH);
-  const lx = player.x + fy * lead, ly = player.y + 1.05, lz = player.z + fz * lead;
+  const pitch = photoCentered ? 0.62 : TOP_PITCH;
+  const lead = photoCentered ? 0 : (touchCam ? 1.2 : 2.4 + aim * 1.8);
+  const px = player.x - fy * dist * Math.cos(pitch);
+  const py = player.y + 1.1 + dist * Math.sin(pitch) + Math.max(0, player.fallDrop || 0) * 0.25;
+  const pz = player.z - fz * dist * Math.cos(pitch);
+  const lx = player.x + fy * lead, ly = player.y + (photoCentered ? 1.75 : 1.05), lz = player.z + fz * lead;
   if (!camState.topReady) { camState.pos.set(px, py, pz); camState.look.set(lx, ly, lz); camState.topReady = true; }
   else {
     const kp = 1 - Math.exp(-dt * (touchCam ? 9.5 : 8.5)), kl = 1 - Math.exp(-dt * (touchCam ? 12 : 11));
@@ -9162,6 +9660,7 @@ function updateGame(dt) {
   updateStatusEffects(dt); if (state !== 'playing') return;
   updatePlayer(dt); if (state !== 'playing') return;
   updateBots(dt); if (state !== 'playing') return;
+  updateNebuleuseZombies(dt); if (state !== 'playing') return;
   updateUltimates(dt); if (state !== 'playing') return;
   updateUltTimers(dt); if (state !== 'playing') return;
   updateProjectiles(dt); if (state !== 'playing') return;
@@ -9584,6 +10083,10 @@ function bindEvents() {
     profile.settings.volume = clamp(Number(dom.setVolume.value) || 0, 0, 1);
     dom.valVolume.textContent = Math.round(profile.settings.volume * 100) + ' %'; saveProfile();
   });
+  if (dom.setMusic) dom.setMusic.addEventListener('input', () => {
+    profile.settings.music = clamp(Number(dom.setMusic.value) || 0, 0, 1);
+    dom.valMusic.textContent = Math.round(profile.settings.music * 100) + ' %'; saveProfile();
+  });
   dom.setMute.addEventListener('change', () => { profile.settings.mute = dom.setMute.checked; saveProfile(); });
   dom.setQuality.addEventListener('change', () => {
     profile.settings.quality = ['auto', 'high', 'low'].includes(dom.setQuality.value) ? dom.setQuality.value : 'auto';
@@ -9680,6 +10183,7 @@ window.__runefall = {
   get settings() { return profile.settings; }, get profile() { return profile; }, get selectedSpell() { return selectedSpell; }, get telegraphs() { return telegraphs; },
   get camPos() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
   camSync(dt = 1 / 60) { updateCamera(dt); return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
+  setPhotoZoom(z = 1, centered = false) { photoZoom = clamp(Number(z) || 1, 0.22, 1.6); photoCentered = !!centered; camState.topReady = false; return { zoom: photoZoom, centered: photoCentered }; },
   get dmgTotals() { return dmgTotals; }, get cam() { return { yaw: camState.yaw, pitch: camState.pitch, locked: input.locked, fov: camera.fov, rotating: rotatingNow(), touch: isTouchUi(), aiming: input.aiming, aimBlend: camState.aimBlend }; },
   get xpTable() { return { bots: XP_TABLE, player: XP_PLAYER_TABLE }; }, get playerL2Xp() { return XP_PLAYER_TABLE[1]; }, get xpPlayerMult() { return XP_PLAYER_MULT; }, get altXpMult() { return ALT_XP_MULT; }, get botGateT() { return BOT_LEVEL_GATE_T; },
   get xpStats() { return { ...xpStats }; },
@@ -9695,7 +10199,36 @@ window.__runefall = {
   get champAlert() { return { ...champAlert }; },
   get botElements() { return bots.map((b) => ({ name: b.name, dom: dominantElemOf(b), comboKey: b.comboKey, alt: b.alt, persona: b.persona, relicHeals: b._relicHeals || 0, goal: b.ai ? b.ai.goal : null })); },
   get tutorial() { return { active: tut.active, step: tut.step, id: (TUTORIAL_STEPS[tut.step] || {}).id || null, guide: _tutGuide.key, done: !!profile.tutorialDone, flags: { ...tut.flags }, steps: TUTORIAL_STEPS.length }; },
-  get audio() { return { unlocked: Sfx.isUnlocked(), volume: profile.settings.volume, mute: !!profile.settings.mute }; },
+  get audio() { return { unlocked: Sfx.isUnlocked(), volume: profile.settings.volume, mute: !!profile.settings.mute, music: profile.settings.music, musicState: window.__rfMusic ? { unlocked: window.__rfMusic.isUnlocked(), running: window.__rfMusic.isRunning(), step: window.__rfMusic.step } : null }; },
+  // v250 : réglages mesurables, difficulté courante et emplacements d'images Nexus.
+  tuning() {
+    const sizes = { ...V250.projSize };
+    return {
+      version: V250.version, moveScale: V250.moveScale, projSpeedScale: V250.projSpeedScale, projSize: sizes,
+      projRadius: { one: +(V250.projRadiusBase * sizes.one).toFixed(3), oneVent: +(V250.projRadiusBase * sizes.oneVent).toFixed(3), two: +(V250.projRadiusBase * sizes.two).toFixed(3), three: +(V250.projRadiusBase * sizes.three).toFixed(3) },
+      avant: { ...V250_AVANT, projSpeed: { ...V250_AVANT.projSpeed } }, apres: { ...V250_APRES },
+      playerSpeed: player ? +moveSpeedOf(player).toFixed(3) : V250_APRES.playerSpeed,
+      botMoveSpeed: Object.fromEntries(Object.keys(TIERS).map((k) => [k, +(TIERS[k].speed * V250.moveScale).toFixed(3)])),
+      projectiles: projectiles.slice(0, 12).map((p) => ({ kind: p.kind || null, owner: p.owner && (p.owner.isPlayer ? 'player' : 'bot'), speed: +Math.hypot(p.vx || 0, p.vz || 0).toFixed(2), radius: p.r != null ? p.r : null, size: p.size != null ? p.size : null })),
+      difficultyLevel, difficultyConfig: { ...difficultyConfig() }
+    };
+  },
+  get difficulty() { return { level: difficultyLevel, config: { ...difficultyConfig() }, levels: DIFFICULTY_LEVELS }; },
+  setDifficulty(level) { const l = clamp(Math.floor(Number(level) || 1), 1, Object.keys(DIFFICULTY_LEVELS).length); difficultyLevel = l; return { level: difficultyLevel, config: { ...difficultyConfig() } }; },
+  // Correctif v250 : images réellement intégrées depuis le Drive (noms de fichiers d'origine).
+  get driveAssets() {
+    return {
+      counts: driveAssetCount(),
+      bonus: Object.values(DRIVE_BONUS_ICONS).map((n) => 'assets/drive/bonus/' + n),
+      decor: driveDecorSprites.map((s) => ({ file: s.file, source: s.source, spritePath: s.spritePath, alt: s.alt, x: s.x, z: s.z, loaded: !!(s.sprite.material.map && s.sprite.material.map.image) })),
+      skins: DRIVE_SKIN_FAMILIES.map((f) => ({ family: f, skin: `assets/drive/skins/skin-${f}-avant.webp`, armure: `assets/drive/armures/armure-${f}-avant.webp` })),
+      views: { skins: 90, armures: 90, zombies: 6, total: 186 },
+      zombiePower: { period: ZOMBIE_POWER_PERIOD, count: ZOMBIE_COUNT, dmg: ZOMBIE_DMG, life: ZOMBIE_LIFE, icon: driveBonusIcon('zombies'), sprite: 'assets/drive/zombies/zombie-nebuleuse-avant.webp' },
+      missing: []
+    };
+  },
+  get zombies() { return { active: !!(player && player.zombieActive), timer: player ? +(player.zombieT || 0).toFixed(2) : 0, period: ZOMBIE_POWER_PERIOD, summons: zombieSummonCount, list: zombieMinions.map((z) => ({ x: +z.x.toFixed(2), z: +z.z.toFixed(2), alt: z.alt, life: +z.life.toFixed(1), targetId: z.targetId })) }; },
+  summonZombies() { return summonNebuleuseZombies(); },
   skipTutorial() { finishTutorial(true); return tut.active; },
   resetDmgTotals() { for (const k of Object.keys(dmgTotals)) delete dmgTotals[k]; },
   los(alt, ax, az, bx, bz) { return hasLineOfSight(alt, ax, az, bx, bz); },
