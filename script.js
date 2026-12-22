@@ -1827,74 +1827,289 @@ function makeGroundTexture(kind, repeat) {
   const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.repeat.set(repeat, repeat);
   return tex;
 }
-function buildIslandTiers() {
-  const rockDeep = mat(0x272b42), rock = mat(0x3d4160), rockLight = mat(0x565b7e);
-  /* ---- Niveau 0 (v151) : assiette pleine de rayon 72. Jardins herbeux au-delà de r 42 ; sol de pierre froide sous la structure. ---- */
-  const base0 = addMesh(staticEnvGroup, new THREE.CylinderGeometry(72, 58, 5, 28, 1), rock, 0, -2.5, 0);
-  base0.receiveShadow = true;
-  addMesh(staticEnvGroup, new THREE.ConeGeometry(58, 24, 16, 1), rockDeep, 0, -17, 0).rotation.x = Math.PI;
-  const lawn0 = addMesh(staticEnvGroup, new THREE.RingGeometry(42.03, 72, 72, 1), mat(0xffffff, { map: makeGroundTexture('grass', 10), flatShading: false }), 0, 0.02, 0);
-  lawn0.rotation.x = -Math.PI / 2;
-  const floor0 = addMesh(staticEnvGroup, new THREE.CircleGeometry(42.01, 64), mat(0xffffff, { map: makeGroundTexture('stone', 8), flatShading: false }), 0, 0.03, 0);
-  floor0.rotation.x = -Math.PI / 2;
-  const rim0 = addMesh(staticEnvGroup, new THREE.TorusGeometry(71.45, 0.55, 5, 72), mat(0x4c8d73), 0, 0.12, 0); rim0.rotation.x = Math.PI / 2;
-  const lip0 = addMesh(staticEnvGroup, new THREE.TorusGeometry(42.06, 0.2, 5, 64), mat(0x7d8cb0), 0, 0.09, 0); lip0.rotation.x = Math.PI / 2;
+/* =====================================================================
+   v251 DELTA — VRAIE 3D : TEXTURES DRIVE, TERRAIN À RELIEF, DÉCOR COMPLET
+   ===================================================================== */
+const V251_TEX_BASE = 'assets/drive/textures/';
+const V251_DECOR_BASE = 'assets/drive/decor-map/';
+const v251TexCache = new Map();
+function deltaTexture(path, opts = {}) {
+  const key = path + '|' + (opts.repeat === false ? 'c' : 'r');
+  if (v251TexCache.has(key)) return v251TexCache.get(key);
+  const tex = new THREE.TextureLoader().load(path + (path.includes('?') ? '&' : '?') + 'v=251d1');
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  if (opts.repeat !== false) { tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; }
+  tex.anisotropy = opts.aniso || (MOBILE_Q ? 2 : 4);
+  v251TexCache.set(key, tex);
+  return tex;
+}
+const V251_TEX = {
+  robe: deltaTexture(V251_TEX_BASE + 'texture-robe-obsidienne.webp'),
+  armor: deltaTexture(V251_TEX_BASE + 'texture-armure-obsidienne.webp'),
+  elems: deltaTexture(V251_TEX_BASE + 'texture-robes-elements.webp'),
+  jardins: deltaTexture(V251_TEX_BASE + 'terrain-jardins.webp'),
+  terrasses: deltaTexture(V251_TEX_BASE + 'terrain-terrasses.webp'),
+  sommet: deltaTexture(V251_TEX_BASE + 'terrain-sommet.webp'),
+  chemin: deltaTexture(V251_TEX_BASE + 'terrain-chemin.webp'),
+  falaise: deltaTexture(V251_TEX_BASE + 'terrain-falaise.webp')
+};
+/* Relief du sol : chaque altitude a de vraies bosses (normales + ombres), aplaties autour des rampes, portails et décors. */
+const RELIEF_AMP = [0.07, 0.055, 0.05];
+const RELIEF_BASE_Y = [0.025, 7.53, 15.53];
+const RELIEF_TILE = [14, 10, 9];
+const RELIEF_FLATS = [[], [], []];
+function addReliefFlat(alt, x, z, r, soft = 2.4) { if (!RELIEF_FLATS[alt]) return; RELIEF_FLATS[alt].push({ x, z, r, soft }); }
+function smoothStep01(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+function reliefOffset(alt, x, z) {
+  const A = RELIEF_AMP[alt] != null ? RELIEF_AMP[alt] : 0.05;
+  const n = Math.sin(x * 0.27 + 1.3 + alt * 2.1) * Math.cos(z * 0.23 - 0.7 + alt * 1.3) * 0.55 + Math.sin(x * 0.11 - 0.6 + alt) * Math.cos(z * 0.14 + 1.9 - alt) * 0.45;
+  const rr = Math.hypot(x, z);
+  let edge = 1;
+  if (alt === 0) edge = clamp((71.3 - rr) / 1.6, 0, 1);
+  else if (alt === 1) edge = Math.min(clamp((41.3 - rr) / 1.2, 0, 1), clamp((rr - 25.7) / 1.2, 0, 1));
+  else edge = clamp((24.3 - rr) / 1.2, 0, 1);
+  let f = edge;
+  for (const fz of RELIEF_FLATS[alt]) {
+    const d = Math.hypot(x - fz.x, z - fz.z);
+    if (d < fz.r + fz.soft) f *= smoothStep01(fz.r, fz.r + fz.soft, d);
+  }
+  return n * A * f;
+}
+function terrainSurfaceY(alt, x, z) { return RELIEF_BASE_Y[alt] + reliefOffset(alt, x, z); }
+function makeReliefRingGeometry(innerR, outerR, radialSeg, thetaSeg, baseY, alt, tile, ampScale = 1) {
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= radialSeg; i++) {
+    const r = lerp(innerR, outerR, i / radialSeg);
+    for (let j = 0; j <= thetaSeg; j++) {
+      const a = (j / thetaSeg) * TAU;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const y = baseY + (ampScale ? reliefOffset(alt, x, z) * ampScale : 0);
+      pos.push(x, y, z); uv.push(x / tile, z / tile);
+    }
+  }
+  for (let i = 0; i < radialSeg; i++) for (let j = 0; j < thetaSeg; j++) {
+    const a = i * (thetaSeg + 1) + j, b = (i + 1) * (thetaSeg + 1) + j, c = a + 1, d = b + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  const nor = geo.getAttribute('normal');
+  if (nor && nor.count && nor.getY(Math.floor(nor.count / 3)) < 0) {
+    const arr = geo.getIndex().array;
+    for (let k = 0; k < arr.length; k += 3) { const t = arr[k + 1]; arr[k + 1] = arr[k + 2]; arr[k + 2] = t; }
+    geo.getIndex().needsUpdate = true; geo.computeVertexNormals();
+  }
+  return geo;
+}
+function texturedCliffGeometry(geo, repeatU) { const uv = geo.getAttribute('uv'); if (uv) for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * repeatU); return geo; }
+function texturedBoxGeo(w, h, d, uvU, uvV) { const g = new THREE.BoxGeometry(w, h, d); const uv = g.getAttribute('uv'); if (uv) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * uvU, uv.getY(i) * uvV); return g; }
 
-  /* ---- Niveau 1 : terrasse en anneau (r 25..42) portée par la colonnade ; dessous ouvert, dalle à 6,9 m. ---- */
-  const T_DECK = 7.52, T_BOT = 6.9, T_TH = T_DECK - T_BOT;
-  const roof1Mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeGroundTexture('purple', 7), roughness: 0.82, metalness: 0.06, side: THREE.DoubleSide });
+/* ---- Configurations du décor complet (40 sprites decor-map-*.png du Drive, détourés en WebP) ---- */
+const D2R = Math.PI / 180;
+const P = (alt, a, r, extra = {}) => ({ alt, a, r, ...extra });
+const spotXZ = (s) => (s.x != null ? { x: s.x, z: s.z } : { x: Math.cos((s.a || 0) * D2R) * (s.r || 0), z: Math.sin((s.a || 0) * D2R) * (s.r || 0) });
+const tangentRot = (x, z) => -(Math.atan2(z, x) + Math.PI / 2);
+const DECOR_ASPECT = {
+  'decor-map-anneau-runique-sol': 1.008, 'decor-map-arbre-fruitier': 1.013, 'decor-map-arbre-runique-grand': 0.872, 'decor-map-arche-celeste': 0.703,
+  'decor-map-arche-pierre': 1.006, 'decor-map-banniere-doree': 0.695, 'decor-map-barriere-cristal': 0.918, 'decor-map-bord-falaise': 1.016,
+  'decor-map-brasero-sacre': 0.633, 'decor-map-brasero': 0.586, 'decor-map-buisson-fleuri': 1.225, 'decor-map-cascade-energie': 0.664,
+  'decor-map-champignons': 1.123, 'decor-map-coffre-ferme': 1.019, 'decor-map-coffre-ouvert': 0.836, 'decor-map-colonne-brisee': 0.938,
+  'decor-map-cristal-geant-dore': 0.810, 'decor-map-cristal-xp-sol': 0.883, 'decor-map-cristaux-amethyste': 0.703, 'decor-map-escalier-pierre': 1.061,
+  'decor-map-fontaine-runique': 1.035, 'decor-map-lanterne-jardin': 0.832, 'decor-map-nuage-brume': 0.957, 'decor-map-obelisque-dore': 0.641,
+  'decor-map-obelisque-moyen': 0.578, 'decor-map-panneau-runique': 0.879, 'decor-map-piedestal-coffre': 0.956, 'decor-map-piege-runique-sol': 0.980,
+  'decor-map-pilier-violet': 0.578, 'decor-map-plateforme-flottante': 0.953, 'decor-map-pont-bois': 1.438, 'decor-map-portail-sommet': 0.698,
+  'decor-map-portail-terrasse': 0.794, 'decor-map-rampe-pierre': 1.011, 'decor-map-rocher-moussu': 1.169, 'decor-map-rochers-sommet': 0.953,
+  'decor-map-statue-gardien-doree': 0.586, 'decor-map-statue-mage': 0.565, 'decor-map-torche-murale': 0.566, 'decor-map-zone-spawn': 0.961
+};
+const V251_PATHS = [
+  { alt: 0, x1: 0, z1: 68.5, x2: 0, z2: 57.5, w: 2.8 }, { alt: 0, x1: 6.5, z1: 41.5, x2: 22, z2: 33.5, w: 2.4 }, { alt: 0, x1: 22, z1: 33.5, x2: 42, z2: 34.6, w: 2.4 },
+  { alt: 0, x1: -46, z1: 4.5, x2: -51, z2: -12, w: 2.4 }, { alt: 0, x1: -51, z1: -12, x2: -44.5, z2: -32.5, w: 2.4 }, { alt: 0, x1: 14, z1: 66, x2: 40, z2: 52, w: 2.2 },
+  { alt: 0, x1: -41, z1: 5.6, x2: 41, z2: 5.6, w: 2.6 },
+  { alt: 1, x1: 0, z1: 41.2, x2: 0, z2: 33.8, w: 2.5 }, { alt: 1, x1: -41.2, z1: 0, x2: -33.8, z2: 0, w: 2.5 },
+  { alt: 1, x1: 31, z1: -21, x2: 23.5, z2: -14.5, w: 2.2 }, { alt: 1, x1: -31, z1: 21, x2: -23.5, z2: 14.5, w: 2.2 },
+  { alt: 2, x1: 0, z1: -23.2, x2: 0, z2: -7.2, w: 2.5 }, { alt: 2, x1: 23.2, z1: 0, x2: 7.2, z2: 0, w: 2.5 },
+  { alt: 2, x1: 13, z1: -6, x2: 6.8, z2: -3.2, w: 2.1 }, { alt: 2, x1: -13, z1: 6, x2: -6.8, z2: 3.2, w: 2.1 }
+];
+const V251_PROPS = [
+  // ---- ALTITUDE 0 — JARDINS (r 42..72) ----
+  { file: 'decor-map-arbre-runique-grand', sort: 'jardins', h: 5.2, planes: 3, col: 0.85, flat: 1.9, spots: [P(0, 40, 68.6), P(0, 200, 68.4)] },
+  { file: 'decor-map-arbre-fruitier', sort: 'jardins', h: 3.6, planes: 3, col: 0.7, flat: 1.7, spots: [P(0, 112, 68.2), P(0, 258, 68.4), P(0, 322, 68.0)] },
+  { file: 'decor-map-buisson-fleuri', sort: 'jardins', h: 1.3, planes: 2, flat: 1.1, spots: [P(0, 20, 66.6), P(0, 128, 66.8), P(0, 300, 66.4)] },
+  { file: 'decor-map-champignons', sort: 'jardins', h: 1.0, planes: 2, flat: 1.0, spots: [P(0, 47, 65.6), P(0, 207, 65.4), P(0, 332, 65.2)] },
+  { file: 'decor-map-rocher-moussu', sort: 'jardins', h: 2.2, planes: 3, col: 0.95, flat: 1.7, spots: [P(0, 160, 68.4), P(0, 5, 68.9)] },
+  { file: 'decor-map-arche-pierre', sort: 'jardins', h: 4.6, planes: 3, pillars: 1.75, pillarCol: 0.55, flat: 2.2, spots: [P(0, 260, 67.4)] },
+  { file: 'decor-map-colonne-brisee', sort: 'jardins', h: 2.6, planes: 2, col: 0.7, flat: 1.4, spots: [P(0, 86, 67.2), P(0, 232, 67.2)] },
+  { file: 'decor-map-lanterne-jardin', sort: 'jardins', h: 1.9, planes: 2, flat: 1.1, glow: { color: 0xffd27a, y: 1.55, op: 0.45 }, spots: [P(0, 55, 66.8), P(0, 175, 66.8), P(0, 346, 66.8)] },
+  { file: 'decor-map-panneau-runique', sort: 'jardins', h: 1.5, planes: 2, flat: 1.0, spots: [P(0, 63, 66.9), P(0, 297, 66.9)] },
+  // ---- ALTITUDE 1 — TERRASSES (r 25..42) ----
+  { file: 'decor-map-pilier-violet', sort: 'terrasses', h: 4.2, planes: 3, col: 0.85, flat: 1.6, spots: [P(1, 50, 39.6), P(1, 230, 39.6)] },
+  { file: 'decor-map-brasero', sort: 'terrasses', h: 1.4, planes: 2, col: 0.6, flat: 1.1, glow: { color: 0xffa24a, y: 1.25, op: 0.5 }, spots: [P(1, 135, 39.7), P(1, 315, 39.8)] },
+  { file: 'decor-map-cristaux-amethyste', sort: 'terrasses', h: 2.2, planes: 3, col: 0.85, flat: 1.5, spots: [P(1, 82, 39.8), P(1, 112, 39.7), P(1, 252, 39.6)] },
+  { file: 'decor-map-statue-mage', sort: 'terrasses', h: 3.8, planes: 3, col: 0.95, flat: 1.6, spots: [P(1, 160, 39.2)] },
+  { file: 'decor-map-fontaine-runique', sort: 'terrasses', h: 3.1, planes: 3, col: 1.35, flat: 2.0, spots: [P(1, 130, 36.2)] },
+  { file: 'decor-map-escalier-pierre', sort: 'terrasses', h: 2.8, planes: 2, flat: 2.0, spots: [P(1, 35, 40.6)] },
+  { file: 'decor-map-torche-murale', sort: 'terrasses', h: 1.7, planes: 2, flat: 1.0, glow: { color: 0xffb066, y: 1.4, op: 0.4 }, spots: [P(1, 70, 41.0), P(1, 110, 41.0), P(1, 200, 40.9), P(1, 290, 41.0)] },
+  { file: 'decor-map-barriere-cristal', sort: 'terrasses', h: 2.1, planes: 3, col: 1.0, flat: 1.6, spots: [P(1, 12, 39.9), P(1, 285, 39.9)] },
+  { file: 'decor-map-obelisque-moyen', sort: 'terrasses', h: 3.8, planes: 3, col: 0.9, flat: 1.5, spots: [P(1, 30, 39.4)] },
+  { file: 'decor-map-portail-terrasse', sort: 'terrasses', h: 3.8, planes: 2, flat: 0, spots: [{ alt: 1, x: 31, z: -21, label: 'portail p1a' }, { alt: 1, x: -31, z: 21, label: 'portail p1b' }] },
+  // ---- ALTITUDE 2 — SOMMET (r 0..25) ----
+  { file: 'decor-map-obelisque-dore', sort: 'sommet', h: 5.2, planes: 3, col: 0.95, flat: 1.6, spots: [P(2, 72, 21.6), P(2, 200, 22.8)] },
+  { file: 'decor-map-cristal-geant-dore', sort: 'sommet', h: 4.2, planes: 3, col: 1.0, flat: 1.6, spots: [P(2, 252, 21.4), P(2, 120, 21.4)] },
+  { file: 'decor-map-arche-celeste', sort: 'sommet', h: 5.2, planes: 3, pillars: 1.75, pillarCol: 0.55, flat: 2.2, spots: [P(2, 172, 22.4)] },
+  { file: 'decor-map-statue-gardien-doree', sort: 'sommet', h: 4.2, planes: 3, col: 1.0, flat: 1.6, spots: [P(2, 150, 22.2)] },
+  { file: 'decor-map-brasero-sacre', sort: 'sommet', h: 1.6, planes: 2, col: 0.6, flat: 1.1, glow: { color: 0xffc46b, y: 1.4, op: 0.5 }, spots: [P(2, 20, 22.8), P(2, 218, 22.8)] },
+  { file: 'decor-map-rochers-sommet', sort: 'sommet', h: 2.8, planes: 3, col: 1.1, flat: 1.8, spots: [P(2, 160, 23.0), P(2, 340, 23.0)] },
+  { file: 'decor-map-banniere-doree', sort: 'sommet', h: 3.1, planes: 2, flat: 1.0, spots: [P(2, 55, 23.4), P(2, 235, 23.4), P(2, 300, 23.4)] },
+  { file: 'decor-map-portail-sommet', sort: 'sommet', h: 3.8, planes: 2, flat: 0, spots: [{ alt: 2, x: 13, z: -6, label: 'arrivée portail +' }, { alt: 2, x: -13, z: 6, label: 'arrivée portail -' }] },
+  // ---- COMMUNS posés sur les altitudes ----
+  { file: 'decor-map-bord-falaise', sort: 'communs', h: 1.5, planes: 2, flat: 1.4, spots: [P(0, 125, 71.2), P(0, 302, 71.2), P(1, 15, 41.4), P(2, 235, 24.4)] },
+  { file: 'decor-map-rampe-pierre', sort: 'communs', h: 3.0, planes: 2, flat: 1.8, spots: [{ alt: 0, x: 4.9, z: 53.0 }, { alt: 1, x: 36.0, z: 4.9 }] }
+];
+const V251_DECALS = [
+  { file: 'decor-map-zone-spawn', sort: 'communs', w: 3.4, h: 3.4, opacity: 0.9, spots: [{ alt: 0, x: 0, z: 58, rot: 0 }, P(0, 45, 52), P(0, 135, 52), P(0, 225, 52), P(0, 315, 52), P(1, 225, 36), P(2, 300, 20)] },
+  { file: 'decor-map-cristal-xp-sol', sort: 'communs', w: 1.7, h: 1.7, opacity: 0.92, spots: [P(0, 52, 67.4), P(0, 142, 67.4), P(0, 222, 67.4), P(0, 282, 67.4), P(1, 340, 40.4), P(1, 200, 40.4)] },
+  { file: 'decor-map-piege-runique-sol', sort: 'communs', w: 4.3, h: 4.3, opacity: 0.9, spots: TRAPS.map((t) => ({ alt: 1, x: t.x, z: t.z, rot: 0 })) },
+  { file: 'decor-map-anneau-runique-sol', sort: 'communs', w: 11.0, h: 11.0, opacity: 0.95, spots: [{ alt: 2, x: 0, z: 0, rot: 0 }] },
+  { file: 'decor-map-pont-bois', sort: 'jardins', w: 3.2, h: 5.2, opacity: 0.96, raised: 0.06, spots: [{ alt: 0, x: 27, z: 59, rot: Math.atan2(26, -14) }] }
+];
+const V251_DYN = [
+  { file: 'decor-map-plateforme-flottante', sort: 'communs', kind: 'float', h: 6.4, planes: 3, spots: [{ alt: 'hors-arène', a: 85, r: 86, y: 0.5 }, { alt: 'hors-arène', a: 265, r: 88, y: 2.0 }, { alt: 'hors-arène', a: 35, r: 92, y: 3.5 }] },
+  { file: 'decor-map-cascade-energie', sort: 'communs', kind: 'fx', opacity: 0.9, planes: 2, h: 7.35, spots: [{ alt: 1, a: 288, r: 42.9, y: 0.12, h: 7.35 }, { alt: 2, a: 325, r: 25.55, y: 7.62, h: 7.8 }] },
+  { file: 'decor-map-nuage-brume', sort: 'communs', kind: 'fx', opacity: 0.42, planes: 2, h: 4.4, spots: [{ alt: 0, a: 300, r: 82, y: 4.0, h: 5.0 }, { alt: 0, a: 60, r: 80, y: 3.2, h: 5.0 }, { alt: 1, a: 150, r: 39.5, y: 10.4, h: 4.0 }, { alt: 2, a: 300, r: 24.6, y: 17.6, h: 3.6 }] }
+];
+function prepareReliefFlats() {
+  for (const arr of RELIEF_FLATS) arr.length = 0;
+  for (const r of RAMPS) {
+    for (let i = 0; i <= 7; i++) {
+      const t = i / 7, x = lerp(r.bx, r.tx, t), z = lerp(r.bz, r.tz, t);
+      addReliefFlat(r.from, x, z, r.w / 2 + 1.5, 2.2); addReliefFlat(r.to, x, z, r.w / 2 + 1.5, 2.2);
+    }
+  }
+  for (const p of PORTALS) { addReliefFlat(p.alt, p.x, p.z, 2.9, 2.2); addReliefFlat(p.toAlt, p.tx, p.tz, 2.9, 2.2); }
+  for (const t of TRAPS) addReliefFlat(1, t.x, t.z, 3.0, 1.8);
+  addReliefFlat(2, CHEST.x, CHEST.z, 6.6, 2.6);
+  addReliefFlat(1, RELIC.x, RELIC.z, 2.9, 1.8);
+  for (const s of SHRINES) addReliefFlat(s.alt, s.x, s.z, 2.9, 1.8);
+  for (const p of V251_PATHS) {
+    const n = 5;
+    for (let i = 0; i <= n; i++) { const t = i / n; addReliefFlat(p.alt, lerp(p.x1, p.x2, t), lerp(p.z1, p.z2, t), p.w / 2 + 0.8, 1.4); }
+  }
+  for (const d of V251_PROPS) {
+    if (d.flat === 0) continue;
+    for (const s of d.spots) { const pt = spotXZ(s); addReliefFlat(s.alt, pt.x, pt.z, s.flat != null ? s.flat : (d.flat || 1.6), 1.8); }
+  }
+  for (const d of V251_DECALS) {
+    for (const s of d.spots) { const pt = spotXZ(s); addReliefFlat(s.alt, pt.x, pt.z, (d.w || 3) / 2 + 0.5, 1.4); }
+  }
+}
+
+function buildIslandTiers() {
+  prepareReliefFlats();
+  const falaise = V251_TEX.falaise;
+  const cliffMat = new THREE.MeshLambertMaterial({ map: falaise, color: 0xd8d5ec, side: THREE.DoubleSide });
+  const cliffDeepMat = new THREE.MeshLambertMaterial({ map: falaise, color: 0x716d9c, side: THREE.DoubleSide });
+  const rimRockMat = new THREE.MeshLambertMaterial({ map: falaise, color: 0xbfc0e0, flatShading: true });
+  /* ---- Niveau 0 : assiette épaisse de rayon 72, côtés de falaise texturés, jardins à relief (terrain-jardins) ---- */
+  const base0 = addMesh(staticEnvGroup, texturedCliffGeometry(new THREE.CylinderGeometry(72.0, 61.0, 6.2, 96, 3, true), 12), cliffMat, 0, -3.05, 0);
+  base0.castShadow = false; base0.receiveShadow = false;
+  const cone0 = addMesh(staticEnvGroup, texturedCliffGeometry(new THREE.ConeGeometry(61, 26, 24, 4, true), 7), cliffDeepMat, 0, -19.1, 0); cone0.rotation.x = Math.PI; cone0.castShadow = false; cone0.receiveShadow = false;
+  const lawn0 = addMesh(staticEnvGroup, makeReliefRingGeometry(42, 72, 9, 144, RELIEF_BASE_Y[0], 0, RELIEF_TILE[0]), new THREE.MeshStandardMaterial({ map: V251_TEX.jardins, roughness: 0.94, metalness: 0.01 }), 0, 0, 0);
+  lawn0.receiveShadow = true; lawn0.castShadow = false;
+  const floor0 = addMesh(staticEnvGroup, makeReliefRingGeometry(0.02, 42, 6, 96, 0.03, 0, 7, 0.6), new THREE.MeshStandardMaterial({ map: V251_TEX.chemin, color: 0xa9b2d6, roughness: 0.95, metalness: 0.02 }), 0, 0, 0);
+  floor0.receiveShadow = true; floor0.castShadow = false;
+
+  /* ---- Niveau 1 : anneau r 25..42, dalle texturée terrain-terrasses à relief, falaises épaisses (1,38 m) ---- */
+  const roof1Mat = new THREE.MeshStandardMaterial({ map: V251_TEX.terrasses, roughness: 0.93, metalness: 0.02 });
   roofFadeMats.push({ m: roof1Mat, base: 1, tier: 1, basic: false, faded: false });
-  const ring1 = addMesh(roofGroup, new THREE.RingGeometry(25, 42, 72, 1), roof1Mat, 0, T_DECK, 0); ring1.rotation.x = -Math.PI / 2;
-  const under1Mat = mat(0x5a5188);
-  const under1 = addMesh(staticEnvGroup, new THREE.RingGeometry(25, 42, 72, 1), under1Mat, 0, T_BOT, 0); under1.rotation.x = Math.PI / 2; under1.castShadow = false;
+  const ring1 = addMesh(roofGroup, makeReliefRingGeometry(25, 42, 6, 144, RELIEF_BASE_Y[1], 1, RELIEF_TILE[1]), roof1Mat, 0, 0, 0);
+  ring1.castShadow = false; ring1.receiveShadow = true;
+  addMesh(staticEnvGroup, texturedCliffGeometry(new THREE.CylinderGeometry(42.0, 42.2, 1.38, 96, 2, true), 10), cliffMat, 0, 6.85, 0).castShadow = false;
+  addMesh(staticEnvGroup, texturedCliffGeometry(new THREE.CylinderGeometry(24.92, 25.06, 1.38, 96, 2, true), 7), cliffMat, 0, 6.85, 0).castShadow = false;
+  const under1Mat = new THREE.MeshLambertMaterial({ map: falaise, color: 0xaaa2e8, side: THREE.DoubleSide });
   roofFadeMats.push({ m: under1Mat, base: 1, tier: 1, basic: false, faded: false, under: true });
-  addMesh(staticEnvGroup, new THREE.CylinderGeometry(42, 42, T_TH, 72, 1, true), mat(0x544a80), 0, (T_DECK + T_BOT) / 2, 0);
-  addMesh(staticEnvGroup, new THREE.CylinderGeometry(25, 25, T_TH, 64, 1, true), mat(0x544a80), 0, (T_DECK + T_BOT) / 2, 0);
-  // Liseré lumineux à plat sur le bord extérieur : aucun relief, les rampes arrivent au ras de la dalle sans rien traverser.
+  const under1 = addMesh(staticEnvGroup, makeReliefRingGeometry(25.02, 42, 3, 96, 6.88, 1, 18, 0), under1Mat, 0, 0, 0); under1.castShadow = false; under1.receiveShadow = false;
+  // Liseré lumineux à plat sur le bord extérieur.
   const rim1Mat = basic(0xa88fe8, { transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
   roofFadeMats.push({ m: rim1Mat, base: 0.55, tier: 1, basic: true });
-  const rim1 = addMesh(roofGroup, new THREE.RingGeometry(41.25, 41.75, 72, 1), rim1Mat, 0, T_DECK + 0.012, 0); rim1.rotation.x = -Math.PI / 2; rim1.castShadow = false; rim1.receiveShadow = false;
-  // Garde-corps du bord intérieur (le puits central donne sur le dessous de la montagne).
+  const rim1 = addMesh(roofGroup, new THREE.RingGeometry(41.25, 41.75, 72, 1), rim1Mat, 0, RELIEF_BASE_Y[1] + 0.095, 0); rim1.rotation.x = -Math.PI / 2; rim1.castShadow = false; rim1.receiveShadow = false;
+  // Garde-corps du bord intérieur.
   const railM = mat(0x8b7bd0);
-  const railTop = addMesh(staticEnvGroup, new THREE.TorusGeometry(25.42, 0.11, 5, 72), mat(0xc7b3ff), 0, 8.42, 0); railTop.rotation.x = Math.PI / 2; railTop.castShadow = false;
-  const railMid = addMesh(staticEnvGroup, new THREE.TorusGeometry(25.42, 0.06, 5, 72), railM, 0, 8.02, 0); railMid.rotation.x = Math.PI / 2; railMid.castShadow = false;
-  for (let i = 0; i < 36; i++) { const a = (i / 36) * TAU; addMesh(staticEnvGroup, new THREE.CylinderGeometry(0.065, 0.065, 0.95, 5), railM, Math.cos(a) * 25.42, 7.98, Math.sin(a) * 25.42).castShadow = false; }
+  const railTop = addMesh(staticEnvGroup, new THREE.TorusGeometry(25.42, 0.11, 5, 72), mat(0xc7b3ff), 0, 8.44, 0); railTop.rotation.x = Math.PI / 2; railTop.castShadow = false;
+  const railMid = addMesh(staticEnvGroup, new THREE.TorusGeometry(25.42, 0.06, 5, 72), railM, 0, 8.04, 0); railMid.rotation.x = Math.PI / 2; railMid.castShadow = false;
+  for (let i = 0; i < 36; i++) { const a = (i / 36) * TAU; addMesh(staticEnvGroup, new THREE.CylinderGeometry(0.065, 0.065, 0.95, 5), railM, Math.cos(a) * 25.42, 8.0, Math.sin(a) * 25.42).castShadow = false; }
 
-  /* ---- Niveau 2 : sommet (disque r 25) porté par les grands poteaux ; dessous ouvert, dalle à 14,7 m. ---- */
-  const S_DECK = 15.52, S_BOT = 14.7, S_TH = S_DECK - S_BOT;
-  const roof2Mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeGroundTexture('gold', 4), roughness: 0.78, metalness: 0.1, side: THREE.DoubleSide });
+  /* ---- Niveau 2 : sommet r 25, dalle terrain-sommet à relief, falaise épaisse (1,55 m) ---- */
+  const roof2Mat = new THREE.MeshStandardMaterial({ map: V251_TEX.sommet, roughness: 0.9, metalness: 0.04 });
   roofFadeMats.push({ m: roof2Mat, base: 1, tier: 2, basic: false, faded: false });
-  const top2 = addMesh(roofGroup, new THREE.CircleGeometry(25, 64), roof2Mat, 0, S_DECK, 0); top2.rotation.x = -Math.PI / 2;
-  const under2Mat = mat(0x5c4a7c);
-  const under2 = addMesh(staticEnvGroup, new THREE.CircleGeometry(25, 64), under2Mat, 0, S_BOT, 0); under2.rotation.x = Math.PI / 2; under2.castShadow = false;
+  const top2 = addMesh(roofGroup, makeReliefRingGeometry(0.02, 25, 10, 144, RELIEF_BASE_Y[2], 2, RELIEF_TILE[2]), roof2Mat, 0, 0, 0);
+  top2.castShadow = false; top2.receiveShadow = true;
+  addMesh(staticEnvGroup, texturedCliffGeometry(new THREE.CylinderGeometry(25.0, 25.2, 1.55, 96, 2, true), 8), cliffMat, 0, 14.765, 0).castShadow = false;
+  const under2Mat = new THREE.MeshLambertMaterial({ map: falaise, color: 0xbba3d8, side: THREE.DoubleSide });
   roofFadeMats.push({ m: under2Mat, base: 1, tier: 2, basic: false, faded: false, under: true });
-  addMesh(staticEnvGroup, new THREE.CylinderGeometry(25, 25, S_TH, 64, 1, true), mat(0x7a5a2a), 0, (S_DECK + S_BOT) / 2, 0);
+  const under2 = addMesh(staticEnvGroup, makeReliefRingGeometry(0.02, 25.02, 4, 72, 14.68, 2, 16, 0), under2Mat, 0, 0, 0); under2.castShadow = false; under2.receiveShadow = false;
   const rim2Mat = basic(0xffc66b, { transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
   roofFadeMats.push({ m: rim2Mat, base: 0.6, tier: 2, basic: true });
-  const rim2 = addMesh(roofGroup, new THREE.RingGeometry(24.3, 24.78, 64, 1), rim2Mat, 0, S_DECK + 0.012, 0); rim2.rotation.x = -Math.PI / 2; rim2.castShadow = false; rim2.receiveShadow = false;
-  addMesh(staticEnvGroup, new THREE.CylinderGeometry(3.3, 3.7, 0.25, 18), mat(0xd9ad5b), 0, 15.6, 0);
+  const rim2 = addMesh(roofGroup, new THREE.RingGeometry(24.3, 24.78, 64, 1), rim2Mat, 0, RELIEF_BASE_Y[2] + 0.085, 0); rim2.rotation.x = -Math.PI / 2; rim2.castShadow = false; rim2.receiveShadow = false;
 
-  // Anneaux runiques lumineux au sol (jardins, dessous de la montagne, terrasses, sommet)
+  // Anneaux runiques lumineux au sol (au-dessus du relief)
   const runeMat0 = basic(0x7de6c6, { transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
   const runeMatU = basic(0x86f2ff, { transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
   const runeMat1 = basic(0xd6bdff, { transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide });
   const runeMat2 = basic(0xfff0c4, { transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
   roofFadeMats.push({ m: runeMat1, base: 0.26, tier: 1, basic: true }, { m: runeMat2, base: 0.42, tier: 2, basic: true });
   const rr = (inner, outer, y, m, parent = staticEnvGroup) => { const r = addMesh(parent, new THREE.RingGeometry(inner, outer, 64, 1), m, 0, y, 0); r.rotation.x = -Math.PI / 2; r.castShadow = false; r.receiveShadow = false; return r; };
-  rr(64.5, 64.75, 0.085, runeMat0); rr(58.5, 58.66, 0.085, runeMat0); rr(52.8, 52.96, 0.085, runeMat0);
-  rr(37.2, 37.52, 0.09, runeMatU); rr(30.0, 30.2, 0.09, runeMatU); // dessous : tracé cyan plus marqué
-  rr(33.4, 33.65, 7.545, runeMat1, roofGroup); rr(27.6, 27.78, 7.545, runeMat1, roofGroup);
-  rr(20.4, 20.7, 15.55, runeMat2, roofGroup); rr(12.3, 12.5, 15.55, runeMat2, roofGroup); rr(6.3, 6.44, 15.55, runeMat2, roofGroup);
-  // Petits blocs de roche décoratifs : bord de l'assiette, rive des dalles et rognons sous les dalles.
+  rr(64.5, 64.75, 0.16, runeMat0); rr(58.5, 58.66, 0.16, runeMat0); rr(52.8, 52.96, 0.16, runeMat0);
+  rr(37.2, 37.52, 0.14, runeMatU); rr(30.0, 30.2, 0.14, runeMatU);
+  rr(33.4, 33.65, RELIEF_BASE_Y[1] + 0.085, runeMat1, roofGroup); rr(27.6, 27.78, RELIEF_BASE_Y[1] + 0.085, runeMat1, roofGroup);
+  rr(20.4, 20.7, RELIEF_BASE_Y[2] + 0.085, runeMat2, roofGroup); rr(12.3, 12.5, RELIEF_BASE_Y[2] + 0.085, runeMat2, roofGroup); rr(6.3, 6.44, RELIEF_BASE_Y[2] + 0.085, runeMat2, roofGroup);
+
+  // Rochers 3D texturés (terrain-falaise) sur les bords de falaise des trois altitudes.
   const drng = mulberry32(4411);
-  for (let i = 0; i < 34; i++) {
-    const a = drng() * TAU, k = i % 3;
-    const r = k === 0 ? 71.2 + drng() * 0.9 : k === 1 ? 42.15 + drng() * 0.85 : 25.15 + drng() * 0.8;
-    const y = k === 0 ? -1.8 + drng() * 1.6 : k === 1 ? 6.25 + drng() * 0.55 : 14.05 + drng() * 0.55;
-    const rockM = addMesh(staticEnvGroup, new THREE.DodecahedronGeometry(0.7 + drng() * 0.9, 0), i % 3 ? rock : rockLight, Math.cos(a) * r, y, Math.sin(a) * r, 1, 0.8 + drng() * 0.7, 1);
-    rockM.rotation.set(drng() * 3, drng() * 3, drng() * 3);
-    rockM.castShadow = false;
+  const rockCluster = (x, y, z, sc) => {
+    const m = addMesh(staticEnvGroup, new THREE.DodecahedronGeometry(0.82, 0), rimRockMat, x, y, z, sc, sc * (0.72 + drng() * 0.35), sc * (0.85 + drng() * 0.3));
+    m.rotation.set(drng() * 0.9, drng() * TAU, drng() * 0.6);
+    m.castShadow = !MOBILE_Q; m.receiveShadow = true;
+    return m;
+  };
+  // Bord des jardins (r 70.4..71.7)
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * TAU + 0.09;
+    if (nearAngleDeg(a, [[90, 7]])) continue;
+    const r = 70.4 + drng() * 1.15, sc = 0.75 + drng() * 0.85;
+    rockCluster(Math.cos(a) * r, RELIEF_BASE_Y[0] + 0.22 + drng() * 0.2, Math.sin(a) * r, sc);
+    if (drng() < 0.45) { const a2 = a + 0.06; rockCluster(Math.cos(a2) * 71.5, -0.4 - drng() * 0.8, Math.sin(a2) * 71.5, sc * 0.9); }
   }
+  // Rive des terrasses (r 40.5..41.6) — on laisse libres les arrivées de rampes (0°, 90°, 180°, 270°)
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * TAU + 0.17;
+    if (nearAngleDeg(a, [[0, 8], [90, 8], [180, 8], [270, 8]])) continue;
+    const r = 40.5 + drng() * 0.95, sc = 0.6 + drng() * 0.7;
+    rockCluster(Math.cos(a) * r, RELIEF_BASE_Y[1] + 0.2 + drng() * 0.16, Math.sin(a) * r, sc);
+  }
+  // Rive du sommet (r 23.3..24.4) — arrivées de rampes libres (0°, 270°)
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * TAU + 0.22;
+    if (nearAngleDeg(a, [[0, 9], [270, 9]])) continue;
+    const r = 23.3 + drng() * 0.9, sc = 0.55 + drng() * 0.65;
+    rockCluster(Math.cos(a) * r, RELIEF_BASE_Y[2] + 0.19 + drng() * 0.15, Math.sin(a) * r, sc);
+  }
+  // Rognons rocheux sous les dalles (rappel des falaises)
+  for (let i = 0; i < 16; i++) {
+    const a = drng() * TAU, k = i % 2;
+    const r = k === 0 ? 42.2 + drng() * 0.5 : 25.2 + drng() * 0.4;
+    const y = k === 0 ? 6.45 + drng() * 0.3 : 14.15 + drng() * 0.3;
+    rockCluster(Math.cos(a) * r, y, Math.sin(a) * r, 0.55 + drng() * 0.45);
+  }
+}
+function nearAngleDeg(a, list) {
+  const d = a * 180 / Math.PI;
+  for (const [deg, tol] of list) {
+    let diff = Math.abs(((d - deg) % 360 + 540) % 360 - 180);
+    if (diff <= tol) return true;
+  }
+  return false;
 }
 
 function buildRampMesh(r) {
@@ -1905,13 +2120,17 @@ function buildRampMesh(r) {
   g.rotation.order = 'YXZ';
   g.rotation.y = Math.atan2(r.dx, r.dz);
   g.rotation.x = -Math.atan2(r.y1 - r.y0, r.len);
-  const deckMat = mat(0x6f86a8), railMat = mat(0x3d506e), stepMat = mat(0x516987);
-  addBox(g, r.w, 0.42, len3, deckMat, 0, -0.22, 0);
+  // v251 delta : rampe en vraie pente 3D, tablier en pierre texturé (terrain-chemin), flancs de falaise texturés (terrain-falaise).
+  const deckMat = new THREE.MeshLambertMaterial({ map: V251_TEX.chemin, color: 0xe2dff0 });
+  const cliffRampMat = new THREE.MeshLambertMaterial({ map: V251_TEX.falaise, color: 0xc4bfe0 });
+  const railMat = mat(0x3d506e), stepMat = mat(0x516987);
+  const deck = addMesh(g, texturedBoxGeo(r.w, 0.34, len3, r.w / 2.4, len3 / 2.4), deckMat, 0, -0.18, 0); deck.castShadow = false; deck.receiveShadow = true;
+  const body = addMesh(g, texturedBoxGeo(r.w - 0.45, 1.15, len3 - 0.08, len3 / 2.8, 0.62), cliffRampMat, 0, -0.74, 0); body.castShadow = false; body.receiveShadow = false;
   addBox(g, 0.34, 0.8, len3, railMat, -r.w / 2 + 0.17, 0.28, 0);
   addBox(g, 0.34, 0.8, len3, railMat, r.w / 2 - 0.17, 0.28, 0);
-  for (let i = 0; i < 7; i++) {
-    const z = -len3 / 2 + (i + 0.5) * (len3 / 7);
-    addBox(g, r.w - 0.8, 0.05, 0.26, stepMat, 0, 0.015, z);
+  for (let i = 0; i < 9; i++) {
+    const z = -len3 / 2 + (i + 0.5) * (len3 / 9);
+    const st = addBox(g, r.w - 0.9, 0.05, 0.28, stepMat, 0, 0.015, z); st.castShadow = false;
   }
   const glowC = new THREE.Color(0x8feaff);
   const runeMat = basic(glowC, { transparent: true, opacity: 0.65, depthWrite: false });
@@ -1923,6 +2142,16 @@ function buildRampMesh(r) {
     }
   }
   staticEnvGroup.add(g);
+  // Piliers de soutien 3D sous la rampe (posés sur le sol de l'étage de départ).
+  for (const f of [0.34, 0.67]) {
+    const px = lerp(r.bx, r.tx, f), pz = lerp(r.bz, r.tz, f);
+    const deckY = lerp(r.y0, r.y1, f) - 0.95;
+    const baseY = LEVEL_Y[r.from] + 0.03;
+    const h = Math.max(0.35, deckY - baseY);
+    const pier = addMesh(staticEnvGroup, texturedCliffGeometry(new THREE.CylinderGeometry(0.44, 0.66, h, 8, 1, true), 1), cliffRampMat, px, baseY + h / 2, pz);
+    pier.castShadow = !MOBILE_Q; pier.receiveShadow = false;
+    addMesh(staticEnvGroup, new THREE.BoxGeometry(1.15, 0.22, 1.15), railMat, px, baseY + h + 0.02, pz).castShadow = false;
+  }
   // Poteaux lumineux aux extrémités
   for (const [px, pz, py] of [[r.bx, r.bz, r.y0], [r.tx, r.tz, r.y1]]) {
     for (const side of [-1, 1]) {
@@ -1992,18 +2221,30 @@ function buildTrapMesh(t) {
 }
 function trapMeshesPush(t, obj) { TRAP_MESHES.push(obj); }
 
+let chestClosedMesh = null, chestOpenMesh = null;
 function buildChest() {
   chestGroup = new THREE.Group();
-  chestGroup.position.set(CHEST.x, LEVEL_Y[2] + 0.14, CHEST.z);
-  const wood = mat(0x6f4a2c), gold = mat(0xffc65d), goldDark = mat(0x9f6a25);
-  addBox(chestGroup, 2.35, 0.92, 1.5, wood, 0, 0.46, 0);
-  for (const x of [-1.0, 0, 1.0]) addBox(chestGroup, 0.22, 1.0, 1.6, goldDark, x, 0.5, 0);
-  chestLid = new THREE.Group(); chestLid.position.set(0, 0.95, -0.75);
-  addBox(chestLid, 2.42, 0.5, 1.62, wood, 0, 0.16, 0.77);
-  for (const x of [-1.02, 0, 1.02]) addBox(chestLid, 0.24, 0.36, 1.68, gold, x, 0.36, 0.77);
-  chestGroup.add(chestLid);
-  addBox(chestGroup, 0.42, 0.52, 0.16, gold, 0, 0.82, 0.8);
-  addMesh(chestGroup, GEO.octa, basic(0x7df5ff), 0, 0.84, 0.9, 0.22, 0.34, 0.22).castShadow = false;
+  const baseY = LEVEL_Y[2] + 0.03;
+  const PED_H = 1.05;
+  chestGroup.position.set(CHEST.x, baseY, CHEST.z);
+  chestLid = null;
+  // v251 delta : piédestal 3D + coffre texturé (decor-map-piedestal-coffre, coffre-ferme, coffre-ouvert) en plans croisés.
+  addBox(chestGroup, 2.3, 0.2, 2.3, mat(0x8f6a38), 0, 0.1, 0);
+  addBox(chestGroup, 1.96, PED_H - 0.28, 1.96, new THREE.MeshStandardMaterial({ map: V251_TEX.falaise, color: 0xe3c18a, roughness: 0.86, metalness: 0.08 }), 0, 0.2 + (PED_H - 0.28) / 2, 0);
+  addBox(chestGroup, 2.2, 0.14, 2.2, mat(0xe0b45f), 0, PED_H - 0.07, 0);
+  const pedMat = decorMaterial('decor-map-piedestal-coffre', { kind: 'prop' });
+  const pedH = PED_H * 1.06, pedW = pedH * DECOR_ASPECT['decor-map-piedestal-coffre'];
+  const pedMesh = new THREE.Mesh(crossedPlanesGeometry(pedW, pedH, 2), pedMat);
+  pedMesh.position.y = 0.02; pedMesh.castShadow = false; pedMesh.receiveShadow = false; chestGroup.add(pedMesh);
+  const chestW = 2.25, chestH = chestW / DECOR_ASPECT['decor-map-coffre-ferme'], chestOH = chestW / DECOR_ASPECT['decor-map-coffre-ouvert'];
+  const closedMat = decorMaterial('decor-map-coffre-ferme', { kind: 'prop' });
+  const openMat = decorMaterial('decor-map-coffre-ouvert', { kind: 'prop' });
+  chestClosedMesh = new THREE.Mesh(crossedPlanesGeometry(chestW, chestH, 3), closedMat);
+  chestOpenMesh = new THREE.Mesh(crossedPlanesGeometry(chestW, chestOH, 3), openMat);
+  chestClosedMesh.position.y = PED_H - 0.05; chestOpenMesh.position.y = PED_H - 0.05;
+  chestClosedMesh.castShadow = false; chestOpenMesh.castShadow = false; chestOpenMesh.visible = false;
+  chestGroup.add(chestClosedMesh, chestOpenMesh);
+  addDecorShadow(CHEST.x, CHEST.z, 1.9, 1.25, 2, null);
   // Faisceau du coffre : colonne haute (26 m au-dessus du coffre) et large, double épaisseur (halo doré + cœur clair)
   // pour rester lisible de l'altitude 0 et depuis le dessous de la montagne, à travers les ouvertures.
   chestBeam = addMesh(chestGroup, new THREE.CylinderGeometry(0.75, 2.3, 30, 20, 1, true), basic(0xffd67d, { transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, 15, 0);
@@ -2016,7 +2257,7 @@ function buildChest() {
   const chestBeamDownCore = addMesh(chestGroup, new THREE.CylinderGeometry(0.5, 0.9, 9.0, 12, 1, true), basic(0xfff3c4, { transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, -4.55, 0);
   chestBeamDownCore.castShadow = false; chestBeamDownCore.receiveShadow = false;
   chestGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc866, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
-  chestGlow.position.set(0, 1.2, 0); chestGlow.scale.set(5.2, 5.2, 1); chestGroup.add(chestGlow);
+  chestGlow.position.set(0, 2.0, 0); chestGlow.scale.set(5.2, 5.2, 1); chestGroup.add(chestGlow);
   envGroup.add(chestGroup);
   // Refonte session 2 : cercle d'ouverture au sol (rayon 4,2 m) + anneau de progression visible.
   chestRingGroup = new THREE.Group(); chestRingGroup.position.set(CHEST.x, LEVEL_Y[2] + 0.16, CHEST.z);
@@ -2130,13 +2371,189 @@ function buildObstacleVisual(o) {
   g.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
 }
 
-/* Chemins décoratifs au sol (sans collision) : reliant le départ, les rampes et les portails de l'altitude 0. */
-function addGroundPath(x1, z1, x2, z2, w = 2.6) {
+/* Chemins en pierre texturés (terrain-chemin), posés sur les altitudes 0, 1 et 2 (sans collision). */
+let _pathMat = null;
+function pathMat() {
+  if (!_pathMat) _pathMat = new THREE.MeshStandardMaterial({ map: V251_TEX.chemin, roughness: 0.92, metalness: 0.02 });
+  return _pathMat;
+}
+function addGroundPath(x1, z1, x2, z2, w = 2.6, alt = 0) {
   const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
-  const m = addBox(staticEnvGroup, w, 0.06, len + w * 0.5, mat(0x7c9a86), (x1 + x2) / 2, 0.05, (z1 + z2) / 2, { cast: false });
+  const y = RELIEF_BASE_Y[alt] + 0.052;
+  const m = addMesh(staticEnvGroup, texturedBoxGeo(w, 0.09, len + w * 0.45, w / 2.0, (len + w * 0.45) / 2.0), pathMat(), (x1 + x2) / 2, y, (z1 + z2) / 2, { cast: false });
   m.rotation.y = Math.atan2(dx, dz);
   m.receiveShadow = true; m.castShadow = false;
   return m;
+}
+
+/* ---- Décor v251 delta : plans croisés texturés (40 decor-map-*.webp), ombres au sol, halos, décalques, fx animés ---- */
+const decorMatCache = new Map();
+let decorFxGroup = null;
+const decorHalos = [], decorDyn = [];
+const decorPlacedCounts = {};
+function decorMaterial(file, opts = {}) {
+  const kind = opts.kind || 'prop';
+  const op = opts.opacity != null ? opts.opacity : 1;
+  const key = kind + '|' + file + '|' + op;
+  if (decorMatCache.has(key)) return decorMatCache.get(key);
+  const tex = deltaTexture(V251_DECOR_BASE + file + '.webp', { repeat: false });
+  let m;
+  if (kind === 'prop') {
+    m = new THREE.MeshBasicMaterial({ map: tex, transparent: false, alphaTest: 0.36, side: THREE.DoubleSide, depthWrite: true, toneMapped: false });
+  } else if (kind === 'decal') {
+    m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  } else {
+    m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+  }
+  decorMatCache.set(key, m);
+  return m;
+}
+function crossedPlanesGeometry(w, h, planes = 2) {
+  const pos = [], uv = [], nor = [], idx = [];
+  let v = 0;
+  for (let i = 0; i < planes; i++) {
+    const a = (i / planes) * Math.PI;
+    const c = Math.cos(a), s = Math.sin(a);
+    const hx = (w / 2) * c, hz = -(w / 2) * s;
+    const nx = -s, nz = -c;
+    pos.push(-hx, 0, -hz, hx, 0, hz, hx, h, hz, -hx, h, -hz);
+    uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    for (let k = 0; k < 4; k++) nor.push(nx, 0, nz);
+    idx.push(v, v + 1, v + 2, v, v + 2, v + 3); v += 4;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+function flatDecalGeometry(w, h) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-w / 2, 0, h / 2, w / 2, 0, h / 2, w / 2, 0, -h / 2, -w / 2, 0, -h / 2], 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  return g;
+}
+let _decorBlobMat = null, _decorShadowGeo = null, _decorBlobTex = null;
+function decorBlobTexture() {
+  if (_decorBlobTex) return _decorBlobTex;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(4,2,14,0.82)'); gr.addColorStop(0.55, 'rgba(4,2,14,0.46)'); gr.addColorStop(1, 'rgba(4,2,14,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  _decorBlobTex = new THREE.CanvasTexture(c);
+  return _decorBlobTex;
+}
+function addDecorShadow(x, z, rx, rz, alt, baseY) {
+  if (!_decorBlobMat) _decorBlobMat = new THREE.MeshBasicMaterial({ map: decorBlobTexture(), transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  if (!_decorShadowGeo) { _decorShadowGeo = new THREE.PlaneGeometry(1, 1); _decorShadowGeo.rotateX(-Math.PI / 2); }
+  const m = new THREE.Mesh(_decorShadowGeo, _decorBlobMat);
+  const y = baseY != null ? baseY + 0.06 : terrainSurfaceY(alt, x, z) + 0.06;
+  m.position.set(x, y, z); m.scale.set(rx * 2, 1, rz * 2);
+  m.castShadow = false; m.receiveShadow = false;
+  staticEnvGroup.add(m);
+  return m;
+}
+function addDecorGlow(x, y, z, color, op, size, parent) {
+  const sm = new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op, depthWrite: false });
+  const sp = new THREE.Sprite(sm); sp.position.set(x, y, z); sp.scale.set(size * 0.62, size * 0.72, 1); sp.castShadow = false;
+  (parent || decorFxGroup || envGroup).add(sp);
+  decorHalos.push({ sp, base: op, phase: x * 0.6 + z * 0.4 });
+  return sp;
+}
+function buildDecorMap() {
+  decorFxGroup = new THREE.Group(); decorFxGroup.name = 'decorFx'; envGroup.add(decorFxGroup);
+  const count = (file) => { decorPlacedCounts[file] = (decorPlacedCounts[file] || 0) + 1; };
+  const geoCache = new Map();
+  for (const k in decorPlacedCounts) delete decorPlacedCounts[k];
+  // 1) Éléments posés (plans croisés 2 ou 3 plans, texturés, avec ombre au sol et collision éventuelle)
+  for (const d of V251_PROPS) {
+    const mat = decorMaterial(d.file, { kind: 'prop' });
+    const asp = DECOR_ASPECT[d.file] || 1;
+    for (const s of d.spots) {
+      const pt = spotXZ(s), x = pt.x, z = pt.z;
+      const y = terrainSurfaceY(s.alt, x, z) - 0.02;
+      const h = s.h || d.h, w = s.w || h * asp;
+      const planes = d.planes || 2;
+      const gk = planes + '|' + h.toFixed(2) + '|' + w.toFixed(2);
+      let geo = geoCache.get(gk);
+      if (!geo) { geo = crossedPlanesGeometry(w, h, planes); geoCache.set(gk, geo); }
+      const mesh = new THREE.Mesh(geo, mat);
+      const rot = s.rot != null ? s.rot : tangentRot(x, z) + (s.turn || 0);
+      mesh.position.set(x, y, z); mesh.rotation.y = rot;
+      mesh.castShadow = false; mesh.receiveShadow = false;
+      staticEnvGroup.add(mesh);
+      const shs = s.sh || 1;
+      addDecorShadow(x, z, Math.max(0.8, w * 0.46) * shs, Math.max(0.62, w * 0.3) * shs, s.alt, null);
+      if (d.col) OBSTACLES[s.alt].push({ x, z, type: 'decor', r: d.col, h: h * 0.85, decor: d.file });
+      if (d.pillars) {
+        const tx = Math.cos(rot), tz = -Math.sin(rot);
+        for (const sgn of [-1, 1]) {
+          const px = x + tx * d.pillars * sgn, pz = z + tz * d.pillars * sgn;
+          addDecorShadow(px, pz, 0.85, 0.7, s.alt, null);
+          if (d.pillarCol) OBSTACLES[s.alt].push({ x: px, z: pz, type: 'decor', r: d.pillarCol, h: h * 0.9, decor: d.file + ':pilier' });
+        }
+      }
+      if (d.glow) addDecorGlow(x, y + d.glow.y, z, d.glow.color, d.glow.op, 2.6);
+      count(d.file);
+    }
+  }
+  // 2) Décalques au sol (plans plats, posés sur le relief aplati localement)
+  for (const d of V251_DECALS) {
+    const mat = decorMaterial(d.file, { kind: 'decal', opacity: d.opacity != null ? d.opacity : 0.9 });
+    for (const s of d.spots) {
+      const pt = spotXZ(s), x = pt.x, z = pt.z;
+      const y = terrainSurfaceY(s.alt, x, z) + (d.raised != null ? d.raised : 0.048) + 0.004 * ((decorPlacedCounts[d.file] || 0) % 3);
+      const mesh = new THREE.Mesh(flatDecalGeometry(d.w, d.h), mat);
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = s.rot != null ? s.rot : 0;
+      mesh.renderOrder = 1; mesh.castShadow = false; mesh.receiveShadow = false;
+      staticEnvGroup.add(mesh); count(d.file);
+    }
+  }
+  // 3) Éléments animés (plateformes flottantes autour de l'île, cascade d'énergie, nuages de brume)
+  for (const d of V251_DYN) {
+    const mat = decorMaterial(d.file, { kind: 'fx', opacity: d.opacity != null ? d.opacity : 1 });
+    const asp = DECOR_ASPECT[d.file] || 1;
+    for (const s of d.spots) {
+      const pt = spotXZ(s);
+      const h = s.h || d.h, w = h * asp;
+      if (d.kind === 'float') {
+        const mesh = new THREE.Mesh(crossedPlanesGeometry(w, h, d.planes || 3), mat);
+        mesh.position.set(pt.x, s.y, pt.z); mesh.rotation.y = tangentRot(pt.x, pt.z);
+        decorFxGroup.add(mesh); count(d.file);
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xb8f0ff, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending }));
+        halo.position.set(pt.x, s.y + h * 0.42, pt.z); halo.scale.set(w * 1.25, w * 1.05, 1); halo.castShadow = false; decorFxGroup.add(halo);
+        decorDyn.push({ kind: 'float', mesh, halo, baseY: s.y, phase: pt.x * 0.13 + pt.z * 0.07 });
+      } else {
+        const isCascade = d.file.indexOf('cascade') >= 0, isCloud = d.file.indexOf('nuage') >= 0;
+        const mesh = new THREE.Mesh(crossedPlanesGeometry(w, h, d.planes || 2), mat);
+        mesh.position.set(pt.x, s.y, pt.z); mesh.rotation.y = tangentRot(pt.x, pt.z);
+        mesh.renderOrder = 2; decorFxGroup.add(mesh); count(d.file);
+        if (isCascade) addDecorGlow(pt.x, s.y + h * 0.55, pt.z, 0x7fe8ff, 0.26, 3.6, decorFxGroup);
+        decorDyn.push({ kind: 'fx', mesh, baseY: s.y, phase: pt.x * 0.21 + pt.z * 0.17, isCascade, isCloud });
+      }
+    }
+  }
+}
+function decorMapInfo() {
+  const list = [];
+  const push = (d, kind) => {
+    for (const s of d.spots) {
+      const pt = spotXZ(s);
+      list.push({ file: 'decor-map-' + d.file.replace(/^decor-map-/, '') + '.png', kind, alt: s.alt, x: +pt.x.toFixed(2), z: +pt.z.toFixed(2), angleDeg: s.a != null ? s.a : null, radius: s.r != null ? s.r : null, collision: !!d.col || !!d.pillars, h: s.h || d.h || null, planes: d.planes || (kind === 'decal' ? 1 : 2) });
+    }
+  };
+  for (const d of V251_PROPS) push(d, 'plan-croise');
+  for (const d of V251_DECALS) push(d, 'decalque-sol');
+  for (const d of V251_DYN) push(d, d.kind === 'float' ? 'plateforme-flottante' : 'fx-anime');
+  push({ file: 'piedestal-coffre', h: 1.05, spots: [{ alt: 2, x: CHEST.x, z: CHEST.z }] }, 'plan-croise');
+  push({ file: 'coffre-ferme', h: 2.2, spots: [{ alt: 2, x: CHEST.x, z: CHEST.z }] }, 'plan-croise');
+  push({ file: 'coffre-ouvert', h: 2.2, spots: [{ alt: 2, x: CHEST.x, z: CHEST.z }] }, 'plan-croise');
+  return list;
 }
 
 /* v250 : décor stylisé supplémentaire (lanternes runiques, arbres à étages, arches en ruine, rochers moussus,
@@ -2192,55 +2609,13 @@ function buildNexusDecorSprites() {
 }
 function buildV250Decor(drng) {
   const T_DECK = V250_T_DECK, S_DECK = V250_S_DECK;
-  const mStone = mat(0x8b93b5, { flatShading: true }), mStoneDark = mat(0x5d6688, { flatShading: true });
-  const mTrunk = mat(0x6b4630, { flatShading: true });
-  const mLeafA = mat(0x2f9c74, { flatShading: true }), mLeafB = mat(0x49c48f, { flatShading: true }), mLeafC = mat(0x7be0b0, { flatShading: true });
-  const mRock = mat(0x566080, { flatShading: true }), mRockLight = mat(0x7a86a8, { flatShading: true }), mMoss = mat(0x4fae7a, { flatShading: true });
-  const mPost = mat(0x34465f), mCap = mat(0xd9ad5b, { flatShading: true });
   const lanternCols = [0x6ff5d0, 0xc5a6ff, 0xffd27a];
   const mOrb = lanternCols.map((c) => mat(c, { emissive: c, emissiveIntensity: 0.85 }));
-  const addLantern = (x, y, z, ci, h) => {
-    addMesh(staticEnvGroup, new THREE.CylinderGeometry(0.08, 0.13, h, 5), mPost, x, y + h / 2, z).castShadow = true;
-    addMesh(staticEnvGroup, new THREE.ConeGeometry(0.3, 0.26, 5), mCap, x, y + h + 0.06, z).castShadow = false;
-    const orb = addMesh(staticEnvGroup, GEO.octa, mOrb[ci], x, y + h + 0.42, z, 0.42, 0.62, 0.42); orb.castShadow = false;
-  };
-  // Lanternes le long des bords : cyan-vert aux jardins, violet aux terrasses, or au sommet.
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.22; addLantern(Math.cos(a) * 70.6, 0, Math.sin(a) * 70.6, 0, 2.3); }
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.14; addLantern(Math.cos(a) * 40.55, T_DECK, Math.sin(a) * 40.55, 1, 1.9); }
-  for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + Math.PI / 4; addLantern(Math.cos(a) * 23.3, S_DECK, Math.sin(a) * 23.3, 2, 1.7); }
   // Liserés lumineux colorés par altitude (lisibilité immédiate de l'étage).
   const band = (r, y, col, rad) => { const m = addMesh(staticEnvGroup, new THREE.TorusGeometry(r, rad, 5, 72), mat(col, { emissive: col, emissiveIntensity: 0.55 }), 0, y, 0); m.rotation.x = Math.PI / 2; m.castShadow = false; };
   band(71.1, 0.16, 0x4fe0b0, 0.20); band(41.7, T_DECK + 0.08, 0xb290ff, 0.15); band(24.72, S_DECK + 0.08, 0xffc866, 0.16);
-  // Arbres stylisés à deux étages de feuillage, près de la bordure des jardins.
-  for (const deg of [70, 112, 152, 200, 242, 286, 328]) {
-    const a = deg * Math.PI / 180, r = 67.9 + drng() * 1.1, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const h = 2.5 + drng() * 0.9;
-    addMesh(staticEnvGroup, new THREE.CylinderGeometry(0.26, 0.42, h, 6), mTrunk, x, h / 2, z);
-    addMesh(staticEnvGroup, new THREE.ConeGeometry(1.55, 2.5, 7), mLeafA, x, h + 0.85, z);
-    addMesh(staticEnvGroup, new THREE.ConeGeometry(1.15, 2.1, 7), mLeafB, x, h + 1.95, z).rotation.y = drng() * TAU;
-    addMesh(staticEnvGroup, new THREE.ConeGeometry(0.72, 1.5, 6), mLeafC, x, h + 2.95, z).rotation.y = drng() * TAU;
-    const fire = addMesh(staticEnvGroup, GEO.octa, mOrb[0], x + 0.5, h + 1.6, z + 0.35, 0.16, 0.24, 0.16); fire.castShadow = false;
-  }
-  // Arches en ruine (colonnes + linteau) sur le pourtour des jardins.
-  for (const deg of [95, 205, 315]) {
-    const a = deg * Math.PI / 180, r = 65.6, cx = Math.cos(a) * r, cz = Math.sin(a) * r;
-    const tx = -Math.sin(a), tz = Math.cos(a);
-    for (const s of [-1.5, 1.5]) {
-      addMesh(staticEnvGroup, new THREE.BoxGeometry(0.62, 3.4, 0.62), mStone, cx + tx * s, 1.7, cz + tz * s);
-      addMesh(staticEnvGroup, new THREE.BoxGeometry(0.82, 0.3, 0.82), mStoneDark, cx + tx * s, 0.15, cz + tz * s);
-      addMesh(staticEnvGroup, new THREE.BoxGeometry(0.82, 0.28, 0.82), mStoneDark, cx + tx * s, 3.5, cz + tz * s);
-    }
-    const lintel = addMesh(staticEnvGroup, new THREE.BoxGeometry(3.9, 0.5, 0.72), mStone, cx, 3.86, cz); lintel.rotation.y = -a;
-    const rune = addMesh(staticEnvGroup, GEO.octa, mOrb[0], cx, 3.86, cz, 0.34, 0.5, 0.34); rune.castShadow = false;
-  }
-  // Rochers moussus et amas de cristaux décoratifs.
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * TAU + 0.35, r = 68.4 + drng() * 1.2, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const s = 0.7 + drng() * 0.7;
-    addMesh(staticEnvGroup, new THREE.DodecahedronGeometry(0.9, 0), i % 2 ? mRock : mRockLight, x, 0.55 * s, z, s, s * 0.8, s).rotation.y = drng() * TAU;
-    addMesh(staticEnvGroup, new THREE.DodecahedronGeometry(0.5, 0), mMoss, x + 0.35, 0.98 * s, z - 0.2, s, s * 0.5, s).rotation.y = drng() * TAU;
-  }
-  for (const [r, y, ci, n] of [[69.6, 0, 0, 6], [40.8, T_DECK, 1, 6], [23.7, S_DECK, 2, 4]]) {
+  // Amas de cristaux décoratifs aux bords (les arbres, arches, rochers et lanternes viennent maintenant des décors decor-map du Drive).
+  for (const [r, y, ci, n] of [[69.6, 0, 0, 5], [40.8, T_DECK, 1, 5], [23.7, S_DECK, 2, 3]]) {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU + 0.5 + ci * 0.3, x = Math.cos(a) * r, z = Math.sin(a) * r;
       for (let k = 0; k < 3; k++) {
@@ -2259,10 +2634,8 @@ function buildEnvironment() {
   TRAPS.forEach(buildTrapMesh);
   buildChest();
 
-  // Chemins au sol de l'altitude 0 : départ → rampe sud → portail est ; rampe ouest → portail ouest ; traversée du dessous.
-  addGroundPath(0, 68.5, 0, 57.5, 2.8); addGroundPath(6.5, 41.5, 22, 33.5, 2.4); addGroundPath(22, 33.5, 42, 34.6, 2.4);
-  addGroundPath(-46, 4.5, -51, -12, 2.4); addGroundPath(-51, -12, -44.5, -32.5, 2.4); addGroundPath(14, 66, 40, 52, 2.2);
-  addGroundPath(-41, 5.6, 41, 5.6, 2.6); // allée centrale sous la montagne (décor, sans collision)
+  // Chemins en pierre texturés sur les trois altitudes (relient départs, rampes, portails et centres).
+  for (const p of V251_PATHS) addGroundPath(p.x1, p.z1, p.x2, p.z2, p.w, p.alt);
 
   const defs = [
     // Niveau 0 — Jardins brisés (anneau r 42..72, positions ×1,24)
@@ -2381,8 +2754,8 @@ function buildEnvironment() {
     const pl = new THREE.PointLight(lc, li, ld, 2); pl.position.set(lx, ly, lz); pl.castShadow = false; scene.add(pl);
   }
   buildV250Decor(drng);
-  buildDriveDecorSprites();
-  buildNexusDecorSprites();
+  // v251 delta : décor complet des 40 decor-map du Drive (plans croisés, décalques, fx), puis fusion du décor fixe.
+  buildDecorMap();
 
   mergeStaticEnvironment();
   buildFog();
@@ -2412,19 +2785,22 @@ function mergeStaticEnvironment() {
       let geo;
       try { geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); } catch { continue; }
       geo.applyMatrix4(m.matrixWorld);
-      const pos = geo.getAttribute('position'), nor = geo.getAttribute('normal');
+      const pos = geo.getAttribute('position'), nor = geo.getAttribute('normal'), uv0 = geo.getAttribute('uv');
       if (!pos || !pos.count) { geo.dispose(); continue; }
-      parts.push({ pos, nor }); total += pos.count;
+      parts.push({ pos, nor, uv: uv0 }); total += pos.count;
     }
     if (!total) continue;
     const posArr = new Float32Array(total * 3);
     const hasNor = parts.every((p) => !!p.nor);
     const norArr = hasNor ? new Float32Array(total * 3) : null;
+    const hasUv = parts.every((p) => !!p.uv);
+    const uvArr = hasUv && grp.mat.map ? new Float32Array(total * 2) : null;
     let off = 0;
-    for (const p of parts) { posArr.set(p.pos.array, off * 3); if (hasNor) norArr.set(p.nor.array, off * 3); off += p.pos.count; }
+    for (const p of parts) { posArr.set(p.pos.array, off * 3); if (hasNor) norArr.set(p.nor.array, off * 3); if (uvArr) uvArr.set(p.uv.array, off * 2); off += p.pos.count; }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
     if (hasNor) geo.setAttribute('normal', new THREE.BufferAttribute(norArr, 3));
+    if (uvArr) geo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, grp.mat); mesh.castShadow = grp.cast; mesh.receiveShadow = grp.receive;
     merged.add(mesh);
@@ -2920,149 +3296,237 @@ function driveCharacterArt(e) {
     nexusWeapon: nexusWeaponFam ? `assets/nexus/armes/${NEXUS_WEAPON_ART[nexusWeaponFam]}` : null
   };
 }
+/* v251 delta : VRAI personnage 3D texturé (géométrie Three.js + textures du Drive partagé).
+   - Robe conique évasée, torse, tête, chapeau pointu avec bord, épaules, manches, bâton à orbe lumineuse.
+   - Textures : texture-robes-elements (quadrant de la famille), texture-armure-obsidienne (pièces d'armure),
+     texture-robe-obsidienne (bâton), teintées par famille et par rareté (couleurs de sommets).
+   - L'armure équipée ajoute un plastron, des épaulières et une cape en vraie 3D.
+   - Le chapeau et l'arme changent de forme et de couleur selon la famille.
+   - Plus aucun sprite skin-*.png / armure-*.png en partie (ces vues restent pour le menu et l'équipement). */
+const FAMILY_ELEM_QUAD = {
+  fire: { u0: 0, v0: 0.5, u1: 0.5, v1: 1 }, water: { u0: 0.5, v0: 0.5, u1: 1, v1: 1 },
+  nature: { u0: 0, v0: 0, u1: 0.5, v1: 0.5 }, cosmic: { u0: 0.5, v0: 0, u1: 1, v1: 0.5 }
+};
+const V251_FAMILY_ELEM = {
+  dawn: 'fire', braise: 'fire', miel: 'fire', cuivre: 'fire', phenix: 'fire', faucon: 'fire',
+  storm: 'water', tide: 'water', givre: 'water', abysse: 'water', brume: 'water', tempete: 'water', galet: 'water',
+  spores: 'nature', roseau: 'nature', sakura: 'nature', emeraude: 'nature',
+  obsidian: 'cosmic', gravity: 'cosmic', sureau: 'cosmic', nebuleuse: 'cosmic'
+};
+const V251_FAMILY_VARIANT = {};
+GEAR_FAMILY_KEYS.forEach((k, i) => { V251_FAMILY_VARIANT[k] = i % 5; });
+/* Fusionne des géométries avec position + normale + UV + couleur par sommet (textures teintées par famille/rareté).
+   rect = quadrant UV (texture-robes-elements) ; sinon les UV d'origine sont gardées. */
+function mergeTexturedParts(parts, uvRectDefault = null) {
+  let total = 0;
+  const prepared = [];
+  for (const p of parts) {
+    const g = p.geo.index ? p.geo.toNonIndexed() : p.geo.clone();
+    _partE.set(p.rx || 0, p.ry || 0, p.rz || 0);
+    _partQ.setFromEuler(_partE);
+    _partM.compose(_partV.set(p.x || 0, p.y || 0, p.z || 0), _partQ, _partS.set(p.sx ?? 1, p.sy ?? 1, p.sz ?? 1));
+    g.applyMatrix4(_partM);
+    const pos = g.getAttribute('position'), nor = g.getAttribute('normal'), uv = g.getAttribute('uv');
+    if (pos && pos.count) { prepared.push({ pos, nor, uv, col: p.col, rect: p.rect !== undefined ? p.rect : uvRectDefault }); total += pos.count; }
+    g.dispose();
+  }
+  const posArr = new Float32Array(total * 3), norArr = new Float32Array(total * 3), colArr = new Float32Array(total * 3), uvArr = new Float32Array(total * 2);
+  let off = 0;
+  for (const p of prepared) {
+    posArr.set(p.pos.array, off * 3);
+    if (p.nor) norArr.set(p.nor.array, off * 3);
+    const rect = p.rect;
+    for (let i = 0; i < p.pos.count; i++) {
+      const j = (off + i) * 3, k = (off + i) * 2;
+      colArr[j] = p.col.r; colArr[j + 1] = p.col.g; colArr[j + 2] = p.col.b;
+      const u = p.uv ? p.uv.getX(i) : 0, vv = p.uv ? p.uv.getY(i) : 0;
+      if (rect) {
+        uvArr[k] = rect.u0 + (u - Math.floor(u)) * (rect.u1 - rect.u0);
+        uvArr[k + 1] = rect.v0 + (vv - Math.floor(vv)) * (rect.v1 - rect.v0);
+      } else { uvArr[k] = u; uvArr[k + 1] = vv; }
+    }
+    off += p.pos.count;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(norArr, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+  geo.computeBoundingSphere();
+  return geo;
+}
+/* Cape 3D galbée (trapèze bombé dans le dos), UV 0..1. */
+function capeGeometry(wTop, wBot, h, segX = 4, segY = 3) {
+  const pos = [], uv = [], idx = [];
+  for (let j = 0; j <= segY; j++) {
+    const t = j / segY, width = lerp(wTop, wBot, t);
+    for (let i = 0; i <= segX; i++) {
+      const u = i / segX, x = (u - 0.5) * width;
+      const bend = 1 - Math.pow(2 * u - 1, 2);
+      const z = -0.10 - 0.24 * bend * (0.35 + 0.65 * t) + 0.10 * t;
+      pos.push(x, -t * h, z); uv.push(u, 1 - t);
+    }
+  }
+  for (let j = 0; j < segY; j++) for (let i = 0; i < segX; i++) {
+    const a = j * (segX + 1) + i, b = a + 1, c = a + (segX + 1), d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
 function createMageVisual(e) {
   const isPlayer = e.isPlayer;
   const tier = TIERS[e.tier] || TIERS.novice;
   const charLook = isPlayer && CHAR_MAP[e.charKey] ? CHAR_MAP[e.charKey].look : null;
-  const gearCol = (slot, fallback) => {
-    if (isPlayer) { const it = itemById(profile.equipped[slot]); return it ? GEAR_RARITIES[it.rarity].color : fallback; }
-    return e.gear ? GEAR_RARITIES[e.gear[slot].rarity].color : fallback;
-  };
-  // v250 : lecture en partie de l'équipement porté — chaque pièce (arme, armure, chapeau) garde la couleur de sa rareté
-  // et reçoit la couleur + une forme propre à sa famille, pour voir d'un coup d'œil ce que porte le combattant.
-  const gearFamKey = (slot) => {
-    if (isPlayer) { const it = itemById(profile.equipped[slot]); return it && GEAR_FAMILIES[it.family] ? it.family : null; }
-    return e.gear && e.gear[slot] && GEAR_FAMILIES[e.gear[slot].family] ? e.gear[slot].family : null;
-  };
-  const gearFamCol = (slot, fallback) => { const k = gearFamKey(slot); return k ? GEAR_FAMILIES[k].color : new THREE.Color(fallback).getHex(); };
-  const gearFamVar = (slot) => { const k = gearFamKey(slot); return k ? ((GEAR_FAMILY_KEYS.indexOf(k) % 5) + 5) % 5 : 0; };
-  const armorFamCol = gearFamCol('armor', gearCol('armor', '#8d8271'));
-  const hatFamCol = gearFamCol('hat', gearCol('hat', '#8d8271'));
-  const weaponFamCol = gearFamCol('weapon', gearCol('weapon', '#8d8271'));
-  const weaponVar = gearFamVar('weapon'), hatVar = gearFamVar('hat'), armorVar = gearFamVar('armor');
-  // Refonte session 3 : la robe et le chapeau d'un bot prennent la couleur de son élément dominant (lisible de loin),
-  // teintée par son rang ; le bâton et l'anneau au sol portent aussi l'élément.
+  const item = (slot) => (isPlayer ? itemById(profile.equipped[slot]) : (e.gear ? e.gear[slot] : null));
+  const famKeyOf = (slot) => { const it = item(slot); return it && GEAR_FAMILIES[it.family] ? it.family : null; };
+  const famColOf = (slot, fallback) => { const k = famKeyOf(slot); return k ? GEAR_FAMILIES[k].color : new THREE.Color(fallback).getHex(); };
+  const rarIdxOf = (slot, fallback = 0) => { const it = item(slot); return it && it.rarity != null && GEAR_RARITIES[it.rarity] ? it.rarity : fallback; };
+  const rarColOf = (slot, fallback = 0) => new THREE.Color(GEAR_RARITIES[rarIdxOf(slot, fallback)].color).getHex();
   const domKey = isPlayer ? null : dominantElemOf(e);
   const domHex = domKey ? ELEMENTS[domKey].hex : 0xffd27a;
-  const botPrimary = new THREE.Color(tier.hex).lerp(new THREE.Color(domHex), 0.68).getHex();
-  const primary = isPlayer ? (charLook ? charLook.robe : '#2c8f92') : botPrimary;
-  const accentCol = isPlayer && charLook ? new THREE.Color(charLook.accent).getHex() : comboOf(e).color;
-  const darkCol = isPlayer ? (charLook ? new THREE.Color(charLook.robeDark).getHex() : 0x123b4b) : new THREE.Color(botPrimary).multiplyScalar(0.36).getHex();
-  const hatBase = isPlayer ? (charLook ? new THREE.Color(charLook.hat).getHex() : 0x17636f) : new THREE.Color(botPrimary).multiplyScalar(0.6).getHex();
-  const armorCol = new THREE.Color(gearCol('armor', '#8d8271')).getHex();
-  const hatCol = new THREE.Color(hatBase).lerp(new THREE.Color(gearCol('hat', '#8d8271')), 0.4).getHex();
-  const weaponCol = new THREE.Color(gearCol('weapon', '#8d8271')).getHex();
-  const faceCol = isPlayer ? (charLook ? new THREE.Color(charLook.skin).getHex() : 0xf0d0ae) : 0xe9cbb0;
-  // Couleurs cuites en couleurs de sommets (l'émissif d'origine est approché par un léger éclaircissement).
-  const cRobe = _tint(primary, 1.045), cHat = _tint(hatCol, 1.045), cArmor = _tint(armorCol, 1.07);
-  const cAccent = _tint(accentCol, 1.30), cGold = _tint(0xffc65d, 1, 0x9c5d12, 0.17);
-  const cDark = _tint(darkCol), cFace = _tint(faceCol), cGem = _tint(armorCol, 1.55), cEye = _tint(0xfff2bd, 1.35);
-  const cArmorFam = _tint(armorFamCol, 1.24), cHatBand = _tint(hatFamCol, 1.32), cWeaponFam = _tint(weaponFamCol, 1.22);
-  const cShaft = _tint(weaponCol, 0.55), cWeapon = isPlayer ? _tint(weaponCol) : _tint(domHex, 1.18), cWeaponRing = _tint(weaponFamCol, 1.3);
+  const armorIt = item('armor');
+  const hasArmor = !!(armorIt && (armorIt.family || armorIt.rarity != null));
+  const famArmor = famKeyOf('armor'), famHat = famKeyOf('hat'), famWeapon = famKeyOf('weapon');
+  const famPrimary = famArmor || famHat || famWeapon || null;
+  const botGroup = domKey === 'feu' ? 'fire' : domKey === 'eau' ? 'water' : 'nature';
+  const elemGroup = famPrimary && V251_FAMILY_ELEM[famPrimary] ? V251_FAMILY_ELEM[famPrimary] : (isPlayer ? 'cosmic' : botGroup);
+  const quadCloth = FAMILY_ELEM_QUAD[elemGroup];
+  const botRarFallback = e.tier === 'legende' ? 3 : e.tier === 'maitre' ? 2 : e.tier === 'adepte' ? 1 : 0;
+  const rarForColor = rarIdxOf('armor', isPlayer ? 0 : botRarFallback);
+  const rarArmorCol = new THREE.Color(GEAR_RARITIES[rarForColor].color);
+  const famRobeBase = famPrimary ? new THREE.Color(GEAR_FAMILIES[famPrimary].color) : (isPlayer && charLook ? new THREE.Color(charLook.robe) : new THREE.Color(domHex));
+  const robeTint = famRobeBase.clone().lerp(rarArmorCol, 0.34).multiplyScalar(1.02 + 0.07 * rarForColor);
+  const robeDark = robeTint.clone().multiplyScalar(0.52);
+  const robeLight = robeTint.clone().lerp(new THREE.Color(0xffffff), 0.32);
+  const hatBase = famHat ? new THREE.Color(GEAR_FAMILIES[famHat].color) : famRobeBase.clone();
+  const hatCol = hatBase.clone().lerp(new THREE.Color(rarColOf('hat', isPlayer ? 0 : botRarFallback)), 0.4);
+  const hatBandCol = famHat ? new THREE.Color(GEAR_FAMILIES[famHat].color).lerp(new THREE.Color(0xffffff), 0.48) : new THREE.Color(0xffd27a);
+  const armorTint = (famArmor ? new THREE.Color(GEAR_FAMILIES[famArmor].color) : famRobeBase.clone()).lerp(rarArmorCol, 0.62).multiplyScalar(1.1);
+  const capeTint = (famArmor ? new THREE.Color(GEAR_FAMILIES[famArmor].color) : famRobeBase.clone()).lerp(rarArmorCol, 0.22).multiplyScalar(0.86);
+  const gemCol = rarArmorCol.clone().lerp(new THREE.Color(0xffffff), 0.38);
+  const weaponFamCol = new THREE.Color(famColOf('weapon', isPlayer ? 0x8d8271 : domHex));
+  const staffTint = weaponFamCol.clone().lerp(new THREE.Color(0x2a2036), 0.42).multiplyScalar(0.95);
+  const weaponHeadCol = isPlayer ? weaponFamCol.clone().lerp(new THREE.Color(0xffffff), 0.18) : new THREE.Color(domHex).lerp(weaponFamCol, 0.4);
+  const skinCol = isPlayer && charLook ? new THREE.Color(charLook.skin) : new THREE.Color(0xe9cbb0);
+  const hairCol = isPlayer && charLook ? new THREE.Color(charLook.robeDark || '#e8e4f2').lerp(new THREE.Color(0xf2eef8), 0.55) : new THREE.Color(0xb9aad9);
+  const darkCol = new THREE.Color(0x1b1426), goldCol = new THREE.Color(0xffc65d);
+  const hatVar = famHat ? V251_FAMILY_VARIANT[famHat] : (isPlayer ? 0 : (elemGroup === 'water' ? 1 : elemGroup === 'nature' ? 2 : 0));
+  const weaponVar = famWeapon ? V251_FAMILY_VARIANT[famWeapon] : (isPlayer ? 0 : (elemGroup === 'water' ? 1 : elemGroup === 'nature' ? 2 : 0));
+  const armorVar = famArmor ? V251_FAMILY_VARIANT[famArmor] : 0;
+  const geomList = [];
+  const G = (geo) => { geomList.push(geo); return geo; };
   const g = new THREE.Group();
   const body = new THREE.Group();
   g.add(body);
-  // Corps entier fusionné en un seul maillage (couleurs par sommet).
-  const bodyParts = [
-    { geo: ACTOR_GEO.robe, col: cRobe, y: 0.92 },
-    { geo: ACTOR_GEO.belt, col: cDark, y: 0.92 },
-    { geo: ACTOR_GEO.chestTrim, col: cAccent, y: 1.48 },
-    { geo: ACTOR_GEO.armorPlate, col: cArmor, y: 1.42, z: 0.42 },
-    // Cape dorsale dans la couleur de la famille d'armure (la plaque garde la couleur de rareté).
-    { geo: GEO.box, col: cArmorFam, y: 1.26, z: -0.44, sx: 0.98, sy: 1.22, sz: 0.12, rx: 0.14 },
-    { geo: GEO.ico1, col: cArmorFam, x: -0.72, y: 1.72, z: 0.02, sx: 1.15, sy: 0.8, sz: 1.15 },
-    { geo: GEO.ico1, col: cArmorFam, x: 0.72, y: 1.72, z: 0.02, sx: 1.15, sy: 0.8, sz: 1.15 },
-    { geo: GEO.octa, col: cGem, x: -0.72, y: 1.74, z: 0.38, sx: 0.22, sy: 0.34, sz: 0.22 },
-    { geo: GEO.octa, col: cGem, x: 0.72, y: 1.74, z: 0.38, sx: 0.22, sy: 0.34, sz: 0.22 },
-    { geo: GEO.octa, col: cArmorFam, y: 1.42, z: 0.56, sx: 0.26, sy: 0.38, sz: 0.16 },
-    ...(armorVar === 1 ? [{ geo: GEO.box, col: cArmorFam, y: 1.68, z: -0.22, sx: 1.5, sy: 0.18, sz: 0.34, rz: 0 }] : []),
-    ...(armorVar === 2 ? [{ geo: ACTOR_GEO.chestTrim, col: cArmorFam, y: 1.32, z: -0.04, sx: 1.08, sy: 0.5, sz: 1.08 }] : []),
-    ...(armorVar === 3 ? [{ geo: GEO.octa, col: cArmorFam, x: -0.5, y: 1.5, z: 0.34, sx: 0.22, sy: 0.22, sz: 0.16 }, { geo: GEO.octa, col: cArmorFam, x: 0.5, y: 1.5, z: 0.34, sx: 0.22, sy: 0.22, sz: 0.16 }] : []),
-    ...(armorVar === 4 ? [{ geo: ACTOR_GEO.belt, col: cArmorFam, y: 1.28, sx: 1.12, sy: 0.7, sz: 1.12 }] : []),
-    { geo: GEO.sphere, col: cFace, y: 1.98, sx: 0.72, sy: 0.72, sz: 0.72 },
-    { geo: ACTOR_GEO.mask, col: cDark, y: 2.0, z: 0.28 },
-    { geo: GEO.sphere, col: cEye, x: -0.11, y: 2.0, z: 0.36, sx: 0.085, sy: 0.07, sz: 0.05 },
-    { geo: GEO.sphere, col: cEye, x: 0.11, y: 2.0, z: 0.36, sx: 0.085, sy: 0.07, sz: 0.05 },
-    { geo: ACTOR_GEO.hatBrim, col: cHat, y: 2.3, sx: hatVar === 1 ? 1.22 : 1, sz: hatVar === 1 ? 1.22 : 1 },
-    { geo: ACTOR_GEO.hatCone, col: cHat, x: 0.04, y: hatVar === 1 ? 2.64 : hatVar === 4 ? 3.04 : 2.86, rz: -0.12, sy: hatVar === 1 ? 0.62 : hatVar === 4 ? 1.22 : 1, sx: hatVar === 4 ? 0.68 : 1, sz: hatVar === 4 ? 0.68 : 1 },
-    { geo: ACTOR_GEO.hatRing, col: cHatBand, y: 2.42, rx: Math.PI / 2, sx: hatVar === 2 ? 1.2 : 1, sz: hatVar === 2 ? 1.2 : 1 },
-    ...(hatVar === 2 ? [{ geo: ACTOR_GEO.crownBase, col: cHatBand, y: 2.44, sx: 0.98, sy: 0.8, sz: 0.98 }] : []),
-    ...(hatVar === 3 ? [{ geo: ACTOR_GEO.staffCone, col: cHatBand, x: 0.24, y: 2.66, z: -0.06, rz: -0.95, sx: 1.1, sy: 1.1, sz: 1.1 }, { geo: ACTOR_GEO.staffCone, col: cHatBand, x: -0.22, y: 2.72, z: 0.06, rz: 0.8, sx: 1.05, sy: 1.05, sz: 1.05 }] : []),
-    ...(hatVar === 4 ? [{ geo: ACTOR_GEO.hatRing, col: cHatBand, y: 3.2, rx: Math.PI / 2, sx: 0.82, sy: 0.82, sz: 0.82 }] : [])
+
+  /* ---- Textiles : robe conique évasée, torse, épaules, manches, chapeau (texture-robes-elements, quadrant famille) ---- */
+  const cloth = [
+    { geo: G(new THREE.CylinderGeometry(0.40, 1.06, 1.86, 10, 2)), col: robeTint, y: 0.94 },
+    { geo: G(new THREE.TorusGeometry(1.04, 0.06, 5, 14)), col: robeLight, y: 0.09, rx: Math.PI / 2 },
+    { geo: G(new THREE.TorusGeometry(0.66, 0.045, 5, 12)), col: robeLight, y: 0.72, rx: Math.PI / 2 },
+    { geo: G(new THREE.CylinderGeometry(0.47, 0.42, 0.52, 8)), col: robeTint, y: 2.04 },
+    { geo: G(new THREE.CylinderGeometry(0.46, 0.48, 0.15, 8)), col: robeDark, y: 1.8 },
+    { geo: G(new THREE.ConeGeometry(0.52, 0.28, 9)), col: robeDark, y: 2.36 },
+    { geo: G(new THREE.SphereGeometry(0.3, 8, 6)), col: robeTint, x: 0.5, y: 2.25, sx: 1.12, sy: 0.8, sz: 1.1 },
+    { geo: G(new THREE.SphereGeometry(0.3, 8, 6)), col: robeTint, x: -0.5, y: 2.25, sx: 1.12, sy: 0.8, sz: 1.1 },
+    { geo: G(new THREE.CylinderGeometry(0.13, 0.25, 0.92, 7)), col: robeDark, x: 0.73, y: 1.93, z: 0.06, rz: -(Math.PI - 0.62) },
+    { geo: G(new THREE.CylinderGeometry(0.13, 0.25, 0.92, 7)), col: robeDark, x: -0.73, y: 1.93, z: 0.06, rz: Math.PI - 0.62 },
+    { geo: G(new THREE.TorusGeometry(0.24, 0.04, 5, 10)), col: robeLight, x: 0.96, y: 1.63, z: 0.06, rz: -(Math.PI - 0.62) + Math.PI / 2 },
+    { geo: G(new THREE.TorusGeometry(0.24, 0.04, 5, 10)), col: robeLight, x: -0.96, y: 1.63, z: 0.06, rz: Math.PI - 0.62 + Math.PI / 2 },
+    // Chapeau pointu avec bord
+    { geo: G(new THREE.CylinderGeometry(0.68, 0.8, 0.09, 12)), col: hatCol, y: 2.88, sx: hatVar === 1 ? 1.3 : 1, sz: hatVar === 1 ? 1.3 : 1 },
+    { geo: G(new THREE.CylinderGeometry(0.48, 0.54, 0.16, 10)), col: hatBandCol, y: 2.99 }
   ];
+  if (hatVar === 0) cloth.push({ geo: G(new THREE.ConeGeometry(0.5, 1.12, 10)), col: hatCol, y: 3.58, z: -0.02, rx: -0.06 });
+  else if (hatVar === 1) cloth.push({ geo: G(new THREE.ConeGeometry(0.5, 0.92, 10)), col: hatCol, y: 3.45, z: -0.1, rx: -0.26 });
+  else if (hatVar === 2) cloth.push({ geo: G(new THREE.ConeGeometry(0.44, 0.82, 10)), col: hatCol, y: 3.44 }, { geo: G(new THREE.TorusGeometry(0.4, 0.055, 5, 12)), col: hatBandCol, y: 3.96, rx: Math.PI / 2 });
+  else if (hatVar === 3) cloth.push({ geo: G(new THREE.ConeGeometry(0.48, 1.0, 10)), col: hatCol, y: 3.5 }, { geo: G(new THREE.ConeGeometry(0.11, 0.5, 5)), col: hatBandCol, x: 0.36, y: 3.3, z: 0.02, rz: -0.85 }, { geo: G(new THREE.ConeGeometry(0.11, 0.5, 5)), col: hatBandCol, x: -0.36, y: 3.3, z: 0.02, rz: 0.85 });
+  else cloth.push({ geo: G(new THREE.ConeGeometry(0.38, 1.5, 10)), col: hatCol, y: 3.77 }, { geo: G(new THREE.TorusGeometry(0.34, 0.05, 5, 12)), col: hatBandCol, y: 4.34, rx: Math.PI / 2 });
   if (e.tier === 'legende') {
-    bodyParts.push({ geo: ACTOR_GEO.crownBase, col: cGold, y: 2.62 });
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; bodyParts.push({ geo: ACTOR_GEO.crownSpike, col: cGold, x: Math.cos(a) * 0.36, y: 2.82, z: Math.sin(a) * 0.36 }); }
+    cloth.push({ geo: G(new THREE.CylinderGeometry(0.34, 0.4, 0.15, 8)), col: goldCol, y: 3.1 });
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; cloth.push({ geo: G(new THREE.ConeGeometry(0.075, 0.26, 4)), col: goldCol, x: Math.cos(a) * 0.3, y: 3.3, z: Math.sin(a) * 0.3 }); }
   }
-  // Vague 243 : matériau propre à chaque combattant (gel -> corps semi-transparent bleuté, brume -> lanceur translucide).
-  const actorMat = ACTOR_LIT_MAT.clone();
-  const bodyMesh = new THREE.Mesh(mergeActorParts(bodyParts), actorMat); markShared(bodyMesh.geometry);
-  bodyMesh.castShadow = true; bodyMesh.receiveShadow = true; body.add(bodyMesh);
-  const driveArt = driveCharacterArt(e);
-  let skinSpr = null, armorSpr = null, nexusWeaponSpr = null;
-  if (driveArt.skin) {
-    bodyMesh.visible = false; // le skin du Drive remplace le corps primitif ; le reste du modèle 3D est conservé
-    skinSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: driveTex(driveArt.skin), transparent: true, alphaTest: 0.12, depthWrite: false }));
-    skinSpr.position.set(0, DRIVE_SKIN_SPRITE.y, 0); skinSpr.scale.set(DRIVE_SKIN_SPRITE.s, DRIVE_SKIN_SPRITE.s, 1); skinSpr.renderOrder = 2; skinSpr.castShadow = false;
-    body.add(skinSpr);
-    if (driveArt.armor) {
-      const cfg = DRIVE_ARMOR_ART[driveArt.armorFam] || { y: 1.6, s: 2.35 };
-      armorSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: driveTex(driveArt.armor), transparent: true, alphaTest: 0.12, depthWrite: false, depthTest: false }));
-      armorSpr.position.set(0, cfg.y, 0.02); armorSpr.scale.set(cfg.s, cfg.s, 1); armorSpr.renderOrder = 8; armorSpr.castShadow = false;
-      body.add(armorSpr);
-    }
-  } else if (driveArt.nexusSkin) {
-    // v251 : skin Nexus (512x768, vue avant) affiché en partie à la place du corps primitif.
-    bodyMesh.visible = false;
-    const nh = 3.55, nw = nh * (512 / 768);
-    skinSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: driveTex(driveArt.nexusSkin), transparent: true, alphaTest: 0.12, depthWrite: false }));
-    skinSpr.position.set(0, 1.82, 0); skinSpr.scale.set(nw, nh, 1); skinSpr.renderOrder = 3; skinSpr.castShadow = false;
-    body.add(skinSpr);
+  const clothMat = new THREE.MeshLambertMaterial({ map: V251_TEX.elems, vertexColors: true, side: THREE.DoubleSide });
+  const clothMesh = new THREE.Mesh(mergeTexturedParts(cloth, quadCloth), clothMat);
+  clothMesh.castShadow = true; clothMesh.receiveShadow = false; body.add(clothMesh);
+
+  /* ---- Tête, mains, barbe, yeux (teintés couleur peau) ---- */
+  const skinParts = [
+    { geo: G(new THREE.SphereGeometry(0.33, 10, 8)), col: skinCol, y: 2.58, sy: 1.05, sz: 0.96 },
+    { geo: G(new THREE.ConeGeometry(0.17, 0.38, 6)), col: hairCol, y: 2.34, z: 0.24, rx: Math.PI },
+    { geo: G(new THREE.SphereGeometry(0.13, 7, 5)), col: skinCol, x: 0.96, y: 1.58, z: 0.2 },
+    { geo: G(new THREE.SphereGeometry(0.13, 7, 5)), col: skinCol, x: -0.96, y: 1.58, z: 0.2 },
+    { geo: G(new THREE.SphereGeometry(0.046, 6, 4)), col: darkCol, x: 0.115, y: 2.615, z: 0.286 },
+    { geo: G(new THREE.SphereGeometry(0.046, 6, 4)), col: darkCol, x: -0.115, y: 2.615, z: 0.286 },
+    // Nez : repère le profil (le personnage regarde bien vers l'avant).
+    { geo: G(new THREE.SphereGeometry(0.065, 6, 5)), col: skinCol, y: 2.55, z: 0.335, sy: 1.15, sz: 1.2 },
+    // Chevelure : calotte à l'arrière de la tête (bien lisible de dos et de profil).
+    { geo: G(new THREE.SphereGeometry(0.335, 10, 8)), col: hairCol, y: 2.6, z: -0.13, sx: 1.03, sy: 1.02, sz: 1.0 }
+  ];
+  const skinMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const skinMesh = new THREE.Mesh(mergeTexturedParts(skinParts), skinMat);
+  skinMesh.castShadow = false; skinMesh.receiveShadow = false; body.add(skinMesh);
+
+  /* ---- Armure équipée en vraie 3D : plastron, épaulières, cape (texture-armure-obsidienne, teinte rareté/famille) ---- */
+  let armorMesh = null, armorMat = null;
+  if (hasArmor) {
+    const armorParts = [
+      { geo: G(new THREE.SphereGeometry(0.5, 10, 8)), col: armorTint, y: 2.05, z: 0.2, sx: 0.94, sy: 0.72, sz: 0.62 },
+      { geo: G(new THREE.ConeGeometry(0.16, 0.34, 4)), col: armorTint, y: 2.12, z: 0.5, rx: 0.25 },
+      { geo: G(new THREE.OctahedronGeometry(0.12, 0)), col: gemCol, y: 2.1, z: 0.58, sy: 1.4 },
+      { geo: G(new THREE.SphereGeometry(0.34, 8, 6)), col: armorTint, x: 0.56, y: 2.32, z: 0.02, sx: 1.1, sy: 0.82, sz: 1.15 },
+      { geo: G(new THREE.SphereGeometry(0.34, 8, 6)), col: armorTint, x: -0.56, y: 2.32, z: 0.02, sx: 1.1, sy: 0.82, sz: 1.15 },
+      { geo: G(new THREE.OctahedronGeometry(0.09, 0)), col: gemCol, x: 0.6, y: 2.36, z: 0.34, sy: 1.3 },
+      { geo: G(new THREE.OctahedronGeometry(0.09, 0)), col: gemCol, x: -0.6, y: 2.36, z: 0.34, sy: 1.3 },
+      { geo: G(new THREE.TorusGeometry(0.3, 0.045, 5, 10)), col: gemCol, x: 0.56, y: 2.26, z: 0.02, sx: 1.12, sy: 1.12, sz: 0.55, rx: Math.PI / 2 },
+      { geo: G(new THREE.TorusGeometry(0.3, 0.045, 5, 10)), col: gemCol, x: -0.56, y: 2.26, z: 0.02, sx: 1.12, sy: 1.12, sz: 0.55, rx: Math.PI / 2 },
+      { geo: G(capeGeometry(0.98, 1.5, 1.66, 4, 3)), col: capeTint, y: 2.4, z: -0.33 }
+    ];
+    if (armorVar === 1) armorParts.push({ geo: G(new THREE.TorusGeometry(0.36, 0.07, 5, 12)), col: armorTint, y: 2.44, rx: Math.PI / 2 });
+    else if (armorVar === 2) armorParts.push({ geo: G(new THREE.BoxGeometry(0.28, 0.42, 0.12)), col: armorTint, x: 0.44, y: 1.66, z: 0.26, rz: -0.2 }, { geo: G(new THREE.BoxGeometry(0.28, 0.42, 0.12)), col: armorTint, x: -0.44, y: 1.66, z: 0.26, rz: 0.2 });
+    else if (armorVar === 3) armorParts.push({ geo: G(new THREE.ConeGeometry(0.1, 0.42, 5)), col: gemCol, x: 0.72, y: 2.66, z: 0.02, rz: -0.45 }, { geo: G(new THREE.ConeGeometry(0.1, 0.42, 5)), col: gemCol, x: -0.72, y: 2.66, z: 0.02, rz: 0.45 });
+    else if (armorVar === 4) armorParts.push({ geo: G(new THREE.CylinderGeometry(0.4, 0.5, 0.2, 8)), col: armorTint, y: 2.34 });
+    armorMat = new THREE.MeshLambertMaterial({ map: V251_TEX.armor, vertexColors: true, side: THREE.DoubleSide });
+    armorMesh = new THREE.Mesh(mergeTexturedParts(armorParts), armorMat);
+    armorMesh.castShadow = true; armorMesh.receiveShadow = false; body.add(armorMesh);
   }
-  if (driveArt.nexusWeapon) {
-    // v251 : arme Nexus (image fournie) superposée au personnage ; le bâton 3D générique est masqué.
-    const ww = 1.28, wh = 1.92;
-    nexusWeaponSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: driveTex(driveArt.nexusWeapon), transparent: true, alphaTest: 0.08, depthWrite: false, depthTest: false }));
-    nexusWeaponSpr.position.set(0.78, 1.58, 0.24); nexusWeaponSpr.scale.set(ww, wh, 1); nexusWeaponSpr.renderOrder = 9; nexusWeaponSpr.castShadow = false;
-    body.add(nexusWeaponSpr);
+
+  /* ---- Bâton 3D (texture-robe-obsidienne) : la tête change de forme et de couleur selon la famille d'arme ---- */
+  const staff = new THREE.Group();
+  staff.position.set(0.9, 0.78, 0.18); staff.rotation.z = -0.14;
+  const staffParts = [
+    { geo: G(new THREE.CylinderGeometry(0.055, 0.08, 2.45, 6)), col: staffTint, y: 1.225 },
+    { geo: G(new THREE.TorusGeometry(0.095, 0.035, 5, 8)), col: robeDark, y: 1.1, rx: Math.PI / 2 },
+    { geo: G(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 6)), col: weaponHeadCol, y: 2.42 }
+  ];
+  if (weaponVar === 0) staffParts.push({ geo: G(new THREE.TorusGeometry(0.27, 0.055, 6, 14)), col: weaponHeadCol, y: 2.52 });
+  else if (weaponVar === 1) staffParts.push({ geo: G(new THREE.TorusGeometry(0.27, 0.05, 5, 12)), col: weaponHeadCol, y: 2.52 }, { geo: G(new THREE.TorusGeometry(0.27, 0.05, 5, 12)), col: weaponHeadCol, y: 2.52, ry: Math.PI / 2 });
+  else if (weaponVar === 2) staffParts.push({ geo: G(new THREE.BoxGeometry(0.46, 0.08, 0.08)), col: weaponHeadCol, y: 2.42 }, { geo: G(new THREE.ConeGeometry(0.07, 0.42, 4)), col: weaponHeadCol, y: 2.7 }, { geo: G(new THREE.ConeGeometry(0.06, 0.34, 4)), col: weaponHeadCol, x: 0.2, y: 2.6, rz: -0.22 }, { geo: G(new THREE.ConeGeometry(0.06, 0.34, 4)), col: weaponHeadCol, x: -0.2, y: 2.6, rz: 0.22 });
+  else if (weaponVar === 3) staffParts.push({ geo: G(new THREE.OctahedronGeometry(0.2, 0)), col: weaponHeadCol, y: 2.56, sy: 1.5 }, { geo: G(new THREE.OctahedronGeometry(0.1, 0)), col: gemCol, x: 0.2, y: 2.42, sy: 1.3 }, { geo: G(new THREE.OctahedronGeometry(0.1, 0)), col: gemCol, x: -0.2, y: 2.42, sy: 1.3 });
+  else staffParts.push({ geo: G(new THREE.TorusGeometry(0.28, 0.055, 6, 14, Math.PI * 1.3)), col: weaponHeadCol, y: 2.54, rz: -Math.PI * 0.65 + Math.PI / 2 }, { geo: G(new THREE.ConeGeometry(0.06, 0.3, 4)), col: weaponHeadCol, y: 2.9 });
+  const staffMat = new THREE.MeshLambertMaterial({ map: V251_TEX.robe, vertexColors: true, side: THREE.DoubleSide });
+  const staffMesh = new THREE.Mesh(mergeTexturedParts(staffParts), staffMat);
+  staffMesh.castShadow = true; staffMesh.receiveShadow = false; staff.add(staffMesh);
+  const orbCol = isPlayer ? weaponFamCol.getHex() : domHex;
+  const orbS = isPlayer ? 1.1 : 1.32;
+  const orb = new THREE.Mesh(G(new THREE.OctahedronGeometry(0.25, 0)), sharedBasicMat(orbCol, {}));
+  orb.position.set(0, 2.54, 0); orb.scale.set(orbS, orbS * 1.45, orbS); orb.castShadow = false; orb.receiveShadow = false; staff.add(orb);
+  const orbBase = orb.scale.clone();
+  const orbGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: orbCol, transparent: true, opacity: isPlayer ? 0.56 : 0.86, depthWrite: false, blending: THREE.AdditiveBlending }));
+  orbGlow.position.set(0, 2.54, 0); orbGlow.scale.set(isPlayer ? 1.75 : 2.4, isPlayer ? 1.75 : 2.4, 1); orbGlow.castShadow = false; staff.add(orbGlow);
+  body.add(staff);
+  if (e.tier === 'legende') {
+    const crownGlow = new THREE.Sprite(sharedSpriteMat(0xffc45e, 0.4));
+    crownGlow.position.set(0, 3.4, 0); crownGlow.scale.set(2.4, 2.4, 1); body.add(crownGlow);
   }
-  g.userData.driveArt = {
-    skin: driveArt.skin || driveArt.nexusSkin, armor: driveArt.armor, skinFam: driveArt.skinFam || driveArt.nexusSkinFam, armorFam: driveArt.armorFam,
-    nexusSkinFam: driveArt.nexusSkinFam, nexusWeaponFam: driveArt.nexusWeaponFam,
-    skinSpr, armorSpr, nexusWeaponSpr,
-    art: { skin: driveArt.skin || driveArt.nexusSkin, armor: driveArt.armor, weapon: driveArt.nexusWeapon, hat: driveArt.skin ? `assets/drive/skins/skin-${driveArt.skinFam}-avant.webp` : driveArt.nexusSkin, mode: driveArt.skin ? 'drive' : driveArt.nexusSkin ? 'nexus' : (driveArt.nexusWeapon ? 'nexus-weapon' : 'base') }
-  };
   // v251 : aura de visibilité sous l'arène (contour lumineux joueur/ennemis) — opacité pilotée dans updateActorVisuals.
   const underAura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: isPlayer ? 0x8ff4ff : 0xffd27a, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
   underAura.position.set(0, 1.42, 0); underAura.scale.set(3.4, 3.0, 1); underAura.renderOrder = 6; underAura.visible = false; body.add(underAura);
-  // Bâton : tige + anneau + pointe fusionnés ; orbe et halo séparés (animés).
-  const staff = new THREE.Group();
-  staff.position.set(0.74, 0.86, 0.14); staff.rotation.z = -0.12;
-  const staffParts = [
-    { geo: ACTOR_GEO.staffShaft, col: cShaft, y: 0.95 },
-    { geo: ACTOR_GEO.staffRing, col: cWeaponRing, y: 2.02, rx: Math.PI / 2, sx: weaponVar === 4 ? 1.3 : 1, sy: weaponVar === 4 ? 1.3 : 1, sz: weaponVar === 4 ? 1.3 : 1 },
-    { geo: ACTOR_GEO.staffCone, col: cWeapon, y: 1.72 }
-  ];
-  // Forme propre à la famille d'arme : anneau double, trident, cristal ou croissant.
-  if (weaponVar === 1) staffParts.push({ geo: ACTOR_GEO.staffRing, col: cWeaponFam, y: 2.02, rx: Math.PI / 2, ry: Math.PI / 2, sx: 0.84, sy: 0.84, sz: 0.84 });
-  if (weaponVar === 2) staffParts.push({ geo: ACTOR_GEO.staffCone, col: cWeaponFam, x: -0.2, y: 1.86, z: 0.02, sy: 0.78 }, { geo: ACTOR_GEO.staffCone, col: cWeaponFam, x: 0.2, y: 1.86, z: -0.02, sy: 0.78 });
-  if (weaponVar === 3) staffParts.push({ geo: GEO.octa, col: cWeaponFam, y: 2.3, sx: 0.92, sy: 1.3, sz: 0.92 });
-  if (weaponVar === 4) staffParts.push({ geo: ACTOR_GEO.staffCone, col: cWeaponFam, y: 2.08, x: 0.16, sy: 1.05, rz: -0.5 }, { geo: ACTOR_GEO.staffCone, col: cWeaponFam, y: 2.08, x: -0.16, sy: 1.05, rz: 0.5 });
-  const staffMesh = new THREE.Mesh(mergeActorParts(staffParts), actorMat); markShared(staffMesh.geometry);
-  staffMesh.castShadow = true; staffMesh.receiveShadow = true; staff.add(staffMesh);
-  const orbCol = isPlayer ? accentCol : domHex;
-  const orbS = isPlayer ? 1 : 1.3;
-  const orb = new THREE.Mesh(ACTOR_GEO.orb, sharedBasicMat(orbCol, {}));
-  orb.position.set(0, 2.22, 0); orb.scale.set(orbS, orbS * 1.5, orbS); orb.castShadow = false; orb.receiveShadow = false; staff.add(orb);
-  const orbGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: orbCol, transparent: true, opacity: isPlayer ? 0.5 : 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
-  orbGlow.position.set(0, 2.22, 0); orbGlow.scale.set(isPlayer ? 1.5 : 2.3, isPlayer ? 1.5 : 2.3, 1); staff.add(orbGlow);
-  staff.visible = !driveArt.skin && !driveArt.nexusWeapon; // image Drive ou arme Nexus : pas de bâton 3D en double
-  body.add(staff);
-  // Couronne pour la Légende
-  if (e.tier === 'legende') {
-    const crownGlow = new THREE.Sprite(sharedSpriteMat(0xffc45e, 0.4));
-    crownGlow.position.set(0, 2.72, 0); crownGlow.scale.set(2.4, 2.4, 1); body.add(crownGlow);
-  }
   // Anneau au sol : halo cyan pour le joueur, couleur du tier pour les bots
   const ringCol = isPlayer ? 0x7af4ff : domHex;
   const ringMat = sharedBasicMat(ringCol, { transparent: true, opacity: isPlayer ? 0.8 : 0.36, side: THREE.DoubleSide, depthWrite: false });
@@ -3099,12 +3563,23 @@ function createMageVisual(e) {
     }
     g.add(iceBlock);
   }
-  // Flash de coup
-  g.userData = { body, bodyMesh, staff, staffMesh, orb, orbGlow, groundRing, bubble, bodyMat: actorMat, iceBlock, iceCrackMat, underAura, driveArt: g.userData.driveArt || null };
-  g.scale.setScalar(1.14); // personnages plus grands et lisibles en vue du dessus
+  const pieces = ['robe-conique-evasée', 'torse', 'tête', 'chapeau-pointu+bord', 'épaules', 'manches', 'bâton+orbe-lumineuse'];
+  if (hasArmor) pieces.push('plastron', 'épaulières', 'cape');
+  const driveArt = {
+    skinSpr: null, armorSpr: null, nexusWeaponSpr: null,
+    art: {
+      mode: '3d', skin: null, armor: null, weapon: null, hat: null,
+      textures: ['texture-robes-elements.webp', 'texture-armure-obsidienne.webp', 'texture-robe-obsidienne.webp'],
+      elemGroup, family: famPrimary || elemGroup, familyVariant: { hat: hatVar, weapon: weaponVar, armor: armorVar }, rarity: rarForColor,
+      armorPieces: hasArmor, pieces
+    }
+  };
+  const bodyMats = [clothMat, skinMat, staffMat]; if (armorMat) bodyMats.push(armorMat);
+  g.userData = { body, bodyMesh: clothMesh, clothMesh, armorMesh, skinMesh, staff, staffMesh, orb, orbGlow, orbBase, groundRing, bubble, bodyMat: clothMat, bodyMats, iceBlock, iceCrackMat, underAura, driveArt, elemGroup, family: famPrimary || elemGroup };
+  g.scale.setScalar(1.12); // personnages plus grands et lisibles en vue du dessus
   actorsGroup.add(g);
   // Ombre au sol (blob) sous chaque personnage : permet de lire son altitude et sa position au sol.
-  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.86, 20), new THREE.MeshBasicMaterial({ color: 0x06030f, transparent: true, opacity: 0.46, depthWrite: false }));
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.9, 20), new THREE.MeshBasicMaterial({ color: 0x06030f, transparent: true, opacity: 0.46, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.position.set(e.x, surfaceY(e.alt, e.x, e.z) + 0.085, e.z); blob.renderOrder = 1; blob.castShadow = false;
   actorsGroup.add(blob); e.blobShadow = blob;
   e.mesh = g; e.visual = g.userData; e.colorCss = isPlayer ? '#8ff5ff' : (ELEMENTS[domKey] ? ELEMENTS[domKey].css : tier.css);
@@ -3592,6 +4067,8 @@ function resetSession() {
   for (const v of shrineVisuals) v.group.visible = true;
   BOUNTY.nextAt = BOUNTY.firstAt; BOUNTY.active = false; BOUNTY.done = false; BOUNTY.targetId = null; BOUNTY.kills = 0;
   if (chestLid) chestLid.rotation.x = 0;
+  if (chestClosedMesh) chestClosedMesh.visible = true;
+  if (chestOpenMesh) chestOpenMesh.visible = false;
   if (chestGroup) chestGroup.visible = true;
   if (chestRingGroup) { chestRingGroup.visible = true; chestProgressRing.visible = false; }
   if (chestBeam) chestBeam.visible = true;
@@ -3599,7 +4076,7 @@ function resetSession() {
   for (const t of TRAPS) { t.cd = 0; }
   for (const tm of TRAP_MESHES) { tm.flash = 0; tm.group.scale.setScalar(1); }
   dom.mistEdge.classList.remove('outside'); dom.vignette.classList.remove('low'); dom.pulseAlert.classList.remove('show');
-  photoZoom = 1; photoCentered = false;
+  photoZoom = 1; photoCentered = false; photoFaceAngle = null; photoPitch = null;
   input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.power = false; input.powerPending = false; input.joyX = 0; input.joyY = 0; input.joyId = null; input.aiming = false;
   input.aimJoyId = null; input.aimJoyX = 0; input.aimJoyY = 0; input.aimFiring = false; camState.topReady = false; camState.yaw = Math.PI; camState.pitch = 0; camState.aimBlend = 0;
   dom.joystickKnob.style.transform = 'translate(0px, 0px)'; dom.btnFire.classList.remove('pressed');
@@ -8989,7 +9466,11 @@ function updatePlayer(dt) {
   } else {
     // Tests / simulations : la visée vient de setAimPoint / setLook / lookAt, pas de la souris.
     if (!Number.isFinite(p.aimX) || !Number.isFinite(p.aimZ)) { p.aimX = p.x + Math.sin(camState.yaw) * 12; p.aimZ = p.z + Math.cos(camState.yaw) * 12; }
-    camState.yaw = Math.atan2(p.aimX - p.x, p.aimZ - p.z);
+    if (photoFaceAngle != null) {
+      // v251 delta (captures uniquement) : fige l'orientation du personnage et la caméra au sud pour voir face / dos / profil.
+      p.aimX = p.x + Math.sin(photoFaceAngle) * 14; p.aimZ = p.z + Math.cos(photoFaceAngle) * 14; p.facing = photoFaceAngle;
+      camState.yaw = photoYaw;
+    } else camState.yaw = Math.atan2(p.aimX - p.x, p.aimZ - p.z);
   }
   p.facing = Math.atan2(p.aimX - p.x, p.aimZ - p.z);
   // v147 : déblocage si le joueur est coincé dans une falaise ou un obstacle (téléportation, dash, chute).
@@ -9693,6 +10174,7 @@ const npVec = new THREE.Vector3();
 let attractAngle = 0.7;
 const attCam = { ready: false };
 let photoZoom = 1, photoCentered = false; // zoom de capture (API de test uniquement) ; 1 = caméra de jeu normale
+let photoFaceAngle = null, photoYaw = Math.PI, photoPitch = null; // captures face / dos / profil (API de test uniquement)
 const camLook = new THREE.Vector3(0, 7.5, 0);
 const camDesired = new THREE.Vector3();
 const camTarget = new THREE.Vector3();
@@ -9753,9 +10235,26 @@ function updateEnvironmentAnimations(dt) {
     const goal = CHEST.opened ? -1.08 : 0;
     chestLid.rotation.x = lerp(chestLid.rotation.x, goal, 1 - Math.exp(-dt * 5));
   }
+  // v251 delta : coffre texturé fermé / ouvert (bascule de visibilité, sans pièce mobile).
+  if (chestClosedMesh && chestOpenMesh) { chestClosedMesh.visible = !CHEST.opened; chestOpenMesh.visible = CHEST.opened; }
   if (chestBeam && !CHEST.opened) { chestBeam.rotation.y += dt * 0.5; chestBeam.material.opacity = 0.09 + 0.045 * Math.sin(t * 2.3); }
   if (chestGlow && !CHEST.opened) chestGlow.material.opacity = 0.46 + 0.15 * Math.sin(t * 2.8);
   for (const f of floaters) { f.position.y = f.userData.baseY + Math.sin(t * 0.42 + f.userData.phase) * 0.8; f.rotation.y += dt * 0.09; }
+  // v251 delta : décor animé (plateformes flottantes, cascade d'énergie, nuages de brume) et halos des lanternes/braseros.
+  for (const dd of decorDyn) {
+    if (dd.kind === 'float') {
+      const yy = dd.baseY + Math.sin(t * 0.5 + dd.phase) * 0.6;
+      dd.mesh.position.y = yy; dd.mesh.rotation.y += dt * 0.16;
+      if (dd.halo) { dd.halo.position.y = yy + 2.7 + Math.sin(t * 0.5 + dd.phase) * 0.2; dd.halo.material.opacity = 0.16 + 0.07 * Math.sin(t * 1.7 + dd.phase); }
+    } else if (dd.isCascade) {
+      dd.mesh.position.y = dd.baseY + Math.sin(t * 3.2 + dd.phase) * 0.06;
+      dd.mesh.material.opacity = 0.8 + 0.1 * Math.sin(t * 5.0 + dd.phase);
+    } else if (dd.isCloud) {
+      dd.mesh.position.x += Math.cos(dd.phase) * dt * 0.16; dd.mesh.position.z += Math.sin(dd.phase) * dt * 0.16;
+      dd.mesh.material.opacity = 0.46 + 0.12 * Math.sin(t * 0.8 + dd.phase);
+    }
+  }
+  for (const hl of decorHalos) hl.sp.material.opacity = hl.base * (0.82 + 0.18 * Math.sin(t * 2.9 + hl.phase));
 }
 
 function updateActorVisuals(dt) {
@@ -9784,8 +10283,15 @@ function updateActorVisuals(dt) {
     e.mesh.rotation.x = e.dashT > 0 ? lerp(e.mesh.rotation.x, 0.22, Math.min(1, dt * 18)) : lerp(e.mesh.rotation.x, 0, Math.min(1, dt * 12));
     if (e.flash > 0) { const k = 1 + Math.sin(e.flash * 85) * 0.035; v.body.scale.setScalar(k); } else if (v.body.scale.x !== 1) v.body.scale.setScalar(1);
     v.body.position.y = bob;
-    v.staff.rotation.z = -0.12 + Math.sin(t * 3.1 + e.id) * 0.035;
-    v.orbGlow.material.opacity = 0.42 + 0.16 * Math.sin(t * 4.2 + e.id);
+    // v251 delta : léger balancement en marchant (robe 3D) + orbe qui brille et pulse.
+    const swayK = Math.min(1, dt * 10);
+    const swayZ = moving ? Math.sin(t * 9 + e.id * 1.3) * 0.065 : Math.sin(t * 2.0 + e.id) * 0.014;
+    v.body.rotation.z = lerp(v.body.rotation.z || 0, swayZ, swayK);
+    v.body.rotation.x = lerp(v.body.rotation.x || 0, moving ? 0.045 : 0, swayK);
+    v.staff.rotation.z = -0.14 + Math.sin(t * 3.1 + e.id) * 0.04 + (moving ? Math.sin(t * 9 + e.id * 1.3) * 0.05 : 0);
+    v.staff.rotation.x = lerp(v.staff.rotation.x || 0, moving ? Math.sin(t * 9 + e.id * 1.3) * 0.08 : 0, swayK);
+    v.orbGlow.material.opacity = 0.5 + 0.2 * Math.sin(t * 4.2 + e.id);
+    if (v.orbBase) { const pk = 1 + 0.1 * Math.sin(t * 4.2 + e.id); v.orb.scale.set(v.orbBase.x * pk, v.orbBase.y * pk, v.orbBase.z * pk); }
     v.orb.rotation.y += dt * 1.6;
     v.groundRing.rotation.z += dt * (e.isPlayer ? 0.55 : 0.25);
     if (e.isPlayer) { const sc = 1.22 + 0.055 * Math.sin(t * 3); v.groundRing.scale.set(sc, sc, 1); }
@@ -9809,10 +10315,11 @@ function updateActorVisuals(dt) {
     if (mode !== e._iceMode) {
       e._iceMode = mode;
       if (v.iceBlock) v.iceBlock.visible = frozen;
-      if (v.bodyMat) {
-        v.bodyMat.transparent = mode !== 0; v.bodyMat.opacity = frozen ? 0.55 : inMael ? 0.4 : 1; v.bodyMat.depthWrite = mode === 0;
-        v.bodyMat.color.setHex(frozen ? 0x9fdcff : inMael ? 0xdff2ff : 0xffffff);
-        v.bodyMat.needsUpdate = true;
+      const bodyMats = v.bodyMats || (v.bodyMat ? [v.bodyMat] : []);
+      for (const bm of bodyMats) {
+        bm.transparent = mode !== 0; bm.opacity = frozen ? 0.55 : inMael ? 0.4 : 1; bm.depthWrite = mode === 0;
+        bm.color.setHex(frozen ? 0x9fdcff : inMael ? 0xdff2ff : 0xffffff);
+        bm.needsUpdate = true;
       }
     }
     if (frozen) {
@@ -9942,12 +10449,12 @@ function updateCamera(dt) {
   const dist = (touchCam ? TOP_DIST + 2.0 : TOP_DIST) * (1 - 0.17 * aim) * (1 - 0.18 * ubCam) * photoZoom; // léger zoom en visée précise ; photoZoom = 1 en jeu
   const fy = Math.sin(camState.yaw), fz = Math.cos(camState.yaw);
   // Vague 245 : sur téléphone, caméra fixe (yaw = π) et décalage réduit : le personnage reste près du centre, suivi sans à-coup.
-  const pitch = photoCentered ? 0.62 : TOP_PITCH + 0.10 * ubCam;
+  const pitch = photoPitch != null ? photoPitch : (photoCentered ? 0.62 : TOP_PITCH + 0.10 * ubCam);
   const lead = photoCentered ? 0 : (touchCam ? 1.2 : 2.4 + aim * 1.8);
   const px = player.x - fy * dist * Math.cos(pitch);
   const py = player.y + 1.1 + dist * Math.sin(pitch) + Math.max(0, player.fallDrop || 0) * 0.25;
   const pz = player.z - fz * dist * Math.cos(pitch);
-  const lx = player.x + fy * lead, ly = player.y + (photoCentered ? 1.75 : 1.05) + ubCam * 0.25, lz = player.z + fz * lead;
+  const lx = player.x + fy * lead, ly = player.y + (photoPitch != null ? 1.9 : photoCentered ? 1.75 : 1.05) + ubCam * 0.25, lz = player.z + fz * lead;
   if (!camState.topReady) { camState.pos.set(px, py, pz); camState.look.set(lx, ly, lz); camState.topReady = true; }
   else {
     const kp = 1 - Math.exp(-dt * (touchCam ? 9.5 : 8.5)), kl = 1 - Math.exp(-dt * (touchCam ? 12 : 11));
@@ -10709,11 +11216,15 @@ window.__runefall = {
   get portals() { return PORTALS; }, get ramps() { return RAMPS; }, get levelY() { return LEVEL_Y; }, get endStats() { return endStats; },
   get levelR() { return LEVEL_R; }, get levelInner() { return LEVEL_INNER; }, get cliffRmin() { return CLIFF_RMIN; }, get mistSeq() { return MIST_SEQ; }, get obstacles() { return OBSTACLES; }, get traps() { return TRAPS; }, get pulsePeriod() { return PULSE_PERIOD; },
   get settings() { return profile.settings; }, get profile() { return profile; }, get selectedSpell() { return selectedSpell; }, get telegraphs() { return telegraphs; },
-  get gearArt() { if (!player || !player.visual) return null; const v = player.visual; const d = (v.driveArt || (v.mesh && v.mesh.userData && v.mesh.userData.driveArt) || null); const art = d && d.art ? d.art : null; return { mode: art ? art.mode : 'base', skin: art ? art.skin : null, armor: art ? art.armor : null, weapon: art ? art.weapon : null, hat: art ? art.hat : null, hasSkinSprite: !!(d && d.skinSpr), hasArmorSprite: !!(d && d.armorSpr), hasWeaponSprite: !!(d && d.nexusWeaponSpr), staffVisible: !!(v.staff && v.staff.visible), bodyMeshVisible: !!(v.bodyMesh && v.bodyMesh.visible) }; },
+  get gearArt() { if (!player || !player.visual) return null; const v = player.visual; const d = (v.driveArt || (v.mesh && v.mesh.userData && v.mesh.userData.driveArt) || null); const art = d && d.art ? d.art : null; return { mode: art ? art.mode : 'base', skin: art ? art.skin : null, armor: art ? art.armor : null, weapon: art ? art.weapon : null, hat: art ? art.hat : null, hasSkinSprite: !!(d && d.skinSpr), hasArmorSprite: !!(d && d.armorSpr), hasWeaponSprite: !!(d && d.nexusWeaponSpr), staffVisible: !!(v.staff && v.staff.visible), bodyMeshVisible: !!(v.bodyMesh && v.bodyMesh.visible), art: art || null, meshes3d: { cloth: !!(v.clothMesh && v.clothMesh.isMesh), armor: !!(v.armorMesh && v.armorMesh.isMesh), skin: !!(v.skinMesh && v.skinMesh.isMesh), staff: !!(v.staffMesh && v.staffMesh.isMesh), orb: !!(v.orb && v.orb.isMesh) }, bodyMats: (v.bodyMats || []).length, spritesInGame: 0 }; },
   get underInfo() { const W = innerWidth, H = innerHeight; const project = (x, y, z) => { const vec = new THREE.Vector3(x, y, z).project(camera); return { sx: Math.round((vec.x * 0.5 + 0.5) * W), sy: Math.round((-vec.y * 0.5 + 0.5) * H), visible: vec.z > -1 && vec.z < 1 && Math.abs(vec.x) <= 1 && Math.abs(vec.y) <= 1 }; }; const pl = player ? project(player.x, player.y + 1.4, player.z) : null; const enemy = (typeof bots !== 'undefined' ? bots : []).filter((b) => b.alive && player && b.alt === player.alt).map((b) => ({ name: b.name, ...project(b.x, b.y + 1.4, b.z) })); const crystals = (typeof pickups !== 'undefined' ? pickups : []).filter((q) => player && q.alt === player.alt).map((q) => ({ x: q.x, z: q.z, ...project(q.x, (q.y != null ? q.y : (LEVEL_Y[q.alt] || 0)) + 0.8, q.z) })); return { active: underState.active, blend: +underState.blend.toFixed(3), roofOpacity: +underState.roofOpacity.toFixed(3), lightScale: +underState.lightScale.toFixed(3), underLight: underLight ? +underLight.intensity.toFixed(1) : 0, roofFade: roofFadeMats.map((rm) => ({ tier: rm.tier, under: !!rm.under, opacity: +rm.m.opacity.toFixed(2), transparent: !!rm.m.transparent })), camUnder: +(camState.underBlend || 0).toFixed(3), player: pl, playerAura: !!(player && player.visual && player.visual.underAura && player.visual.underAura.visible), enemyAuras: (typeof bots !== 'undefined' ? bots : []).filter((b) => b.alive && b.alt === 0 && b.visual && b.visual.underAura && b.visual.underAura.visible).length, enemies: enemy, crystals, playerCrystalDist: player ? (pickups || []).filter((q) => q.alt === 0).map((q) => +dist2d(player.x, player.z, q.x, q.z).toFixed(1)).sort((a, b) => a - b).slice(0, 5) : [] }; },
   get camPos() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
   camSync(dt = 1 / 60) { updateCamera(dt); return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
   setPhotoZoom(z = 1, centered = false) { photoZoom = clamp(Number(z) || 1, 0.22, 1.6); photoCentered = !!centered; camState.topReady = false; return { zoom: photoZoom, centered: photoCentered }; },
+  photoFace(deg = 0, pitch = null) { if (!player) return null; const rad = Number(deg) * Math.PI / 180; photoFaceAngle = rad; photoYaw = Math.PI; photoPitch = pitch != null ? clamp(Number(pitch), 0.02, 1.2) : null; camState.yaw = Math.PI; camState.topReady = false; player.aimX = player.x + Math.sin(rad) * 14; player.aimZ = player.z + Math.cos(rad) * 14; player.facing = rad; return { deg: Number(deg), facing: +player.facing.toFixed(3), yaw: camState.yaw, pitch: pitch != null ? photoPitch : null }; },
+  photoOff() { photoFaceAngle = null; photoPitch = null; return null; },
+  get decorInfo() { const placed = decorMapInfo(); const files = Array.from(new Set(placed.map((p) => p.file))).sort(); const byAlt = { 0: 0, 1: 0, 2: 0, horsArene: 0 }; for (const p of placed) { if (p.alt === 0 || p.alt === 1 || p.alt === 2) byAlt[p.alt]++; else byAlt.horsArene++; } return { totalSprites: 40, filesPlaced: files.length, totalPlacements: placed.length, byAlt, counts: { ...decorPlacedCounts }, dynamic: decorDyn.length, halos: decorHalos.length, sprites2D: 0, staticMerged: staticEnvGroup.children.length === 0, list: placed }; },
+  get terrainInfo() { return { reliefAmp: RELIEF_AMP.slice(), reliefTile: RELIEF_TILE.slice(), baseY: RELIEF_BASE_Y.slice(), textures: Object.keys(V251_TEX), paths: V251_PATHS.length, cliffTextured: true, reliefFlats: RELIEF_FLATS.map((a) => a.length), samples: [[0, 50, 40], [0, -55, 12], [1, 34, 10], [1, -30, -20], [2, 12, -8]].map(([a, x, z]) => ({ alt: a, x, z, y: +terrainSurfaceY(a, x, z).toFixed(3), relief: +reliefOffset(a, x, z).toFixed(3) })) }; },
   get dmgTotals() { return dmgTotals; }, get cam() { return { yaw: camState.yaw, pitch: camState.pitch, locked: input.locked, fov: camera.fov, rotating: rotatingNow(), touch: isTouchUi(), aiming: input.aiming, aimBlend: camState.aimBlend }; },
   get xpTable() { return { bots: XP_TABLE, player: XP_PLAYER_TABLE }; }, get playerL2Xp() { return XP_PLAYER_TABLE[1]; }, get xpPlayerMult() { return XP_PLAYER_MULT; }, get altXpMult() { return ALT_XP_MULT; }, get botGateT() { return BOT_LEVEL_GATE_T; },
   get xpStats() { return { ...xpStats }; },

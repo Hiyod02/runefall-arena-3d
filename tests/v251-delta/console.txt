@@ -1,0 +1,16 @@
+Runefall Arena 3D — v251 delta (r13) — console navigateur
+=========================================================
+Navigateur : Chromium headless (Playwright), viewport 1280x720 puis 844x390.
+Serveur : statique local (port 3000), index.html?v=251&r=13.
+
+Sessions vérifiées (écoute console + pageerror + requestfailed) :
+1. Chargement complet du jeu (menu) — 0 message.
+2. Démarrage d'une partie obsidienne par défaut, didacticiel passé, simulation de 15 s avec bots actifs — 0 message.
+3. Parties braise (rare 0), givre (rare 1), nébuleuse (rare 4) : équipement complet + captures face / dos / profil (PC et 844x390) — 0 message.
+4. Terrain (falaises, relief), décor altitudes 0/1/2, portail terrasse, coffre sur piédestal, sous-arène — 0 message.
+5. Contrôles : collision des décors avec chemins / rampes / portails / pièges / coffre (0 conflit), sous-arène (actif puis retour au-dessus) — 0 message.
+6. Relecture réseau : 0 requête en échec (toutes les textures Drive chargées).
+
+Résultat final : 0 erreur console, 0 exception JavaScript, 0 avertissement, 0 requête échouée.
+
+Dernière ligne du relevé : console_errors=0 warnings=0 pageerrors=0 requestfailed=0 (logLineCount=0).

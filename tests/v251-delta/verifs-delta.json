@@ -1,0 +1,74 @@
+{
+  "version": "v251 delta — r13",
+  "date": "2026-12-22",
+  "personnage3d": {
+    "mode": "3d",
+    "spritesEnPartie": 0,
+    "textures": ["texture-robes-elements.webp", "texture-armure-obsidienne.webp", "texture-robe-obsidienne.webp"],
+    "pieces": ["robe-conique-evasée", "torse", "tête", "chapeau-pointu+bord", "épaules", "manches", "bâton+orbe-lumineuse", "plastron", "épaulières", "cape"],
+    "meshes3d": { "cloth": true, "armor": true, "skin": true, "staff": true, "orb": true },
+    "materiauxCorps": 4,
+    "familles": {
+      "braise": { "quadrant": "fire", "rarete": 0, "variante": { "chapeau": 1, "arme": 1, "armure": 1 }, "captures": ["partie-braise-face-pc.png", "partie-braise-dos-pc.png", "partie-braise-profil-pc.png", "partie-braise-face-844x390.png"] },
+      "givre": { "quadrant": "water", "rarete": 1, "variante": { "chapeau": 3, "arme": 3, "armure": 3 }, "captures": ["partie-givre-face-pc.png", "partie-givre-dos-pc.png", "partie-givre-profil-pc.png", "partie-givre-face-844x390.png"] },
+      "nebuleuse": { "quadrant": "cosmic", "rarete": 4, "variante": { "chapeau": 0, "arme": 0, "armure": 0 }, "captures": ["partie-nebuleuse-face-pc.png", "partie-nebuleuse-dos-pc.png", "partie-nebuleuse-profil-pc.png", "partie-nebuleuse-face-844x390.png"] }
+    }
+  },
+  "terrain": {
+    "reliefAmplitude": [0.07, 0.055, 0.05],
+    "reliefTuile": [14, 10, 9],
+    "altitudeBaseY": [0.025, 7.53, 15.53],
+    "textures": ["terrain-jardins.webp", "terrain-terrasses.webp", "terrain-sommet.webp", "terrain-chemin.webp", "terrain-falaise.webp"],
+    "falaisesTexturees": true,
+    "cheminsPierre": 15,
+    "zonesAplaties": [95, 100, 60],
+    "exemplesRelief": [
+      { "alt": 0, "x": 50, "z": 40, "y": -0.004, "relief": -0.029 },
+      { "alt": 0, "x": -55, "z": 12, "y": 0.05, "relief": 0.025 },
+      { "alt": 1, "x": 34, "z": 10, "y": 7.543, "relief": 0.013 },
+      { "alt": 1, "x": -30, "z": -20, "y": 7.512, "relief": -0.018 },
+      { "alt": 2, "x": 12, "z": -8, "y": 15.53, "relief": 0 }
+    ]
+  },
+  "decor": {
+    "spritesDriveTotal": 40,
+    "spritesPlaces": 40,
+    "placements": 96,
+    "parAltitude": { "jardins": 36, "terrasses": 34, "sommet": 23, "horsArene": 3 },
+    "dynamiques": 9,
+    "halos": 13,
+    "sprites2D": 0,
+    "statiqueFusionne": true,
+    "collisionsDecor": [11, 12, 11],
+    "conflitsCheminsRampesPortailsPiegesCoffre": [],
+    "elementsManquants": [],
+    "listeFichiers": [
+      "decor-map-anneau-runique-sol.png", "decor-map-arbre-fruitier.png", "decor-map-arbre-runique-grand.png", "decor-map-arche-celeste.png",
+      "decor-map-arche-pierre.png", "decor-map-banniere-doree.png", "decor-map-barriere-cristal.png", "decor-map-bord-falaise.png",
+      "decor-map-brasero-sacre.png", "decor-map-brasero.png", "decor-map-buisson-fleuri.png", "decor-map-cascade-energie.png",
+      "decor-map-champignons.png", "decor-map-coffre-ferme.png", "decor-map-coffre-ouvert.png", "decor-map-colonne-brisee.png",
+      "decor-map-cristal-geant-dore.png", "decor-map-cristal-xp-sol.png", "decor-map-cristaux-amethyste.png", "decor-map-escalier-pierre.png",
+      "decor-map-fontaine-runique.png", "decor-map-lanterne-jardin.png", "decor-map-nuage-brume.png", "decor-map-obelisque-dore.png",
+      "decor-map-obelisque-moyen.png", "decor-map-panneau-runique.png", "decor-map-piedestal-coffre.png", "decor-map-piege-runique-sol.png",
+      "decor-map-pilier-violet.png", "decor-map-plateforme-flottante.png", "decor-map-pont-bois.png", "decor-map-portail-sommet.png",
+      "decor-map-portail-terrasse.png", "decor-map-rampe-pierre.png", "decor-map-rocher-moussu.png", "decor-map-rochers-sommet.png",
+      "decor-map-statue-gardien-doree.png", "decor-map-statue-mage.png", "decor-map-torche-murale.png", "decor-map-zone-spawn.png"
+    ]
+  },
+  "sousArene": {
+    "actif": true, "melange": 0.448, "opaciteToits": 0.087, "echelleLumieres": 1.694, "haloJoueur": true, "halosEnnemis": 7,
+    "retourAuDessus": { "actif": false, "opaciteToits": 1 }
+  },
+  "simulation15s": {
+    "etat": "playing", "vivants": 20, "niveauBotMax": 2, "pvJoueur": 208, "altJoueur": 0, "niveau0AuSpawn": true,
+    "rendu": { "appels": 151, "triangles": 53489, "geometries": 289, "textures": 51, "ombres": true, "grosPlanMobileAppelsMax": 190, "grosPlanMobileTrianglesMax": 64948 }
+  },
+  "console": { "erreurs": 0, "avertissements": 0, "requetesEchouees": 0 },
+  "captures": [
+    "partie-braise-face-pc.png", "partie-braise-dos-pc.png", "partie-braise-profil-pc.png", "partie-braise-face-844x390.png",
+    "partie-givre-face-pc.png", "partie-givre-dos-pc.png", "partie-givre-profil-pc.png", "partie-givre-face-844x390.png",
+    "partie-nebuleuse-face-pc.png", "partie-nebuleuse-dos-pc.png", "partie-nebuleuse-profil-pc.png", "partie-nebuleuse-face-844x390.png",
+    "terrain-falaises-relief-pc.png", "decor-alt0-jardins-pc.png", "decor-alt1-terrasses-pc.png", "decor-alt2-sommet-pc.png",
+    "portail-terrasse-pc.png", "coffre-piedestal-pc.png", "sous-arene-pc.png"
+  ]
+}
