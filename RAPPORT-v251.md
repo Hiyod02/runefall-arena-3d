@@ -88,3 +88,7 @@ Remplace le point 6 et ajoute les points 10 et 11. Les points 1 à 5 et 7 à 9 n
 - Simulation 15 s avec bots actifs : partie toujours en cours, joueur vivant, 20 combattants, aucun niveau de bot au spawn.
 - Console : 0 erreur, 0 avertissement, 0 requête échouée (`tests/v251-delta/console.txt`).
 - Preuves complémentaires : `portail-terrasse-pc.png`, `coffre-piedestal-pc.png`.
+
+### Publication delta (sans rendre public)
+- **GitHub** `Hiyod02/runefall-arena-3d`, branche `main` : delta v251 (r13) poussé dans le commit `40b48892ee7ef5cfe212336cd963234ca8044b21` (workflow temporaire retiré ensuite, commit `b1a35e1da7e90c0ea3787f7836eda40d2500eb8e`). Contrôle : `script.js` (784 763 o), `index.html` (26 887 o) et `RAPPORT-v251.md` distants identiques aux fichiers locaux (sha256), `assets/drive/textures` 8 fichiers (775 050 o), `assets/drive/decor-map` 40 fichiers (1 233 300 o), `tests/v251-delta` 21 fichiers (20 661 460 o).
+- **itch.io** `hiyod02/runefall-arena-3d:html5` : build **v251-delta-r13 #2823309** (upload #21757520), archive `runefall-arena-3d-v251-itch.zip` 403 entrées, 19 942 039 octets, sha256 `71ffa3b374911c48dcb791262a0f2cae85d205e63425b793e7d676e14e87c995`. Page toujours protégée par mot de passe, non publique.
