@@ -12,7 +12,8 @@ jobs:
           fetch-depth: 0
       - name: Download v251 package
         run: |
-          curl -fsSL -o /tmp/pkg.zip "https://tmpfiles.org/dl/wRAsktNeq7hA/v251-github-push.zip"
+          curl -fsSL -o /tmp/pkg.zip "https://tmpfiles.org/dl/1797953413.8b281d9b194a1934/wRAsktNeq7hA/v251-github-push.zip"
+          sha256sum /tmp/pkg.zip
           unzip -o /tmp/pkg.zip -d .
       - name: Commit and push
         run: |
