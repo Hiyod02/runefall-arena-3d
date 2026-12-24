@@ -1,0 +1,274 @@
+/* =====================================================================
+   RUNEFALL ARENA 3D — v259
+   15 niveaux progressifs, monnaie unique (pièces), boutique 3 grands coffres,
+   skins uniquement dans les coffres, menu/skins épurés, boutons pouvoirs.
+   Chargée après style-v258.css (surcharges uniquement).
+   ===================================================================== */
+.hidden { display: none !important; }
+
+/* =====================================================================
+   1. MENU PRINCIPAL — centre libre, petites pastilles en haut à gauche
+   ===================================================================== */
+#menu.m3-overlay .m3-menu { grid-template-columns: minmax(186px, 0.52fr) minmax(0, 1.32fr) minmax(132px, 0.55fr); }
+#menu .m3-ico-btn { padding: 0; }
+#menu .m3-ico-btn img { width: 74%; height: 74%; }
+#menu .m3-ico-btn.m3-settings, #menu .m3-ico-btn.m3-fs { padding: 0; }
+#menu .m3-ico-btn.m3-fs { display: grid; place-items: center; font-size: clamp(16px, 4.4vh, 24px); }
+#menu .m3-wallet { display: inline-flex; }
+.m3-level-chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; cursor: pointer;
+  padding: 3px 10px 3px 4px; border-radius: 999px; text-align: left;
+  background: linear-gradient(160deg, rgba(62, 46, 20, 0.92), rgba(8, 22, 34, 0.94));
+  border: 1px solid rgba(255, 207, 112, 0.55); color: #ffe9b8;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.3);
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.m3-level-chip:hover { transform: translateY(-1px); border-color: #ffd67d; }
+.m3-level-chip b {
+  display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 5px; border-radius: 999px;
+  background: linear-gradient(160deg, #ffe391, #e2942e); color: #2a1604;
+  font-family: Georgia, "Times New Roman", serif; font-size: clamp(11px, 2.6vh, 14px); line-height: 1;
+}
+.m3-level-chip span {
+  font-size: clamp(9px, 2.1vh, 12px); font-weight: 800; letter-spacing: 0.02em; white-space: nowrap;
+  max-width: clamp(110px, 16vw, 210px); overflow: hidden; text-overflow: ellipsis;
+}
+.m3-ico-levels { border-color: rgba(125, 226, 255, 0.5); }
+.v258-hero-art img { filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.55)); }
+@media (max-height: 430px) {
+  .m3-level-chip { padding: 2px 8px 2px 3px; gap: 4px; }
+  .m3-level-chip b { min-width: 21px; height: 19px; }
+  .m3-level-chip span { max-width: 150px; }
+  .v258-hero-art img { height: 100%; }
+}
+
+/* =====================================================================
+   2. NIVEAUX — 15 cartes : débloqués (vignette du thème), verrouillés gris + cadenas
+   ===================================================================== */
+#levels.v259-levels .panel-shell {
+  width: min(1180px, 97vw); height: min(660px, 96vh); max-height: 96vh;
+  display: flex; flex-direction: column; padding: clamp(7px, 1.7vh, 16px) clamp(9px, 1.8vw, 20px);
+}
+#levels .panel-head { margin-bottom: clamp(3px, 0.8vh, 8px); flex: 0 0 auto; }
+#levels h2 { font-size: clamp(15px, 4.4vh, 26px); line-height: 1; margin: 0; }
+.levels-grid {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 2px 3px 4px;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(6px, 1.1vh, 11px); align-content: start;
+}
+.level-card {
+  position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0;
+  padding: 5px; border-radius: 14px; text-align: left; cursor: pointer; color: #eef8fa;
+  border: 1.5px solid rgba(140, 200, 215, 0.3);
+  background: linear-gradient(165deg, rgba(13, 38, 56, 0.94), rgba(5, 16, 28, 0.96));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.level-card.unlocked:hover { transform: translateY(-2px); border-color: rgba(255, 207, 112, 0.8); }
+.level-card .lv-thumb {
+  position: relative; display: block; height: clamp(36px, 12.5vh, 66px); border-radius: 9px; overflow: hidden;
+  background-image: linear-gradient(180deg, rgba(6, 18, 28, 0.06) 20%, rgba(4, 14, 24, 0.62)), var(--thumb, linear-gradient(160deg, #3a2a58, #120c24));
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+  border: 1px solid rgba(140, 200, 215, 0.22);
+}
+.level-card .lv-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 2px; }
+.level-card .lv-num { font-family: Georgia, "Times New Roman", serif; font-size: clamp(14px, 4.2vh, 22px); line-height: 1; color: #fff3d4; }
+.level-card .lv-state { font-size: clamp(11px, 2.9vh, 15px); font-weight: 900; color: #9dffc4; line-height: 1; }
+.level-card .lv-name {
+  padding: 0 2px; font-size: clamp(8.5px, 2.15vh, 11.5px); font-weight: 800; color: #d5e6ec;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.level-card.selected {
+  border-color: #ffd166; transform: translateY(-1px);
+  box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.85), 0 0 22px rgba(255, 209, 102, 0.35), 0 8px 18px rgba(0, 0, 0, 0.4);
+}
+.level-card.selected .lv-num { color: #ffe08a; }
+.level-card.locked {
+  cursor: not-allowed; filter: grayscale(1) brightness(0.58); border-color: rgba(150, 165, 175, 0.25);
+  background: linear-gradient(165deg, rgba(34, 42, 52, 0.94), rgba(12, 16, 22, 0.96));
+}
+.level-card.locked .lv-thumb::after {
+  content: "🔒"; position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: clamp(17px, 5vh, 28px); filter: grayscale(0); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+.level-card.locked .lv-state { display: none; }
+.level-card.locked .lv-name { color: #c2d0d6; }
+.level-card.cleared:not(.selected) { border-color: rgba(111, 240, 168, 0.5); }
+@media (max-width: 620px) {
+  .levels-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* =====================================================================
+   3. BOUTIQUE — 3 grands coffres reconnaissables, prix, probabilités, solde
+   ===================================================================== */
+.v258-collection .panel-shell { width: min(1340px, 97vw); height: min(680px, 96vh); max-height: 96vh; padding: clamp(7px, 1.7vh, 16px) clamp(9px, 1.8vw, 20px); }
+.v258-collection .panel-head { margin-bottom: clamp(2px, 0.6vh, 6px); }
+.v258-collection .panel-head h2 { margin: 0; font-size: clamp(15px, 4.2vh, 25px); line-height: 1; }
+.v258-shop-main { gap: clamp(4px, 1.1vh, 12px); justify-content: flex-start; }
+#collection.shop-mode .shop-body { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; overflow-y: auto; overflow-x: hidden; }
+#collection.shop-mode .shop-main { width: 100%; max-width: 100%; height: auto; flex: 0 0 auto; align-items: stretch; justify-content: flex-start; overflow: visible; }
+#collection.shop-mode .shop-top { justify-content: space-between; padding: 0 2px; }
+#collection.shop-mode .shop-chests { width: 100%; max-width: none; height: auto; max-height: none; flex: 0 0 auto; align-items: stretch; margin: 0 auto; }
+#collection.shop-mode .chest-card.chest-buy { overflow: hidden; height: auto; min-height: 0; justify-content: flex-start; }
+.shop-top { padding: 0 2px; gap: 8px; }
+.shop-balance { padding: 3px 11px; gap: 5px; font-size: clamp(10px, 2.6vh, 14px); }
+.shop-owned { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: rgba(5, 20, 32, 0.72); border: 1px solid rgba(140, 200, 215, 0.22); color: #cfe2e8; font-size: clamp(9px, 2.2vh, 11px); font-weight: 800; }
+.shop-nodup { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: rgba(12, 40, 26, 0.8); border: 1px solid rgba(111, 240, 168, 0.45); color: #b8ffd4; font-size: clamp(9px, 2.2vh, 11px); font-weight: 900; }
+.v258-shop-main .shop-chests { gap: clamp(7px, 1.4vw, 16px); align-items: stretch; }
+#collection .chest-card.chest-buy {
+  position: relative; overflow: hidden; gap: clamp(2px, 0.7vh, 6px);
+  padding: clamp(6px, 1.5vh, 14px) clamp(6px, 1vw, 14px) clamp(6px, 1.4vh, 12px);
+  border-width: 2px; border-radius: 20px;
+  border-color: color-mix(in srgb, var(--rc, #e0aa70) 62%, transparent);
+  background:
+    radial-gradient(ellipse at 50% 4%, color-mix(in srgb, var(--rc, #e0aa70) 32%, transparent), transparent 58%),
+    linear-gradient(165deg, rgba(15, 40, 58, 0.96), rgba(5, 15, 26, 0.97));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 26px rgba(0, 0, 0, 0.4), 0 0 26px color-mix(in srgb, var(--rc, #e0aa70) 16%, transparent);
+}
+#collection .chest-card.chest-buy::before {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 0; height: 3px; border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, transparent, var(--rc, #e0aa70), transparent); opacity: 0.9;
+}
+#collection .chest-card.chest-simple { --rc: #5cc4ff; }
+#collection .chest-card.chest-royal { --rc: #c58bff; }
+#collection .chest-card.chest-legendraire, #collection .chest-card.chest-legende { --rc: #ffc84a; }
+#collection .chest-card .chest-art {
+  width: clamp(80px, 28vh, 150px); height: clamp(80px, 28vh, 150px);
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--rc, #e0aa70) 36%, transparent));
+}
+/* Coffre trop cher : à peine assombri pour rester reconnaissable, prix en rouge */
+#collection.shop-mode .chest-card.chest-buy.poor .chest-art { filter: grayscale(0.25) brightness(0.74) drop-shadow(0 0 16px color-mix(in srgb, var(--rc, #e0aa70) 30%, transparent)); opacity: 0.92; }
+#collection.shop-mode .chest-card.chest-buy.poor .chest-name { color: var(--rc, #e0aa70); opacity: 1; }
+#collection.shop-mode .chest-card.chest-buy.poor { border-color: color-mix(in srgb, var(--rc, #e0aa70) 45%, transparent); }
+#collection .chest-card .chest-art img { filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55)); }
+.chest-name { font-size: clamp(14px, 4vh, 22px); letter-spacing: 0.01em; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
+#collection .chest-card .chest-price { padding: 2px 11px; gap: 4px; font-size: clamp(11px, 2.9vh, 15px); }
+.chest-odds { gap: 2px; padding: 4px 7px; border-radius: 11px; background: rgba(3, 12, 20, 0.7); }
+.chest-odds .odds-row { display: flex; align-items: center; gap: 5px; width: 100%; font-size: clamp(8.5px, 2.15vh, 11px); line-height: 1.3; font-weight: 800; }
+.odds-row .odds-ico { width: clamp(10px, 2.5vh, 13px); height: clamp(10px, 2.5vh, 13px); flex: 0 0 auto; object-fit: contain; pointer-events: none; }
+.odds-row em { font-style: normal; color: var(--oc, #cfe2e8); flex: 1 1 auto; text-align: left; white-space: nowrap; }
+.odds-row b { color: #ffffff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chest-rule { display: inline-flex; align-items: center; gap: 4px; font-size: clamp(8px, 2vh, 10px); font-weight: 900; color: #b8ffd4; letter-spacing: 0.02em; }
+.chest-nodup-ico { display: inline-grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; background: rgba(111, 240, 168, 0.2); border: 1px solid rgba(111, 240, 168, 0.6); font-style: normal; font-size: 8px; color: #9dffc4; }
+@media (max-height: 460px) {
+  .chest-rule { display: inline-flex; } /* v259 : la mention « sans doublon » reste affichée */
+  #collection .chest-card.chest-buy { gap: 2px; padding: 5px 6px 5px; }
+  #collection .chest-card .chest-art { width: clamp(70px, 27vh, 108px); height: clamp(70px, 27vh, 108px); }
+  .chest-odds { padding: 3px 6px; gap: 1px; }
+  .v258-shop-main .shop-chests { gap: 7px; }
+}
+
+/* =====================================================================
+   4. SKINS — sélectionné en grand, non possédés en gris, pouvoirs affichés
+   ===================================================================== */
+.v258-col-info { gap: 2px; }
+#collection-stage .hero-real-doll.hero-pick.locked::after { display: none; } /* v259 : plus de mention « non possédé » qui chevauche le nom (le gris + le cadenas suffisent) */
+.v258-col-info .rarity-tag { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 1px 8px 1px 5px; }
+.v258-col-info .rarity-tag img { width: 15px; height: 15px; object-fit: contain; flex: 0 0 auto; }
+#collection .collection-hero .v258-col-hero .hero-stage { flex: 0 0 auto; height: clamp(110px, 38vh, 200px); min-height: 0; padding-bottom: 0; }
+#collection .collection-hero .v258-col-hero .hero-real-doll { height: 100%; width: auto; aspect-ratio: 1 / 1; }
+.cc-body .cc-rar, .cc-body .cc-passive { display: none; }
+.v258-col-info .pw-item { padding: 2px 5px 2px 3px; gap: 4px; }
+.v258-col-info .pw-ico { width: clamp(20px, 5vh, 30px); height: clamp(20px, 5vh, 30px); }
+.v258-col-info .pw-copy b { font-size: clamp(8px, 1.95vh, 11px); }
+.v258-col-info .pw-copy small { font-size: clamp(7px, 1.6vh, 9px); }
+.v258-col-info .collection-buy { display: none; }
+.v258-col-grid { gap: 5px 6px; }
+.v258-col-grid .char-card { min-height: clamp(42px, 11vh, 56px); gap: 5px; padding: 3px 5px 3px 3px; }
+.cc-portrait { width: clamp(34px, 10vh, 50px); height: clamp(34px, 10vh, 50px); }
+.cc-body strong { font-size: clamp(9.5px, 2.35vh, 12.5px); }
+.cc-state { font-size: clamp(9px, 2.2vh, 12px); }
+.char-card.active .cc-state { color: #9dffc4; }
+@media (max-height: 460px) {
+  .v258-col-info .pw-copy small { display: none; }
+  #collection .collection-hero .v258-col-hero .hero-stage { height: clamp(104px, 36vh, 138px); }
+  .v258-collection .collection-body { gap: 8px; }
+}
+
+/* =====================================================================
+   5. RÉGLAGES — mode développeur (code 1345) + bouton Désactiver
+   ===================================================================== */
+.set-dev {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-top: 2px; padding-top: 7px; border-top: 1px solid rgba(140, 200, 215, 0.2);
+}
+.dev-btn { padding: 5px 12px; font-size: clamp(10px, 2.3vh, 12px); border-color: rgba(255, 207, 112, 0.55); color: #ffe9b8; }
+.dev-code-box { display: inline-flex; align-items: center; gap: 6px; }
+.dev-code-box.shake { animation: devShake 0.36s ease; }
+@keyframes devShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+#dev-code-input {
+  width: 92px; padding: 6px 8px; border-radius: 9px; text-align: center; letter-spacing: 0.22em; font-weight: 900;
+  background: rgba(4, 14, 24, 0.92); border: 1.5px solid rgba(140, 200, 215, 0.4); color: #fff3d4; outline: none;
+}
+#dev-code-input:focus { border-color: #ffd67d; box-shadow: 0 0 0 3px rgba(255, 207, 112, 0.2); }
+.dev-active-box {
+  display: inline-flex; align-items: center; gap: 7px; padding: 4px 8px 4px 10px; border-radius: 12px;
+  background: rgba(42, 30, 8, 0.82); border: 1px solid rgba(255, 208, 120, 0.5);
+}
+.dev-on-dot { width: 8px; height: 8px; border-radius: 50%; background: #7dffb0; box-shadow: 0 0 9px #7dffb0; flex: 0 0 auto; }
+.dev-on-txt { font-size: clamp(10px, 2.3vh, 12px); font-weight: 900; color: #ffe9b8; white-space: nowrap; }
+#btn-dev-off { padding: 4px 11px; font-size: clamp(10px, 2.3vh, 12px); }
+
+/* =====================================================================
+   6. PARTIE — gros bouton ATTAQUER + 2 boutons pouvoirs plus petits à côté,
+      recharge en horloge gris → couleur sur les trois (tactile ET clavier/souris)
+   ===================================================================== */
+body #hud #touch-actions#touch-actions {
+  display: grid !important; align-items: center; justify-items: center;
+  grid-template-columns: 46px 54px 110px; grid-template-rows: 54px 54px; gap: 4px 7px;
+  right: calc(14px + var(--safe-right)); bottom: calc(14px + var(--safe-bottom));
+  pointer-events: auto;
+}
+body #hud #touch-actions#touch-actions.no-powers { grid-template-columns: 46px 110px; }
+body #hud .dash-indicator { display: none !important; }
+body #hud #btn-power { bottom: calc(136px + var(--safe-bottom)); }
+@media (max-height: 430px) { body #hud #btn-power { bottom: calc(128px + var(--safe-bottom)); } }
+body:not(.touch-ui) #hud #touch-actions .touch-btn:not(.hidden) { display: flex !important; }
+#hud #touch-actions #btn-dash { grid-column: 1; grid-row: 1 / span 2; align-self: center; width: 46px; height: 46px; min-width: 46px; margin: 0; }
+#hud #touch-actions.no-powers #btn-dash { grid-column: 1; }
+#hud #touch-actions #btn-fire {
+  grid-column: 3; grid-row: 1 / span 2; margin: 0; padding: 0; position: relative; overflow: visible;
+  width: 110px; height: 110px; min-width: 110px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: radial-gradient(circle at 36% 24%, #fff8e4, var(--fc, #f6b14f) 56%, #2a1508 128%);
+  border: 3px solid color-mix(in srgb, var(--fc, #f6b14f) 62%, #fff); color: #1b0d03;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--fc, #f6b14f) 26%, transparent), 0 10px 28px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.5);
+}
+#hud #touch-actions.no-powers #btn-fire { grid-column: 2; }
+#hud #touch-actions #btn-fire .fire-ico { width: 50px; height: 50px; object-fit: contain; display: block; pointer-events: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45)); }
+#hud #touch-actions #btn-fire .touch-icon { display: none; }
+#hud #touch-actions #btn-fire small { font-size: 9px; font-weight: 900; line-height: 1; letter-spacing: 0.04em; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hud #touch-actions #btn-cpower-1 { grid-column: 2; grid-row: 1; align-self: end; }
+#hud #touch-actions #btn-cpower-2 { grid-column: 2; grid-row: 2; align-self: start; }
+#hud #touch-actions .cpower-btn { width: 54px; height: 54px; min-width: 54px; margin: 0; padding: 0; position: relative; overflow: visible; }
+#hud #touch-actions .cpower-btn .cpower-ico { width: 27px; height: 27px; }
+#hud #touch-actions .cpower-btn .cpower-name { display: none; }
+/* Horloge de recharge du gros bouton ATTAQUER : gris au repos, la couleur revient en tournant */
+#hud #touch-actions #btn-fire::after {
+  content: ""; position: absolute; inset: -3px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.12s linear;
+  background: conic-gradient(from 0deg, transparent 0deg var(--col, 0deg), rgba(74, 82, 94, 0.93) var(--col, 0deg) 360deg);
+}
+#hud #touch-actions #btn-fire.cd-wait::after { opacity: 1; }
+#hud #touch-actions #btn-fire.cd-wait { filter: saturate(0.35) brightness(0.85); }
+#hud #touch-actions #btn-fire.cd-ready { animation: fireReady 0.55s ease-out 1; }
+.cpower-btn::after {
+  content: ""; position: absolute; inset: -3px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.12s linear;
+  background: conic-gradient(from 0deg, transparent 0deg var(--col, 0deg), rgba(74, 82, 94, 0.93) var(--col, 0deg) 360deg);
+}
+.cpower-btn.cd-wait::after { opacity: 1; }
+.cpower-btn.cd-wait { filter: saturate(0.3) brightness(0.8); }
+.cpower-btn.cd-ready { animation: cpowerReady 0.55s ease-out 1; }
+@media (max-height: 430px) {
+  body #hud #touch-actions#touch-actions { grid-template-columns: 42px 50px 102px; grid-template-rows: 50px 50px; gap: 4px 6px; }
+  body #hud #touch-actions#touch-actions.no-powers { grid-template-columns: 42px 102px; }
+  #hud #touch-actions #btn-dash { width: 42px; height: 42px; min-width: 42px; }
+  #hud #touch-actions #btn-fire { width: 102px; height: 102px; min-width: 102px; }
+  #hud #touch-actions #btn-fire .fire-ico { width: 44px; height: 44px; }
+  #hud #touch-actions .cpower-btn { width: 50px; height: 50px; min-width: 50px; }
+  #hud #touch-actions .cpower-btn .cpower-ico { width: 25px; height: 25px; }
+}
+
+/* =====================================================================
+   7. Divers — nom du niveau en partie (petit, en haut à gauche)
+   ===================================================================== */
+#hud .map-name-hud { left: calc(90px + var(--safe-left)); top: calc(12px + var(--safe-top)); }
+body.touch-ui #hud .map-name-hud { left: calc(56px + var(--safe-left)); top: calc(10px + var(--safe-top)); }

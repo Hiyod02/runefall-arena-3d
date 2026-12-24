@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="style-v255.css?v=257&r=1" />
   <link rel="stylesheet" href="style-v257.css?v=257&r=1" />
   <link rel="stylesheet" href="style-v258.css?v=258&r=5" />
+  <link rel="stylesheet" href="style-v259.css?v=259&r=1" />
 </head>
 <body class="menu-open">
   <!-- Écran de chargement -->
@@ -139,6 +140,7 @@
     <div class="m3-menu" id="menu-inner">
       <div class="m3-left">
         <div class="m3-id">
+          <button id="menu-level-chip" class="m3-level-chip" type="button" title="Choisir un niveau"><b id="menu-level-num">N1</b><span id="menu-level-name">Arène des Trois Cimes</span></button>
           <label class="m3-pseudo-wrap" title="Modifier mon pseudo">
             <input id="menu-pseudo" class="m3-pseudo" type="text" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Mon pseudo" value="Apprenti" />
             <span class="m3-pencil" aria-hidden="true">✎</span>
@@ -148,9 +150,8 @@
             <div class="m3-xp-bar"><i id="menu-account-xp-fill"></i></div>
             <span id="menu-account-xp-text" class="sr-only">0 / 40 XP</span>
           </div>
-          <div class="m3-wallet" aria-label="Monnaies">
-            <span class="m3-cur" title="Pièces gagnées en jouant"><img src="assets/ui/monnaie-pieces.webp" alt="Pièces" draggable="false" /><strong id="menu-coins">0</strong></span>
-            <span class="m3-cur" title="Éclats gagnés en jouant"><img src="assets/ui/monnaie-eclats.webp" alt="Éclats" draggable="false" /><strong id="menu-shards">0</strong></span>
+          <div class="m3-wallet" aria-label="Pièces">
+            <span class="m3-cur" title="Pièces — monnaie unique, gagnée en jouant"><img src="assets/ui/monnaie-pieces.webp" alt="Pièces" draggable="false" /><strong id="menu-coins">0</strong></span>
           </div>
         </div>
         <div class="m3-left-main">
@@ -160,6 +161,7 @@
           <span id="menu-missions-count" class="sr-only">0 à récupérer</span>
         </div>
         <div class="m3-left-bottom">
+          <button id="btn-levels" class="m3-ico-btn m3-ico-levels" type="button" aria-label="Niveaux" title="Niveaux"><img src="assets/ui/montee-niveau.webp" alt="" draggable="false" /></button>
           <button id="btn-shop" class="m3-ico-btn" type="button" aria-label="Boutique" title="Boutique"><img src="assets/ui/menu-boutique.webp" alt="" draggable="false" /></button>
           <button id="btn-collection" class="m3-ico-btn" type="button" aria-label="Héros" title="Héros"><img src="assets/ui/menu-heros.webp" alt="" draggable="false" /></button>
           <button id="btn-rewards" class="m3-ico-btn" type="button" aria-label="Récompenses" title="Récompenses"><img src="assets/ui/menu-recompenses.webp" alt="" draggable="false" /><i class="m3-badge hidden" id="menu-rewards-dot"></i></button>
@@ -170,11 +172,6 @@
 
       <section class="m3-center mh-center v258-hero-stage" id="menu-hero-stage" aria-label="Mon personnage (fixe, de face)">
         <div class="v258-hero-art"><img id="menu-hero-img" src="" alt="" draggable="false" /></div>
-        <div class="v258-hero-info">
-          <div class="v258-hero-title"><span id="menu-char-name" class="v258-hero-name">Paysan</span><span id="menu-char-rarity" class="rarity-tag">Commun</span></div>
-          <p id="menu-char-passive" class="v258-hero-passive">Aucun pouvoir.</p>
-          <div id="menu-char-powers" class="char-powers-list" aria-label="Capacités du personnage"></div>
-        </div>
       </section>
 
       <div class="m3-right">
@@ -269,10 +266,9 @@
   <div id="collection" class="overlay panel-overlay hidden v258-collection" role="dialog" aria-label="Personnages et boutique">
     <div class="panel-shell glass">
       <header class="panel-head">
-        <div><div class="modal-kicker" id="collection-kicker">PERSONNAGES</div><h2 id="collection-title">Personnages</h2></div>
-        <div class="panel-head-right"><span class="shards-pill" id="collection-shard-pill"><img class="cur-ico-img" src="assets/ui/monnaie-eclats.webp" alt="Éclats" /> <strong id="collection-shards">0</strong> éclats</span><span class="shards-pill coin-pill hidden" id="collection-coin-pill"><img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="Pièces" /> <strong id="collection-coins">0</strong> pièces</span><button id="btn-collection-close" class="btn-ghost small" type="button">Retour</button></div>
+        <div><h2 id="collection-title">Skins</h2></div>
+        <div class="panel-head-right"><span class="shards-pill coin-pill" id="collection-coin-pill"><img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="Pièces" /> <strong id="collection-coins">0</strong> pièces</span><button id="btn-collection-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
-      <p class="collection-note hidden" id="collection-note"></p>
       <div class="collection-body" id="collection-body">
         <section class="collection-hero v258-col-hero">
           <div class="hero-stage" id="collection-stage"></div>
@@ -311,7 +307,7 @@
     <div class="panel-shell glass rm-shell">
       <header class="panel-head">
         <div><div class="modal-kicker">RÉCOMPENSES DE COMPTE</div><h2>Paliers & écoles</h2></div>
-        <div class="panel-head-right"><span class="shards-pill"><img class="cur-ico-img" src="assets/ui/monnaie-eclats.webp" alt="Éclats" /> <strong id="rewards-shards">0</strong> éclats</span><button id="btn-rewards-close" class="btn-ghost small" type="button">Retour</button></div>
+        <div class="panel-head-right"><span class="shards-pill coin-pill"><img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="Pièces" /> <strong id="rewards-coins">0</strong> pièces</span><button id="btn-rewards-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
       <div id="rewards-list" class="rm-list"></div>
     </div>
@@ -322,9 +318,20 @@
     <div class="panel-shell glass rm-shell">
       <header class="panel-head">
         <div><div class="modal-kicker">MISSIONS</div><h2>Objectifs de l'arène</h2></div>
-        <div class="panel-head-right"><span class="shards-pill"><img class="cur-ico-img" src="assets/ui/monnaie-eclats.webp" alt="Éclats" /> <strong id="missions-shards">0</strong> éclats</span><button id="btn-missions-close" class="btn-ghost small" type="button">Retour</button></div>
+        <div class="panel-head-right"><span class="shards-pill coin-pill"><img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="Pièces" /> <strong id="missions-coins">0</strong> pièces</span><button id="btn-missions-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
       <div id="missions-list" class="rm-list"></div>
+    </div>
+  </div>
+
+  <!-- Niveaux : 15 niveaux progressifs (débloqués / verrouillés en gris avec cadenas) -->
+  <div id="levels" class="overlay panel-overlay hidden v259-levels" role="dialog" aria-label="Niveaux">
+    <div class="panel-shell glass levels-shell">
+      <header class="panel-head">
+        <div><h2>Niveaux</h2></div>
+        <div class="panel-head-right"><span class="shards-pill coin-pill"><img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="Pièces" /> <strong id="levels-coins">0</strong> pièces</span><button id="btn-levels-close" class="btn-ghost small" type="button">Retour</button></div>
+      </header>
+      <div id="levels-grid" class="levels-grid"></div>
     </div>
   </div>
 
@@ -345,6 +352,17 @@
           <select id="set-quality-select"><option value="auto">Automatique</option><option value="high">Haute</option><option value="low">Basse</option></select>
         </label>
         <div class="set-actions"><button id="btn-tutorial" class="btn-ghost" type="button">Rejouer le didacticiel</button></div>
+        <div class="set-dev" id="set-dev">
+          <button id="btn-dev" class="btn-ghost dev-btn" type="button">Mode développeur</button>
+          <div id="dev-code-box" class="dev-code-box hidden">
+            <input id="dev-code-input" type="password" inputmode="numeric" maxlength="8" placeholder="Code" aria-label="Code développeur" autocomplete="off" />
+            <button id="dev-code-ok" class="btn-primary small" type="button">OK</button>
+          </div>
+          <div id="dev-active-box" class="dev-active-box hidden">
+            <span class="dev-on-dot" aria-hidden="true"></span><span class="dev-on-txt">Mode développeur actif</span>
+            <button id="btn-dev-off" class="btn-danger small" type="button">Désactiver</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -371,7 +389,7 @@
       <p id="result-subtitle" class="modal-text"></p>
       <div class="result-extras">
         <div class="result-rank"><span>Classement</span><strong id="result-rank">1er / 20</strong></div>
-        <div class="result-reward"><span>Éclats gagnés</span><strong id="result-shards">+0 ◆</strong></div>
+        <div class="result-reward"><span>Pièces gagnées</span><strong id="result-shards">+0</strong></div>
       </div>
       <div class="result-shards-detail" id="result-shards-detail"></div>
       <div class="result-stats">
@@ -405,6 +423,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=258&r=11"></script>
+  <script type="module" src="script.js?v=259&r=1"></script>
 </body>
 </html>

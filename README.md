@@ -1,8 +1,18 @@
-# Runefall Arena 3D — v258 (build de test ; version officielle inchangée : v256)
+# Runefall Arena 3D — v259 (build de test ; version officielle inchangée : v256)
 
-Battle royale magique en HTML5 / Three.js (PC et téléphone). **v258 = build de test sur la page itch.io protégée par mot de passe ; rien en public ; la version officielle reste la v256.** `index.html` pointe `style.css`, `style-vue.css`, `style-v250.css`, `style-v251.css`, `style-v252.css`, `style-v253.css`, `style-v255.css`, `style-v257.css`, `style-v258.css` et `script.js` en `?v=258&r=11`. Détails complets : [RAPPORT-v258.md](RAPPORT-v258.md) ; preuves : `tests/v258/` (15 maps + 6 captures 844×390 + 3 captures sous les étages). Dépôt public : https://github.com/Hiyod02/runefall-arena-3d . Les sections v257 et antérieures ci-dessous restent valables.
+Battle royale magique en HTML5 / Three.js (PC et téléphone). **v259 = build de test sur la page itch.io protégée par mot de passe (`259-r1`, build `#2859849`) ; rien en public ; la version officielle reste la v256.** `index.html` pointe `style.css`, `style-vue.css`, `style-v250.css`, `style-v251.css`, `style-v252.css`, `style-v253.css`, `style-v255.css`, `style-v257.css`, `style-v258.css`, `style-v259.css` et `script.js` en `?v=259&r=1`. Détails complets : [RAPPORT-v259.md](RAPPORT-v259.md) ; preuves : `tests/v259/` (15 maps + 12 captures 844×390 + `simulation-coffres.json`). Dépôt public : https://github.com/Hiyod02/runefall-arena-3d . Les sections v258 et antérieures ci-dessous restent valables (v258 = build de test précédent).
 
-## v258 (build de test)
+## v259 (build de test)
+
+- **Mode développeur dans les Paramètres** : code **1345** → tous les skins utilisables, les 15 niveaux et maps accessibles, les 20 pouvoirs utiles du Grimoire colorés ; bouton **Désactiver** → retour immédiat à la progression réelle, sans rien perdre. Profil v6, mode dev purement additif à l'affichage.
+- **15 niveaux progressifs** : les 15 maps dans un ordre fixe facile → dur (Niveau 1 = Arène des Trois Cimes) ; seul le niveau 1 est ouvert au départ ; une victoire débloque le suivant ; écran **Niveaux** (débloqués en couleur, verrouillés gris + cadenas, sélection dorée) ; JOUER lance le niveau sélectionné (par défaut le dernier débloqué) ; bots de plus en plus forts (PV ×0,66 → ×1,84, dégâts ×0,42 → ×1,40, skins plus rares, pouvoirs de personnage à partir du niveau 6).
+- **Boutique** : 3 grands coffres (simple 120, royal 300, légendaire 600 pièces) avec probabilités lisibles, solde visible, mention « Sans doublon » ; monnaie unique = pièces gagnées en jouant ; plus aucun achat direct de skin. Simulation 1000 coffres × 3 (graine 522) : 0 doublon, écart max 0,8 point.
+- **Écran Skins** : personnage sélectionné en grand, non possédés gris avec cadenas, pouvoirs affichés, aucun prix ni bouton d'achat.
+- **En partie** : un seul sprite par personnage (4 vues avant / droite / arrière / gauche selon la direction, détouré, ombre au sol) ; menus allégés (icônes et chiffres essentiels, centre libre, messages petits en haut à gauche).
+- **15 maps revues une par une** : collisions, rampes, téléporteurs, spawns, coffre, brume et bots vérifiés ; brume initiale qui couvre toute la carte puis se referme sur le coffre ; en dessous, l'étage du dessus et les deux étages au-dessus deviennent transparents ; gros bouton ATTAQUE + 2 boutons pouvoirs à recharge en horloge gris → couleur.
+- **Preuves** : `tests/v259/` (27 captures 844×390 + `simulation-coffres.json` graine 522), `RAPPORT-v259.md`.
+
+## v258 (build de test précédent)
 
 - **25 personnages par rareté** (7 communs sans pouvoir, 7 rares passif, 6 épiques 1 actif + 1 passif, 4 légendaires 2 actifs, 1 mythique Faucheur : 3 zombies rapides toutes les 30 s + Faux céleste) ; tenue du skin toujours affichée (paper-doll 4 vues), plus d'armes/armures/chapeaux.
 - **Boutons pouvoirs** à côté du gros bouton ATTAQUER (0/1/2 selon la rareté), recharge en horloge (gris → couleur dans le sens des aiguilles → éclat), même horloge sur ATTAQUER.
