@@ -1,0 +1,363 @@
+{
+  "version": "v256",
+  "build": {
+    "jeu": "hiyod02/runefall-arena-3d:html5",
+    "upload": 21757520,
+    "build": 2856230,
+    "precedent": 2840391,
+    "version": "256-r1",
+    "etat": "completed",
+    "archive": {
+      "fichier": "runefall-arena-3d-v256-itch.zip",
+      "entrees": 426,
+      "fichiers": 406,
+      "dossiers": 20,
+      "octets": 19987704,
+      "sha256": "5387a152911256a5bd28addb64c9fecd16955a296d649c845c8a73b5042a032c"
+    },
+    "recuperation": "butler fetch hiyod02/runefall-arena-3d:html5 -> /tmp/itch256-fetch (406 fichiers, 20 dossiers)",
+    "empreintes_identiques_au_disque": {
+      "script.js": "3244db2dc75250ee646c9ded800e32d12ac520418f7ad764840de65d252d6e04",
+      "index.html": "7843ff1b3177a7cbb436e42486d6e5104df6a72f8146cf65b957485b44311f8b",
+      "style-v255.css": "63f53b2eaa1abbe3d950109b49eb51bbef126064b8a3884b67c9a34097854e69"
+    },
+    "liens_index": "8 x ?v=256&r=1"
+  },
+  "date": "2026-12-24",
+  "objet": "Test du build v256 publie en prive sur itch.io (page protegee par mot de passe, plein ecran 844x390), sans rien rendre public.",
+  "page": {
+    "url": "https://hiyod02.itch.io/runefall-arena-3d",
+    "sans_mot_de_passe": {
+      "http": 200,
+      "game_password_page": true,
+      "game_drop": false,
+      "note": "toujours protegee par mot de passe, aucun cadre de jeu dans le HTML anonyme"
+    },
+    "avec_secret": {
+      "secret": "ITCH_PAGE_PASSWORD",
+      "valeur_ecrite": false,
+      "deverrouillee": true,
+      "bouton": "Run game"
+    }
+  },
+  "iframe": {
+    "id": "game_drop",
+    "src": "https://html-classic.itch.zone/html/21757520-2856230/index.html?v=1798103505",
+    "scripts": [
+      "script.js?v=256&r=1",
+      "https://static.itch.io/htmlgame.js"
+    ],
+    "css256": [
+      "style-v253.css?v=256&r=1",
+      "style-v255.css?v=256&r=1"
+    ],
+    "taille_normale": "640x360",
+    "plein_ecran": {
+      "bouton": ".fullscreen_btn",
+      "document_fullscreenElement": "IFRAME",
+      "jeu": "844x390"
+    }
+  },
+  "preuves": {
+    "bord_sud": {
+      "position": [
+        2.5,
+        40.5
+      ],
+      "yaw": "PI (camera au sud)",
+      "zoom": 0.62,
+      "au_dessus_alt1": {
+        "capture": "tests/v256/itch-256-01-dessus-opaque.png",
+        "player": {
+          "x": 2.5,
+          "y": 7.5,
+          "z": 40.5,
+          "alt": 1
+        },
+        "hidden": 0,
+        "faded": 0,
+        "rest": 274,
+        "rest_opaques_100": 274,
+        "hideU1": false,
+        "hideU2": false,
+        "gfx": {
+          "calls": 200,
+          "triangles": 50753,
+          "geometries": 504,
+          "textures": 52,
+          "programs": 29
+        }
+      },
+      "dessous_alt0": {
+        "capture": "tests/v256/itch-256-02-dessous-transparent.png",
+        "player": {
+          "x": 2.5,
+          "y": 0,
+          "z": 40.5,
+          "alt": 0
+        },
+        "hidden": 141,
+        "faded": 141,
+        "opacite": 0.16,
+        "depthWrite_off_pour_tous": true,
+        "transparent_pour_tous": true,
+        "rest": 133,
+        "rest_opaques_100": 133,
+        "par_type_efface": {
+          "rock-rim": 56,
+          "ramp": 3,
+          "ramp-structure": 3,
+          "obstacle-statue": 3,
+          "obstacle-column": 4,
+          "obstacle-obelisk": 1,
+          "obstacle-pillar": 4,
+          "obstacle-rock": 4,
+          "obstacle-ruin": 2,
+          "crystal-deco": 24,
+          "prop": 37
+        },
+        "hideU1": true,
+        "hideU2": true,
+        "upperOpacity": 0.036,
+        "roofOpacity": 0.07,
+        "brume": {
+          "opacity": 0.006,
+          "wall2Opacity": 0.003,
+          "pointsOpacity": 0,
+          "pointsVisible": false,
+          "wallFade": 1,
+          "depthWrite": false
+        },
+        "player_screen": {
+          "sx": 422,
+          "sy": 269,
+          "visible": true
+        },
+        "gfx": {
+          "calls": 142,
+          "triangles": 44978,
+          "geometries": 506,
+          "textures": 57,
+          "programs": 33
+        }
+      }
+    },
+    "statue_occlusion_seule": {
+      "derriere_capture": "tests/v256/itch-256-03b-derriere-statue.png",
+      "devant_capture": "tests/v256/itch-256-03a-devant-statue-opaque.png",
+      "derriere": {
+        "position": [
+          23.6,
+          23.2
+        ],
+        "alt": 1,
+        "zoom": 0.72,
+        "hidden": 1,
+        "faded": 1,
+        "objet": "obstacle-statue|obstacle:statue tier 1",
+        "box": {
+          "min": [
+            22.6,
+            7.5,
+            25.1
+          ],
+          "max": [
+            24.6,
+            11.9,
+            26.9
+          ]
+        },
+        "opacite": 0.16,
+        "depthWrite": false,
+        "transparent": true,
+        "hideU1": false,
+        "hideU2": false,
+        "rest": 273,
+        "rest_opaques_100": 273
+      },
+      "devant": {
+        "position": [
+          23.6,
+          29.2
+        ],
+        "hidden": 0,
+        "faded": 0,
+        "rest": 274,
+        "rest_opaques_100": 274
+      }
+    },
+    "sous_arene_sans_voile": {
+      "capture": "tests/v256/itch-256-04-sous-arene-sans-voile.png",
+      "temps_partie": 203.7,
+      "rayon_zone": 40,
+      "position": [
+        0,
+        36.1
+      ],
+      "alt": 0,
+      "zoom": 0.86,
+      "hidden": 139,
+      "faded": 139,
+      "opacite": 0.16,
+      "hideU1": true,
+      "hideU2": true,
+      "upperOpacity": 0.036,
+      "roofOpacity": 0.07,
+      "brume": {
+        "opacity": 0.006,
+        "wall2Opacity": 0.003,
+        "pointsOpacity": 0,
+        "pointsVisible": false,
+        "wallFade": 1,
+        "crossing": true,
+        "depthWrite": false
+      },
+      "anneau_limite_au_sol": {
+        "visible": true,
+        "r": 40,
+        "opacity": 0.96
+      },
+      "hud": [
+        "Zone sure - centre a 36 m (marqueur en haut a gauche, visible sur la capture)",
+        "toast de zone : Jardins brises - Alt. 0"
+      ],
+      "player_screen": {
+        "sx": 422,
+        "sy": 234,
+        "visible": true
+      }
+    },
+    "anneaux_et_combat": {
+      "capture_apres_combat": "tests/v256/itch-256-07-apres-combat.png",
+      "max_duree_mesuree": 0.95,
+      "sorts_detaille": [
+        {
+          "combo": "fff",
+          "max_dur": 0.55,
+          "max_blancs": 0,
+          "fx_max": 3,
+          "retour_zero_s": 4.75
+        },
+        {
+          "combo": "vve",
+          "max_dur": 0.95,
+          "max_blancs": 1,
+          "fx_max": 6,
+          "retour_zero_s": 1.25
+        },
+        {
+          "combo": "fe",
+          "max_dur": 0.4,
+          "max_blancs": 2,
+          "fx_max": 3,
+          "retour_zero_s": 1.25
+        },
+        {
+          "combo": "eef",
+          "max_dur": 0.45,
+          "max_blancs": 0,
+          "fx_max": 2,
+          "retour_zero_s": 1.25
+        },
+        {
+          "combo": "fev",
+          "max_dur": 0.95,
+          "max_blancs": 0,
+          "fx_max": 3,
+          "retour_zero_s": 0.5
+        },
+        {
+          "combo": "vvv",
+          "max_dur": 0.6,
+          "max_blancs": 2,
+          "fx_max": 19,
+          "retour_zero_s": 0.25
+        }
+      ],
+      "chaque_combo_apres": "effects=0, fxChildren=0, zonesChildren=0, zonesCount=0, white=0",
+      "stress_24_sorts_rapides": {
+        "pic": {
+          "anneaux_effets": 112,
+          "blancs": 11,
+          "duree_max": 0.55
+        },
+        "retour_zero_apres_s": 3.5,
+        "apres": {
+          "effects": 0,
+          "fxChildren": 0,
+          "zonesChildren": 0,
+          "zonesCount": 0,
+          "fx": {
+            "meshes": 0,
+            "rings": 0,
+            "white": 0
+          },
+          "zones": {
+            "meshes": 0,
+            "rings": 0,
+            "white": 0
+          },
+          "counts": {
+            "projectiles": 0,
+            "zones": 0,
+            "clouds": 0,
+            "orbs": 0,
+            "mushrooms": 0,
+            "effects": 0,
+            "timers": 0,
+            "falling": 0
+          },
+          "dbgFx": {
+            "meshes": 0,
+            "cast": 0,
+            "sprites": 0,
+            "points": 0,
+            "geos": 0
+          }
+        },
+        "gfx": {
+          "avant": {
+            "geos": 509,
+            "tex": 61,
+            "prog": 33
+          },
+          "pendant": {
+            "geos": 509,
+            "tex": 61,
+            "prog": 33
+          },
+          "apres": {
+            "geos": 509,
+            "tex": 61,
+            "prog": 33
+          }
+        }
+      }
+    }
+  },
+  "console": {
+    "page_et_iframe": {
+      "erreurs": 0,
+      "exceptions": 0,
+      "messages": [
+        "avertissements d'iframe itch.io (monetization, xr, allowfullscreen)",
+        "messages WebGL ReadPixels pendant les captures"
+      ]
+    }
+  },
+  "captures": [
+    "tests/v256/itch-256-01-dessus-opaque.png",
+    "tests/v256/itch-256-02-dessous-transparent.png",
+    "tests/v256/itch-256-03a-devant-statue-opaque.png",
+    "tests/v256/itch-256-03b-derriere-statue.png",
+    "tests/v256/itch-256-04-sous-arene-sans-voile.png",
+    "tests/v256/itch-256-07-apres-combat.png"
+  ],
+  "captures_taille": "toutes 844x390 (verifie)",
+  "rien_en_public": {
+    "page_sans_mot_de_passe": "HTTP 200, game_password_page present, game_drop absent",
+    "build": "#2856230 / 256-r1",
+    "github": "non touche",
+    "version_officielle": "v249 inchangee"
+  }
+}

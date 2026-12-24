@@ -133,22 +133,22 @@ const ELEMENTS = {
 /* Paires canoniques (l'ordre des deux emplacements ne change pas la combinaison : 3 mêmes + 3 mixtes = 6). */
 const COMBO_BY_PAIR = { 'feu+feu': 'ff', 'eau+eau': 'ee', 'vent+vent': 'vv', 'feu+eau': 'fe', 'feu+vent': 'fv', 'eau+vent': 'ev' };
 const COMBOS = {
-  ff: { key: 'ff', pair: ['feu', 'feu'], name: 'Boule explosive', tag: 'Feu + Feu', icon: 'cbFf', color: 0xff7a2e, css: '#ffb066', snd: 'feu', cd: 0.85, range: 16, zoneR: 3.2, dmg: 20,
-    desc: 'Bombe incendiaire : télégraphe 0,8 s au sol, puis explosion de zone (3,2 m).' },
-  ee: { key: 'ee', pair: ['eau', 'eau'], name: 'Jet torrentiel', tag: 'Eau + Eau', icon: 'cbEe', color: 0x3fa9ff, css: '#8fd8ff', snd: 'eau', cd: 0.85, range: 9.5, dmg: 8, push: 3.4, slow: 0.32, slowT: 1.2,
-    desc: 'Jet d’eau court (9,5 m) : repousse de 3,4 m et ralentit de 32 % pendant 1,2 s.' },
+  ff: { key: 'ff', pair: ['feu', 'feu'], name: 'Boule explosive', tag: 'Feu + Feu', icon: 'cbFf', color: 0xff7a2e, css: '#ffb066', snd: 'feu', cd: 0.85, range: 16, zoneR: 3.0, dmg: 15,
+    desc: 'Boule de feu qui avance depuis le lanceur et explose au premier impact (3 m). Portée 16 m : dégâts moyens.' },
+  ee: { key: 'ee', pair: ['eau', 'eau'], name: 'Jet torrentiel', tag: 'Eau + Eau', icon: 'cbEe', color: 0x3fa9ff, css: '#8fd8ff', snd: 'eau', cd: 0.85, range: 9.5, dmg: 14, push: 3.4, slow: 0.32, slowT: 1.2,
+    desc: 'Jet d’eau court (9,5 m) qui part du lanceur : gros dégâts de près, repousse de 3,4 m et ralentit de 32 % pendant 1,2 s.' },
   // v230 : vv ne règle plus que le sort du joueur ; les bots Vent (Nina, Oscar, Yuna) gardent leur propre Lame de vent, aux stats d'origine (BOT_VV).
   // v229 (stats d'origine : cd 0,34 s / 24 m / 11 dégâts / crit + 20 %) : 19/20 en combo imposé, A 13/36, B 19/36.
   // v230 : cd 0,55 s / 20 m / 8 dégâts / crit + 10 % → 16/20 en combo imposé, A 15/36, B 9/36 ; essais : 0,55 s / 22 m → 18/20 ; 0,8 s / 20 m → 14/20 (A 9/36, B 10/36) ; 0,8 s / 20 m / 7 dégâts → 12/20 (A moyen 0/12, trop faible).
   // v231 (essai intermédiaire, écarté) : cd 0,45 s / 22 m / 9 dégâts / crit + 15 % → 17/20 en combo imposé ; A 10/36, B 17/36 (27/72) : B remonte mais A baisse, vv reste au-dessus de ev (15/20). Stats v230 conservées.
   vv: { key: 'vv', pair: ['vent', 'vent'], name: 'Lame de vent', tag: 'Vent + Vent', icon: 'cbVv', color: 0x8ff0c4, css: '#c4ffe4', snd: 'vent', cd: 0.55, range: 20, dmg: 8, speed: 46, crit: 0.10,
     desc: 'Trait rapide et précis (20 m) qui traverse une cible ; chance de critique renforcée.' },
-  fe: { key: 'fe', pair: ['feu', 'eau'], name: 'Vapeur brûlante', tag: 'Feu + Eau', icon: 'cbFe', color: 0xe8f1f6, css: '#f1f7fa', snd: 'vapeur', cd: 1.15, range: 13, zoneR: 3.0, dmg: 5.5, blind: 1.5, zoneT: 2.2,
-    desc: 'Nuage de vapeur (3 m, 2,2 s) : brûle, ralentit et aveugle 1,5 s.' },
-  fv: { key: 'fv', pair: ['feu', 'vent'], name: 'Tornade de feu', tag: 'Feu + Vent', icon: 'cbFv', color: 0xff9b3d, css: '#ffc27a', snd: 'tornade', cd: 1.55, range: 13, zoneR: 2.0, dmg: 13, zoneT: 2.6, speed: 7.2,
-    desc: 'Tornade qui avance (2,6 s) et brûle tous les ennemis sur son passage.' },
-  ev: { key: 'ev', pair: ['eau', 'vent'], name: 'Éclats de glace', tag: 'Eau + Vent', icon: 'cbEv', color: 0x7fe6ff, css: '#b6f2ff', snd: 'glace', cd: 1.1, range: 22, dmg: 6.5, freeze: 0.8,
-    desc: 'Éventail de 3 éclats qui gèlent brièvement (0,8 s).' }
+  fe: { key: 'fe', pair: ['feu', 'eau'], name: 'Vapeur brûlante', tag: 'Feu + Eau', icon: 'cbFe', color: 0xe8f1f6, css: '#f1f7fa', snd: 'vapeur', cd: 1.15, range: 13, zoneR: 3.0, dmg: 7, blind: 1.5, zoneT: 2.2,
+    desc: 'Vague de vapeur (3 m) qui part du lanceur et avance dans la direction visée : brûle, ralentit et aveugle 1,4 s là où elle passe.' },
+  fv: { key: 'fv', pair: ['feu', 'vent'], name: 'Tornade de feu', tag: 'Feu + Vent', icon: 'cbFv', color: 0xff9b3d, css: '#ffc27a', snd: 'tornade', cd: 1.55, range: 13, zoneR: 2.0, dmg: 11, zoneT: 2.6, speed: 7.2,
+    desc: 'Tornade de feu qui part du lanceur, avance dans la direction visée et brûle tous les ennemis sur son passage.' },
+  ev: { key: 'ev', pair: ['eau', 'vent'], name: 'Éclats de glace', tag: 'Eau + Vent', icon: 'cbEv', color: 0x7fe6ff, css: '#b6f2ff', snd: 'glace', cd: 1.1, range: 22, dmg: 5.5, freeze: 0.8,
+    desc: 'Éventail de 3 éclats qui avancent et gèlent brièvement (0,8 s). Très longue portée (22 m) : dégâts faibles.' }
 };
 const ELEM_COMBO_LIST = ['ff', 'ee', 'vv', 'fe', 'fv', 'ev'];
 /* Refonte session 2 : 10 combinaisons à 3 éléments. L'ordre de saisie ne change pas le sort (clé triée). */
@@ -160,26 +160,26 @@ const COMBO_BY_TRIPLE = {
 const TRIPLE_COMBO_LIST = ['fff', 'eee', 'vvv', 'ffe', 'ffv', 'eef', 'eev', 'vvf', 'vve', 'fev'];
 /* Les 10 combinaisons à 3 éléments : recharges (cd) toutes plus longues que celles des 6 combinaisons à 2 éléments (max 1,55 s). */
 const TRIPLE_COMBOS = {
-  fff: { key: 'fff', triple: ['feu', 'feu', 'feu'], name: 'Cœur de Fournaise', tag: 'Feu + Feu + Feu', icon: 'cbFf', color: 0xff4a1f, css: '#ff7a45', snd: 'fournaise', cd: 4.6, range: 18, zoneR: 5.2, dmg: 40, three: true,
-    desc: 'Grosse explosion de zone (5,2 m) : dégâts élevés, longue recharge.' },
-  eee: { key: 'eee', triple: ['eau', 'eau', 'eau'], name: 'Lame de Marée', tag: 'Eau + Eau + Eau', icon: 'cbEe', color: 0x2f8bff, css: '#7cc4ff', snd: 'maree', cd: 3.6, range: 17, zoneR: 4.4, dmg: 17, push: 9, slow: 0.55, slowT: 2.2, three: true,
-    desc: 'Vague large qui repousse loin (9 m) et ralentit 2,2 s.' },
-  vvv: { key: 'vvv', triple: ['vent', 'vent', 'vent'], name: 'Pas de Tempête', tag: 'Vent + Vent + Vent', icon: 'cbVv', color: 0xaef7e2, css: '#d6fff0', snd: 'tempete', cd: 2.6, range: 13, dmg: 22, three: true,
-    desc: 'Dash offensif traversant : blesse sur le trajet et sert aussi à fuir.' },
-  ffe: { key: 'ffe', triple: ['feu', 'feu', 'eau'], name: 'Nuage de Braise', tag: 'Feu + Feu + Eau', icon: 'cbFe', color: 0xff8a3a, css: '#ffb27a', snd: 'braise', cd: 3.4, range: 14, zoneR: 4.2, dmg: 7, zoneT: 4.2, three: true,
-    desc: 'Vapeur brûlante (4,2 m) qui reste 4,2 s ; brûlure dans le temps non cumulable.' },
-  ffv: { key: 'ffv', triple: ['feu', 'feu', 'vent'], name: 'Serpent de Flamme', tag: 'Feu + Feu + Vent', icon: 'cbFv', color: 0xff6a1f, css: '#ffa64d', snd: 'serpent', cd: 3.8, range: 15, zoneR: 2.3, dmg: 12, zoneT: 4.2, speed: 6.0, three: true,
-    desc: 'Tornade de feu qui avance en serpentant et attire légèrement.' },
-  eef: { key: 'eef', triple: ['eau', 'eau', 'feu'], name: 'Source Bouillante', tag: 'Eau + Eau + Feu', icon: 'cbEe', color: 0x54e0ff, css: '#9ceaff', snd: 'source', cd: 3.6, range: 15, zoneR: 3.6, dmg: 20, three: true,
-    desc: 'Geyser qui projette les ennemis en l’air : parfait pour déloger le sommet.' },
-  eev: { key: 'eev', triple: ['eau', 'eau', 'vent'], name: 'Pluie de Givre', tag: 'Eau + Eau + Vent', icon: 'cbEv', color: 0x8fe9ff, css: '#c2f4ff', snd: 'givre', cd: 2.2, range: 20, dmg: 8, freeze: 0.9, three: true,
-    desc: 'Éventail de 5 éclats de glace qui gèlent brièvement (0,9 s).' },
+  fff: { key: 'fff', triple: ['feu', 'feu', 'feu'], name: 'Cœur de Fournaise', tag: 'Feu + Feu + Feu', icon: 'cbFf', color: 0xff4a1f, css: '#ff7a45', snd: 'fournaise', cd: 4.6, range: 18, zoneR: 4.4, dmg: 30, three: true,
+    desc: 'Grosse boule de feu qui avance depuis le lanceur et explose au premier impact (4,4 m). Longue recharge.' },
+  eee: { key: 'eee', triple: ['eau', 'eau', 'eau'], name: 'Lame de Marée', tag: 'Eau + Eau + Eau', icon: 'cbEe', color: 0x2f8bff, css: '#7cc4ff', snd: 'maree', cd: 3.6, range: 17, zoneR: 4.4, dmg: 13, push: 9, slow: 0.55, slowT: 2.2, three: true,
+    desc: 'Vague large qui part du lanceur et avance : repousse loin (9 m) et ralentit 2,2 s.' },
+  vvv: { key: 'vvv', triple: ['vent', 'vent', 'vent'], name: 'Pas de Tempête', tag: 'Vent + Vent + Vent', icon: 'cbVv', color: 0xaef7e2, css: '#d6fff0', snd: 'tempete', cd: 2.6, range: 13, dmg: 19, three: true,
+    desc: 'Dash offensif traversant qui part du lanceur : blesse sur le trajet et sert aussi à fuir.' },
+  ffe: { key: 'ffe', triple: ['feu', 'feu', 'eau'], name: 'Nuage de Braise', tag: 'Feu + Feu + Eau', icon: 'cbFe', color: 0xff8a3a, css: '#ffb27a', snd: 'braise', cd: 3.4, range: 14, zoneR: 4.2, dmg: 6.5, zoneT: 4.2, three: true,
+    desc: 'Vague de vapeur brûlante (4,2 m) qui part du lanceur et avance ; elle reste un peu sur place et brûle dans le temps (non cumulable).' },
+  ffv: { key: 'ffv', triple: ['feu', 'feu', 'vent'], name: 'Serpent de Flamme', tag: 'Feu + Feu + Vent', icon: 'cbFv', color: 0xff6a1f, css: '#ffa64d', snd: 'serpent', cd: 3.8, range: 15, zoneR: 2.3, dmg: 7, zoneT: 4.2, speed: 6.0, three: true,
+    desc: 'Tornade de feu qui part du lanceur, avance en serpentant et attire légèrement les ennemis.' },
+  eef: { key: 'eef', triple: ['eau', 'eau', 'feu'], name: 'Source Bouillante', tag: 'Eau + Eau + Feu', icon: 'cbEe', color: 0x54e0ff, css: '#9ceaff', snd: 'source', cd: 3.6, range: 15, zoneR: 3.6, dmg: 16, three: true,
+    desc: 'Orbe d’eau qui avance depuis le lanceur et éclate en geyser qui projette les ennemis en l’air : parfait pour déloger le sommet.' },
+  eev: { key: 'eev', triple: ['eau', 'eau', 'vent'], name: 'Pluie de Givre', tag: 'Eau + Eau + Vent', icon: 'cbEv', color: 0x8fe9ff, css: '#c2f4ff', snd: 'givre', cd: 2.2, range: 20, dmg: 6, freeze: 0.9, three: true,
+    desc: 'Éventail de 5 éclats de glace qui avancent et gèlent brièvement (0,9 s). Longue portée (20 m).' },
   vvf: { key: 'vvf', triple: ['vent', 'vent', 'feu'], name: 'Aile Incendiaire', tag: 'Vent + Vent + Feu', icon: 'cbFv', color: 0xffb347, css: '#ffd08a', snd: 'aile', cd: 2.8, range: 17, dmg: 6, three: true, // v223 : rafale 30 dégâts (5 × 6) toutes les 2,8 s, portée 17 m au lieu de 50 dégâts / 2,4 s / 22 m (vvf gagnait 15/20)
     desc: 'Rafale rapide de 5 lames de vent enflammées, précises.' },
-  vve: { key: 'vve', triple: ['vent', 'vent', 'eau'], name: 'Brume Tourbillonnante', tag: 'Vent + Vent + Eau', icon: 'cbFe', color: 0x9fd9ff, css: '#c8ecff', snd: 'brume', cd: 3.2, range: 12, zoneR: 4.0, dmg: 3.5, zoneT: 3.6, three: true,
-    desc: 'Nuage tourbillonnant qui aveugle et ralentit les ennemis dedans ; idéal pour s’échapper.' },
-  fev: { key: 'fev', triple: ['feu', 'eau', 'vent'], name: 'Équilibre d’Éther', tag: 'Feu + Eau + Vent', icon: 'cbFe', color: 0xd9a8ff, css: '#e6c8ff', snd: 'ether', cd: 3.4, range: 16, zoneR: 3.8, dmg: 26, push: 6.5, three: true,
-    desc: 'Orbe lente qui explose en repoussant (6,5 m) et vous soigne si elle touche.' }
+  vve: { key: 'vve', triple: ['vent', 'vent', 'eau'], name: 'Brume Tourbillonnante', tag: 'Vent + Vent + Eau', icon: 'cbFe', color: 0x9fd9ff, css: '#c8ecff', snd: 'brume', cd: 3.2, range: 12, zoneR: 4.0, dmg: 6, zoneT: 3.6, three: true,
+    desc: 'Vague de brume tourbillonnante (4 m) qui part du lanceur et avance dans la direction visée : aveugle et ralentit les ennemis qu’elle touche.' },
+  fev: { key: 'fev', triple: ['feu', 'eau', 'vent'], name: 'Équilibre d’Éther', tag: 'Feu + Eau + Vent', icon: 'cbFe', color: 0xd9a8ff, css: '#e6c8ff', snd: 'ether', cd: 3.4, range: 16, zoneR: 3.8, dmg: 19, push: 6.5, three: true,
+    desc: 'Orbe d’éther qui avance depuis le lanceur et éclate au contact en repoussant (6,5 m) ; vous soigne si elle touche.' }
 };
 Object.assign(COMBOS, TRIPLE_COMBOS);
 /* Refonte session 3 : élément dominant de chaque bot (couleur de robe, bâton, icône au-dessus de la tête). */
@@ -406,6 +406,9 @@ const RAMPS = [
 const PORTALS = [
   { id: 'p0a', alt: 0, x: 44, z: 35, toAlt: 1, tx: 24, tz: 17, color: 0x62e8ff },
   { id: 'p0b', alt: 0, x: -44, z: -35, toAlt: 1, tx: -24, tz: -17, color: 0x62e8ff },
+  // v253 : téléporteurs sous l'arène vers les terrasses (2e étage), joueur et bots.
+  { id: 'p0c', alt: 0, x: 0, z: 27, toAlt: 1, tx: 0, tz: 33.5, color: 0x5ff2ff, under: true },
+  { id: 'p0d', alt: 0, x: 0, z: -27, toAlt: 1, tx: 0, tz: -33.5, color: 0x5ff2ff, under: true },
   { id: 'p1a', alt: 1, x: 31, z: -21, toAlt: 2, tx: 13, tz: -6, color: 0xffcf78 },
   { id: 'p1b', alt: 1, x: -31, z: 21, toAlt: 2, tx: -13, tz: 6, color: 0xffcf78 }
 ];
@@ -423,7 +426,8 @@ const RELIC = { alt: 1, x: 27, z: -7, r: 1.8, active: true, cooldown: 0, respawn
 const CRYSTAL_RAIN = { at: 120, dur: 32, active: false, done: false, alt: 1, x: 0, z: 34, t: 0, spawnT: 0, count: 0 };
 /* v248 : autels de bénédiction (un par altitude, réutilisables après 45 s) et primes de l'arène (butin garanti). */
 const SHRINES = [
-  { id: 'fury', name: 'Autel de Fureur', short: 'Fureur', alt: 0, x: -24, z: -26, r: 2.2, active: true, cd: 0, cdMax: 45, buff: 15, css: '#ff9a5a', hex: 0xff7a45 },
+  // v252 : l'autel de Fureur quitte le dessous de la montagne (qui reste vide) et s'installe dans les jardins ouest.
+  { id: 'fury', name: 'Autel de Fureur', short: 'Fureur', alt: 0, x: -46, z: 24, r: 2.2, active: true, cd: 0, cdMax: 45, buff: 15, css: '#ff9a5a', hex: 0xff7a45 },
   { id: 'haste', name: 'Autel de Célérité', short: 'Célérité', alt: 1, x: -27, z: 7, r: 2.2, active: true, cd: 0, cdMax: 45, buff: 15, css: '#8ff5ff', hex: 0x62e8ff },
   { id: 'ward', name: 'Autel de Vie', short: 'Vie', alt: 2, x: 11, z: 11, r: 2.2, active: true, cd: 0, cdMax: 45, buff: 12, css: '#9dffc4', hex: 0x6ff0a8 }
 ];
@@ -787,13 +791,20 @@ const NEXUS_WEAPON_ART = {
   dawn: 'nexus-arme-baton-aster.webp', storm: 'nexus-arme-lance-orage.webp', abysse: 'nexus-arme-sceptre-abime.webp',
   gravity: 'nexus-arme-orbe-aether.webp', spores: 'nexus-arme-faux-sylve.webp'
 };
+/* v253 : plus aucun skin cartoon Nexus dans les menus : les chapeaux des 15 tenues montrent le vrai skin du Drive
+   (skin-<fam>-avant.webp) ; les armes Nexus peintes restent, les autres pièces gardent leur art peint d'origine. */
 function nexusEquipAsset(it) {
   if (!it) return null;
-  if (it.slot === 'hat' && NEXUS_SKIN_ART[it.family]) return `assets/nexus/skins/${NEXUS_SKIN_ART[it.family]}`;
   if (it.slot === 'weapon' && NEXUS_WEAPON_ART[it.family]) return `assets/nexus/armes/${NEXUS_WEAPON_ART[it.family]}`;
   return null;
 }
-function equipAsset(it) { return nexusEquipAsset(it) || (it && EQUIP_ASSET[it.slot] && EQUIP_ASSET[it.slot][it.family] ? `assets/equip/${EQUIP_ASSET[it.slot][it.family]}.webp` : null); }
+function driveSkinPath(fam, view = 'avant') { return `assets/drive/skins/skin-${fam}-${view}.webp`; }
+function driveArmorPath(fam, view = 'avant') { return `assets/drive/armures/armure-${fam}-${view}.webp`; }
+function equipAsset(it) {
+  if (!it) return null;
+  if (it.slot === 'hat' && GEAR_FAMILIES[it.family] && GEAR_FAMILIES[it.family].chestOnly && DRIVE_SKIN_FAMILIES.includes(it.family)) return driveSkinPath(it.family, 'avant');
+  return nexusEquipAsset(it) || (EQUIP_ASSET[it.slot] && EQUIP_ASSET[it.slot][it.family] ? `assets/equip/${EQUIP_ASSET[it.slot][it.family]}.webp` : null);
+}
 function rarityAsset(r) { return `assets/rarity/${RARITY_ASSET[r] || 'commun'}.webp`; }
 function heroPortraitAsset(key) { return `assets/heroes/${HERO_PORTRAIT[key] || 'pip'}.webp`; }
 const SHARD_ICO = '<img class="cur-ico-img" src="assets/ui/monnaie-eclats.webp" alt="éclats" draggable="false" />';
@@ -844,6 +855,8 @@ const CHARACTERS = [
     look: { robe: '#b07232', robeDark: '#5b3418', hat: '#f0d48a', accent: '#fff0b8', skin: '#e7c39f', armor: '#e8c06a' } }
 ];
 const CHAR_MAP = Object.fromEntries(CHARACTERS.map((c) => [c.key, c]));
+/* v255 : famille de skin Drive (vraies textures) affichée pour chaque héros dans « Héros & tenues ». */
+const CHAR_SKIN_FAMILY = { pip: 'sureau', mira: 'brume', goran: 'galet', seveNoire: 'emeraude', kael: 'abysse', reine: 'phenix', aelis: 'faucon', naelle: 'givre', orin: 'miel' };
 /* ---- Progression du compte (grimoire) : niveau 0 puis choix d'élément aux niveaux 1, 4 et 7 ---- */
 const ACCOUNT_XP_TABLE = [0, 40, 100, 180, 280, 400, 540, 700, 880, 1080, 1300, 1540, 1800, 2080, 2380, 2700, 3040, 3400, 3780, 4180, 4600];
 const ACCOUNT_MAX_LEVEL = ACCOUNT_XP_TABLE.length - 1;
@@ -885,6 +898,7 @@ const DEFAULT_PROFILE = {
   inventory: [], equipped: { weapon: null, armor: null, hat: null }, collectedSkins: [], shopChests: 0,
   records: { games: 0, wins: 0, kills: 0, bestLevel: 1, bestTime: 0, bestRank: 20, chests: 0 },
   combosFound: [],
+  spellsUsed: [], devUnlocked: false,
   settings: { ...DEFAULT_SETTINGS }
 };
 function defaultProfile() {
@@ -965,6 +979,8 @@ function loadProfile() {
     for (const it of p.inventory) ownedSkins.add(skinKeyOf(it));
     for (const k of STARTER_SKIN_KEYS) ownedSkins.add(k);
     p.collectedSkins = [...ownedSkins];
+    p.spellsUsed = Array.isArray(parsed.spellsUsed) ? parsed.spellsUsed.filter((k) => typeof k === 'string' && /^[a-z]{2,4}$/.test(k)) : [];
+    p.devUnlocked = !!parsed.devUnlocked;
     return p;
   } catch { return defaultProfile(); }
 }
@@ -1199,7 +1215,8 @@ const dom = {
   crystalMarker: $('crystal-marker'), crystalMarkerArrow: $('crystal-marker-arrow'), crystalMarkerText: $('crystal-marker-text'), crystalMarkerAlt: $('crystal-marker-alt'),
   safeMarker: $('safe-marker'), safeMarkerArrow: $('safe-marker-arrow'), safeMarkerText: $('safe-marker-text'),
   dmgNumbers: $('dmg-numbers'), damageFlash: $('damage-flash'), mistAlert: $('mist-alert'), mistAlertText: $('mist-alert-text'), hudLastDmg: $('hud-last-dmg'), blessingHud: $('blessing-hud'),
-  btnJump: $('btn-jump'), btnCollection: $('btn-collection'), btnInventory: $('btn-inventory'), btnSettings: $('btn-settings'), btnTutorial: $('btn-tutorial'),
+  btnCollection: $('btn-collection'), btnInventory: $('btn-inventory'), btnSettings: $('btn-settings'), btnTutorial: $('btn-tutorial'),
+  btnDev: $('btn-dev'), devPanel: $('dev-panel'), devCode: $('dev-code'), btnDevOk: $('btn-dev-ok'), devMsg: $('dev-msg'),
   tutoBox: $('tuto-box'), tutoTitle: $('tuto-title'), tutoText: $('tuto-text'), tutoStep: $('tuto-step'), tutoDots: $('tuto-dots'), btnTutoSkip: $('btn-tuto-skip'),
   tutoGuide: $('tuto-guide'), tutoGuideArrow: $('tuto-guide-arrow'), tutoGuideText: $('tuto-guide-text'), btnTutoNext: $('btn-tuto-next'),
   setVolume: $('set-volume'), setMute: $('set-mute'), valVolume: $('val-volume'), setMusic: $('set-music'), valMusic: $('val-music'), resultShardsDetail: $('result-shards-detail'), invSetBanner: $('inv-set-banner'),
@@ -1499,7 +1516,6 @@ function updateTutorialUI() {
   if (dom.btnFire) dom.btnFire.classList.toggle('tuto-glow', stepId === 'fire' || stepId === 'hit');
   if (dom.joystick) dom.joystick.classList.toggle('tuto-glow', stepId === 'move');
   if (dom.btnDash) dom.btnDash.classList.toggle('tuto-glow', stepId === 'dash');
-  if (dom.btnJump) dom.btnJump.classList.toggle('tuto-glow', stepId === 'dash');
   if (!show) {
     if (dom.tutoGuide) dom.tutoGuide.classList.add('hidden');
     if (dom.btnTutoNext) dom.btnTutoNext.classList.add('hidden');
@@ -1618,7 +1634,7 @@ function spawnTutorialCrystals() {
   }
   while (spots.length < 4) spots.push({ x: player.x, z: player.z });
   // 4 cristaux à 125 XP : niveau 1 (160 XP) puis niveau 2 (360 XP) atteints en quelques secondes → cartes élément puis bonus.
-  for (const s of spots) { const pk = spawnPickup(player.alt, s.x, s.z, 125, { size: 1.18 }); pk._tutorial = true; }
+  for (const s of spots) { const pk = spawnPickup(player.alt, s.x, s.z, 125, { size: 1.15 }); pk._tutorial = true; }
   syncPickupInstances();
   spawnRing(player.x, player.y + 0.15, player.z, 0x8ff5ff, 0.6, 4.2, 0.6, { opacity: 0.6, additive: true });
   showToast('De nouveaux cristaux apparaissent autour de vous !', 'good');
@@ -1723,6 +1739,132 @@ scene.add(rimLight);
 // Groupes de scène
 const envGroup = new THREE.Group();
 const staticEnvGroup = new THREE.Group(); // décor fixe fusionné au démarrage (moins d'appels de rendu)
+/* v253 : décor et sols spéciaux des étages au-dessus (terrasses = 1, sommet = 2). Ils sont fusionnés à part et
+   leurs matériaux passent en transparence quand le joueur est sous l'arène (ou sous le sommet), puis redeviennent opaques. */
+const upperEnvGroup = new THREE.Group();
+const upperFadeMats = [];
+function addUpper(obj, tier) { obj.userData.upperTier = tier === 2 ? 2 : 1; upperEnvGroup.add(obj); return obj; }
+/* v254 : inscrit tous les matériaux d'un groupe (ex. coffre du sommet) dans le fondu des étages du dessus.
+   Les matériaux sont clonés pour ne pas modifier les matériaux partagés ; fadeTo = opacité cible une fois caché. */
+function registerUpperFadeRoot(root, tier = 2, fadeTo = 0, occBox = null) {
+  root.traverse((o) => {
+    if (!o.isMesh && !o.isSprite) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const out = mats.map((m) => {
+      if (!m) return m;
+      const c = m.clone();
+      upperFadeMats.push({ m: c, base: m.opacity != null ? m.opacity : 1, baseTransparent: !!m.transparent, baseDepthWrite: m.depthWrite !== false, tier, faded: false, fadeTo, occBox });
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+}
+
+/* =====================================================================
+   v256 : EFFACEMENT PAR OCCLUSION CAMÉRA → JOUEUR (tous les décors)
+   Un décor enregistré ici a ses PROPRES matériaux clonés (jamais partagés avec un autre décor). Quand il est
+   entre la caméra et le joueur, ou au-dessus du joueur (étages sous l'arène), il passe à DECOR_FADE_OPACITY
+   (0,16) avec depthWrite coupé, puis redevient opaque en douceur. Les collisions ne changent pas.
+   ===================================================================== */
+const DECOR_FADE_OPACITY = 0.16;
+const decorFadeGroup = new THREE.Group(); decorFadeGroup.name = 'decorFade';
+const decorTmpGroup = new THREE.Group(); // parent temporaire pour addMesh avant enregistrement
+const decorOccluders = [];
+const _occBoxTmp = new THREE.Box3();
+function matFadeState(m) { return { m, base: m.opacity != null ? m.opacity : 1, baseTransparent: !!m.transparent, baseDepthWrite: m.depthWrite !== false, baseAlphaTest: m.alphaTest || 0 }; }
+function segHitsBox(ax, ay, az, bx, by, bz, box, tMax = 0.995) {
+  let t0 = 0, t1 = tMax, d, a, b, t;
+  d = bx - ax;
+  if (Math.abs(d) < 1e-8) { if (ax < box.min.x || ax > box.max.x) return false; }
+  else { a = (box.min.x - ax) / d; b = (box.max.x - ax) / d; if (a > b) { t = a; a = b; b = t; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return false; }
+  d = by - ay;
+  if (Math.abs(d) < 1e-8) { if (ay < box.min.y || ay > box.max.y) return false; }
+  else { a = (box.min.y - ay) / d; b = (box.max.y - ay) / d; if (a > b) { t = a; a = b; b = t; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return false; }
+  d = bz - az;
+  if (Math.abs(d) < 1e-8) { if (az < box.min.z || az > box.max.z) return false; }
+  else { a = (box.min.z - az) / d; b = (box.max.z - az) / d; if (a > b) { t = a; a = b; b = t; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return false; }
+  return t0 <= t1;
+}
+/* Le segment caméra → joueur traverse-t-il la boîte du décor (tout le segment, joueur compris) ? */
+function decorOccludesPlayer(box) {
+  if (state !== 'playing' || !player || !player.alive) return false;
+  const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+  const px = player.x, pz = player.z, py = player.y || 0;
+  return segHitsBox(cx, cy, cz, px, py + 0.8, pz, box) || segHitsBox(cx, cy, cz, px, py + 1.5, pz, box) || segHitsBox(cx, cy, cz, px, py + 2.0, pz, box);
+}
+/* Le segment caméra → joueur traverse-t-il le cercle de rayon R (limite de zone) ? */
+function segCrossesCircle(ax, az, bx, bz, R) {
+  const da = Math.hypot(ax, az), db = Math.hypot(bx, bz);
+  if (da < R && db < R) return false;
+  if ((da < R) !== (db < R)) return true;
+  const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+  let t = -(ax * dx + az * dz) / l2; t = Math.max(0, Math.min(1, t));
+  return Math.hypot(ax + dx * t, az + dz * t) < R;
+}
+/* Décor déjà construit (maillage simple) : clone de son matériau, boîte englobante, ajout au groupe d'effacement. */
+function registerDecorOccluderObject(obj, opts = {}) {
+  const mats = [];
+  const src = Array.isArray(obj.material) ? obj.material : [obj.material];
+  const out = src.map((m) => { if (!m) return m; const c = m.clone(); mats.push(matFadeState(c)); return c; });
+  obj.material = Array.isArray(obj.material) ? out : out[0];
+  decorFadeGroup.add(obj);
+  obj.updateWorldMatrix(true, true);
+  const box = new THREE.Box3().setFromObject(obj);
+  const entry = { name: opts.name || obj.name || 'decor', kind: opts.kind || 'decor', tier: opts.tier | 0, mats, box, fade: 0, faded: false };
+  decorOccluders.push(entry);
+  return entry;
+}
+/* Groupe de décor (obstacle 3D, rampe) : fusionné EN QUELQUES MAILLAGES, un par matière clonée par objet.
+   Les parties opaques sans texture sont fusionnées en un seul maillage à couleurs par sommet (même rendu, moins d'appels). */
+function registerDecorOccluderGroup(src, opts = {}) {
+  src.updateMatrixWorld(true);
+  const buckets = new Map();
+  let meshCount = 0;
+  src.traverse((o) => {
+    if (!o.isMesh || !o.geometry || o.isInstancedMesh) return;
+    const m0 = Array.isArray(o.material) ? o.material[0] : o.material; if (!m0) return;
+    const opaque = !m0.transparent;
+    const flatL = opaque && !m0.map && m0.isMeshLambertMaterial && !(m0.emissive && (m0.emissive.r + m0.emissive.g + m0.emissive.b) > 0.001);
+    const flatB = opaque && !m0.map && m0.isMeshBasicMaterial;
+    const kind = flatL ? 'lambert-vc' : flatB ? 'basic-vc' : 'mat';
+    const key = kind !== 'mat' ? kind : [m0.type, m0.color ? m0.color.getHexString() : '', m0.emissive ? m0.emissive.getHexString() : '', m0.emissiveIntensity || 0, m0.map ? m0.map.uuid : '', m0.transparent ? 1 : 0, m0.opacity != null ? m0.opacity : 1, m0.side || 0, m0.blending != null ? m0.blending : 1, m0.depthWrite ? 1 : 0, m0.depthTest === false ? 0 : 1, m0.alphaTest || 0, m0.flatShading ? 1 : 0, m0.wireframe ? 1 : 0, m0.toneMapped ? 1 : 0].join('|');
+    let b = buckets.get(key);
+    if (!b) { b = { kind, mat0: m0, pos: [], nor: [], uv: [], col: [] }; buckets.set(key, b); }
+    let g; try { g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); } catch { return; }
+    g.applyMatrix4(o.matrixWorld);
+    const p = g.getAttribute('position'); if (!p || !p.count) { g.dispose(); return; }
+    meshCount++;
+    for (let i = 0; i < p.count; i++) b.pos.push(p.getX(i), p.getY(i), p.getZ(i));
+    const n = g.getAttribute('normal'); if (n) for (let i = 0; i < n.count; i++) b.nor.push(n.getX(i), n.getY(i), n.getZ(i));
+    if (kind === 'mat' && m0.map) { const u = g.getAttribute('uv'); if (u) for (let i = 0; i < u.count; i++) b.uv.push(u.getX(i), u.getY(i)); }
+    if (kind !== 'mat' && m0.color) { const c = m0.color; for (let i = 0; i < p.count; i++) b.col.push(c.r, c.g, c.b); }
+    g.dispose();
+  });
+  const grp = new THREE.Group(); grp.name = 'occ:' + (opts.name || 'decor');
+  const mats = [], box = new THREE.Box3();
+  for (const b of buckets.values()) {
+    if (!b.pos.length) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+    if (b.nor.length === b.pos.length) geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3)); else geo.computeVertexNormals();
+    if (b.kind === 'mat' && b.mat0.map && b.uv.length === (b.pos.length / 3) * 2) geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+    if (b.col.length === b.pos.length) geo.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
+    geo.computeBoundingBox(); geo.computeBoundingSphere();
+    if (box.isEmpty()) box.copy(geo.boundingBox); else box.union(geo.boundingBox);
+    let m;
+    if (b.kind === 'lambert-vc') m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    else if (b.kind === 'basic-vc') m = new THREE.MeshBasicMaterial({ vertexColors: true });
+    else m = b.mat0.clone();
+    mats.push(matFadeState(m));
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.castShadow = !!opts.castShadow; mesh.receiveShadow = !!opts.castShadow;
+    grp.add(mesh);
+  }
+  decorFadeGroup.add(grp);
+  const entry = { name: opts.name || 'decor', kind: opts.kind || 'groupe', tier: opts.tier | 0, mats, box, fade: 0, faded: false, sourceMeshes: meshCount, drawMeshes: grp.children.length };
+  decorOccluders.push(entry);
+  return entry;
+}
 /* Vague 242 : toits des altitudes 1 (terrasses) et 2 (sommet). Ils passent en fondu quand le joueur est dessous
    (jardins sous les terrasses ; terrasses/jardins sous le sommet) pour voir personnage, poteaux et bots. */
 const roofGroup = new THREE.Group();
@@ -1730,7 +1872,7 @@ const roofFadeMats = [];
 /* v251 : visibilité sous l'arène — lampes du dessous renforcées, lampe d'appoint sur le joueur, toits et plafonds presque transparents. */
 const UNDER_LIGHTS = [];
 let underLight = null;
-const underState = { blend: 0, roofOpacity: 0, lightScale: 1, active: false };
+const underState = { blend: 0, roofOpacity: 0, lightScale: 1, active: false, upperOpacity: 1, upperFaded: 0, chestFade: 0 };
 const pickupsGroup = new THREE.Group();
 const actorsGroup = new THREE.Group();
 const projectilesGroup = new THREE.Group();
@@ -1740,7 +1882,7 @@ const fxGroup = new THREE.Group();
 const mushroomsGroup = new THREE.Group();
 const satellitesGroup = new THREE.Group();
 const zonesGroup = new THREE.Group();
-scene.add(envGroup, roofGroup, pickupsGroup, actorsGroup, projectilesGroup, zonesGroup, cloudsGroup, orbsGroup, fxGroup, mushroomsGroup, satellitesGroup);
+scene.add(envGroup, roofGroup, decorFadeGroup, pickupsGroup, actorsGroup, projectilesGroup, zonesGroup, cloudsGroup, orbsGroup, fxGroup, mushroomsGroup, satellitesGroup);
 
 // Textures procédurales
 function makeGlowTexture(inner = 'rgba(255,255,255,1)', outer = 'rgba(255,255,255,0)') {
@@ -1774,7 +1916,7 @@ function disposeObject3D(root) {
   if (!root) return;
   const geos = new Set(), mats = new Set();
   root.traverse((o) => {
-    if (o.geometry && !SHARED_RES.has(o.geometry)) geos.add(o.geometry);
+    if (o.geometry && !o.isSprite && !SHARED_RES.has(o.geometry)) geos.add(o.geometry);
     const m = o.material;
     if (m) { const list = Array.isArray(m) ? m : [m]; for (const x of list) if (x && !SHARED_RES.has(x)) mats.add(x); }
   });
@@ -1794,6 +1936,8 @@ let spawnBotMaxLevel = 0; // niveau maximal des bots au spawn (mesure de preuve 
 let chestGroup = null, chestLid = null, chestBeam = null, chestGlow = null;
 let chestRingGroup = null, chestProgressRing = null, chestCircleRing = null, chestFillDisc = null, pendingChestOffer = false;
 let fogWall = null, fogPoints = null;
+/* v254 : anneau au sol à la limite de la brume (repère de danger visible sous l'arène). */
+const mistRing = { core: null, glow: null, r: -1 };
 const floaters = [];
 
 function addBox(parent, w, h, d, material, x, y, z, opts = {}) {
@@ -2025,8 +2169,8 @@ function buildIslandTiers() {
   roofFadeMats.push({ m: roof1Mat, base: 1, tier: 1, basic: false, faded: false });
   const ring1 = addMesh(roofGroup, makeReliefRingGeometry(25, 42, 6, 144, RELIEF_BASE_Y[1], 1, RELIEF_TILE[1]), roof1Mat, 0, 0, 0);
   ring1.castShadow = false; ring1.receiveShadow = true;
-  addMesh(staticEnvGroup, texturedCliffGeometry(new THREE.CylinderGeometry(42.0, 42.2, 1.38, 96, 2, true), 10), cliffMat, 0, 6.85, 0).castShadow = false;
-  addMesh(staticEnvGroup, texturedCliffGeometry(new THREE.CylinderGeometry(24.92, 25.06, 1.38, 96, 2, true), 7), cliffMat, 0, 6.85, 0).castShadow = false;
+  addUpper(addMesh(staticEnvGroup, texturedCliffGeometry(new THREE.CylinderGeometry(42.0, 42.2, 1.38, 96, 2, true), 10), cliffMat, 0, 6.85, 0), 1).castShadow = false;
+  addUpper(addMesh(staticEnvGroup, texturedCliffGeometry(new THREE.CylinderGeometry(24.92, 25.06, 1.38, 96, 2, true), 7), cliffMat, 0, 6.85, 0), 1).castShadow = false;
   const under1Mat = new THREE.MeshLambertMaterial({ map: falaise, color: 0xaaa2e8, side: THREE.DoubleSide });
   roofFadeMats.push({ m: under1Mat, base: 1, tier: 1, basic: false, faded: false, under: true });
   const under1 = addMesh(staticEnvGroup, makeReliefRingGeometry(25.02, 42, 3, 96, 6.88, 1, 18, 0), under1Mat, 0, 0, 0); under1.castShadow = false; under1.receiveShadow = false;
@@ -2036,16 +2180,16 @@ function buildIslandTiers() {
   const rim1 = addMesh(roofGroup, new THREE.RingGeometry(41.25, 41.75, 72, 1), rim1Mat, 0, RELIEF_BASE_Y[1] + 0.095, 0); rim1.rotation.x = -Math.PI / 2; rim1.castShadow = false; rim1.receiveShadow = false;
   // Garde-corps du bord intérieur.
   const railM = mat(0x8b7bd0);
-  const railTop = addMesh(staticEnvGroup, new THREE.TorusGeometry(25.42, 0.11, 5, 72), mat(0xc7b3ff), 0, 8.44, 0); railTop.rotation.x = Math.PI / 2; railTop.castShadow = false;
-  const railMid = addMesh(staticEnvGroup, new THREE.TorusGeometry(25.42, 0.06, 5, 72), railM, 0, 8.04, 0); railMid.rotation.x = Math.PI / 2; railMid.castShadow = false;
-  for (let i = 0; i < 36; i++) { const a = (i / 36) * TAU; addMesh(staticEnvGroup, new THREE.CylinderGeometry(0.065, 0.065, 0.95, 5), railM, Math.cos(a) * 25.42, 8.0, Math.sin(a) * 25.42).castShadow = false; }
+  const railTop = addUpper(addMesh(staticEnvGroup, new THREE.TorusGeometry(25.42, 0.11, 5, 72), mat(0xc7b3ff), 0, 8.44, 0), 1); railTop.rotation.x = Math.PI / 2; railTop.castShadow = false;
+  const railMid = addUpper(addMesh(staticEnvGroup, new THREE.TorusGeometry(25.42, 0.06, 5, 72), railM, 0, 8.04, 0), 1); railMid.rotation.x = Math.PI / 2; railMid.castShadow = false;
+  for (let i = 0; i < 36; i++) { const a = (i / 36) * TAU; addUpper(addMesh(staticEnvGroup, new THREE.CylinderGeometry(0.065, 0.065, 0.95, 5), railM, Math.cos(a) * 25.42, 8.0, Math.sin(a) * 25.42), 1).castShadow = false; }
 
   /* ---- Niveau 2 : sommet r 25, dalle terrain-sommet à relief, falaise épaisse (1,55 m) ---- */
   const roof2Mat = new THREE.MeshStandardMaterial({ map: V251_TEX.sommet, roughness: 0.9, metalness: 0.04 });
   roofFadeMats.push({ m: roof2Mat, base: 1, tier: 2, basic: false, faded: false });
   const top2 = addMesh(roofGroup, makeReliefRingGeometry(0.02, 25, 10, 144, RELIEF_BASE_Y[2], 2, RELIEF_TILE[2]), roof2Mat, 0, 0, 0);
   top2.castShadow = false; top2.receiveShadow = true;
-  addMesh(staticEnvGroup, texturedCliffGeometry(new THREE.CylinderGeometry(25.0, 25.2, 1.55, 96, 2, true), 8), cliffMat, 0, 14.765, 0).castShadow = false;
+  addUpper(addMesh(staticEnvGroup, texturedCliffGeometry(new THREE.CylinderGeometry(25.0, 25.2, 1.55, 96, 2, true), 8), cliffMat, 0, 14.765, 0), 2).castShadow = false;
   const under2Mat = new THREE.MeshLambertMaterial({ map: falaise, color: 0xbba3d8, side: THREE.DoubleSide });
   roofFadeMats.push({ m: under2Mat, base: 1, tier: 2, basic: false, faded: false, under: true });
   const under2 = addMesh(staticEnvGroup, makeReliefRingGeometry(0.02, 25.02, 4, 72, 14.68, 2, 16, 0), under2Mat, 0, 0, 0); under2.castShadow = false; under2.receiveShadow = false;
@@ -2067,10 +2211,12 @@ function buildIslandTiers() {
 
   // Rochers 3D texturés (terrain-falaise) sur les bords de falaise des trois altitudes.
   const drng = mulberry32(4411);
-  const rockCluster = (x, y, z, sc) => {
-    const m = addMesh(staticEnvGroup, new THREE.DodecahedronGeometry(0.82, 0), rimRockMat, x, y, z, sc, sc * (0.72 + drng() * 0.35), sc * (0.85 + drng() * 0.3));
+  const rockCluster = (x, y, z, sc, tier = 0) => {
+    // v256 : rochers de bordure enregistrés eux aussi dans l'effacement par occlusion (matériau cloné par rocher).
+    const m = addMesh(decorTmpGroup, new THREE.DodecahedronGeometry(0.82, 0), rimRockMat, x, y, z, sc, sc * (0.72 + drng() * 0.35), sc * (0.85 + drng() * 0.3));
     m.rotation.set(drng() * 0.9, drng() * TAU, drng() * 0.6);
     m.castShadow = !MOBILE_Q; m.receiveShadow = true;
+    registerDecorOccluderObject(m, { kind: 'rock-rim', name: 'rock-rim', tier });
     return m;
   };
   // Bord des jardins (r 70.4..71.7)
@@ -2086,21 +2232,21 @@ function buildIslandTiers() {
     const a = (i / 26) * TAU + 0.17;
     if (nearAngleDeg(a, [[0, 8], [90, 8], [180, 8], [270, 8]])) continue;
     const r = 40.5 + drng() * 0.95, sc = 0.6 + drng() * 0.7;
-    rockCluster(Math.cos(a) * r, RELIEF_BASE_Y[1] + 0.2 + drng() * 0.16, Math.sin(a) * r, sc);
+    rockCluster(Math.cos(a) * r, RELIEF_BASE_Y[1] + 0.2 + drng() * 0.16, Math.sin(a) * r, sc, 1);
   }
   // Rive du sommet (r 23.3..24.4) — arrivées de rampes libres (0°, 270°)
   for (let i = 0; i < 20; i++) {
     const a = (i / 20) * TAU + 0.22;
     if (nearAngleDeg(a, [[0, 9], [270, 9]])) continue;
     const r = 23.3 + drng() * 0.9, sc = 0.55 + drng() * 0.65;
-    rockCluster(Math.cos(a) * r, RELIEF_BASE_Y[2] + 0.19 + drng() * 0.15, Math.sin(a) * r, sc);
+    rockCluster(Math.cos(a) * r, RELIEF_BASE_Y[2] + 0.19 + drng() * 0.15, Math.sin(a) * r, sc, 2);
   }
   // Rognons rocheux sous les dalles (rappel des falaises)
   for (let i = 0; i < 16; i++) {
     const a = drng() * TAU, k = i % 2;
     const r = k === 0 ? 42.2 + drng() * 0.5 : 25.2 + drng() * 0.4;
     const y = k === 0 ? 6.45 + drng() * 0.3 : 14.15 + drng() * 0.3;
-    rockCluster(Math.cos(a) * r, y, Math.sin(a) * r, 0.55 + drng() * 0.45);
+    rockCluster(Math.cos(a) * r, y, Math.sin(a) * r, 0.55 + drng() * 0.45, k === 0 ? 1 : 2);
   }
 }
 function nearAngleDeg(a, list) {
@@ -2141,24 +2287,27 @@ function buildRampMesh(r) {
       sp.castShadow = false; sp.receiveShadow = false;
     }
   }
-  staticEnvGroup.add(g);
+  // v256 : le tablier de la rampe (dallage de pierre, garde-corps, marches) est un décor effaçable par occlusion.
+  registerDecorOccluderGroup(g, { kind: 'ramp', name: 'ramp:' + r.id, tier: r.from >= 1 ? 2 : 0, castShadow: false });
+  // v256 : piliers de soutien et poteaux lumineux de la rampe : mêmes coordonnées monde, groupe d'effacement dédié.
+  const extraG = new THREE.Group();
   // Piliers de soutien 3D sous la rampe (posés sur le sol de l'étage de départ).
   for (const f of [0.34, 0.67]) {
     const px = lerp(r.bx, r.tx, f), pz = lerp(r.bz, r.tz, f);
     const deckY = lerp(r.y0, r.y1, f) - 0.95;
     const baseY = LEVEL_Y[r.from] + 0.03;
     const h = Math.max(0.35, deckY - baseY);
-    const pier = addMesh(staticEnvGroup, texturedCliffGeometry(new THREE.CylinderGeometry(0.44, 0.66, h, 8, 1, true), 1), cliffRampMat, px, baseY + h / 2, pz);
-    pier.castShadow = !MOBILE_Q; pier.receiveShadow = false;
-    addMesh(staticEnvGroup, new THREE.BoxGeometry(1.15, 0.22, 1.15), railMat, px, baseY + h + 0.02, pz).castShadow = false;
+    const pier = addMesh(extraG, texturedCliffGeometry(new THREE.CylinderGeometry(0.44, 0.66, h, 8, 1, true), 1), cliffRampMat, px, baseY + h / 2, pz);
+    pier.castShadow = false; pier.receiveShadow = false;
+    const pierCap = addMesh(extraG, new THREE.BoxGeometry(1.15, 0.22, 1.15), railMat, px, baseY + h + 0.02, pz); pierCap.castShadow = false; pierCap.receiveShadow = false;
   }
   // Poteaux lumineux aux extrémités
   for (const [px, pz, py] of [[r.bx, r.bz, r.y0], [r.tx, r.tz, r.y1]]) {
     for (const side of [-1, 1]) {
       const offX = -r.hz * side * (r.w / 2 + 0.5), offZ = r.hx * side * (r.w / 2 + 0.5);
-      const post = addMesh(staticEnvGroup, new THREE.CylinderGeometry(0.12, 0.16, 1.7, 5), mat(0x34465f), px + offX, py + 0.85, pz + offZ);
-      post.castShadow = false;
-      const orb = addMesh(staticEnvGroup, GEO.octa, basic(0x8feaff), px + offX, py + 1.95, pz + offZ, 0.34, 0.5, 0.34); orb.castShadow = false;
+      const post = addMesh(extraG, new THREE.CylinderGeometry(0.12, 0.16, 1.7, 5), mat(0x34465f), px + offX, py + 0.85, pz + offZ);
+      post.castShadow = false; post.receiveShadow = false;
+      const orb = addMesh(extraG, GEO.octa, basic(0x8feaff), px + offX, py + 1.95, pz + offZ, 0.34, 0.5, 0.34); orb.castShadow = false; orb.receiveShadow = false;
     }
     // Faisceau vertical au-dessus de chaque extrémité de rampe (cyan pour 0→1, doré pour 1→2).
     const bCol = r.to === 2 ? 0xffd98a : 0x8feaff;
@@ -2167,6 +2316,7 @@ function buildRampMesh(r) {
     beam.castShadow = false; beam.receiveShadow = false;
     beaconMeshes.push({ mesh: beam, phase: bx * 0.7 + bz * 0.3, base: 0.09, amp: 0.05, speed: 2.0 });
   }
+  if (extraG.children.length) registerDecorOccluderGroup(extraG, { kind: 'ramp-structure', name: 'ramp-structure:' + r.id, tier: r.from >= 1 ? 2 : 0, castShadow: false });
 }
 
 function buildPortalMesh(p) {
@@ -2190,8 +2340,21 @@ function buildPortalMesh(p) {
   beam.castShadow = false; beam.receiveShadow = false; beam.renderOrder = 2;
   const beamCore = addMesh(g, new THREE.CylinderGeometry(0.12, 0.24, 30, 6, 1, true), basic(0xffffff, { transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, 15.4, 0);
   beamCore.castShadow = false; beamCore.receiveShadow = false; beamCore.renderOrder = 2;
+  // v253 : téléporteurs du dessous — effet clair : grand halo au sol, flèche lumineuse vers le haut et 2e anneau.
+  let upArrow = null, haloRing = null;
+  if (p.under) {
+    glow.scale.set(6.4, 6.4, 1); glow.material.opacity = 0.46;
+    beam.material.opacity = 0.2; beamCore.material.opacity = 0.34;
+    floorDisc.material.opacity = 0.3;
+    haloRing = addMesh(g, GEO.ringUnit, basic(0xffffff, { transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }), 0, 0.3, 0, 1.95, 1.95, 1); haloRing.rotation.x = -Math.PI / 2; haloRing.castShadow = false;
+    const arrowMat = basic(0xb8fbff, { transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending });
+    upArrow = new THREE.Group();
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.05, 4), arrowMat); tip.position.y = 0.62; upArrow.add(tip);
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.2), arrowMat); shaft.position.y = -0.25; upArrow.add(shaft);
+    upArrow.position.set(0, 3.65, 0); upArrow.renderOrder = 3; g.add(upArrow);
+  }
   envGroup.add(g);
-  portalMeshes.push({ portal: p, group: g, ring, ring2, glow, floorRing, floorDisc, beam, beamCore, phase: vrand(TAU) });
+  portalMeshes.push({ portal: p, group: g, ring, ring2, glow, floorRing, floorDisc, beam, beamCore, under: !!p.under, haloRing, upArrow, phase: vrand(TAU) });
 }
 
 function buildTrapMesh(t) {
@@ -2215,7 +2378,7 @@ function buildTrapMesh(t) {
     const mark = addBox(sg, 0.1, 0.04, 0.42, runeMat, Math.cos(a + 0.52) * 0.92, 0.07, Math.sin(a + 0.52) * 0.92, { cast: false, shadow: false });
     mark.rotation.y = -(a + 0.52) + Math.PI / 2; mark.castShadow = false; mark.receiveShadow = false;
   }
-  staticEnvGroup.add(sg);
+  addUpper(sg, 1);
   envGroup.add(g);
   trapMeshesPush(t, { group: g, ring, cross, core, phase: vrand(TAU), flash: 0 });
 }
@@ -2268,12 +2431,17 @@ function buildChest() {
   chestProgressRing = new THREE.Mesh(GEO.ringUnit, basic(0xfff0b0, { transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   chestProgressRing.rotation.x = -Math.PI / 2; chestProgressRing.position.y = 0.06; chestProgressRing.scale.setScalar(0.6); chestProgressRing.visible = false; chestProgressRing.castShadow = false; chestRingGroup.add(chestProgressRing);
   envGroup.add(chestRingGroup);
+  // v254 : le coffre du sommet, son halo et ses faisceaux (blanc/jaune) sont fondus quand le joueur est sous l'arène
+  // ou sous le sommet depuis les terrasses : sans cela, le faisceau et le coffre cachaient le joueur sous l'arène.
+  registerUpperFadeRoot(chestGroup, 2, 0, new THREE.Box3(new THREE.Vector3(CHEST.x - 1.7, LEVEL_Y[2], CHEST.z - 1.7), new THREE.Vector3(CHEST.x + 1.7, LEVEL_Y[2] + 3.4, CHEST.z + 1.7)));
+  registerUpperFadeRoot(chestRingGroup, 2, 0);
 }
 
 function buildFog() {
-  fogWall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 34, 56, 1, true), basic(0x9a86ff, { transparent: true, opacity: 0.105, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  // v256 : mur de brume très discret (opacité 0,035 / 0,016, depthWrite coupé) : il ne forme plus de voile blanc sur les décors.
+  fogWall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 34, 56, 1, true), basic(0x9a86ff, { transparent: true, opacity: 0.035, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   fogWall.position.y = 8.5; fogWall.renderOrder = 3; scene.add(fogWall);
-  const wall2 = new THREE.Mesh(new THREE.CylinderGeometry(1.015, 1.015, 34, 56, 1, true), basic(0xd3c7ff, { transparent: true, opacity: 0.055, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const wall2 = new THREE.Mesh(new THREE.CylinderGeometry(1.015, 1.015, 34, 56, 1, true), basic(0xd3c7ff, { transparent: true, opacity: 0.016, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   wall2.position.y = 8.5; fogWall.add(wall2); wall2.scale.set(1.015, 1, 1.015);
   const frng = mulberry32(8821);
   const N = 190, pos = [], col = [];
@@ -2289,6 +2457,31 @@ function buildFog() {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   fogPoints = new THREE.Points(geo, new THREE.PointsMaterial({ size: 7.5, map: fogTex, vertexColors: true, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
   fogPoints.renderOrder = 4; scene.add(fogPoints);
+  // v254 : anneau au sol à la limite de la brume. Sous l'arène, le mur haut est abaissé et les volutes sont masquées :
+  // cet anneau reste le repère de danger au sol, sans jamais former de voile blanc sur le joueur.
+  mistRing.core = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 128), basic(0xf3e8ff, { transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+  mistRing.core.rotation.x = -Math.PI / 2; mistRing.core.position.y = 0.135; mistRing.core.renderOrder = 5; mistRing.core.visible = false; mistRing.core.frustumCulled = false;
+  scene.add(mistRing.core);
+  mistRing.glow = new THREE.Mesh(new THREE.RingGeometry(0.45, 1, 128), basic(0xa889ff, { transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  mistRing.glow.rotation.x = -Math.PI / 2; mistRing.glow.position.y = 0.125; mistRing.glow.renderOrder = 4; mistRing.glow.visible = false; mistRing.glow.frustumCulled = false;
+  scene.add(mistRing.glow);
+  mistRing.r = -1;
+}
+/* v254 : met à jour l'anneau de brume au sol (rayon réel, trait de 0,30 m, pulsation douce). */
+function updateMistRing(R) {
+  if (!mistRing.core) return;
+  const show = state === 'playing' && R > 0.6;
+  mistRing.core.visible = show; mistRing.glow.visible = show;
+  if (!show) return;
+  if (Math.abs(R - mistRing.r) > 0.04) {
+    mistRing.r = R;
+    const w = 0.15;
+    mistRing.core.geometry.dispose(); mistRing.core.geometry = new THREE.RingGeometry(Math.max(0.04, R - w), R + w, 128);
+    mistRing.glow.geometry.dispose(); mistRing.glow.geometry = new THREE.RingGeometry(Math.max(0.02, R - Math.min(1.25, R * 0.5)), R, 128);
+  }
+  const ub = underState.blend || 0, pulse = 0.82 + 0.18 * Math.sin(gameTime * 3.4);
+  mistRing.core.material.opacity = lerp(0.42, 0.96, ub) * pulse;
+  mistRing.glow.material.opacity = lerp(0.07, 0.20, ub) * pulse;
 }
 
 function buildObstacleVisual(o) {
@@ -2367,8 +2560,8 @@ function buildObstacleVisual(o) {
     addBox(g, 0.9, 0.08, 0.5, moss, -W0 * 0.2, 4.74, 0, { cast: false });
     addBox(g, 0.55, 0.07, 0.42, moss, W0 * 0.34, 3.12, 0.46, { cast: false });
   }
-  staticEnvGroup.add(g);
-  g.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+  // v256 : chaque obstacle 3D (arbre, rocher, ruine, colonne, statue, obélisque, pilier, poteau) entre dans l'effacement par occlusion.
+  registerDecorOccluderGroup(g, { kind: 'obstacle-' + o.type, name: 'obstacle:' + o.type, tier: o.alt, castShadow: o.alt === 0 });
 }
 
 /* Chemins en pierre texturés (terrain-chemin), posés sur les altitudes 0, 1 et 2 (sans collision). */
@@ -2382,7 +2575,8 @@ function addGroundPath(x1, z1, x2, z2, w = 2.6, alt = 0) {
   const y = RELIEF_BASE_Y[alt] + 0.052;
   const m = addMesh(staticEnvGroup, texturedBoxGeo(w, 0.09, len + w * 0.45, w / 2.0, (len + w * 0.45) / 2.0), pathMat(), (x1 + x2) / 2, y, (z1 + z2) / 2, { cast: false });
   m.rotation.y = Math.atan2(dx, dz);
-  m.receiveShadow = true; m.castShadow = false;
+  if (alt >= 1) addUpper(m, alt);
+  m.receiveShadow = alt < 1; m.castShadow = false;
   return m;
 }
 
@@ -2457,11 +2651,12 @@ function addDecorShadow(x, z, rx, rz, alt, baseY) {
   staticEnvGroup.add(m);
   return m;
 }
-function addDecorGlow(x, y, z, color, op, size, parent) {
+function addDecorGlow(x, y, z, color, op, size, parent, tier) {
   const sm = new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op, depthWrite: false });
   const sp = new THREE.Sprite(sm); sp.position.set(x, y, z); sp.scale.set(size * 0.62, size * 0.72, 1); sp.castShadow = false;
   (parent || decorFxGroup || envGroup).add(sp);
-  decorHalos.push({ sp, base: op, phase: x * 0.6 + z * 0.4 });
+  const hw = size * 0.31, hh = size * 0.36;
+  decorHalos.push({ sp, base: op, phase: x * 0.6 + z * 0.4, tier: tier || 0, fade: 1, box: new THREE.Box3(new THREE.Vector3(x - hw, y - hh, z - hw), new THREE.Vector3(x + hw, y + hh, z + hw)) });
   return sp;
 }
 function buildDecorMap() {
@@ -2481,11 +2676,12 @@ function buildDecorMap() {
       const gk = planes + '|' + h.toFixed(2) + '|' + w.toFixed(2);
       let geo = geoCache.get(gk);
       if (!geo) { geo = crossedPlanesGeometry(w, h, planes); geoCache.set(gk, geo); }
-      const mesh = new THREE.Mesh(geo, mat);
+      // v256 : matériau cloné PAR objet et enregistrement dans l'effacement par occlusion (plus de fusion globale).
+      const mesh = new THREE.Mesh(geo, mat.clone());
       const rot = s.rot != null ? s.rot : tangentRot(x, z) + (s.turn || 0);
       mesh.position.set(x, y, z); mesh.rotation.y = rot;
       mesh.castShadow = false; mesh.receiveShadow = false;
-      staticEnvGroup.add(mesh);
+      registerDecorOccluderObject(mesh, { kind: 'prop', name: d.file, tier: s.alt });
       const shs = s.sh || 1;
       addDecorShadow(x, z, Math.max(0.8, w * 0.46) * shs, Math.max(0.62, w * 0.3) * shs, s.alt, null);
       if (d.col) OBSTACLES[s.alt].push({ x, z, type: 'decor', r: d.col, h: h * 0.85, decor: d.file });
@@ -2497,7 +2693,7 @@ function buildDecorMap() {
           if (d.pillarCol) OBSTACLES[s.alt].push({ x: px, z: pz, type: 'decor', r: d.pillarCol, h: h * 0.9, decor: d.file + ':pilier' });
         }
       }
-      if (d.glow) addDecorGlow(x, y + d.glow.y, z, d.glow.color, d.glow.op, 2.6);
+      if (d.glow) addDecorGlow(x, y + d.glow.y, z, d.glow.color, d.glow.op, 2.6, null, s.alt);
       count(d.file);
     }
   }
@@ -2511,7 +2707,7 @@ function buildDecorMap() {
       mesh.position.set(x, y, z);
       mesh.rotation.y = s.rot != null ? s.rot : 0;
       mesh.renderOrder = 1; mesh.castShadow = false; mesh.receiveShadow = false;
-      staticEnvGroup.add(mesh); count(d.file);
+      if (s.alt >= 1) addUpper(mesh, s.alt); else staticEnvGroup.add(mesh); count(d.file);
     }
   }
   // 3) Éléments animés (plateformes flottantes autour de l'île, cascade d'énergie, nuages de brume)
@@ -2521,20 +2717,25 @@ function buildDecorMap() {
     for (const s of d.spots) {
       const pt = spotXZ(s);
       const h = s.h || d.h, w = h * asp;
+      // v255 : matériau propre à chaque emplacement pour pouvoir l'effacer sous la map (décor Nexus / decor-map).
+      const matF = mat.clone(); matF.transparent = true; matF.depthWrite = false;
+      const tierD = typeof s.alt === 'number' ? s.alt : 0;
       if (d.kind === 'float') {
-        const mesh = new THREE.Mesh(crossedPlanesGeometry(w, h, d.planes || 3), mat);
+        const mesh = new THREE.Mesh(crossedPlanesGeometry(w, h, d.planes || 3), matF);
         mesh.position.set(pt.x, s.y, pt.z); mesh.rotation.y = tangentRot(pt.x, pt.z);
         decorFxGroup.add(mesh); count(d.file);
         const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xb8f0ff, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending }));
         halo.position.set(pt.x, s.y + h * 0.42, pt.z); halo.scale.set(w * 1.25, w * 1.05, 1); halo.castShadow = false; decorFxGroup.add(halo);
-        decorDyn.push({ kind: 'float', mesh, halo, baseY: s.y, phase: pt.x * 0.13 + pt.z * 0.07 });
+        decorDyn.push({ kind: 'float', mesh, halo, baseY: s.y, phase: pt.x * 0.13 + pt.z * 0.07, tier: tierD, fade: 1, box: new THREE.Box3().setFromObject(mesh).expandByScalar(0.5) });
       } else {
         const isCascade = d.file.indexOf('cascade') >= 0, isCloud = d.file.indexOf('nuage') >= 0;
-        const mesh = new THREE.Mesh(crossedPlanesGeometry(w, h, d.planes || 2), mat);
+        const mesh = new THREE.Mesh(crossedPlanesGeometry(w, h, d.planes || 2), matF);
         mesh.position.set(pt.x, s.y, pt.z); mesh.rotation.y = tangentRot(pt.x, pt.z);
         mesh.renderOrder = 2; decorFxGroup.add(mesh); count(d.file);
-        if (isCascade) addDecorGlow(pt.x, s.y + h * 0.55, pt.z, 0x7fe8ff, 0.26, 3.6, decorFxGroup);
-        decorDyn.push({ kind: 'fx', mesh, baseY: s.y, phase: pt.x * 0.21 + pt.z * 0.17, isCascade, isCloud });
+        if (isCascade) addDecorGlow(pt.x, s.y + h * 0.55, pt.z, 0x7fe8ff, 0.26, 3.6, decorFxGroup, tierD);
+        const ddBox = isCloud ? null : new THREE.Box3().setFromObject(mesh).expandByScalar(0.4);
+        const ddHalf = isCloud ? new THREE.Vector3(w * 0.5, h * 0.5, w * 0.5) : null;
+        decorDyn.push({ kind: 'fx', mesh, baseY: s.y, phase: pt.x * 0.21 + pt.z * 0.17, isCascade, isCloud, tier: tierD, fade: 1, box: ddBox, half: ddHalf });
       }
     }
   }
@@ -2614,14 +2815,19 @@ function buildV250Decor(drng) {
   // Liserés lumineux colorés par altitude (lisibilité immédiate de l'étage).
   const band = (r, y, col, rad) => { const m = addMesh(staticEnvGroup, new THREE.TorusGeometry(r, rad, 5, 72), mat(col, { emissive: col, emissiveIntensity: 0.55 }), 0, y, 0); m.rotation.x = Math.PI / 2; m.castShadow = false; };
   band(71.1, 0.16, 0x4fe0b0, 0.20); band(41.7, T_DECK + 0.08, 0xb290ff, 0.15); band(24.72, S_DECK + 0.08, 0xffc866, 0.16);
+  for (const m of staticEnvGroup.children.slice()) {
+    if (m.geometry && m.geometry.type === 'TorusGeometry' && m.geometry.parameters && m.geometry.parameters.radius > 24) addUpper(m, m.geometry.parameters.radius > 30 ? 1 : 2);
+  }
   // Amas de cristaux décoratifs aux bords (les arbres, arches, rochers et lanternes viennent maintenant des décors decor-map du Drive).
   for (const [r, y, ci, n] of [[69.6, 0, 0, 5], [40.8, T_DECK, 1, 5], [23.7, S_DECK, 2, 3]]) {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU + 0.5 + ci * 0.3, x = Math.cos(a) * r, z = Math.sin(a) * r;
       for (let k = 0; k < 3; k++) {
         const ox = (drng() - 0.5) * 0.8, oz = (drng() - 0.5) * 0.8, h = 0.5 + drng() * 0.8;
-        const c = addMesh(staticEnvGroup, GEO.octa, mOrb[ci], x + ox, y + h * 0.55, z + oz, 0.38, h, 0.38);
-        c.rotation.y = drng() * TAU; c.rotation.z = (drng() - 0.5) * 0.35; c.castShadow = false;
+        // v256 : cristaux décoratifs enregistrés dans l'effacement par occlusion (matériau cloné par cristal).
+        const c = addMesh(decorTmpGroup, GEO.octa, mOrb[ci], x + ox, y + h * 0.55, z + oz, 0.38, h, 0.38);
+        c.rotation.y = drng() * TAU; c.rotation.z = (drng() - 0.5) * 0.35; c.castShadow = false; c.receiveShadow = false;
+        registerDecorOccluderObject(c, { kind: 'crystal-deco', name: 'crystal-deco', tier: ci });
       }
     }
   }
@@ -2645,17 +2851,15 @@ function buildEnvironment() {
     { x: -62, z: 17.36, alt: 0, type: 'tree', r: 1.15 }, { x: 14.88, z: 44.64, alt: 0, type: 'obelisk', r: 1.05 },
     // Niveau 0 — décor enrichi : ruines, rochers, arbres, colonnes et obélisques (couvertures FPS)
     { x: 12.4, z: 49.6, alt: 0, type: 'tree', r: 1.15 }, { x: 27.28, z: 59.52, alt: 0, type: 'rock', r: 1.5 }, { x: 40.92, z: 49.6, alt: 0, type: 'ruin', r: 1.7 },
-    { x: 52.08, z: 39.68, alt: 0, type: 'rock', r: 1.4 }, { x: 62, z: 27.28, alt: 0, type: 'obelisk', r: 1.05 }, { x: 14.88, z: 34.72, alt: 0, type: 'rock', r: 1.3 },
+    { x: 52.08, z: 39.68, alt: 0, type: 'rock', r: 1.4 }, { x: 62, z: 27.28, alt: 0, type: 'obelisk', r: 1.05 },
     { x: 47.12, z: 14.88, alt: 0, type: 'tree', r: 1.15 }, { x: 54.56, z: 4.96, alt: 0, type: 'rock', r: 1.5 }, { x: 49.6, z: -17.36, alt: 0, type: 'tree', r: 1.2 },
     { x: 44.64, z: -34.72, alt: 0, type: 'ruin', r: 1.7 }, { x: 54.56, z: -42.16, alt: 0, type: 'rock', r: 1.4 }, { x: 34.72, z: -57.04, alt: 0, type: 'column', r: 1.1 },
     { x: 17.36, z: -52.08, alt: 0, type: 'rock', r: 1.4 }, { x: -9.92, z: -47.12, alt: 0, type: 'tree', r: 1.15 }, { x: -34.72, z: -44.64, alt: 0, type: 'ruin', r: 1.7 },
     { x: -47.12, z: -49.6, alt: 0, type: 'tree', r: 1.2 }, { x: -42.16, z: -14.88, alt: 0, type: 'rock', r: 1.5 }, { x: -47.12, z: -4.96, alt: 0, type: 'rock', r: 1.3 },
-    { x: -34.72, z: 32.24, alt: 0, type: 'ruin', r: 1.7 }, { x: -12.4, z: 49.6, alt: 0, type: 'rock', r: 1.3 }, { x: -17.36, z: 34.72, alt: 0, type: 'rock', r: 1.35 },
+    { x: -34.72, z: 32.24, alt: 0, type: 'ruin', r: 1.7 }, { x: -12.4, z: 49.6, alt: 0, type: 'rock', r: 1.3 },
     { x: -44.64, z: 47.12, alt: 0, type: 'rock', r: 1.4 }, { x: -54.56, z: 42.16, alt: 0, type: 'tree', r: 1.2 }, { x: -27.28, z: 59.52, alt: 0, type: 'ruin', r: 1.7 },
-    { x: -64.48, z: 7.44, alt: 0, type: 'rock', r: 1.4 }, { x: 32.24, z: 22.32, alt: 0, type: 'rock', r: 1.3 },
-    // Niveau 0 — dessous de la montagne : quelques rochers bas pour se couvrir, rien d'autre (le reste est vide)
-    { x: 12.5, z: -21.5, alt: 0, type: 'rock', r: 1.4 }, { x: -23.5, z: 11.5, alt: 0, type: 'rock', r: 1.35 }, { x: -12, z: -24, alt: 0, type: 'rock', r: 1.3 },
-    { x: 25.5, z: 14.5, alt: 0, type: 'rock', r: 1.35 }, { x: 5.5, z: -38.5, alt: 0, type: 'rock', r: 1.3 },
+    { x: -64.48, z: 7.44, alt: 0, type: 'rock', r: 1.4 },
+    // Niveau 0 — dessous de la montagne : aucun rocher ni décor (v252) ; seuls les poteaux porteurs et les rampes restent.
     // Niveau 1 — Terrasses runiques (anneau r 25..42)
     { x: 23.6, z: 26, alt: 1, type: 'statue', r: 1.15 }, { x: -30.2, z: 7.6, alt: 1, type: 'column', r: 1.1 }, { x: 7.6, z: 30.2, alt: 1, type: 'obelisk', r: 1.0 },
     { x: -22.4, z: -27.4, alt: 1, type: 'statue', r: 1.15 }, { x: 22.1, z: -31.9, alt: 1, type: 'column', r: 1.1 }, { x: -7.6, z: 30.2, alt: 1, type: 'column', r: 1.0 },
@@ -2703,11 +2907,12 @@ function buildEnvironment() {
   for (let i = 0; i < 26; i++) {
     const alt = i < 14 ? 0 : i < 22 ? 1 : 2;
     let r, a = drng() * TAU;
-    if (alt === 0) r = i < 4 ? randSeeded(drng, 10, 39) : randSeeded(drng, 44.5, 70.5); else if (alt === 1) r = randSeeded(drng, 27, 40.5); else r = randSeeded(drng, 5, 23.5);
+    if (alt === 0) r = randSeeded(drng, 44.5, 70.5); else if (alt === 1) r = randSeeded(drng, 27, 40.5); else r = randSeeded(drng, 5, 23.5);
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const cc = alt === 0 ? (i < 4 ? 0x86f2ff : 0x64d8e8) : alt === 1 ? 0x7fa8ff : 0xffc46b;
+    const cc = alt === 0 ? 0x64d8e8 : alt === 1 ? 0x7fa8ff : 0xffc46b;
     const m = addMesh(staticEnvGroup, cGeo, mat(cc, { emissive: cc, emissiveIntensity: 0.35 }), x, LEVEL_Y[alt] + 0.36, z, 0.75 + drng() * 0.6, 1.2 + drng() * 0.8, 0.75 + drng() * 0.6);
     m.rotation.y = drng() * TAU; m.rotation.z = (drng() - 0.5) * 0.4; m.castShadow = false;
+    if (alt >= 1) addUpper(m, alt);
   }
   // Fragments rocheux flottants autour de l'île
   for (let i = 0; i < 16; i++) {
@@ -2765,54 +2970,68 @@ function buildEnvironment() {
    quelques dizaines d'appels de rendu au lieu de plusieurs centaines. Le décor animé (portails, pièges, coffre)
    reste séparé dans envGroup. */
 function mergeStaticEnvironment() {
-  if (!staticEnvGroup.children.length) return;
-  staticEnvGroup.updateMatrixWorld(true);
-  const groups = new Map();
-  staticEnvGroup.traverse((o) => {
-    if (!o.isMesh || !o.geometry) return;
-    const mat0 = Array.isArray(o.material) ? o.material[0] : o.material;
-    if (!mat0) return;
-    const key = [mat0.type, mat0.color ? mat0.color.getHexString() : '', mat0.emissive ? mat0.emissive.getHexString() : '', mat0.emissiveIntensity || 0, mat0.transparent ? 1 : 0, mat0.opacity != null ? mat0.opacity : 1, mat0.side || 0, mat0.blending != null ? mat0.blending : 1, mat0.depthWrite ? 1 : 0, mat0.depthTest === false ? 0 : 1, mat0.flatShading ? 1 : 0, mat0.wireframe ? 1 : 0, mat0.vertexColors ? 1 : 0, mat0.alphaTest || 0, mat0.map ? mat0.map.uuid : ''].join('|');
-    let grp = groups.get(key);
-    if (!grp) { grp = { mat: mat0, items: [], cast: false, receive: false }; groups.set(key, grp); }
-    grp.items.push(o); if (o.castShadow) grp.cast = true; if (o.receiveShadow) grp.receive = true;
-  });
-  const merged = new THREE.Group(); merged.name = 'static-merged';
-  const seenGeo = new Set(), seenMat = new Set();
-  for (const grp of groups.values()) {
-    const parts = []; let total = 0;
-    for (const m of grp.items) {
-      let geo;
-      try { geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); } catch { continue; }
-      geo.applyMatrix4(m.matrixWorld);
-      const pos = geo.getAttribute('position'), nor = geo.getAttribute('normal'), uv0 = geo.getAttribute('uv');
-      if (!pos || !pos.count) { geo.dispose(); continue; }
-      parts.push({ pos, nor, uv: uv0 }); total += pos.count;
+  const mergeSrc = (src, dest, opts = {}) => {
+    if (!src.children.length) return;
+    src.updateMatrixWorld(true);
+    const groups = new Map();
+    src.traverse((o) => {
+      if (!o.isMesh || !o.geometry || o.isInstancedMesh) return;
+      const mat0 = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (!mat0) return;
+      let tier = 0;
+      if (opts.upper) { let p = o; while (p && p !== src) { if (p.userData && p.userData.upperTier) { tier = p.userData.upperTier === 2 ? 2 : 1; break; } p = p.parent; } if (!tier) tier = 1; }
+      const key = [mat0.type, mat0.color ? mat0.color.getHexString() : '', mat0.emissive ? mat0.emissive.getHexString() : '', mat0.emissiveIntensity || 0, mat0.transparent ? 1 : 0, mat0.opacity != null ? mat0.opacity : 1, mat0.side || 0, mat0.blending != null ? mat0.blending : 1, mat0.depthWrite ? 1 : 0, mat0.depthTest === false ? 0 : 1, mat0.flatShading ? 1 : 0, mat0.wireframe ? 1 : 0, mat0.vertexColors ? 1 : 0, mat0.alphaTest || 0, mat0.map ? mat0.map.uuid : '', tier].join('|');
+      let grp = groups.get(key);
+      if (!grp) { grp = { mat: mat0, items: [], cast: false, receive: false, tier }; groups.set(key, grp); }
+      grp.items.push(o); if (o.castShadow) grp.cast = true; if (o.receiveShadow) grp.receive = true;
+    });
+    const merged = new THREE.Group(); merged.name = opts.upper ? 'upper-merged' : 'static-merged';
+    const seenGeo = new Set(), seenMat = new Set();
+    for (const grp of groups.values()) {
+      const parts = []; let total = 0;
+      for (const m of grp.items) {
+        let geo;
+        try { geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); } catch { continue; }
+        geo.applyMatrix4(m.matrixWorld);
+        const pos = geo.getAttribute('position'), nor = geo.getAttribute('normal'), uv0 = geo.getAttribute('uv');
+        if (!pos || !pos.count) { geo.dispose(); continue; }
+        parts.push({ pos, nor, uv: uv0 }); total += pos.count;
+      }
+      if (!total) continue;
+      const posArr = new Float32Array(total * 3);
+      const hasNor = parts.every((p) => !!p.nor);
+      const norArr = hasNor ? new Float32Array(total * 3) : null;
+      const hasUv = parts.every((p) => !!p.uv);
+      const uvArr = hasUv && grp.mat.map ? new Float32Array(total * 2) : null;
+      let off = 0;
+      for (const p of parts) { posArr.set(p.pos.array, off * 3); if (hasNor) norArr.set(p.nor.array, off * 3); if (uvArr) uvArr.set(p.uv.array, off * 2); off += p.pos.count; }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+      if (hasNor) geo.setAttribute('normal', new THREE.BufferAttribute(norArr, 3));
+      if (uvArr) geo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+      geo.computeBoundingSphere();
+      let outMat = grp.mat;
+      if (opts.upper) {
+        outMat = grp.mat.clone();
+        upperFadeMats.push({ m: outMat, base: grp.mat.opacity != null ? grp.mat.opacity : 1, baseTransparent: !!grp.mat.transparent, baseDepthWrite: grp.mat.depthWrite !== false, tier: grp.tier === 2 ? 2 : 1, faded: false });
+      }
+      const mesh = new THREE.Mesh(geo, outMat); mesh.castShadow = grp.cast; mesh.receiveShadow = grp.receive;
+      merged.add(mesh);
+      if (!opts.upper) {
+        for (const m of grp.items) {
+          const g0 = m.geometry;
+          if (g0 && !SHARED_RES.has(g0) && !seenGeo.has(g0)) { seenGeo.add(g0); g0.dispose(); }
+          const mats = Array.isArray(m.material) ? m.material : [m.material];
+          for (const x of mats) if (x && x !== grp.mat && !SHARED_RES.has(x) && !seenMat.has(x)) { seenMat.add(x); x.dispose(); }
+        }
+      }
     }
-    if (!total) continue;
-    const posArr = new Float32Array(total * 3);
-    const hasNor = parts.every((p) => !!p.nor);
-    const norArr = hasNor ? new Float32Array(total * 3) : null;
-    const hasUv = parts.every((p) => !!p.uv);
-    const uvArr = hasUv && grp.mat.map ? new Float32Array(total * 2) : null;
-    let off = 0;
-    for (const p of parts) { posArr.set(p.pos.array, off * 3); if (hasNor) norArr.set(p.nor.array, off * 3); if (uvArr) uvArr.set(p.uv.array, off * 2); off += p.pos.count; }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-    if (hasNor) geo.setAttribute('normal', new THREE.BufferAttribute(norArr, 3));
-    if (uvArr) geo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
-    geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(geo, grp.mat); mesh.castShadow = grp.cast; mesh.receiveShadow = grp.receive;
-    merged.add(mesh);
-    for (const m of grp.items) {
-      const g0 = m.geometry;
-      if (g0 && !SHARED_RES.has(g0) && !seenGeo.has(g0)) { seenGeo.add(g0); g0.dispose(); }
-      const mats = Array.isArray(m.material) ? m.material : [m.material];
-      for (const x of mats) if (x && x !== grp.mat && !SHARED_RES.has(x) && !seenMat.has(x)) { seenMat.add(x); x.dispose(); }
-    }
-  }
-  while (staticEnvGroup.children.length) staticEnvGroup.remove(staticEnvGroup.children[0]);
-  envGroup.add(merged);
+    while (src.children.length) src.remove(src.children[0]);
+    dest.add(merged);
+  };
+  // Les étages du dessus d'abord (matériaux clonés et enregistrés pour le fondu), puis le décor fixe du dessous.
+  mergeSrc(upperEnvGroup, envGroup, { upper: true });
+  mergeSrc(staticEnvGroup, envGroup, { upper: false });
 }
 function randSeeded(rng, a, b) { return a + rng() * (b - a); }
 
@@ -3069,17 +3288,16 @@ const BOT_TO_PLAYER = 1.35;
 // (dégâts et effets complets), mais l'ultime du joueur reste un avantage décisif.
 const BOT_ULT_CD_MULT = 1.6;
 const CRYSTAL_TARGET = [40, 32, 18];
-const CRYSTAL_COLORS = [0x61f0dd, 0x7ca8ff, 0xffc45e];
-const CRYSTAL_MATS = CRYSTAL_COLORS.map((c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 1.5, flatShading: true }));
-/* v147 : cristaux plus gros et plus brillants (visibles de loin, faciles à repérer). */
-const CRYSTAL_GEO = new THREE.OctahedronGeometry(0.62, 0);
-/* Halo lumineux et petit faisceau vertical : les cristaux se repèrent de loin (instanciés, 6 appels au total). */
-const CRYSTAL_HALO_GEO = new THREE.SphereGeometry(0.95, 8, 6);
-const CRYSTAL_BEAM_GEO = new THREE.CylinderGeometry(0.07, 0.16, 1, 6, 1, true);
-const CRYSTAL_HALO_MATS = CRYSTAL_COLORS.map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }));
-const CRYSTAL_BEAM_MATS = CRYSTAL_COLORS.map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-markShared(CRYSTAL_GEO, ...CRYSTAL_MATS, CRYSTAL_HALO_GEO, CRYSTAL_BEAM_GEO, ...CRYSTAL_HALO_MATS, ...CRYSTAL_BEAM_MATS);
-/* Cristaux rendus en InstancedMesh (un par altitude) : 3 appels de rendu au lieu d'un par cristal. */
+/* v252 r2 : cristaux d'XP petits, colorés et lisibles — gemme compacte, discrète lueur colorée et fin anneau au sol, sans faisceau. */
+const CRYSTAL_COLORS = [0x1fd3ff, 0x4f8dff, 0xffb02e];
+const CRYSTAL_MATS = CRYSTAL_COLORS.map((c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.3, flatShading: true }));
+const CRYSTAL_GEO = new THREE.OctahedronGeometry(0.34, 0);
+const CRYSTAL_HALO_GEO = new THREE.SphereGeometry(0.46, 8, 6);
+const CRYSTAL_RING_GEO = new THREE.RingGeometry(0.4, 0.54, 22); CRYSTAL_RING_GEO.rotateX(-Math.PI / 2);
+const CRYSTAL_HALO_MATS = CRYSTAL_COLORS.map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending }));
+const CRYSTAL_RING_MATS = CRYSTAL_COLORS.map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
+markShared(CRYSTAL_GEO, ...CRYSTAL_MATS, CRYSTAL_HALO_GEO, CRYSTAL_RING_GEO, ...CRYSTAL_HALO_MATS, ...CRYSTAL_RING_MATS);
+/* Cristaux rendus en InstancedMesh (un jeu par altitude) : 3 appels de rendu au lieu d'un par cristal. */
 const PICKUP_CAP = 160; // 40 cristaux fixes + traînées + 19 bots × 4 cristaux de mort
 const pickupInstances = CRYSTAL_COLORS.map((c, alt) => {
   const im = new THREE.InstancedMesh(CRYSTAL_GEO, CRYSTAL_MATS[alt], PICKUP_CAP);
@@ -3093,8 +3311,8 @@ const haloInstances = CRYSTAL_COLORS.map((c, alt) => {
   pickupsGroup.add(im);
   return im;
 });
-const beamInstances = CRYSTAL_COLORS.map((c, alt) => {
-  const im = new THREE.InstancedMesh(CRYSTAL_BEAM_GEO, CRYSTAL_BEAM_MATS[alt], PICKUP_CAP);
+const ringInstances = CRYSTAL_COLORS.map((c, alt) => {
+  const im = new THREE.InstancedMesh(CRYSTAL_RING_GEO, CRYSTAL_RING_MATS[alt], PICKUP_CAP);
   im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.renderOrder = 1;
   pickupsGroup.add(im);
   return im;
@@ -3105,27 +3323,26 @@ function syncPickupInstances() {
   for (const p of pickups) {
     const alt = p.alt; if (alt < 0 || alt > 2) continue;
     const idx = counts[alt]; if (idx >= PICKUP_CAP) continue; counts[alt]++;
-    const bob = Math.sin(p.phase) * 0.16;
+    const bob = Math.sin(p.phase) * 0.07;
     _pkE.set(0, p.rot || 0, 0); _pkQ.setFromEuler(_pkE);
     _pkP.set(p.x, p.baseY + bob, p.z);
-    _pkS.set(p.size, p.size * 1.45, p.size);
+    _pkS.set(p.size, p.size * 1.5, p.size);
     _pkM.compose(_pkP, _pkQ, _pkS);
     pickupInstances[alt].setMatrixAt(idx, _pkM);
-    // Halo : boule additive douce autour du cristal.
+    // Petite lueur colorée autour de la gemme : le cristal reste coloré et lisible.
     _pkQ.identity();
-    _pkS.setScalar((p.trailKey ? 2.25 : 1.95) * (0.9 + 0.12 * Math.sin(p.phase * 1.7)));
-    _pkP.set(p.x, p.baseY + 0.05 + bob, p.z);
+    _pkS.setScalar((p.trailKey ? 1.05 : 0.95) * (0.94 + 0.06 * Math.sin(p.phase * 1.7)));
+    _pkP.set(p.x, p.baseY + bob, p.z);
     _pkM.compose(_pkP, _pkQ, _pkS);
     haloInstances[alt].setMatrixAt(idx, _pkM);
-    // Petit faisceau vertical depuis le sol : repérable de loin, discret.
-    const bh = p.alt === 0 ? 5.2 : p.alt === 1 ? 4.6 : 4.0;
-    _pkS.set(1, bh, 1);
-    _pkP.set(p.x, p.baseY - 0.72 + bh / 2, p.z);
+    // Fin anneau coloré au sol : repère le cristal de loin, sans faisceau.
+    _pkS.setScalar((p.trailKey ? 0.95 : 0.85) * (0.96 + 0.05 * Math.sin(p.phase * 1.4)));
+    _pkP.set(p.x, p.baseY - 0.65, p.z);
     _pkM.compose(_pkP, _pkQ, _pkS);
-    beamInstances[alt].setMatrixAt(idx, _pkM);
+    ringInstances[alt].setMatrixAt(idx, _pkM);
   }
   for (let alt = 0; alt < 3; alt++) {
-    for (const arr of [pickupInstances, haloInstances, beamInstances]) { const im = arr[alt]; im.count = counts[alt]; im.instanceMatrix.needsUpdate = true; }
+    for (const arr of [pickupInstances, haloInstances, ringInstances]) { const im = arr[alt]; im.count = counts[alt]; im.instanceMatrix.needsUpdate = true; }
   }
 }
 
@@ -3378,6 +3595,62 @@ function capeGeometry(wTop, wBot, h, segX = 4, segY = 3) {
   return g;
 }
 
+/* v253 : personnage avec les vraies images Drive de Nexus (pas de mage 3D cartoon).
+   Le corps est le skin peint du Drive (4 vues avant / droite / arrière / gauche en plans croisés, donc la rotation 3D
+   montre le bon côté), l'armure équipée est superposée avec son vrai art aligné (DRIVE_ARMOR_ART), et l'arme Nexus
+   équipée est portée à la main droite. Les familles de base sans skin Drive prennent un skin Drive de même thème. */
+const DRIVE_SKIN_FALLBACK = { obsidian: 'sureau', spores: 'roseau', gravity: 'abysse', storm: 'tempete', tide: 'brume', dawn: 'phenix' };
+const PAPER_DOLL_GEO = markShared(new THREE.PlaneGeometry(1, 1));
+function driveRealLook(e) {
+  const item = (slot) => (e.isPlayer ? itemById(profile.equipped[slot]) : (e.gear ? e.gear[slot] : null));
+  const famOf = (slot) => { const it = item(slot); return it && GEAR_FAMILIES[it.family] ? it.family : null; };
+  const famHat = famOf('hat'), famArmor = famOf('armor'), famWeapon = famOf('weapon');
+  const chest = (f) => !!(f && GEAR_FAMILIES[f] && GEAR_FAMILIES[f].chestOnly && DRIVE_SKIN_FAMILIES.includes(f));
+  const dom = e.isPlayer ? null : dominantElemOf(e);
+  const elemFallback = dom === 'feu' ? 'braise' : dom === 'eau' ? 'brume' : dom === 'vent' ? 'roseau' : 'sureau';
+  let skinFam = chest(famHat) ? famHat : chest(famArmor) ? famArmor : chest(famWeapon) ? famWeapon : (DRIVE_SKIN_FALLBACK[famHat] || DRIVE_SKIN_FALLBACK[famArmor] || DRIVE_SKIN_FALLBACK[famWeapon] || elemFallback);
+  if (!DRIVE_SKIN_FAMILIES.includes(skinFam)) skinFam = elemFallback;
+  const armorFam = chest(famArmor) ? famArmor : null;
+  const weaponFam = (famWeapon && NEXUS_WEAPON_ART[famWeapon]) ? famWeapon : null;
+  return {
+    skinFam, armorFam, weaponFam, hatFam: famHat,
+    skinPath: driveSkinPath(skinFam, 'avant'),
+    armorPath: armorFam ? driveArmorPath(armorFam, 'avant') : null,
+    weaponPath: weaponFam ? `assets/nexus/armes/${NEXUS_WEAPON_ART[weaponFam]}` : null,
+    hatPath: famHat && chest(famHat) ? driveSkinPath(famHat, 'avant') : (famHat && EQUIP_ASSET.hat && EQUIP_ASSET.hat[famHat] ? `assets/equip/${EQUIP_ASSET.hat[famHat]}.webp` : null)
+  };
+}
+function buildRealSkinDoll(e, look) {
+  const group = new THREE.Group(); group.name = 'real-art-skin';
+  const mats = [];
+  const views = [['avant', 0], ['droite', Math.PI / 2], ['arriere', Math.PI], ['gauche', -Math.PI / 2]];
+  const addView = (fam, kind, cfg, off, order) => {
+    for (const [view, rotY] of views) {
+      const path = kind === 'skin' ? driveSkinPath(fam, view) : driveArmorPath(fam, view);
+      const m = new THREE.MeshBasicMaterial({ map: driveTex(path), transparent: true, alphaTest: kind === 'skin' ? 0.16 : 0.12, side: THREE.FrontSide, depthWrite: true, toneMapped: false });
+      mats.push(m);
+      const mesh = new THREE.Mesh(PAPER_DOLL_GEO, m);
+      const s = kind === 'skin' ? DRIVE_SKIN_SPRITE.s : cfg.s;
+      mesh.scale.set(s, s, 1);
+      const y = kind === 'skin' ? DRIVE_SKIN_SPRITE.y : cfg.y;
+      mesh.position.set(Math.sin(rotY) * off, y, Math.cos(rotY) * off);
+      mesh.rotation.y = rotY;
+      mesh.renderOrder = order; mesh.castShadow = false; mesh.receiveShadow = false;
+      mesh.userData.realArt = { kind, fam, view, path };
+      group.add(mesh);
+    }
+  };
+  addView(look.skinFam, 'skin', null, 0.012, 1);
+  const armorFirst = look.armorFam ? (() => { addView(look.armorFam, 'armor', DRIVE_ARMOR_ART[look.armorFam] || { y: 1.6, s: 2.35 }, 0.034, 2); return group.children[4]; })() : null;
+  let weaponSpr = null;
+  if (look.weaponPath) {
+    const sm = new THREE.SpriteMaterial({ map: driveTex(look.weaponPath), transparent: true, alphaTest: 0.05, depthWrite: false, depthTest: false, toneMapped: false });
+    weaponSpr = new THREE.Sprite(sm); weaponSpr.position.set(0.86, 1.55, 0.24); weaponSpr.scale.set(1.5, 1.5, 1); weaponSpr.renderOrder = 9; weaponSpr.castShadow = false;
+    group.add(weaponSpr);
+  }
+  return { group, mats, skinFirst: group.children[0], armorFirst, weaponSpr };
+}
+
 function createMageVisual(e) {
   const isPlayer = e.isPlayer;
   const tier = TIERS[e.tier] || TIERS.novice;
@@ -3563,19 +3836,25 @@ function createMageVisual(e) {
     }
     g.add(iceBlock);
   }
-  const pieces = ['robe-conique-evasée', 'torse', 'tête', 'chapeau-pointu+bord', 'épaules', 'manches', 'bâton+orbe-lumineuse'];
-  if (hasArmor) pieces.push('plastron', 'épaulières', 'cape');
+  const pieces = ['skin-drive-4-vues', 'armure-drive', 'arme-nexus'];
+  if (hasArmor) pieces.push('armure-équipée');
+  // v253 : vraies images Drive/Nexus (skin + armure + arme) à la place du mage 3D cartoon ; le modèle 3D reste construit pour les animations/API mais masqué.
+  const realLook = driveRealLook(e);
+  const doll = buildRealSkinDoll(e, realLook);
+  body.add(doll.group);
+  clothMesh.visible = false; skinMesh.visible = false; if (armorMesh) armorMesh.visible = false; staff.visible = false;
   const driveArt = {
-    skinSpr: null, armorSpr: null, nexusWeaponSpr: null,
+    skinSpr: doll.skinFirst, armorSpr: doll.armorFirst, nexusWeaponSpr: doll.weaponSpr,
     art: {
-      mode: '3d', skin: null, armor: null, weapon: null, hat: null,
-      textures: ['texture-robes-elements.webp', 'texture-armure-obsidienne.webp', 'texture-robe-obsidienne.webp'],
+      mode: 'drive-real', skin: realLook.skinPath, armor: realLook.armorPath, weapon: realLook.weaponPath, hat: realLook.hatPath,
+      skinFam: realLook.skinFam, armorFam: realLook.armorFam, weaponFam: realLook.weaponFam, hatFam: realLook.hatFam,
+      textures: [`assets/drive/skins/skin-${realLook.skinFam}-{avant,droite,arriere,gauche}.webp`, realLook.armorFam ? `assets/drive/armures/armure-${realLook.armorFam}-*` : null].filter(Boolean),
       elemGroup, family: famPrimary || elemGroup, familyVariant: { hat: hatVar, weapon: weaponVar, armor: armorVar }, rarity: rarForColor,
       armorPieces: hasArmor, pieces
     }
   };
-  const bodyMats = [clothMat, skinMat, staffMat]; if (armorMat) bodyMats.push(armorMat);
-  g.userData = { body, bodyMesh: clothMesh, clothMesh, armorMesh, skinMesh, staff, staffMesh, orb, orbGlow, orbBase, groundRing, bubble, bodyMat: clothMat, bodyMats, iceBlock, iceCrackMat, underAura, driveArt, elemGroup, family: famPrimary || elemGroup };
+  const bodyMats = doll.mats.slice();
+  g.userData = { body, bodyMesh: clothMesh, clothMesh, armorMesh, skinMesh, staff, staffMesh, orb, orbGlow, orbBase, groundRing, bubble, bodyMat: bodyMats[0], bodyMats, paperDoll: doll.group, iceBlock, iceCrackMat, underAura, driveArt, elemGroup, family: famPrimary || elemGroup };
   g.scale.setScalar(1.12); // personnages plus grands et lisibles en vue du dessus
   actorsGroup.add(g);
   // Ombre au sol (blob) sous chaque personnage : permet de lire son altitude et sa position au sol.
@@ -3918,7 +4197,7 @@ function findSafeDropPoint(alt, x, z) {
   return clampToWalkablePoint(alt, x, z, 0.5);
 }
 function spawnPickup(alt, x, z, baseXp, opts = {}) {
-  const size = opts.size || vrand(1.0, 1.35);
+  const size = opts.size || vrand(0.95, 1.25);
   const p = { id: nextPickupId++, alt, x, z, baseXp, value: (opts.value != null ? opts.value : baseXp) * ALT_XP_MULT[alt], phase: vrand(TAU), rot: vrand(TAU), baseY: LEVEL_Y[alt] + 0.72, temp: !!opts.temp, killDrop: !!opts.killDrop, expire: opts.temp ? 38 : 0, size, pullX: 0, pullZ: 0, owner: opts.owner || null, trailKey: opts.trailKey || null };
   pickups.push(p);
   return p;
@@ -4028,7 +4307,7 @@ function resetSession() {
   for (const g of [actorsGroup, projectilesGroup, zonesGroup, cloudsGroup, orbsGroup, fxGroup, mushroomsGroup, satellitesGroup, viewGroup]) { disposeObject3D(g); clearGroup(g); }
   for (const im of pickupInstances) im.count = 0;
   for (const im of haloInstances) im.count = 0;
-  for (const im of beamInstances) im.count = 0;
+  for (const im of ringInstances) im.count = 0;
   // Les satellites des bots sont rattachés aux entités : on vide aussi leurs listes.
   if (combatants) for (const c of combatants) c.satMeshes = [];
   zombieMinions = []; zombieSummonCount = 0; // leurs sprites sont dans actorsGroup, vidé juste au-dessus
@@ -4081,7 +4360,14 @@ function resetSession() {
   input.aimJoyId = null; input.aimJoyX = 0; input.aimJoyY = 0; input.aimFiring = false; camState.topReady = false; camState.yaw = Math.PI; camState.pitch = 0; camState.aimBlend = 0;
   dom.joystickKnob.style.transform = 'translate(0px, 0px)'; dom.btnFire.classList.remove('pressed');
   if (dom.aimJoystickKnob) dom.aimJoystickKnob.style.transform = 'translate(0px, 0px)';
-  if (fogWall) { fogWall.scale.set(mist.current, 1, mist.current); fogPoints.scale.set(mist.current, 1, mist.current); }
+  underState.blend = 0; underState.chestFade = 0; underState.active = false;
+  mist.wallFade = 0;
+  if (fogWall) {
+    fogWall.scale.set(mist.current, 1, mist.current); fogWall.position.y = 8.5; fogWall.material.opacity = 0.035;
+    const wall2 = fogWall.children[0]; if (wall2 && wall2.material) wall2.material.opacity = 0.016;
+    fogPoints.scale.set(mist.current, 1, mist.current); fogPoints.material.opacity = 0.2; fogPoints.visible = true;
+  }
+  if (mistRing.core) { mistRing.core.visible = false; mistRing.glow.visible = false; mistRing.r = -1; }
 }
 
 function setupTutorialScene() {
@@ -4444,8 +4730,8 @@ function buildElementOffer(p) {
     eau: 'Projectiles rapides, ralentissement et contrôle.',
     vent: 'Tirs perforants, vitesse et mobilité.'
   };
-  // Un élément déjà possédé n'est jamais reproposé : le 2e et le 3e choix sont de vrais nouveaux éléments.
-  return ELEM_ORDER.filter((key) => !(p.loadout || []).includes(key)).map((key) => ({
+  // v253 : un élément déjà pris peut être repris — doubles purs et triples purs (Feu+Feu+Feu, Eau+Eau+Eau, Vent+Vent+Vent).
+  return ELEM_ORDER.map((key) => ({
     id: 'elem_' + idx + '_' + key, cat: 'elem', key, name: ELEMENTS[key].name, icon: key === 'feu' ? 'cbFf' : key === 'eau' ? 'elEau' : 'elVent',
     rarity: 1, desc: `${descs[key]} ${hints[idx]}`, catLabel: `${ordinal} · emplacement ${idx + 1}`, pips: { n: idx + 1, max: 3 }, asset: `assets/icons/element-${key}.webp`
   }));
@@ -4542,7 +4828,8 @@ function applyCard(p, card) {
     const idx = p.loadout.length;
     if (idx >= 3 || !ELEMENTS[card.key]) return;
     p.loadout[idx] = card.key;
-    if (!grimoireMatchPicks.includes(card.key)) grimoireMatchPicks.push(card.key);
+    if (grimoireMatchPicks.length > idx) grimoireMatchPicks.length = idx;
+    grimoireMatchPicks.push(card.key);
     p.comboKey = comboKeyResolved(p.loadout);
     p.slot3Unlocked = p.loadout.length >= 3; p.selectedSlot3 = p.loadout.length >= 3;
     pendingElemChoices = Math.max(0, pendingElemChoices - 1);
@@ -4638,6 +4925,15 @@ function renderTreeScreen() {
 /* =====================================================================
    INTERFACE : MENU, COLLECTION, INVENTAIRE, PARAMÈTRES, CONFIRMATION
    ===================================================================== */
+/* v255 : aperçu du héros dans « Héros & tenues » — UN SEUL personnage (le skin du héros sélectionné, en grand),
+   gris s'il n'est pas possédé. Plus d'images empilées (skin + armure + arme). */
+function heroRealHtml(charKey, owned) {
+  const key = CHAR_MAP[charKey] ? charKey : 'pip';
+  const fam = CHAR_SKIN_FAMILY[key] || 'sureau';
+  const isOwned = owned != null ? !!owned : profile.characters.includes(key);
+  return `<div class="hero-real-doll hero-pick${isOwned ? '' : ' locked'}" data-char="${key}" data-family="${fam}" data-owned="${isOwned ? '1' : '0'}" role="img" aria-label="${isOwned ? 'Skin sélectionné' : 'Skin non possédé (en gris)'}">` +
+    `<img class="hrd-skin" src="${driveSkinPath(fam, 'avant')}" alt="" draggable="false" /></div>`;
+}
 function heroSvg(look, gear, spellKey) {
   // Silhouette originale en SVG : chapeau, cape, plastron d'armure et bâton colorés par la rareté de l'équipement.
   const eqW = gear.weapon, eqA = gear.armor, eqH = gear.hat;
@@ -4772,32 +5068,41 @@ const GRIMOIRE_NODES = (() => {
 })();
 let grimoireSelected = null;
 let grimoireMatchPicks = [];
+/* v253 : Équilibre d'Éther (fev) est placé en haut à droite, bien en dehors du cercle runique. */
+const GR_OUTSIDE_POS = { fev: { x: 92, y: 7 } };
 function grimoireNode(id) { return GRIMOIRE_NODES.find((n) => n.id === id) || null; }
 function grimoireDef(node) { return node && (node.kind === 'base' || node.kind === 'single') ? BASIC_SPELLS[node.key] : COMBOS[node.key]; }
 function grimoireReq(node) { return node ? node.recipe.slice() : []; }
 /* Éléments choisis en partie pendant la manche en cours : état d'affichage seulement, aucun niveau de compte. */
 function grimoireChosenElements() {
-  const out = [];
-  for (const e of grimoireMatchPicks) if (ELEMENTS[e] && !out.includes(e)) out.push(e);
-  return out;
+  // v253 : les choix comptent les répétitions (Vent, Vent, Vent = 3 choix).
+  return grimoireMatchPicks.filter((e) => ELEMENTS[e]);
 }
-/* Un sort est en couleur pleine si tous ses éléments ont été choisis en partie ; sinon il reste en gris. */
-function grimoireAvailable(node, chosen = grimoireChosenElements()) {
+/* v253 : un pouvoir est en couleur seulement s'il a été utilisé au moins une fois en partie (ou mode développeur). */
+function markSpellUsed(key) {
+  if (!key) return false;
+  if (!Array.isArray(profile.spellsUsed)) profile.spellsUsed = [];
+  if (profile.spellsUsed.includes(key)) return false;
+  profile.spellsUsed.push(key); saveProfile(); return true;
+}
+function grimoireAvailable(node) {
   if (!node) return false;
-  if (node.kind === 'base') return true;
-  return node.elements.every((e) => chosen.includes(e));
+  if (profile.devUnlocked) return true;
+  return Array.isArray(profile.spellsUsed) && profile.spellsUsed.includes(node.key);
 }
-function grimoireDiscoveredCount(chosen = grimoireChosenElements()) { return GRIMOIRE_NODES.filter((n) => grimoireAvailable(n, chosen)).length; }
+function grimoireDiscoveredCount() { return GRIMOIRE_NODES.filter((n) => grimoireAvailable(n)).length; }
 function grimoireNextLevel(chosen = grimoireChosenElements()) { return chosen.length === 0 ? 1 : chosen.length === 1 ? 4 : chosen.length === 2 ? 7 : null; }
 function grimoireNextLabel(chosen = grimoireChosenElements()) {
   if (chosen.length === 0) return 'Prochain choix : Niv. 1 · 1er élément';
-  if (chosen.length === 1) return 'Prochain choix : Niv. 4 · 2e élément';
-  if (chosen.length === 2) return 'Prochain choix : Niv. 7 · 3e élément';
+  if (chosen.length === 1) return 'Prochain choix : Niv. 4 · 2e élément (même élément accepté)';
+  if (chosen.length === 2) return 'Prochain choix : Niv. 7 · 3e élément (même élément accepté)';
   return 'Les 3 éléments sont choisis';
 }
-function grimoireNextNode(node, chosen) { return node.kind === 'single' && !chosen.includes(node.elements[0]); }
+function grimoireNextNode(node, chosen) { return node.kind === 'single' && chosen.length === 0; }
 function grimoirePos(node) {
-  if (!node || node.angle === null || node.angle === undefined) return null;
+  if (!node) return null;
+  if (GR_OUTSIDE_POS[node.id]) return { x: GR_OUTSIDE_POS[node.id].x, y: GR_OUTSIDE_POS[node.id].y };
+  if (node.angle === null || node.angle === undefined) return null;
   const rad = node.angle * Math.PI / 180;
   return { x: +(50 + Math.cos(rad) * node.radius * 100).toFixed(2), y: +(50 + Math.sin(rad) * node.radius * 100).toFixed(2) };
 }
@@ -4858,16 +5163,17 @@ function renderGrimoire() {
     const def = grimoireDef(node);
     const req = grimoireReq(node);
     const pills = isBase ? '' : `<span class="grc-node-pills">${elementPillsHtml(req)}</span>`;
-    const aria = `${node.label}${def && def.name !== node.label ? ` (${def.name})` : ''} — niveau ${node.level} en partie — ${avail ? 'en couleur' : 'en gris'}`;
+    const outside = !!GR_OUTSIDE_POS[node.id];
+    const aria = `${node.label}${def && def.name !== node.label ? ` (${def.name})` : ''} — niveau ${node.level} en partie — ${outside ? 'hors du cercle, en haut à droite — ' : ''}${avail ? 'en couleur' : 'en gris'}`;
     const rot = 0; // v250 : toutes les cartes du Grimoire restent à l'endroit (texte horizontal)
-    const cls = ['grc-node', isBase ? 'grc-node-base' : `grc-lvl-${node.level}`, avail ? 'is-found' : 'is-locked', grimoireSelected === node.id && 'sel', isNext && 'is-next'].filter(Boolean).join(' ');
+    const cls = ['grc-node', isBase ? 'grc-node-base' : `grc-lvl-${node.level}`, avail ? 'is-found' : 'is-locked', outside && 'grc-node-outside', grimoireSelected === node.id && 'sel', isNext && 'is-next'].filter(Boolean).join(' ');
     return `<button class="${cls}" type="button" data-node="${node.id}" style="--x:${pos.x}%;--y:${pos.y}%;--nc:${node.color};--rot:${rot}deg" aria-label="${aria}" aria-pressed="${grimoireSelected === node.id}">
       <span class="grc-node-ic" aria-hidden="true">${grimoireIconHtml(node)}</span>
       <strong class="grc-node-nm"><span class="nm-full">${node.label}</span><span class="nm-short">${GR_SHORT_LABELS[node.id] || node.label}</span></strong>${pills}
     </button>`;
   }).join('');
   if (dom.grimoireProgress) dom.grimoireProgress.textContent = grimoireNextLabel(chosen);
-  if (dom.grimoireBanner) dom.grimoireBanner.textContent = `Cercle runique · 20 emplacements · ${chosen.length}/3 éléments choisis`;
+  if (dom.grimoireBanner) dom.grimoireBanner.textContent = `Cercle runique · ${grimoireDiscoveredCount()}/20 pouvoirs utilisés · ${chosen.length}/3 choix`;
   const onPick = (e) => { e.stopPropagation(); openGrimoireSheet(e.currentTarget.dataset.node); };
   for (const b of dom.grimoireNodes.querySelectorAll('.grc-node')) b.addEventListener('click', onPick);
   if (grimoireSelected) openGrimoireSheet(grimoireSelected);
@@ -4897,8 +5203,8 @@ function openGrimoireSheet(nodeId) {
   const req = grimoireReq(node);
   const fmtN = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
   const dmgTxt = (node.kind === 'base' || node.kind === 'single') ? fmtN(def.dmg) : def.key === 'vvf' ? `${fmtN(def.dmg)} × 5 lames` : def.zoneT ? `${fmtN(def.dmg)} + ${fmtN(def.dmg)}/tick` : fmtN(def.dmg);
-  const lvlNote = node.kind === 'base' ? 'Attaque de base · aucun élément' : node.kind === 'single' ? `1er élément · ${node.label}` : node.kind === 'pair' ? '2e élément · double' : '3e élément · triple';
-  const stateTxt = node.kind === 'base' ? 'Toujours disponible' : node.kind === 'single' ? (avail ? 'Choisi en partie' : 'Pas encore choisi') : (avail ? 'En couleur' : 'En gris');
+  const lvlNote = node.kind === 'base' ? 'Attaque de base · aucun élément' : node.kind === 'single' ? `1er élément · ${node.label}` : GR_OUTSIDE_POS[node.id] ? 'Hors du cercle · en haut à droite · triple' : node.kind === 'pair' ? '2e élément · double' : '3e élément · triple';
+  const stateTxt = avail ? (profile.devUnlocked ? 'Débloqué (développeur)' : 'Utilisé en partie') : 'Jamais utilisé';
   const alias = def.name !== node.label ? `<span class="grc-sheet-alias">${node.label}</span>` : '';
   dom.grimoireSheetBody.innerHTML = `
     <div class="grc-sheet-head" style="--nc:${node.color}">
@@ -5211,8 +5517,42 @@ function accountProgression(prof = profile) {
 }
 function chooseElementAt(level, elem) {
   const prog = accountProgression();
-  if (level !== prog.nextLevel || !prog.pending || !ELEMENTS[elem] || prog.chosen.includes(elem)) return false;
+  if (level !== prog.nextLevel || !prog.pending || !ELEMENTS[elem]) return false;
   profile.elementPicks[level] = elem; saveProfile(); return true;
+}
+/* v253 : bouton développeur (code 12345) — tous les skins, tous les équipements, tous les pouvoirs en couleur. */
+const DEV_CODE = '12345';
+/* v255 : mode développeur — tous les skins, tous les équipements, tous les héros et tous les pouvoirs du Grimoire, sans exception. */
+function grantDevUnlocks() {
+  profile.devUnlocked = true;
+  if (!Array.isArray(profile.collectedSkins)) profile.collectedSkins = [];
+  if (!Array.isArray(profile.inventory)) profile.inventory = [];
+  if (!Array.isArray(profile.characters)) profile.characters = ['pip'];
+  for (const fam of GEAR_FAMILY_KEYS) {
+    const famDef = GEAR_FAMILIES[fam];
+    for (const slot of ITEM_SLOTS) {
+      const key = `${slot}:${fam}`;
+      if (!profile.collectedSkins.includes(key)) profile.collectedSkins.push(key);
+      if (!profile.inventory.some((it) => it.slot === slot && it.family === fam)) {
+        profile.inventory.push(newItem(slot, fam, famDef.rarity != null ? famDef.rarity : 0));
+      }
+    }
+  }
+  for (const c of CHARACTERS) if (!profile.characters.includes(c.key)) profile.characters.push(c.key);
+  profile.spellsUsed = GRIMOIRE_NODES.map((n) => n.key);
+  saveProfile();
+  return true;
+}
+function unlockDeveloperMode() {
+  grantDevUnlocks();
+  refreshMenuUI();
+  if (state === 'menu') { if (typeof buildMenuMage3D === 'function' && menuHero3D.ready) buildMenuMage3D(); if (dom.grimoire && !dom.grimoire.classList.contains('hidden')) renderGrimoire(); if (dom.collection && !dom.collection.classList.contains('hidden')) renderCollection(); }
+  return true;
+}
+function tryDevCode(raw) {
+  if (String(raw == null ? '' : raw).trim() !== DEV_CODE) return false;
+  unlockDeveloperMode();
+  return true;
 }
 function awardAccountProgress(victory, kills, level) {
   const xpGain = 25 + kills * 5 + level * 8 + (victory ? 50 : 0);
@@ -5282,15 +5622,17 @@ function openInventorySlot(slot) {
   closeSubPanels(); document.body.classList.add('sub-open'); dom.inventory.classList.remove('hidden'); renderInventory();
 }
 
-/* Personnage 3D du menu : rendu Three.js dédié (canvas du menu), rotation lente + pivot au doigt/souris, socle lumineux. */
-const menuHero3D = { ready: false, renderer: null, scene: null, camera: null, mageHolder: null, mage: null, pedHalo: null, sig: '', yaw: 0.4, vel: 0, dragging: false, lastX: 0, userT: 0, w: 0, h: 0, failed: false };
-function initMenuHero3DLegacy() {
+/* Personnage 3D du menu (v252) : même modèle Three.js que dans la partie (createMageVisual), avec exactement
+   l'arme, l'armure et le chapeau équipés (même famille, même rareté, mêmes pièces 3D). Rendu dédié sur le
+   canvas du menu, rotation lente + pivot au doigt/souris, socle lumineux. Reconstruit dès que l'équipement change. */
+const menuHero3D = { ready: false, failed: false, renderer: null, scene: null, camera: null, mageHolder: null, mage: null, ent: null, pedHalo: null, sig: '', yaw: 0.4, vel: 0, dragging: false, lastX: 0, userT: 0, w: 0, h: 0, mode: '3d', fit: null, gear: null, model: null, meshes3d: null, bodyMats: 0 };
+function initMenuHero3D() {
   if (menuHero3D.ready || menuHero3D.failed || !dom.menuHeroCanvas) return;
   try {
     const r = new THREE.WebGLRenderer({ canvas: dom.menuHeroCanvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
     r.setClearColor(0x000000, 0); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12;
     const scene = new THREE.Scene();
-    const cam = new THREE.PerspectiveCamera(33, 1, 0.1, 80); cam.position.set(0, 2.2, 8.8); cam.lookAt(0, 1.7, 0);
+    const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 80); cam.position.set(0, 3.4, 11.5); cam.lookAt(0, 2.8, 0);
     scene.add(new THREE.HemisphereLight(0xbfe6ff, 0x1c1a36, 1.55));
     const key = new THREE.DirectionalLight(0xffe8c8, 2.5); key.position.set(3.5, 6, 6); scene.add(key);
     const rim = new THREE.DirectionalLight(0x75b9ff, 1.6); rim.position.set(-5, 3, -4); scene.add(rim);
@@ -5306,221 +5648,145 @@ function initMenuHero3DLegacy() {
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x67d9ff, transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.set(0, 0.65, 0); halo.scale.set(6.2, 2.4, 1); ped.add(halo);
     root.add(ped);
     const holder = new THREE.Group(); holder.position.y = 0.46; root.add(holder);
-    Object.assign(menuHero3D, { renderer: r, scene, camera: cam, mageHolder: holder, pedHalo: halo, ready: true });
-    bindMenuHeroDrag(); resizeMenuHero3D();
-  } catch (err) { menuHero3D.failed = true; menuHero3D.ready = false; }
+    Object.assign(menuHero3D, { renderer: r, scene, camera: cam, mageHolder: holder, pedHalo: halo, ready: true, failed: false });
+    bindMenuHeroDrag();
+    resizeMenuHero3D();
+  } catch (err) {
+    menuHero3D.failed = true; menuHero3D.ready = false;
+    if (dom.menuHeroFallback) { dom.menuHeroFallback.classList.remove('hidden'); dom.menuHeroFallback.textContent = 'Personnage 3D indisponible'; }
+  }
 }
-function gearColorOf(slot, fallbackHex) { const it = itemById(profile.equipped[slot]); return it ? new THREE.Color(GEAR_RARITIES[it.rarity].color).getHex() : fallbackHex; }
-function buildMenuMage3DLegacy() {
-  if (!menuHero3D.ready) return;
-  const sig = `${profile.selectedCharacter}|${profile.equipped.weapon}|${profile.equipped.armor}|${profile.equipped.hat}`;
-  if (sig === menuHero3D.sig && menuHero3D.mage) return;
-  menuHero3D.sig = sig;
-  const holder = menuHero3D.mageHolder;
-  if (menuHero3D.mage) { holder.remove(menuHero3D.mage); disposeObject3D(menuHero3D.mage); }
-  const ch = charById(profile.selectedCharacter), look = ch.look;
-  const armorCol = gearColorOf('armor', new THREE.Color(look.armor).getHex());
-  const hatCol = new THREE.Color(look.hat).lerp(new THREE.Color(gearColorOf('hat', 0x8d8271)), 0.4).getHex();
-  const weaponCol = gearColorOf('weapon', 0x8d8271);
-  const cRobe = _tint(new THREE.Color(look.robe).getHex(), 1.045), cHat = _tint(hatCol, 1.045), cArmor = _tint(armorCol, 1.07);
-  const cAccent = _tint(new THREE.Color(look.accent).getHex(), 1.3), cDark = _tint(new THREE.Color(look.robeDark).getHex());
-  const cFace = _tint(new THREE.Color(look.skin).getHex()), cGem = _tint(armorCol, 1.55), cEye = _tint(0xfff2bd, 1.35);
-  const cShaft = _tint(weaponCol, 0.55), cWeapon = _tint(weaponCol, 1.15), cWeaponRing = _tint(weaponCol, 1.1);
-  const g = new THREE.Group();
-  const parts = [
-    { geo: ACTOR_GEO.robe, col: cRobe, y: 0.92 }, { geo: ACTOR_GEO.belt, col: cDark, y: 0.92 }, { geo: ACTOR_GEO.chestTrim, col: cAccent, y: 1.48 },
-    { geo: ACTOR_GEO.armorPlate, col: cArmor, y: 1.42, z: 0.42 },
-    { geo: GEO.ico1, col: cArmor, x: -0.72, y: 1.72, z: 0.02, sx: 1.15, sy: 0.8, sz: 1.15 }, { geo: GEO.ico1, col: cArmor, x: 0.72, y: 1.72, z: 0.02, sx: 1.15, sy: 0.8, sz: 1.15 },
-    { geo: GEO.octa, col: cGem, x: -0.72, y: 1.74, z: 0.38, sx: 0.22, sy: 0.34, sz: 0.22 }, { geo: GEO.octa, col: cGem, x: 0.72, y: 1.74, z: 0.38, sx: 0.22, sy: 0.34, sz: 0.22 },
-    { geo: GEO.octa, col: cAccent, y: 1.42, z: 0.56, sx: 0.26, sy: 0.38, sz: 0.16 },
-    { geo: GEO.sphere, col: cFace, y: 1.98, sx: 0.72, sy: 0.72, sz: 0.72 }, { geo: ACTOR_GEO.mask, col: cDark, y: 2.0, z: 0.28 },
-    { geo: GEO.sphere, col: cEye, x: -0.11, y: 2.0, z: 0.36, sx: 0.085, sy: 0.07, sz: 0.05 }, { geo: GEO.sphere, col: cEye, x: 0.11, y: 2.0, z: 0.36, sx: 0.085, sy: 0.07, sz: 0.05 },
-    { geo: ACTOR_GEO.hatBrim, col: cHat, y: 2.3 }, { geo: ACTOR_GEO.hatCone, col: cHat, x: 0.04, y: 2.86, rz: -0.12 }, { geo: ACTOR_GEO.hatRing, col: cAccent, y: 2.42, rx: Math.PI / 2 }
-  ];
-  const bodyMesh = new THREE.Mesh(mergeActorParts(parts), ACTOR_LIT_MAT); g.add(bodyMesh);
-  const staff = new THREE.Group(); staff.position.set(0.74, 0.86, 0.14); staff.rotation.z = -0.12;
-  staff.add(new THREE.Mesh(mergeActorParts([
-    { geo: ACTOR_GEO.staffShaft, col: cShaft, y: 0.95 }, { geo: ACTOR_GEO.staffRing, col: cWeaponRing, y: 2.02, rx: Math.PI / 2 }, { geo: ACTOR_GEO.staffCone, col: cWeapon, y: 1.72 }
-  ]), ACTOR_LIT_MAT));
-  const orbCol = new THREE.Color(look.accent).getHex();
-  const orb = new THREE.Mesh(ACTOR_GEO.orb, sharedBasicMat(orbCol, {})); orb.position.set(0, 2.22, 0); orb.scale.set(1, 1.5, 1); staff.add(orb);
-  const orbGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: orbCol, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); orbGlow.position.set(0, 2.22, 0); orbGlow.scale.set(1.6, 1.6, 1); staff.add(orbGlow);
-  g.add(staff);
-  const footRing = new THREE.Mesh(GEO.ringUnit, sharedBasicMat(0x8ff4ff, { transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })); footRing.rotation.x = -Math.PI / 2; footRing.position.y = 0.06; footRing.scale.set(1.2, 1.2, 1); g.add(footRing);
-  g.scale.setScalar(0.98);
-  holder.add(g); menuHero3D.mage = g;
-}
-function resizeMenuHero3DLegacy() {
-  if (!menuHero3D.ready) return;
-  const cv = dom.menuHeroCanvas; const w = Math.max(40, cv.clientWidth), h = Math.max(40, cv.clientHeight);
-  if (w === menuHero3D.w && h === menuHero3D.h) return;
-  menuHero3D.w = w; menuHero3D.h = h;
-  menuHero3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
-  menuHero3D.renderer.setSize(w, h, false);
-  menuHero3D.camera.aspect = w / h; menuHero3D.camera.updateProjectionMatrix();
-  const aspect = w / h;
-  menuHero3D.camera.position.set(0, 2.2, aspect < 1.2 ? 10.6 : 8.8);
-  menuHero3D.camera.lookAt(0, 1.7, 0);
-}
-function bindMenuHeroDragLegacy() {
-  const cv = dom.menuHeroCanvas; if (!cv) return;
+function bindMenuHeroDrag() {
+  const cv = dom.menuHeroCanvas; if (!cv || cv.dataset.dragBound) return;
+  cv.dataset.dragBound = '1';
   cv.addEventListener('pointerdown', (e) => { if (state !== 'menu') return; e.preventDefault(); menuHero3D.dragging = true; menuHero3D.lastX = e.clientX; menuHero3D.userT = performance.now(); try { cv.setPointerCapture(e.pointerId); } catch { /* ignore */ } });
   cv.addEventListener('pointermove', (e) => { if (!menuHero3D.dragging) return; const dx = e.clientX - menuHero3D.lastX; menuHero3D.lastX = e.clientX; menuHero3D.yaw += dx * 0.008; menuHero3D.vel = dx * 0.008 * 60; menuHero3D.userT = performance.now(); });
   const end = () => { menuHero3D.dragging = false; menuHero3D.userT = performance.now(); };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
 }
-function updateMenuHero3DLegacy(dt) {
+/* v255 : personnage UNIQUE et propre dans le menu — plus de plans croisés empilés (skin + armure + arme).
+   Une seule image composite (vraies textures Drive du skin + de l'armure, arme Nexus) par vue (avant/droite/arrière/gauche),
+   affichée sur un seul plan toujours face à la caméra ; la vue change quand on tourne le personnage. */
+const MENU_HERO_VIEWS = ['avant', 'droite', 'arriere', 'gauche'];
+function menuHeroViewIndex(yaw) { return ((Math.round(yaw / (Math.PI / 2)) % 4) + 4) % 4; }
+function buildMenuSingleHero(g, ent) {
+  const rl = driveRealLook(ent), v = ent.visual;
+  if (v && v.paperDoll) { if (v.paperDoll.parent) v.paperDoll.parent.remove(v.paperDoll); v.paperDoll.visible = false; }
+  const armorCfg = rl.armorFam ? (DRIVE_ARMOR_ART[rl.armorFam] || { y: 1.6, s: 2.35 }) : null;
+  const PX = 640, S = 3.6, K = PX / S;
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = PX;
+  const ctx = canvas.getContext('2d');
+  const tex = new THREE.CanvasTexture(canvas);
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+  // Le plan couvre y = 0 (bas) à y = S (haut) : le haut du canvas correspond à y = S.
+  const place = (im, cx, cy, size) => ctx.drawImage(im, (cx + S / 2) * K - size * K / 2, (S - cy) * K - size * K / 2, size * K, size * K);
+  const loadImg = (src, cb) => { if (!src) { cb(null); return; } const im = new Image(); im.onload = () => cb(im); im.onerror = () => cb(null); im.src = src; };
+  const drawView = (vi) => {
+    const view = MENU_HERO_VIEWS[vi] || 'avant';
+    const paths = [driveSkinPath(rl.skinFam, view), rl.armorFam ? driveArmorPath(rl.armorFam, view) : null, rl.weaponPath || null];
+    const imgs = [null, null, null]; let n = 0;
+    paths.forEach((p, i) => loadImg(p, (im) => {
+      imgs[i] = im;
+      if (++n < 3) return;
+      ctx.clearRect(0, 0, PX, PX);
+      if (imgs[0]) place(imgs[0], 0, DRIVE_SKIN_SPRITE.y, DRIVE_SKIN_SPRITE.s);
+      if (imgs[1] && armorCfg) place(imgs[1], 0, armorCfg.y, armorCfg.s);
+      if (imgs[2]) place(imgs[2], 0.86, 1.55, 1.5);
+      tex.needsUpdate = true;
+    }));
+  };
+  drawView(0);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(S, S), mat);
+  plane.position.set(0, S / 2, 0); plane.renderOrder = 4; plane.castShadow = false; plane.receiveShadow = false;
+  plane.userData.menuHero = { view: 0, drawView, canvas, tex };
+  g.add(plane);
+  menuHero3D.billboard = plane;
+  menuHero3D.singleHero = { planes: 1, skinFam: rl.skinFam, armorFam: rl.armorFam || null, weapon: rl.weaponPath || null };
+}
+/* Construit le vrai personnage 3D du jeu avec l'équipement équipé. La signature couvre le personnage et les trois
+   objets équipés : tout changement d'équipement reconstruit immédiatement le modèle affiché. */
+function buildMenuMage3D() {
+  if (!menuHero3D.ready) return;
+  const eq = profile.equipped;
+  const sig = `${playerCharacterKey()}|${eq.weapon}|${eq.armor}|${eq.hat}`;
+  if (sig === menuHero3D.sig && menuHero3D.mage) return;
+  menuHero3D.sig = sig;
+  const holder = menuHero3D.mageHolder;
+  if (menuHero3D.mage) { holder.remove(menuHero3D.mage); disposeObject3D(menuHero3D.mage); menuHero3D.mage = null; menuHero3D.ent = null; menuHero3D.billboard = null; }
+  // Même fabrique que le personnage joueur en partie : textures Drive, variante de famille, teinte de rareté, cape, arme, chapeau.
+  const ent = { isPlayer: true, tier: 'joueur', charKey: playerCharacterKey(), x: 0, z: 0, alt: 0 };
+  createMageVisual(ent);
+  const g = ent.mesh;
+  if (ent.blobShadow) { if (ent.blobShadow.parent) ent.blobShadow.parent.remove(ent.blobShadow); disposeObject3D(ent.blobShadow); ent.blobShadow = null; }
+  if (g.parent) g.parent.remove(g); // sort du groupe de jeu : ce modèle n'appartient qu'au menu
+  g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.visible = true;
+  const v = ent.visual;
+  if (v) {
+    if (v.groundRing) { v.groundRing.visible = true; }
+    if (v.underAura) { v.underAura.visible = false; v.underAura.material.opacity = 0; }
+    if (v.bubble) v.bubble.visible = false;
+    if (v.iceBlock) v.iceBlock.visible = false;
+  }
+  holder.add(g); menuHero3D.mage = g; menuHero3D.ent = ent;
+  buildMenuSingleHero(g, ent);
+  holder.rotation.y = menuHero3D.yaw;
+  // Emprise réelle du modèle (chapeau le plus haut compris) pour cadrer la caméra.
+  g.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(g);
+  const modelTop = box.max.y - holder.position.y, modelBottom = Math.min(0, box.min.y - holder.position.y);
+  menuHero3D.fit = { halfH: Math.max(1.4, (modelTop - modelBottom) / 2), centerY: holder.position.y + (modelTop + modelBottom) / 2, halfW: Math.max(2.05, Math.abs(box.min.x), Math.abs(box.max.x)) };
+  const art = v && v.driveArt && v.driveArt.art ? v.driveArt.art : null;
+  const itemInfo = (slot) => { const it = itemById(profile.equipped[slot]); return it ? { id: it.id, slot: it.slot, family: it.family, familyLabel: GEAR_FAMILIES[it.family] ? GEAR_FAMILIES[it.family].label : it.family, rarity: it.rarity, rarityLabel: GEAR_RARITIES[it.rarity].label, name: itemName(it) } : null; };
+  menuHero3D.gear = { weapon: itemInfo('weapon'), armor: itemInfo('armor'), hat: itemInfo('hat') };
+  menuHero3D.meshes3d = { cloth: !!(v && v.clothMesh && v.clothMesh.isMesh), armor: !!(v && v.armorMesh && v.armorMesh.isMesh), skin: !!(v && v.skinMesh && v.skinMesh.isMesh), staff: !!(v && v.staffMesh && v.staffMesh.isMesh), orb: !!(v && v.orb && v.orb.isMesh) };
+  menuHero3D.bodyMats = v && v.bodyMats ? v.bodyMats.length : 0;
+  menuHero3D.mode = art ? art.mode : 'base';
+  menuHero3D.model = art ? { mode: art.mode, skin: art.skin, armor: art.armor, weapon: art.weapon, hat: art.hat, skinFam: art.skinFam, armorFam: art.armorFam, weaponFam: art.weaponFam, hatFam: art.hatFam, elemGroup: art.elemGroup, family: art.family, familyVariant: art.familyVariant, rarity: art.rarity, armorPieces: art.armorPieces, pieces: art.pieces } : null;
+  menuHero3D.w = 0; menuHero3D.h = 0; // recadre la caméra sur la nouvelle silhouette (chapeau plus ou moins haut)
+  resizeMenuHero3D();
+}
+function resizeMenuHero3D() {
+  if (!menuHero3D.ready) return;
+  const cv = dom.menuHeroCanvas; if (!cv) return;
+  const w = Math.max(40, Math.round(cv.clientWidth)), h = Math.max(40, Math.round(cv.clientHeight));
+  if (w === menuHero3D.w && h === menuHero3D.h) return;
+  menuHero3D.w = w; menuHero3D.h = h;
+  menuHero3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+  menuHero3D.renderer.setSize(w, h, false);
+  const cam = menuHero3D.camera; cam.aspect = w / h; cam.updateProjectionMatrix();
+  const fit = menuHero3D.fit || { halfH: 2.8, centerY: 2.6, halfW: 2.05 };
+  const tanHalf = Math.tan((cam.fov * Math.PI / 180) / 2);
+  const distV = (fit.halfH + 0.35) / tanHalf;
+  const distH = (fit.halfW + 0.25) / (tanHalf * cam.aspect);
+  const dist = Math.max(distV, distH) + 0.9;
+  cam.position.set(0, fit.centerY + 0.35 + dist * 0.045, dist);
+  cam.lookAt(0, fit.centerY + 0.08, 0);
+}
+function updateMenuHero3D(dt) {
   // Rendu du personnage 3D uniquement quand le menu est visible (aucun coût pendant une partie).
   if (!menuHero3D.ready || state !== 'menu' || document.body.classList.contains('rotate-forced')) return;
   resizeMenuHero3D();
+  const now = performance.now();
   if (!menuHero3D.dragging) {
     menuHero3D.yaw += menuHero3D.vel * dt; menuHero3D.vel *= Math.exp(-dt * 3.5);
-    if (performance.now() - menuHero3D.userT > 1800) menuHero3D.yaw += dt * 0.36; // rotation lente automatique
+    if (now - menuHero3D.userT > 1800) menuHero3D.yaw += dt * 0.36; // rotation lente automatique
   }
   menuHero3D.mageHolder.rotation.y = menuHero3D.yaw;
-  if (menuHero3D.mage) menuHero3D.mage.position.y = Math.sin(performance.now() * 0.0016) * 0.035;
-  if (menuHero3D.pedHalo) menuHero3D.pedHalo.material.opacity = 0.32 + 0.08 * Math.sin(performance.now() * 0.0018);
+  // v255 : le plan unique reste face à la caméra et affiche la vue correspondant à l'orientation.
+  if (menuHero3D.billboard) {
+    menuHero3D.billboard.rotation.set(0, -menuHero3D.yaw, 0);
+    const u = menuHero3D.billboard.userData.menuHero, vi = menuHeroViewIndex(menuHero3D.yaw);
+    if (u && u.view !== vi) { u.view = vi; u.drawView(vi); }
+  }
+  if (menuHero3D.mage) menuHero3D.mage.position.y = Math.sin(now * 0.0016) * 0.035;
+  if (menuHero3D.pedHalo) menuHero3D.pedHalo.material.opacity = 0.32 + 0.08 * Math.sin(now * 0.0018);
+  const v = menuHero3D.ent && menuHero3D.ent.visual;
+  if (v && v.orbGlow) v.orbGlow.material.opacity = 0.5 + 0.14 * Math.sin(now * 0.0032); // l'orbe brille
+  if (v && v.orb) v.orb.rotation.y = now * 0.0014;
+  if (v && v.groundRing) v.groundRing.material.opacity = 0.62 + 0.16 * Math.sin(now * 0.0022);
   menuHero3D.renderer.render(menuHero3D.scene, menuHero3D.camera);
-}
-
-/* =====================================================================
-   v251 — HÉROS DU MENU EN GRAND : composition d'images fournies (Drive / Nexus / équipement)
-   ===================================================================== */
-const mhImgCache = new Map();
-function mhLoadImage(src) {
-  if (!src) return null;
-  if (mhImgCache.has(src)) return mhImgCache.get(src);
-  const rec = { img: new Image(), ok: false, err: false };
-  rec.img.onload = () => { rec.ok = true; }; rec.img.onerror = () => { rec.err = true; };
-  rec.img.src = (src.startsWith('data:') || src.startsWith('blob:')) ? src : src + (src.includes('?') ? '&' : '?') + 'v=251r1';
-  mhImgCache.set(src, rec); return rec;
-}
-function menuHeroLayers() {
-  const g = gearOfProfile();
-  const hatFam = g.hat && g.hat.family, armFam = g.armor && g.armor.family, wepFam = g.weapon && g.weapon.family;
-  const isDrive = (f) => !!(f && GEAR_FAMILIES[f] && GEAR_FAMILIES[f].chestOnly && DRIVE_SKIN_FAMILIES.includes(f));
-  const driveSkinFam = isDrive(hatFam) ? hatFam : null;
-  const driveArmorFam = isDrive(armFam) ? armFam : null;
-  const nexusSkin = hatFam && NEXUS_SKIN_ART[hatFam] ? `assets/nexus/skins/${NEXUS_SKIN_ART[hatFam]}` : null;
-  const nexusWeapon = wepFam && NEXUS_WEAPON_ART[wepFam] ? `assets/nexus/armes/${NEXUS_WEAPON_ART[wepFam]}` : null;
-  if (driveSkinFam) {
-    const layers = [{ type: 'skin', src: `assets/drive/skins/skin-${driveSkinFam}-avant.webp` }];
-    if (driveArmorFam) layers.push({ type: 'armor', fam: driveArmorFam, src: `assets/drive/armures/armure-${driveArmorFam}-avant.webp` });
-    if (nexusWeapon) layers.push({ type: 'weapon', src: nexusWeapon });
-    return { mode: 'drive', layers, driveSkinFam, driveArmorFam, nexusSkin, nexusWeapon, hatFam, armFam, wepFam };
-  }
-  if (nexusSkin) {
-    const layers = [{ type: 'skin', src: nexusSkin }];
-    if (nexusWeapon) layers.push({ type: 'weapon', src: nexusWeapon });
-    return { mode: 'nexus', layers, driveSkinFam: null, driveArmorFam, nexusSkin, nexusWeapon, hatFam, armFam, wepFam };
-  }
-  // Équipement de base (sans image Drive/Nexus) : personnage complet dessiné avec l'équipement porté + petits médaillons d'objets.
-  const ch = charById(profile.selectedCharacter);
-  const heroSvgMarkup = heroSvg(ch.look, g, selectedSpell).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
-  const heroSvgSrc = URL.createObjectURL(new Blob([heroSvgMarkup], { type: 'image/svg+xml;charset=utf-8' }));
-  const layers = [{ type: 'heroSvg', src: heroSvgSrc }];
-  if (g.armor) layers.push({ type: 'badge', slot: 'armor', src: equipIconPath(g.armor), color: GEAR_RARITIES[g.armor.rarity].color });
-  if (g.weapon) layers.push({ type: 'badge', slot: 'weapon', src: equipIconPath(g.weapon), color: GEAR_RARITIES[g.weapon.rarity].color });
-  if (g.hat) layers.push({ type: 'badge', slot: 'hat', src: equipIconPath(g.hat), color: GEAR_RARITIES[g.hat.rarity].color });
-  return { mode: 'hero', layers, driveSkinFam: null, driveArmorFam: null, nexusSkin: null, nexusWeapon: null, hatFam, armFam, wepFam };
-}
-function initMenuHero3D() {
-  if (!dom.menuHeroCanvas) return;
-  menuHero3D.ready = true; menuHero3D.failed = false; menuHero3D.ctx = dom.menuHeroCanvas.getContext('2d');
-}
-function buildMenuMage3D() {
-  if (!menuHero3D.ready) return;
-  const sig = `${profile.selectedCharacter}|${profile.equipped.weapon}|${profile.equipped.armor}|${profile.equipped.hat}`;
-  if (sig === menuHero3D.sig && menuHero3D.layersInfo) return;
-  menuHero3D.sig = sig;
-  const info = menuHeroLayers();
-  menuHero3D.layersInfo = info; menuHero3D.mode = info.mode; menuHero3D.heroImages = info.layers.map((l) => l.src).filter(Boolean);
-  for (const src of menuHero3D.heroImages) mhLoadImage(src);
-}
-function mhRoundRect(ctx, x, y, w, h, r) {
-  const rr = Math.min(r, w / 2, h / 2);
-  ctx.beginPath(); ctx.moveTo(x + rr, y); ctx.arcTo(x + w, y, x + w, y + h, rr); ctx.arcTo(x + w, y + h, x, y + h, rr); ctx.arcTo(x, y + h, x, y, rr); ctx.arcTo(x, y, x + w, y, rr); ctx.closePath();
-}
-function animRoundBadge(ctx, img, cx, cy, size, color) {
-  ctx.save();
-  ctx.beginPath(); ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
-  ctx.shadowColor = color || 'rgba(0,0,0,.6)'; ctx.shadowBlur = size * 0.25; ctx.fillStyle = 'rgba(5,16,30,.94)'; ctx.fill();
-  ctx.shadowBlur = 0; ctx.clip(); ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size);
-  ctx.restore();
-  ctx.beginPath(); ctx.arc(cx, cy, size / 2, 0, Math.PI * 2); ctx.strokeStyle = color || 'rgba(255,215,140,.8)'; ctx.lineWidth = Math.max(2, size * 0.055); ctx.stroke();
-}
-function mhDrawCard(ctx, img, x, y, size, color) {
-  ctx.save();
-  mhRoundRect(ctx, x, y, size, size, size * 0.16);
-  ctx.shadowColor = color || 'rgba(0,0,0,.55)'; ctx.shadowBlur = size * 0.18; ctx.fillStyle = 'rgba(6,16,32,.92)'; ctx.fill();
-  ctx.shadowBlur = 0; ctx.clip();
-  ctx.drawImage(img, x, y, size, size);
-  ctx.restore();
-  ctx.save(); mhRoundRect(ctx, x, y, size, size, size * 0.16); ctx.strokeStyle = color || 'rgba(255,215,140,.7)'; ctx.lineWidth = Math.max(1.5, size * 0.035); ctx.stroke(); ctx.restore();
-}
-function updateMenuHero3D(dt) {
-  if (!menuHero3D.ready || state !== 'menu' || document.body.classList.contains('rotate-forced')) return;
-  const cv = dom.menuHeroCanvas; if (!cv) return;
-  const rect = cv.getBoundingClientRect();
-  const w = Math.max(40, Math.round(rect.width)), h = Math.max(40, Math.round(rect.height));
-  if (w < 4 || h < 4) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
-  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
-  menuHero3D.w = w; menuHero3D.h = h;
-  const ctx = menuHero3D.ctx || (menuHero3D.ctx = cv.getContext('2d'));
-  const info = menuHero3D.layersInfo; if (!ctx || !info) return;
-  const t = performance.now() / 1000, bob = Math.sin(t * 1.45) * h * 0.012;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-  const cx = w / 2, baseY = h * 0.925, minS = Math.min(w, h);
-  // Socle lumineux discret, sous le personnage en entier.
-  const grd = ctx.createRadialGradient(cx, baseY, 2, cx, baseY, minS * 0.58);
-  grd.addColorStop(0, 'rgba(110,230,255,.40)'); grd.addColorStop(0.42, 'rgba(110,205,255,.13)'); grd.addColorStop(1, 'rgba(110,205,255,0)');
-  ctx.fillStyle = grd; ctx.beginPath(); ctx.ellipse(cx, baseY, w * 0.46, h * 0.105, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,214,125,.55)'; ctx.beginPath(); ctx.ellipse(cx, baseY, w * 0.33, h * 0.062, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(143,244,255,.42)'; ctx.beginPath(); ctx.ellipse(cx, baseY, w * 0.25, h * 0.046, 0, 0, Math.PI * 2); ctx.stroke();
-  const getImg = (src) => { const rec = mhImgCache.get(src); return rec && rec.ok ? rec.img : null; };
-  if (info.mode === 'drive' || info.mode === 'nexus') {
-    const lay = info.layers; const skinLayer = lay.find((l) => l.type === 'skin'); const skinImg = skinLayer ? getImg(skinLayer.src) : null;
-    let S, skinCx = cx, skinCy = h * 0.50 + bob, skinW, skinH;
-    if (info.mode === 'drive') { S = Math.min(w * 0.96, h * 0.86); skinW = S; skinH = S; }
-    else { skinH = h * 0.88; skinW = skinH * (512 / 768); }
-    if (skinImg) {
-      if (info.mode === 'drive') {
-        ctx.drawImage(skinImg, skinCx - skinW / 2, skinCy - skinH / 2, skinW, skinH);
-        const armLayer = lay.find((l) => l.type === 'armor'); const armImg = armLayer ? getImg(armLayer.src) : null;
-        if (armImg) {
-          const cfg = DRIVE_ARMOR_ART[armLayer.fam] || { y: 1.6, s: 2.35 };
-          const AS = S * (cfg.s / 3.35); const acy = skinCy - ((cfg.y - 1.72) / 3.35) * S;
-          ctx.drawImage(armImg, skinCx - AS / 2, acy - AS / 2, AS, AS);
-        }
-      } else {
-        ctx.drawImage(skinImg, skinCx - skinW / 2, skinCy - skinH / 2 + h * 0.015, skinW, skinH);
-      }
-    }
-    const wLayer = lay.find((l) => l.type === 'weapon'); const wImg = wLayer ? getImg(wLayer.src) : null;
-    if (wImg) {
-      const WS = (info.mode === 'drive' ? S : skinH) * 0.34;
-      const wx = skinCx + skinW * 0.38, wy = skinCy + (info.mode === 'drive' ? S * 0.10 : skinH * 0.06);
-      ctx.save(); ctx.translate(wx, wy); ctx.rotate(0.08); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = WS * 0.12; ctx.drawImage(wImg, -WS / 2, -WS / 2, WS, WS); ctx.restore();
-    }
-    if (!skinImg) { ctx.fillStyle = 'rgba(200,230,240,.55)'; ctx.font = `600 ${Math.round(h * 0.045)}px Trebuchet MS, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('Chargement…', cx, h * 0.5); }
-  } else {
-    const heroLayer = info.layers.find((l) => l.type === 'heroSvg');
-    const heroImg = heroLayer ? getImg(heroLayer.src) : null;
-    const hh = Math.min(h * 0.92, w * 1.08), hw = hh * (260 / 300);
-    const hy = h * 0.48 + bob * 0.6;
-    if (heroImg) ctx.drawImage(heroImg, cx - hw / 2, hy - hh / 2, hw, hh);
-    const badgeSize = clamp(Math.min(w, h) * 0.17, 34, 66);
-    const badges = info.layers.filter((l) => l.type === 'badge');
-    const posFor = { armor: [-0.40, 0.34], weapon: [0.40, 0.22], hat: [0.29, -0.17] };
-    for (const bd of badges) {
-      const bi = getImg(bd.src); if (!bi) continue;
-      const pp = posFor[bd.slot] || [0.36, 0];
-      const bx = cx + hw * pp[0], by = hy + hh * pp[1];
-      ctx.save(); animRoundBadge(ctx, bi, bx, by, badgeSize, bd.color); ctx.restore();
-    }
-  }
 }
 
 /* ---------- Collection : 6 personnages, déblocage aux éclats ---------- */
@@ -5657,33 +5923,22 @@ function renderShopLegacy() {
     if (it && equipItem(it.id)) { showToast(`${itemName(it)} équipé.`, 'good'); renderCollection(); refreshMenuUI(); }
   });
 }
-/* v251 : boutique allégée — 3 coffres (image + prix), collection 0/45, 15 tenues en images, rien d'autre à lire. */
+/* v252 : boutique = uniquement les 3 coffres (image, nom, prix en pièces). Rien d'autre à lire :
+   pas de pourcentages, pas de collection, pas de liste de tenues. */
 function renderShop() {
-  if (!dom.shopSide || !dom.shopMain) return;
-  const ownedSet = new Set(Array.isArray(profile.collectedSkins) ? profile.collectedSkins : []);
+  if (!dom.shopMain) return;
   const pool = unownedShopSkins();
-  const ownedCount = SKIN_TOTAL - pool.length;
   const coins = profile.coins || 0;
   const complete = pool.length === 0;
   if (dom.collectionCoins) dom.collectionCoins.textContent = String(coins);
-  dom.shopSide.innerHTML = `<div class="shop-progress-card shop-count-only">
-    <strong id="shop-owned-count">${ownedCount} / ${SKIN_TOTAL}</strong>
-    <div class="shop-progress"><i style="width:${SKIN_TOTAL ? Math.round(ownedCount / SKIN_TOTAL * 100) : 0}%"></i></div>
-  </div>`;
+  if (dom.shopSide) { dom.shopSide.innerHTML = ''; dom.shopSide.classList.add('hidden'); }
   dom.shopMain.innerHTML = `<div class="shop-chests">${SHOP_CHESTS.map((chest) => {
     const poor = coins < chest.price;
-    return `<button type="button" class="chest-card chest-buy${poor ? ' poor' : ''}${complete ? ' done' : ''}" data-chest="${chest.id}" style="--rc:${chest.css}" ${complete ? 'disabled' : ''} aria-label="${chest.name} — ${chest.price} pièces" title="${chest.name}">
+    return `<button type="button" class="chest-card chest-buy${poor ? ' poor' : ''}${complete ? ' done' : ''}" data-chest="${chest.id}" style="--rc:${chest.css}" ${complete ? 'disabled' : ''} aria-label="${chest.name} — ${chest.price} pièces">
       <span class="chest-art"><img src="${chest.asset}" alt="${chest.name}" draggable="false" /></span>
-      <span class="chest-price">${COIN_ICO}<b>${chest.price}</b></span>
+      <span class="chest-name">${chest.name}</span>
+      <span class="chest-price">${COIN_ICO}<b>${chest.price}</b><small>pièces</small></span>
     </button>`;
-  }).join('')}</div>
-  <div class="shop-sets">${SKIN_SET_KEYS.map((famKey) => {
-    const fam = GEAR_FAMILIES[famKey], rar = GEAR_RARITIES[fam.rarity];
-    const ownN = ITEM_SLOTS.filter((slot) => ownedSet.has(`${slot}:${famKey}`)).length;
-    return `<div class="skin-set${ownN === 3 ? ' complete' : ''}" style="--rc:${rar.color}" title="${fam.label}">
-      <img class="skin-set-art" src="assets/drive/skins/skin-${famKey}-avant.webp" alt="${fam.label}" loading="lazy" draggable="false" />
-      <span class="skin-set-dots" aria-hidden="true">${ITEM_SLOTS.map((slot) => `<i class="${ownedSet.has(`${slot}:${famKey}`) ? 'on' : ''}"></i>`).join('')}</span>
-    </div>`;
   }).join('')}</div>`;
   for (const btn of dom.shopMain.querySelectorAll('.chest-buy')) {
     btn.addEventListener('click', () => {
@@ -5709,7 +5964,7 @@ function renderCollection() {
   const g = gearOfProfile();
   const rar = GEAR_RARITIES[ch.rarity];
   dom.collectionShards.textContent = String(profile.shards);
-  dom.collectionStage.innerHTML = heroSvg(ch.look, g, selectedSpell);
+  dom.collectionStage.innerHTML = heroRealHtml(ch.key, profile.characters.includes(ch.key));
   dom.collectionCharName.textContent = ch.name; dom.collectionCharName.style.color = rar.color;
   dom.collectionCharRarity.textContent = rar.label; dom.collectionCharRarity.style.color = rar.color; dom.collectionCharRarity.style.borderColor = rar.color;
   dom.collectionCharPassive.textContent = ch.passive;
@@ -5842,6 +6097,8 @@ function syncSettingsUI() {
   if (dom.setVolume) { dom.setVolume.value = s.volume; dom.valVolume.textContent = Math.round(s.volume * 100) + ' %'; }
   if (dom.setMute) dom.setMute.checked = !!s.mute;
   if (dom.setMusic) { const mv = s.music != null ? s.music : 0.35; dom.setMusic.value = mv; dom.valMusic.textContent = Math.round(mv * 100) + ' %'; }
+  if (dom.btnDev) dom.btnDev.classList.toggle('dev-on', !!profile.devUnlocked);
+  if (dom.devMsg && profile.devUnlocked) dom.devMsg.textContent = 'Mode développeur actif.';
 }
 
 /* ---------- Fin de partie ---------- */
@@ -5859,6 +6116,7 @@ function endGame(victory, cause) {
   dom.btnFire.classList.remove('pressed');
   dom.reticle.classList.remove('active', 'enemy');
   dom.pulseAlert.classList.remove('show'); dom.mistEdge.classList.remove('outside');
+  if (mistRing.core) { mistRing.core.visible = false; mistRing.glow.visible = false; }
   const time = gameTime, level = player.level, kills = killCount, rank = victory ? 1 : playerRank;
   // Éclats gagnés uniquement en jouant + butin de fin de partie selon l'altitude la plus haute atteinte.
   const shBase = 14, shRank = Math.round((20 - rank) * 2.2), shKills = kills * 5, shLevel = level * 3, shWin = victory ? 40 : 0;
@@ -6520,6 +6778,8 @@ function moveEntityStep(e, dx, dz, dt) {
 
 /* ---------- Effets visuels ---------- */
 function spawnRing(x, y, z, color, fromR, toR, dur = 0.45, opts = {}) {
+  // v256 : un anneau d'effet au sol dure 1 s au maximum, s'efface en fondu puis est retiré de la scène et libéré (updateEffects).
+  dur = Math.min(1, Math.max(0.05, Number(dur) || 0.45));
   const m = new THREE.Mesh(GEO.ringUnit, basic(color, { transparent: true, opacity: opts.opacity ?? 0.85, side: THREE.DoubleSide, depthWrite: false, blending: opts.additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
   m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.scale.setScalar(fromR); m.castShadow = false; m.renderOrder = 2;
   fxGroup.add(m);
@@ -6984,6 +7244,8 @@ function castSpell(caster, tx, tz, aimDir = null) {
   if (!caster || !caster.alive) return;
   const combo = botComboOf(caster);
   caster.fireTimer = getCastInterval(caster);
+  const castCombo = botComboOf(caster);
+  if (caster.isPlayer && castCombo) markSpellUsed(castCombo.key);
   // ---- Direction de tir ----
   let info;
   if (caster.isPlayer) {
@@ -7055,6 +7317,60 @@ function castGroundPoint(caster, info, maxRange) {
   return clampToWalkablePoint(caster.alt, caster.x + info.ux * d, caster.z + info.uz * d, 0);
 }
 
+/* v255 : attaques qui AVANCENT — helpers communs. */
+function spellDir(ux, uz, off = 0) { if (!off) return { ux, uz }; const a = Math.atan2(ux, uz) + off; return { ux: Math.sin(a), uz: Math.cos(a) }; }
+/* Grosse attaque qui avance depuis le lanceur (boule de feu, orbe d'eau) et éclate au premier impact ou en fin de portée.
+   On comprend l'attaque : elle part du personnage, file dans la direction visée, et explose là où elle touche. */
+function spawnHeavyShot(caster, ux, uz, alt, o = {}) {
+  if (!caster || !caster.alive) return null;
+  const isP = caster.isPlayer, col = o.color, sz = o.size || 1, range = o.range || 15;
+  const speed = o.speed || 26;
+  const x = caster.x + ux * 0.8, z = caster.z + uz * 0.8;
+  const y = isP ? (caster.y + (caster.airY || 0) + EYE_H - 0.14) : (caster.y + 1.25);
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(FX_BALL_GEO, mat(o.core != null ? o.core : 0xffb066, { emissive: o.emissive != null ? o.emissive : col, emissiveIntensity: 1.15 })); core.scale.setScalar(1.3 * sz); core.castShadow = false; g.add(core);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.88, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.set(3.4 * sz, 3.4 * sz, 1); g.add(sp);
+  g.position.set(x, y, z); projectilesGroup.add(g);
+  projectiles.push({ kind: 'heavyshot', owner: caster, alt, x, z, y, vx: ux * speed, vz: uz * speed, speed, life: range / speed, radius: 0.58, color: col, sz, comboKey: o.comboKey || 'ff', dmg: o.dmg || 0, power: !!o.power, echo: !!o.echo, blastR: o.blastR || 3, onBurst: o.onBurst || null, mesh: g, t: 0, trailT: 0, hitSet: new Set() });
+  if (isP) {
+    spawnSpellLane(caster, caster.x + ux * range, caster.z + uz * range, alt, col, { mode: 'line', len: range, dur: 0.45 });
+    spawnRing(caster.x, surfaceY(alt, caster.x, caster.z) + 0.14, caster.z, col, 0.5, 1.6 + sz * 0.3, 0.34, { opacity: 0.9, additive: true });
+  }
+  return true;
+}
+/* Vague de brume / vapeur / braise qui part du personnage et avance dans la direction visée jusqu'à sa portée.
+   Origine : anneau au sol du lanceur + couloir ; trajet : dôme et cercles qui glissent ; impact : le cercle du dôme, là où il touche. */
+function spawnAdvCloud(owner, ux, uz, alt, o = {}) {
+  if (!owner || !owner.alive) return null;
+  const rng = o.range || 12, R = o.radius || 3;
+  const sx = owner.x + ux * 0.7, sz = owner.z + uz * 0.7, gy = surfaceY(alt, sx, sz);
+  const g = new THREE.Group(); g.position.set(sx, gy, sz);
+  const col = o.color, col2 = o.color2 || 0xffffff;
+  const domeMat = basic(col, { transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide });
+  const dome = new THREE.Mesh(FX_DOME_GEO, domeMat); dome.scale.set(R, R * 0.55, R); dome.position.y = 0.05; g.add(dome);
+  const ring = new THREE.Mesh(GEO.ringUnit, basic(col2, { transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.09; ring.scale.setScalar(R); g.add(ring);
+  const ring2 = new THREE.Mesh(GEO.ringUnit, basic(col, { transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })); ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.1; ring2.scale.setScalar(R * 0.62); g.add(ring2);
+  const puffs = [];
+  for (let i = 0; i < 6; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? col2 : col, transparent: true, opacity: 0.56, depthWrite: false }));
+    const a = i / 6 * TAU, rr = R * 0.55;
+    sp.position.set(Math.cos(a) * rr, 0.75 + (i % 3) * 0.45, Math.sin(a) * rr); sp.scale.set(R * 1.1, R * 0.9, 1); g.add(sp); puffs.push(sp);
+  }
+  zonesGroup.add(g);
+  const speed = o.speed || 10;
+  const travel = Math.max(0.5, rng - 0.7), travelDur = travel / speed;
+  const z = {
+    kind: 'advcloud', sub: o.sub || 'fe', owner, alt, sx, sz, x: sx, z: sz, ux, uz, r: R, col, col2,
+    t: 0, travelT: 0, travelDur, moving: true, speed, dur: travelDur + (o.linger != null ? o.linger : 1.0),
+    tickT: 0.12, tickEvery: o.tickEvery || 0.5, dmg: o.dmg || 0, blindT: o.blindT || 0, slowMul: o.slowMul || 0, slowT: o.slowT || 0.6,
+    ignite: !!o.ignite, igniteDps: o.igniteDps || 0, spin: o.spin != null ? o.spin : 0.8,
+    mesh: g, domeMat, ring, ring2, puffs
+  };
+  zones.push(z);
+  spawnRing(owner.x, surfaceY(alt, owner.x, owner.z) + 0.14, owner.z, col, 0.6, 1.4 + R * 0.35, 0.4, { opacity: 0.9, additive: o.sub !== 'ffe' });
+  if (owner.isPlayer) spawnSpellLane(owner, owner.x + ux * rng, owner.z + uz * rng, alt, col, { mode: 'corridor', len: rng, width: R * 2, dur: 0.9 });
+  return z;
+}
 /* Applique l'effet d'une des 6 combinaisons. opts.power = tir de Surcharge, opts.echo = second lancer de l'Écho. */
 function castComboEffect(caster, combo, info, opts = {}) {
   const power = !!opts.power, echo = !!opts.echo;
@@ -7065,17 +7381,18 @@ function castComboEffect(caster, combo, info, opts = {}) {
     case 'base': case 'feu': case 'eau': case 'vent': {
       // Niveau 0 : attaque de base neutre ; niveaux 1 à 3 : attaque du 1er élément choisi.
       const dmg = combo.dmg * scale * (power ? 1.5 : 1) * (echo ? 0.8 : 1);
+      if (caster.isPlayer) spawnSpellLane(caster, caster.x + info.ux * (combo.range || 15), caster.z + info.uz * (combo.range || 15), alt, combo.color, { mode: 'line', len: combo.range || 15, dur: 0.4 });
       const baseSpeed = combo.key === 'vent' ? 40 : combo.key === 'eau' ? 32 : 34;
       const speed = v250ProjSpeed(caster, baseSpeed);
       spawnWindBlade(caster, info.ux, info.uz, alt, dmg, power, { range: combo.range, color: combo.color, speed, size: projSizeForCombo(combo), single: true, critBonus: 0, ignite: combo.key === 'feu', vy: directShotVy(caster, info, speed) });
       break;
     }
     case 'ff': {
-      // Boule explosive : bombe (visuel) puis télégraphe 0,8 s au sol puis explosion de zone.
-      let pt = castGroundPoint(caster, info, combo.range);
-      if (echo) pt = clampToWalkablePoint(alt, pt.x - info.uz * 2.0, pt.z + info.ux * 2.0, 0.3);
+      // v255 : boule de feu qui AVANCE depuis le lanceur ; explose au premier impact ou en fin de portée (plus de rond posé au loin).
       const radius = combo.zoneR * (power ? 1.3 : 1) * (echo ? 0.85 : 1);
-      spawnBomb(caster, pt.x, pt.z, alt, { power, dmg: combo.dmg * scale * (power ? 1.7 : 1) * (echo ? 0.8 : 1), radius, size: projSizeForCombo(combo) });
+      const dmg = combo.dmg * scale * (power ? 1.7 : 1) * (echo ? 0.8 : 1);
+      const pow = power, d = spellDir(info.ux, info.uz, echo ? 0.10 : 0);
+      spawnHeavyShot(caster, d.ux, d.uz, alt, { comboKey: 'ff', color: combo.color, core: 0xffb066, emissive: 0xff6a1e, range: combo.range, speed: 26, size: projSizeForCombo(combo), dmg, blastR: radius, power: pow, echo, onBurst: (ow, bx, bz, ba) => bombExplode(ow, bx, bz, ba, radius, dmg, pow, 'ff') });
       break;
     }
     case 'ee': {
@@ -7086,6 +7403,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       const push = (combo.push || 4.4) * (power ? 1.5 : 1) * (geyser ? 1.4 : 1);
       const slowMul = 1 - (combo.slow || 0.4);
       const dmgBase = combo.dmg * scale * (power ? 1.55 : 1);
+      if (caster.isPlayer) spawnSpellLane(caster, caster.x + info.ux * range, caster.z + info.uz * range, alt, combo.color, { mode: 'cone', len: range, width: Math.max(1.8, range * 0.62), dur: 0.55 });
       for (const t of combatants) {
         if (!t.alive || t === caster || t.alt !== alt) continue;
         const dx = t.x - caster.x, dz = t.z - caster.z, d = Math.hypot(dx, dz);
@@ -7111,6 +7429,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
     }
     case 'vv': {
       // Lame de vent : projectile rapide et perforant, critique renforcé.
+      if (caster.isPlayer) spawnSpellLane(caster, caster.x + info.ux * combo.range, caster.z + info.uz * combo.range, alt, combo.color, { mode: 'line', len: combo.range, dur: 0.42 });
       const count = 1 + (power ? 2 : 0) + (echo ? 1 : 0);
       const baseA = Math.atan2(info.ux, info.uz) + (echo ? 0.07 : 0);
       const stepA = power ? 0.10 : 0.09;
@@ -7122,33 +7441,28 @@ function castComboEffect(caster, combo, info, opts = {}) {
       break;
     }
     case 'fe': {
-      // Vapeur brûlante : télégraphe 0,8 s, puis nuage qui brûle, ralentit (Brouillard) et aveugle.
-      let pt = castGroundPoint(caster, info, combo.range);
-      if (echo) pt = clampToWalkablePoint(alt, pt.x - info.uz * 2.0, pt.z + info.ux * 2.0, 0.3);
-      const radius = combo.zoneR * (power ? 1.35 : 1) * (echo ? 0.85 : 1);
-      const c = caster, pow = power;
-      spawnTelegraph(pt.x, pt.z, alt, radius, TELEGRAPH_T, combo.color, caster, () => {
-        if (c && c.alive) createSteamCloud(c, pt.x, pt.z, alt, radius, pow, echo);
+      // v255 : vague de vapeur brûlante qui part du lanceur et avance dans la direction visée ; aveugle et ralentit (Brouillard).
+      const radius = combo.zoneR * (power ? 1.3 : 1) * (echo ? 0.85 : 1);
+      const brouillard = !!(caster.pw && caster.pw.brouillard), d = spellDir(info.ux, info.uz, echo ? 0.12 : 0);
+      spawnAdvCloud(caster, d.ux, d.uz, alt, {
+        sub: 'fe', color: 0xdfeaf0, color2: 0xffffff, range: combo.range, radius,
+        dmg: combo.dmg * scale * (power ? 1.4 : 1) * (echo ? 0.85 : 1), tickEvery: 0.5,
+        speed: 11, linger: 1.1 + (brouillard ? 0.6 : 0) + (power ? 0.4 : 0),
+        blindT: combo.blind + (brouillard ? 0.6 : 0) + (power ? 0.3 : 0), slowMul: brouillard ? 0.75 : 0, slowT: 0.6, spin: 0.6
       });
       break;
     }
     case 'fv': {
-      // Tornade de feu : télégraphe 0,8 s, puis tornade qui avance et brûle sur son passage.
-      const pts = [];
-      const pt = castGroundPoint(caster, info, combo.range);
-      pts.push(pt);
-      if (echo) pts.push(clampToWalkablePoint(alt, pt.x - info.uz * 2.6, pt.z + info.ux * 2.6, 0.3));
+      // v255 : la tornade part du lanceur et avance dans la direction visée (elle ralentit puis s'éteint en fin de portée).
       const tourb = !!(caster.pw && caster.pw.tourbillon);
-      const radius = combo.zoneR * (tourb ? 1.3 : 1) * (power ? 1.3 : 1) * (echo ? 0.8 : 1);
-      for (const p of pts) {
-        const c = caster, pow = power;
-        spawnTelegraph(p.x, p.z, alt, radius, TELEGRAPH_T, combo.color, caster, () => {
-          if (!c || !c.alive) return;
-          let ux = p.x - c.x, uz = p.z - c.z; const dl = Math.hypot(ux, uz);
-          if (dl < 0.3) { ux = info.ux; uz = info.uz; } else { ux /= dl; uz /= dl; }
-          createTornado(c, p.x, p.z, alt, ux, uz, radius, pow, echo);
-        });
+      const radius = combo.zoneR * (tourb ? 1.3 : 1) * (power ? 1.3 : 1) * (echo ? 0.85 : 1);
+      const speed = combo.speed * (tourb ? 1.25 : 1) * (power ? 1.15 : 1);
+      const d = spellDir(info.ux, info.uz, echo ? 0.16 : 0);
+      if (caster.isPlayer) {
+        spawnSpellLane(caster, caster.x + d.ux * combo.range, caster.z + d.uz * combo.range, alt, combo.color, { mode: 'corridor', len: combo.range, width: radius * 1.8, dur: 1.0 });
+        spawnRing(caster.x, surfaceY(alt, caster.x, caster.z) + 0.14, caster.z, combo.color, 0.5, 1.9, 0.38, { opacity: 0.9, additive: true });
       }
+      createTornado(caster, caster.x + d.ux * 0.9, caster.z + d.uz * 0.9, alt, d.ux, d.uz, radius, power, echo, { dur: combo.range / speed + 0.8 });
       break;
     }
     case 'ev': {
@@ -7159,6 +7473,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       const spread = 0.15 * (count - 1) / 2 * (power ? 1.2 : 1) * tight;
       const freezeT = (combo.freeze || 1.1) + (givre ? 0.5 : 0) + (power ? 0.4 : 0);
       const dmgBase = combo.dmg * scale * (power ? 1.4 : 1) * (echo ? 0.75 : 1);
+      if (caster.isPlayer) spawnSpellLane(caster, caster.x + info.ux * combo.range, caster.z + info.uz * combo.range, alt, combo.color, { mode: 'line', len: combo.range, dur: 0.42 });
       for (let i = 0; i < count; i++) {
         const a = yaw0 + (count > 1 ? lerp(-spread, spread, i / (count - 1)) : 0);
         const evSpeed = v250ProjSpeed(caster, 34);
@@ -7168,64 +7483,73 @@ function castComboEffect(caster, combo, info, opts = {}) {
     }
     /* ---------- Refonte session 2 : les 10 combinaisons à 3 éléments ---------- */
     case 'fff': {
-      let pt = castGroundPoint(caster, info, combo.range);
-      if (echo) pt = clampToWalkablePoint(alt, pt.x - info.uz * 2.4, pt.z + info.ux * 2.4, 0.3);
+      // v255 : grosse boule de feu qui avance depuis le lanceur et explose au premier impact (4,4 m).
       const radius = combo.zoneR * (power ? 1.25 : 1) * (echo ? 0.85 : 1);
-      spawnBomb(caster, pt.x, pt.z, alt, { power, dmg: combo.dmg * scale * (power ? 1.6 : 1) * (echo ? 0.8 : 1), radius, color: combo.color, comboKey: 'fff', size: projSizeForCombo(combo) });
+      const dmg = combo.dmg * scale * (power ? 1.6 : 1) * (echo ? 0.8 : 1);
+      const pow = power, d = spellDir(info.ux, info.uz, echo ? 0.10 : 0);
+      spawnHeavyShot(caster, d.ux, d.uz, alt, { comboKey: 'fff', color: combo.color, core: 0xffd0a0, emissive: 0xff3a10, range: combo.range, speed: 24, size: projSizeForCombo(combo) * 1.35, dmg, blastR: radius, power: pow, echo, onBurst: (ow, bx, bz, ba) => bombExplode(ow, bx, bz, ba, radius, dmg, pow, 'fff') });
       break;
     }
     case 'eee': {
-      const pt = castGroundPoint(caster, info, combo.range);
-      const c = caster, pow = power, dmg = combo.dmg * scale * (pow ? 1.5 : 1) * (echo ? 0.85 : 1);
-      spawnTelegraph(pt.x, pt.z, alt, 4.2, TELEGRAPH_T, combo.color, caster, () => {
-        if (!c || !c.alive) return;
-        let ux = pt.x - c.x, uz = pt.z - c.z; const dl = Math.hypot(ux, uz);
-        if (dl < 0.6) { ux = info.ux; uz = info.uz; } else { ux /= dl; uz /= dl; }
-        launchWave(c, ux, uz, alt, { range: combo.range * (pow ? 1.15 : 1), halfW: combo.zoneR, speed: 28, dmg, push: combo.push * (pow ? 1.25 : 1), slow: combo.slow, slowT: combo.slowT, color: combo.color, power: pow });
-      });
+      // v255 : la vague part du lanceur immédiatement et avale le couloir visé.
+      const dmg = combo.dmg * scale * (power ? 1.5 : 1) * (echo ? 0.85 : 1);
+      const d = spellDir(info.ux, info.uz, echo ? 0.14 : 0);
+      const range = combo.range * (power ? 1.15 : 1);
+      if (caster.isPlayer) {
+        spawnSpellLane(caster, caster.x + d.ux * range, caster.z + d.uz * range, alt, combo.color, { mode: 'corridor', len: range, width: combo.zoneR * 1.8, dur: 1.0 });
+        spawnRing(caster.x, surfaceY(alt, caster.x, caster.z) + 0.14, caster.z, combo.color, 0.5, 2.0, 0.4, { opacity: 0.9, additive: true });
+      }
+      launchWave(caster, d.ux, d.uz, alt, { range, halfW: combo.zoneR, speed: 28, dmg, push: combo.push * (power ? 1.25 : 1), slow: combo.slow, slowT: combo.slowT, color: combo.color, power });
       break;
     }
     case 'vvv': {
+      // v255 : le dash part directement du lanceur, dans la direction visée (ou du stick).
       let ux = info.ux, uz = info.uz;
       if (caster.isPlayer) { const mv = getMoveInput(); const ml = Math.hypot(mv.x, mv.z); if (ml > 0.25) { ux = mv.x / ml; uz = mv.z / ml; } }
-      const c = caster, pow = power;
-      const tpt = clampToWalkablePoint(alt, caster.x + ux * 4.2, caster.z + uz * 4.2, 0.4);
-      spawnTelegraph(tpt.x, tpt.z, alt, 2.2, TELEGRAPH_T, combo.color, caster, () => {
-        if (!c || !c.alive || c.alt !== alt) return;
-        stormDashNow(c, ux, uz, alt, combo.dmg * scale * (pow ? 1.45 : 1) * (echo ? 0.85 : 1), combo.range * (pow ? 1.15 : 1), pow);
-      });
+      const range = combo.range * (power ? 1.15 : 1);
+      if (caster.isPlayer) {
+        spawnSpellLane(caster, caster.x + ux * range, caster.z + uz * range, alt, combo.color, { mode: 'dash', len: range, width: 3.6, dur: 0.7 });
+        spawnRing(caster.x, surfaceY(alt, caster.x, caster.z) + 0.14, caster.z, combo.color, 0.5, 2.0, 0.36, { opacity: 0.9, additive: true });
+      }
+      stormDashNow(caster, ux, uz, alt, combo.dmg * scale * (power ? 1.45 : 1) * (echo ? 0.85 : 1), range, power);
       break;
     }
     case 'ffe': {
-      const pt = castGroundPoint(caster, info, combo.range);
-      const c = caster, pow = power;
-      spawnTelegraph(pt.x, pt.z, alt, combo.zoneR, TELEGRAPH_T, combo.color, caster, () => {
-        if (c && c.alive) spawnBraiseCloud(c, pt.x, pt.z, alt, { power: pow, echo, radius: combo.zoneR * (pow ? 1.25 : 1) * (echo ? 0.85 : 1), dmg: combo.dmg, dur: combo.zoneT + (pow ? 0.8 : 0) });
+      // v255 : vague de vapeur brûlante qui part du lanceur et avance ; elle reste un peu sur place (brûlure non cumulable).
+      const radius = combo.zoneR * (power ? 1.25 : 1) * (echo ? 0.85 : 1);
+      const d = spellDir(info.ux, info.uz, echo ? 0.12 : 0);
+      spawnAdvCloud(caster, d.ux, d.uz, alt, {
+        sub: 'ffe', color: 0xffa050, color2: 0xffb066, range: combo.range, radius,
+        dmg: combo.dmg * scale * (power ? 1.45 : 1) * (echo ? 0.85 : 1), tickEvery: 0.5,
+        speed: 10.5, linger: Math.min(2.4, combo.zoneT * 0.55 + (power ? 0.4 : 0)), ignite: true, igniteDps: COMBOS.ffe.dmg * 0.5, spin: 1.2
       });
       break;
     }
     case 'ffv': {
-      const pt = castGroundPoint(caster, info, combo.range);
-      const c = caster, pow = power;
-      let wx = pt.x - caster.x, wz = pt.z - caster.z; const wl = Math.hypot(wx, wz);
-      if (wl < 0.4) { wx = info.ux; wz = info.uz; } else { wx /= wl; wz /= wl; }
-      spawnTelegraph(pt.x, pt.z, alt, combo.zoneR, TELEGRAPH_T, combo.color, caster, () => {
-        if (c && c.alive) spawnFlameSerpent(c, pt.x, pt.z, alt, wx, wz, { power: pow, echo, radius: combo.zoneR * (pow ? 1.2 : 1), dmg: combo.dmg, dur: combo.zoneT + (pow ? 0.6 : 0), speed: combo.speed * (pow ? 1.15 : 1) });
-      });
+      // v255 : le serpent de flamme part du lanceur, avance en serpentant jusqu'à sa portée puis tourne sur place un instant.
+      const radius = combo.zoneR * (power ? 1.2 : 1);
+      const speed = combo.speed * (power ? 1.15 : 1);
+      const d = spellDir(info.ux, info.uz, echo ? 0.16 : 0);
+      if (caster.isPlayer) {
+        spawnSpellLane(caster, caster.x + d.ux * combo.range, caster.z + d.uz * combo.range, alt, combo.color, { mode: 'corridor', len: combo.range, width: radius * 2, dur: 1.0 });
+        spawnRing(caster.x, surfaceY(alt, caster.x, caster.z) + 0.14, caster.z, combo.color, 0.5, 2.0, 0.38, { opacity: 0.9, additive: true });
+      }
+      spawnFlameSerpent(caster, caster.x + d.ux * 0.9, caster.z + d.uz * 0.9, alt, d.ux, d.uz, { power, echo, radius, dmg: combo.dmg * scale * (power ? 1.45 : 1) * (echo ? 0.85 : 1), dur: combo.range / speed + 1.1, maxTravel: combo.range, speed });
       break;
     }
     case 'eef': {
-      const pt = castGroundPoint(caster, info, combo.range);
-      const c = caster, pow = power, radius = combo.zoneR * (pow ? 1.15 : 1);
-      spawnTelegraph(pt.x, pt.z, alt, radius, TELEGRAPH_T, combo.color, caster, () => {
-        if (c && c.alive) geyserErupt(c, pt.x, pt.z, alt, radius, combo.dmg * scale * (pow ? 1.45 : 1) * (echo ? 0.85 : 1), pow, echo);
-      }, 'geyser');
+      // v255 : orbe d'eau qui avance depuis le lanceur et éclate en geyser au premier impact ou en fin de portée.
+      const radius = combo.zoneR * (power ? 1.15 : 1) * (echo ? 0.85 : 1);
+      const dmg = combo.dmg * scale * (power ? 1.45 : 1) * (echo ? 0.85 : 1);
+      const pow = power, ech = echo, d = spellDir(info.ux, info.uz, echo ? 0.10 : 0);
+      spawnHeavyShot(caster, d.ux, d.uz, alt, { comboKey: 'eef', color: combo.color, core: 0x9fe8ff, emissive: 0x2f8bff, range: combo.range, speed: 25, size: projSizeForCombo(combo), dmg, blastR: radius, power: pow, echo: ech, onBurst: (ow, bx, bz, ba) => geyserErupt(ow, bx, bz, ba, radius, dmg, pow, ech) });
       break;
     }
     case 'eev': {
       const count = 5 + (power ? 1 : 0) + (echo ? 1 : 0);
       const yaw0 = Math.atan2(info.ux, info.uz), spread = 0.22 * tight;
       const dmg = combo.dmg * scale * (power ? 1.35 : 1) * (echo ? 0.75 : 1);
+      if (caster.isPlayer) spawnSpellLane(caster, caster.x + info.ux * combo.range, caster.z + info.uz * combo.range, alt, combo.color, { mode: 'line', len: combo.range, dur: 0.45 });
       for (let i = 0; i < count; i++) {
         const a = yaw0 + (count > 1 ? lerp(-spread, spread, i / (count - 1)) : 0);
         const eevSpeed = v250ProjSpeed(caster, 38);
@@ -7236,6 +7560,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
     case 'vvf': {
       const count = 5 + (power ? 1 : 0);
       const yaw0 = Math.atan2(info.ux, info.uz), dmg = combo.dmg * scale * (power ? 1.35 : 1) * (echo ? 0.85 : 1);
+      if (caster.isPlayer) spawnSpellLane(caster, caster.x + info.ux * combo.range, caster.z + info.uz * combo.range, alt, combo.color, { mode: 'line', len: combo.range, dur: 0.45 });
       for (let i = 0; i < count; i++) {
         const c = caster, delay = i * 0.055;
         scheduleUlt(delay, () => {
@@ -7248,18 +7573,24 @@ function castComboEffect(caster, combo, info, opts = {}) {
       break;
     }
     case 'vve': {
-      const pt = castGroundPoint(caster, info, combo.range);
-      const c = caster, pow = power;
-      spawnTelegraph(pt.x, pt.z, alt, combo.zoneR, TELEGRAPH_T, combo.color, caster, () => {
-        if (c && c.alive) spawnMaelstrom(c, pt.x, pt.z, alt, { power: pow, echo, radius: combo.zoneR * (pow ? 1.2 : 1) * (echo ? 0.85 : 1), dmg: combo.dmg, dur: combo.zoneT + (pow ? 0.6 : 0) });
+      // v255 : la brume tourbillonnante est une vague qui part du lanceur et avance dans la direction visée (d'où elle part, où elle va, où elle touche).
+      const radius = combo.zoneR * (power ? 1.2 : 1) * (echo ? 0.85 : 1);
+      const d = spellDir(info.ux, info.uz, echo ? 0.12 : 0);
+      spawnAdvCloud(caster, d.ux, d.uz, alt, {
+        sub: 'vve', color: 0x9fd9ff, color2: 0xffffff, range: combo.range, radius,
+        dmg: combo.dmg * scale * (power ? 1.4 : 1) * (echo ? 0.85 : 1), tickEvery: 0.5,
+        speed: 9.5, linger: 1.3 + (power ? 0.4 : 0), blindT: 0.95, slowMul: 0.72, slowT: 0.75, spin: 3.2
       });
       break;
     }
     case 'fev': {
-      let pt = castGroundPoint(caster, info, combo.range);
-      if (echo) pt = clampToWalkablePoint(alt, pt.x - info.uz * 2.2, pt.z + info.ux * 2.2, 0.3);
+      // v255 : orbe d'éther qui avance depuis le lanceur et éclate au contact (ou en fin de portée), sans télégraphe.
       const radius = combo.zoneR * (power ? 1.2 : 1) * (echo ? 0.85 : 1);
-      spawnEtherOrb(caster, pt.x, pt.z, alt, { radius, dmg: combo.dmg * scale * (power ? 1.5 : 1) * (echo ? 0.8 : 1), push: combo.push * (power ? 1.3 : 1), power, echo, size: projSizeForCombo(combo) });
+      const d = spellDir(info.ux, info.uz, echo ? 0.10 : 0);
+      if (caster.isPlayer) spawnSpellLane(caster, caster.x + d.ux * combo.range, caster.z + d.uz * combo.range, alt, combo.color, { mode: 'line', len: combo.range, dur: 0.45 });
+      const savedFacing = caster.facing; caster.facing = Math.atan2(d.ux, d.uz);
+      spawnEtherOrb(caster, caster.x + d.ux * (combo.range - 0.8), caster.z + d.uz * (combo.range - 0.8), alt, { radius, dmg: combo.dmg * scale * (power ? 1.5 : 1) * (echo ? 0.8 : 1), push: combo.push * (power ? 1.3 : 1), power, echo, size: projSizeForCombo(combo) });
+      caster.facing = savedFacing;
       break;
     }
   }
@@ -7376,25 +7707,29 @@ function spawnFlameSerpent(owner, x, z, alt, ux, uz, o) {
   const jaw = new THREE.Mesh(FX_CONE_GEO, basic(0xffc247, { transparent: true, opacity: 0.85 })); jaw.rotation.x = Math.PI / 2; jaw.scale.set(0.32, 0.7, 0.26); jaw.position.set(0, -0.1, 0.55); head.add(jaw);
   for (const sx of [-0.24, 0.24]) { const eye = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff3a8, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })); eye.position.set(sx, 0.16, 0.34); eye.scale.set(0.34, 0.34, 1); head.add(eye); }
   head.position.set(0, 3.65, 0.12); g.add(head);
+  // v253 : anneau au sol : bord de la zone brûlée par le serpent en mouvement.
+  const ring = new THREE.Mesh(GEO.ringUnit, basic(col, { transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.12; ring.scale.setScalar(o.radius); g.add(ring);
   const sprites = [];
   for (let i = 0; i < 5; i++) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xffc247 : 0xff5a1f, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
     const a = i * 1.3; sp.position.set(Math.cos(a) * o.radius * 0.55, 0.8 + i * 0.55, Math.sin(a) * o.radius * 0.55); sp.scale.set(o.radius * 1.25, o.radius * 1.25, 1); g.add(sp); sprites.push(sp);
   }
   zonesGroup.add(g);
-  zones.push({ kind: 'serpent', owner, alt, baseX: x, baseZ: z, x, z, ux, uz, r: o.radius, t: 0, dur: o.dur, speed: o.speed, phase: 0, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, cone, core, sprites, head, col, tickT: 0.1 });
+  zones.push({ kind: 'serpent', owner, alt, baseX: x, baseZ: z, x, z, ux, uz, r: o.radius, t: 0, dur: o.dur, speed: o.speed, maxTravel: o.maxTravel != null ? o.maxTravel : null, traveled: 0, phase: 0, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, cone, core, ring, sprites, head, col, tickT: 0.1 });
 }
 /* Brume Tourbillonnante : nuage qui aveugle et ralentit les ennemis dedans, dégâts faibles (fuite). */
 function spawnMaelstrom(owner, x, z, alt, o) {
   const gy = surfaceY(alt, x, z);
   const g = new THREE.Group(); g.position.set(x, gy, z);
   const col = COMBOS.vve.color;
-  const domeMat = basic(col, { transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+  const domeMat = basic(col, { transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
   const dome = new THREE.Mesh(FX_DOME_GEO, domeMat); dome.scale.set(o.radius, o.radius * 0.6, o.radius); dome.position.y = 0.05; g.add(dome);
-  const ring = new THREE.Mesh(GEO.ringUnit, basic(0xdff4ff, { transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; ring.scale.setScalar(o.radius); g.add(ring);
+  const ring = new THREE.Mesh(GEO.ringUnit, basic(0xdff4ff, { transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; ring.scale.setScalar(o.radius); g.add(ring);
+  // v253 : second anneau blanc tournant, bord de la Brume Tourbillonnante bien lisible.
+  const ringO = new THREE.Mesh(GEO.ringUnit, basic(0xffffff, { transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })); ringO.rotation.x = -Math.PI / 2; ringO.position.y = 0.07; ringO.scale.setScalar(o.radius * 1.06); g.add(ringO);
   const puffs = [];
   for (let i = 0; i < 8; i++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xbfe6ff : 0xffffff, transparent: true, opacity: 0.36, depthWrite: false }));
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xbfe6ff : 0xffffff, transparent: true, opacity: 0.46, depthWrite: false }));
     const a = i / 8 * TAU, rr = o.radius * 0.6;
     sp.position.set(Math.cos(a) * rr, 0.8 + (i % 3) * 0.5, Math.sin(a) * rr); sp.scale.set(o.radius * 0.95, o.radius * 0.8, 1); g.add(sp); puffs.push(sp);
   }
@@ -7410,7 +7745,7 @@ function spawnMaelstrom(owner, x, z, alt, o) {
     sp.scale.set(0.24, 0.24, 1); sp.position.set(0, 1.2, 0); g.add(sp); swirls.push(sp);
   }
   zonesGroup.add(g);
-  zones.push({ kind: 'vve', owner, alt, x, z, r: o.radius, t: 0, dur: o.dur, tickT: 0.1, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, domeMat, ring, puffs, shadows, swirls, col });
+  zones.push({ kind: 'vve', owner, alt, x, z, r: o.radius, t: 0, dur: o.dur, tickT: 0.1, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, domeMat, ring, ringO, puffs, shadows, swirls, col });
 }
 /* Source Bouillante : geyser qui projette les ennemis en l'air (les interrupt pour un temps). */
 function launchEntity(t, alt, dur, height) {
@@ -7689,19 +8024,50 @@ function updateProjectiles(dt) {
       }
       continue;
     }
-    // Équilibre d'Éther (session 2) : orbe lente ; télégraphe 0,8 s à l'arrivée puis explosion repoussante.
+    // v255 : grosse attaque qui avance (boule de feu ff/fff, orbe d'eau eef) — elle part du lanceur et éclate au premier impact ou en fin de portée.
+    if (pr.kind === 'heavyshot') {
+      pr.t += dt; pr.life -= dt; pr.trailT -= dt;
+      const px0 = pr.x, pz0 = pr.z;
+      pr.x += pr.vx * dt; pr.z += pr.vz * dt;
+      pr.mesh.position.set(pr.x, pr.y, pr.z);
+      if (pr.trailT <= 0) { pr.trailT = 0.045; addBurst(pr.x, pr.y, pr.z, pr.color, 0.5 * pr.sz, 1.3 * pr.sz, 0.24, 0.5); }
+      let boom = pr.life <= 0 || projOutOfBounds(pr.alt, pr.x, pr.z);
+      if (!boom) for (const o of OBSTACLES[pr.alt]) { const h = closestOnSegment2d(px0, pz0, pr.x, pr.z, o.x, o.z); if (h.d < o.r + 0.35) { const oy = surfaceY(pr.alt, o.x, o.z); if (pr.y <= oy + obstacleHeight(o) && pr.y >= oy - 0.4) { boom = true; break; } } }
+      if (!boom) for (const t of combatants) {
+        if (!t.alive || t === pr.owner || t.alt !== pr.alt || pr.hitSet.has(t.id)) continue;
+        const h = closestOnSegment2d(px0, pz0, pr.x, pr.z, t.x, t.z);
+        if (h.d > 0.58 + t.radius) continue;
+        const ty = (t.y || 0) + (t.airY || 0);
+        if (pr.y < ty - 0.4 || pr.y > ty + 3.2) continue;
+        pr.hitSet.add(t.id); boom = true; break;
+      }
+      if (boom) {
+        const { x, z, alt, owner, onBurst } = pr;
+        removeProjectileAt(i);
+        if (owner && owner.alive && onBurst) onBurst(owner, x, z, alt);
+      }
+      continue;
+    }
+    // Équilibre d'Éther (v255) : orbe qui avance ; elle éclate au contact ou en fin de portée, sans télégraphe.
     if (pr.kind === 'etherorb') {
       pr.t += dt; const u = clamp(pr.t / pr.dur, 0, 1);
+      const ox = pr.x, oz = pr.z;
       pr.x = lerp(pr.sx, pr.tx, u); pr.z = lerp(pr.sz, pr.tz, u);
       const gy = surfaceY(pr.alt, pr.x, pr.z);
       pr.y = gy + 1.15 + Math.sin(Math.PI * u) * 0.9;
       pr.mesh.position.set(pr.x, pr.y, pr.z); pr.ring1.rotation.z += dt * 3.2; pr.ring2.rotation.z -= dt * 4.0; if (pr.ring3) pr.ring3.rotation.z += dt * 5.1;
       let stop = u >= 1 || projOutOfBounds(pr.alt, pr.x, pr.z);
+      // v255 : l'orbe d'éther éclate au premier ennemi qu'elle touche (ou en fin de portée).
+      if (!stop) for (const t of combatants) {
+        if (!t.alive || t === pr.owner || t.alt !== pr.alt) continue;
+        const h = closestOnSegment2d(ox, oz, pr.x, pr.z, t.x, t.z);
+        if (h.d <= 0.62 + t.radius) { stop = true; break; }
+      }
       if (!stop) for (const o of OBSTACLES[pr.alt]) { if (dist2d(pr.x, pr.z, o.x, o.z) < o.r + 0.35) { stop = true; break; } }
       if (stop) {
         const { x, z, alt, radius, dmg, push, owner } = pr;
         removeProjectileAt(i);
-        spawnTelegraph(x, z, alt, radius, TELEGRAPH_T, COMBOS.fev.color, owner, () => etherExplode(owner, x, z, alt, radius, dmg, push));
+        if (owner && owner.alive) etherExplode(owner, x, z, alt, radius, dmg, push);
       }
       continue;
     }
@@ -8156,10 +8522,15 @@ const TELE_INNER_MAT = sharedBasicMat(0xffffff, { transparent: true, opacity: 0.
 function spawnTelegraph(x, z, alt, radius, dur, color, owner = null, onDone = null, kind = null) {
   const gy = surfaceY(alt, x, z) + 0.07;
   const g = new THREE.Group(); g.position.set(x, gy, z);
-  const disc = new THREE.Mesh(TELE_CIRCLE_GEO, basic(color, { transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }));
+  const disc = new THREE.Mesh(TELE_CIRCLE_GEO, basic(color, { transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
   disc.rotation.x = -Math.PI / 2; disc.scale.setScalar(radius); g.add(disc);
   const ring = new THREE.Mesh(TELE_RING_GEO, basic(color, { transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; ring.scale.setScalar(radius); g.add(ring);
+  // v253 : liseré blanc extérieur + colonne lumineuse au centre : la zone d'arrivée du sort se voit de loin.
+  const outer = new THREE.Mesh(TELE_RING_GEO, basic(0xffffff, { transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+  outer.rotation.x = -Math.PI / 2; outer.position.y = 0.015; outer.scale.setScalar(radius * 1.12); g.add(outer);
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.18, radius * 0.07), Math.max(0.32, radius * 0.13), 6.5, 10, 1, true), basic(color, { transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  beacon.position.y = 3.25; g.add(beacon);
   const inner = new THREE.Mesh(GEO.ringUnit, basic(color, { transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }));
   inner.rotation.x = -Math.PI / 2; inner.position.y = 0.03; inner.scale.setScalar(radius * 0.2); g.add(inner);
   fxGroup.add(g);
@@ -8183,15 +8554,17 @@ function spawnTelegraph(x, z, alt, radius, dur, color, owner = null, onDone = nu
       steams.push({ sp, bx: Math.cos(a) * rr, bz: Math.sin(a) * rr, ph: i / 6 });
     }
   }
-  telegraphs.push({ t: 0, dur, mesh: g, ring, inner, disc, phase: vrand(TAU), alt, x, z, radius, owner, onDone, color, kind, cracksMat, steams });
+  telegraphs.push({ t: 0, dur, mesh: g, ring, inner, disc, outer, beacon, phase: vrand(TAU), alt, x, z, radius, owner, onDone, color, kind, cracksMat, steams });
 }
 function updateTelegraphs(dt) {
   for (let i = telegraphs.length - 1; i >= 0; i--) {
     const tg = telegraphs[i]; tg.t += dt;
     const u = clamp(tg.t / tg.dur, 0, 1);
     tg.inner.scale.setScalar(tg.radius * (0.2 + 0.8 * u + 0.03 * Math.sin(gameTime * 16 + tg.phase)));
-    tg.disc.material.opacity = 0.11 + 0.17 * u + 0.03 * Math.sin(gameTime * 18 + tg.phase);
-    tg.ring.material.opacity = 0.55 + 0.45 * Math.abs(Math.sin(gameTime * 12 + tg.phase));
+    tg.disc.material.opacity = 0.18 + 0.22 * u + 0.03 * Math.sin(gameTime * 18 + tg.phase);
+    tg.ring.material.opacity = 0.6 + 0.4 * Math.abs(Math.sin(gameTime * 12 + tg.phase));
+    if (tg.outer) tg.outer.material.opacity = 0.4 + 0.3 * Math.abs(Math.sin(gameTime * 6 + tg.phase));
+    if (tg.beacon) tg.beacon.material.opacity = 0.14 + 0.16 * u;
     if (tg.kind === 'geyser') {
       if (tg.cracksMat) tg.cracksMat.opacity = 0.55 + 0.45 * Math.abs(Math.sin(gameTime * 14 + tg.phase));
       for (let k = 0; k < tg.steams.length; k++) {
@@ -8208,6 +8581,69 @@ function updateTelegraphs(dt) {
       if (state !== 'playing') break;
     }
   }
+}
+
+/* v253 : traînée lumineuse de trajectoire au moment du lancer (lanceur → cible, flèche dans le sens du sort).
+   S'ajoute au guide de visée (avant) et au télégraphe/zone d'effet (après) pour que chaque sort soit lisible. */
+const LANE_ARROW_GEO = markShared((() => { const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute([-0.8, 0, 0, 0.8, 0, 0, 0, 1.5, 0], 3)); t.computeVertexNormals(); return t; })());
+const LANE_STRIP_GEO = markShared(new THREE.PlaneGeometry(1, 1));
+const LANE_RING_GEO = markShared(new THREE.RingGeometry(0.88, 1, 40));
+const LANE_DISC_GEO = markShared(new THREE.CircleGeometry(1, 36));
+const LANE_START_GEO = markShared(new THREE.RingGeometry(0.82, 1, 32));
+function spawnSpellLane(caster, tx, tz, alt, color, o = {}) {
+  if (!caster || !caster.isPlayer) return null;
+  const sx = caster.x, sz = caster.z, mode = o.mode || 'zone';
+  let ex = tx, ez = tz;
+  if (mode !== 'zone') {
+    const dl = Math.hypot(tx - sx, tz - sz) || 1, len0 = o.len || 10;
+    ex = sx + (tx - sx) / dl * len0; ez = sz + (tz - sz) / dl * len0;
+  }
+  const dx = ex - sx, dz = ez - sz, len = Math.hypot(dx, dz);
+  if (len < 0.6) return null;
+  const gy = surfaceY(alt, sx, sz) + 0.17, ang = Math.atan2(dx, dz), ux = dx / len, uz = dz / len;
+  const g = new THREE.Group(); g.name = 'spell-lane';
+  const mats = [];
+  const mk = (op) => { const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }); m.userData.baseOp = op; mats.push(m); return m; };
+  const width = o.width || (mode === 'zone' ? 0.85 : 1.5);
+  const strip = new THREE.Mesh(LANE_STRIP_GEO, mk(0.42));
+  strip.rotation.order = 'YXZ'; strip.rotation.y = ang; strip.rotation.x = Math.PI / 2;
+  strip.position.set((sx + ex) / 2, gy, (sz + ez) / 2); strip.scale.set(width, len, 1); strip.renderOrder = 11; g.add(strip);
+  if (mode === 'cone' || mode === 'corridor' || mode === 'dash') {
+    const px = Math.cos(ang), pz = -Math.sin(ang);
+    for (const sgn of [-1, 1]) {
+      const rail = new THREE.Mesh(LANE_STRIP_GEO, mk(0.9));
+      rail.rotation.order = 'YXZ'; rail.rotation.y = ang; rail.rotation.x = Math.PI / 2;
+      rail.position.set((sx + ex) / 2 + px * sgn * width * 0.5, gy + 0.02, (sz + ez) / 2 + pz * sgn * width * 0.5);
+      rail.scale.set(0.09, len, 1); rail.renderOrder = 12; g.add(rail);
+    }
+  }
+  const path = [{ x: sx, z: sz }, { x: ex, z: ez }];
+  if (mode === 'zone' && o.radius) {
+    const tgy = surfaceY(alt, ex, ez) + 0.17;
+    const ring = new THREE.Mesh(LANE_RING_GEO, mk(0.95)); ring.rotation.x = -Math.PI / 2; ring.position.set(ex, tgy + 0.03, ez); ring.scale.setScalar(o.radius); ring.renderOrder = 13; g.add(ring);
+    const fill = new THREE.Mesh(LANE_DISC_GEO, mk(0.18)); fill.rotation.x = -Math.PI / 2; fill.position.set(ex, tgy + 0.01, ez); fill.scale.setScalar(o.radius); fill.renderOrder = 12; g.add(fill);
+    if (o.travel && o.travel.len > 0.5) {
+      const tdx = o.travel.ux, tdz = o.travel.uz, tl = o.travel.len, tang = Math.atan2(tdx, tdz);
+      const tStrip = new THREE.Mesh(LANE_STRIP_GEO, mk(0.34));
+      tStrip.rotation.order = 'YXZ'; tStrip.rotation.y = tang; tStrip.rotation.x = Math.PI / 2;
+      tStrip.position.set(ex + tdx * tl / 2, tgy + 0.015, ez + tdz * tl / 2); tStrip.scale.set((o.radius || 2) * 1.3, tl, 1); tStrip.renderOrder = 11; g.add(tStrip);
+      const tHead = new THREE.Mesh(LANE_ARROW_GEO, mk(0.88)); tHead.rotation.order = 'YXZ'; tHead.rotation.y = tang; tHead.rotation.x = Math.PI / 2;
+      tHead.position.set(ex + tdx * tl - tdx * 0.6, tgy + 0.04, ez + tdz * tl - tdz * 0.6); tHead.scale.setScalar(1.3); tHead.renderOrder = 13; g.add(tHead);
+      path.push({ x: ex + tdx * tl, z: ez + tdz * tl });
+    }
+  }
+  const head = new THREE.Mesh(LANE_ARROW_GEO, mk(0.95)); head.rotation.order = 'YXZ'; head.rotation.y = ang; head.rotation.x = Math.PI / 2;
+  head.position.set(ex - ux * 0.62, gy + 0.04, ez - uz * 0.62); head.scale.setScalar(mode === 'zone' ? 1.0 : 1.25); head.renderOrder = 14; g.add(head);
+  const oR = new THREE.Mesh(LANE_START_GEO, mk(0.85)); oR.rotation.x = -Math.PI / 2; oR.position.set(sx, gy + 0.01, sz); oR.scale.setScalar(1.15); oR.renderOrder = 13; g.add(oR);
+  const chevrons = [];
+  for (let i = 0; i < 4; i++) {
+    const cm = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
+    const c = new THREE.Mesh(LANE_ARROW_GEO, cm); c.rotation.order = 'YXZ'; c.rotation.x = Math.PI / 2; c.scale.setScalar(0.72); c.renderOrder = 14; c.visible = false; g.add(c);
+    chevrons.push({ mesh: c });
+  }
+  zonesGroup.add(g);
+  zones.push({ kind: 'lane', t: 0, dur: o.dur || 0.95, group: g, mats, chevrons, path, gy });
+  return { len: +len.toFixed(2), mode, target: { x: +ex.toFixed(2), z: +ez.toFixed(2) } };
 }
 
 /* ---------- Explosion de la Boule explosive ---------- */
@@ -8243,45 +8679,70 @@ function bombExplode(caster, x, z, alt, radius, dmg, power, comboKey = 'ff') {
 function createSteamCloud(owner, x, z, alt, radius, power, echo) {
   const gy = surfaceY(alt, x, z);
   const g = new THREE.Group(); g.position.set(x, gy, z);
-  const domeMat = basic(COMBOS.fe.color, { transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+  const domeMat = basic(COMBOS.fe.color, { transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
   const dome = new THREE.Mesh(FX_DOME_GEO, domeMat); dome.scale.set(radius, radius * 0.55, radius); dome.position.y = 0.05; g.add(dome);
+  // v253 : bordure nette de la zone (double anneau blanc/coloré) pour voir exactement où la vapeur attaque.
+  const ring = new THREE.Mesh(GEO.ringUnit, basic(0xffffff, { transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.09; ring.scale.setScalar(radius); g.add(ring);
+  const ring2 = new THREE.Mesh(GEO.ringUnit, basic(COMBOS.fe.color, { transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })); ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.1; ring2.scale.setScalar(radius * 0.62); g.add(ring2);
   const puffs = [];
   for (let i = 0; i < 6; i++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xffffff : 0xdfeaf0, transparent: true, opacity: 0.34, depthWrite: false }));
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xffffff : 0xdfeaf0, transparent: true, opacity: 0.46, depthWrite: false }));
     const a = i / 6 * TAU, rr = radius * 0.55;
     sp.position.set(Math.cos(a) * rr, 0.75 + (i % 3) * 0.45, Math.sin(a) * rr); sp.scale.set(radius * 1.1, radius * 0.9, 1); g.add(sp); puffs.push(sp);
   }
   zonesGroup.add(g);
   const brouillard = !!(owner.pw && owner.pw.brouillard);
   const dur = (COMBOS.fe.zoneT + (brouillard ? 1.0 : 0) + (power ? 0.6 : 0)) * (echo ? 0.85 : 1);
-  zones.push({ kind: 'steam', owner, alt, x, z, r: radius, t: 0, dur, tickT: 0.12, blindT: 0, blindDur: COMBOS.fe.blind + (brouillard ? 0.6 : 0) + (power ? 0.3 : 0), slow: brouillard, power, echo, mesh: g, domeMat, puffs });
+  zones.push({ kind: 'steam', owner, alt, x, z, r: radius, t: 0, dur, tickT: 0.12, blindT: 0, blindDur: COMBOS.fe.blind + (brouillard ? 0.6 : 0) + (power ? 0.3 : 0), slow: brouillard, power, echo, mesh: g, domeMat, ring, ring2, puffs });
 }
 
 /* ---------- Tornade de feu ---------- */
-function createTornado(owner, x, z, alt, ux, uz, radius, power, echo) {
+function createTornado(owner, x, z, alt, ux, uz, radius, power, echo, opts = {}) {
   const gy = surfaceY(alt, x, z);
   const g = new THREE.Group(); g.position.set(x, gy, z);
   const col = COMBOS.fv.color;
-  const cone = new THREE.Mesh(FX_CONE_GEO, basic(col, { transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  const cone = new THREE.Mesh(FX_CONE_GEO, basic(col, { transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
   cone.scale.set(radius * 0.85, 3.4, radius * 0.85); cone.position.y = 1.7; g.add(cone);
-  const core = new THREE.Mesh(FX_CONE_GEO, basic(0xffe2a8, { transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  const core = new THREE.Mesh(FX_CONE_GEO, basic(0xffe2a8, { transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
   core.scale.set(radius * 0.4, 2.6, radius * 0.4); core.position.y = 1.3; g.add(core);
+  // v253 : anneaux au sol (bord de la zone de brûlure de la tornade).
+  const ring = new THREE.Mesh(GEO.ringUnit, basic(col, { transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.12; ring.scale.setScalar(radius); g.add(ring);
+  const ring2 = new THREE.Mesh(GEO.ringUnit, basic(0xffffff, { transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })); ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.13; ring2.scale.setScalar(radius * 0.66); g.add(ring2);
   const sprites = [];
   for (let i = 0; i < 4; i++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xffd27a : col, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xffd27a : col, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
     const a = i * 1.7; sp.position.set(Math.cos(a) * radius * 0.5, 0.7 + i * 0.6, Math.sin(a) * radius * 0.5); sp.scale.set(radius * 1.2, radius * 1.2, 1); g.add(sp); sprites.push(sp);
   }
   zonesGroup.add(g);
   const tourb = !!(owner.pw && owner.pw.tourbillon);
-  const dur = (COMBOS.fv.zoneT + (tourb ? 0.8 : 0) + (power ? 0.5 : 0)) * (echo ? 0.85 : 1);
+  const dur = opts.dur != null ? opts.dur : (COMBOS.fv.zoneT + (tourb ? 0.8 : 0) + (power ? 0.5 : 0)) * (echo ? 0.85 : 1);
   const speed = COMBOS.fv.speed * (tourb ? 1.25 : 1) * (power ? 1.15 : 1);
-  zones.push({ kind: 'tornado', owner, alt, x, z, ux, uz, r: radius, t: 0, dur, speed, tickT: 0.1, power, echo, mesh: g, cone, core, sprites, col });
+  zones.push({ kind: 'tornado', owner, alt, x, z, ux, uz, r: radius, t: 0, dur, speed, tickT: 0.1, power, echo, mesh: g, cone, core, ring, ring2, sprites, col });
 }
 
 /* ---------- Mise à jour des zones (vapeur, tornade, effets visuels) ---------- */
 function updateZones(dt) {
   for (let i = zones.length - 1; i >= 0; i--) {
     const z = zones[i];
+    // v253 : traînée de trajectoire d'un sort (flèches animées du lanceur vers la cible).
+    if (z.kind === 'lane') {
+      z.t += dt; const u = clamp(z.t / z.dur, 0, 1), fade = Math.min(1, (1 - u) * 1.8);
+      for (const m of z.mats) m.opacity = m.userData.baseOp * fade;
+      let total = 0; for (let k = 1; k < z.path.length; k++) total += Math.hypot(z.path[k].x - z.path[k - 1].x, z.path[k].z - z.path[k - 1].z);
+      for (let i = 0; i < z.chevrons.length; i++) {
+        const ch = z.chevrons[i].mesh, ph = (u * 1.25 + i / z.chevrons.length) % 1; let d = ph * total, a = z.path[0], b = z.path[1], sl = 1;
+        for (let seg = 0; seg < z.path.length - 1; seg++) {
+          a = z.path[seg]; b = z.path[seg + 1]; sl = Math.hypot(b.x - a.x, b.z - a.z);
+          if (d <= sl || seg === z.path.length - 2) break; d -= sl;
+        }
+        const f = sl > 0.001 ? clamp(d / sl, 0, 1) : 0;
+        ch.visible = ph > 0.06 && ph < 0.94;
+        ch.position.set(a.x + (b.x - a.x) * f, z.gy + 0.045, a.z + (b.z - a.z) * f); ch.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+        ch.material.opacity = (0.25 + 0.75 * Math.sin(Math.PI * ph)) * fade;
+      }
+      if (z.t >= z.dur) { zonesGroup.remove(z.group); disposeObject3D(z.group); zones.splice(i, 1); }
+      continue;
+    }
     // Vague 243 : gouttes, éclats de glace et feuilles (petits objets projetés puis retombés).
     if (z.kind === 'drops') {
       z.t += dt; const grav = z.grav || 7.5;
@@ -8322,12 +8783,59 @@ function updateZones(dt) {
     }
     z.t += dt;
     const owner = z.owner;
+    // v255 : vague de brume / vapeur / braise qui avance depuis le lanceur (dôme + cercles = zone d'impact qui glisse).
+    if (z.kind === 'advcloud') {
+      const fadeIn = clamp(z.t / 0.22, 0, 1), fadeOut = clamp((z.dur - z.t) / 0.45, 0, 1), fade = Math.min(fadeIn, fadeOut);
+      if (z.moving) {
+        const step = z.speed * dt;
+        z.travelT += dt;
+        const nx = z.x + z.ux * step, nz = z.z + z.uz * step;
+        let blocked = z.travelT >= z.travelDur || projOutOfBounds(z.alt, nx, nz);
+        if (!blocked) for (const o of OBSTACLES[z.alt]) { if (dist2d(nx, nz, o.x, o.z) < o.r + z.r * 0.4) { blocked = true; break; } }
+        if (blocked) { z.moving = false; z.dur = Math.min(z.dur, z.t + 0.9); }
+        else { z.x = nx; z.z = nz; }
+      }
+      const gy = surfaceY(z.alt, z.x, z.z);
+      z.mesh.position.set(z.x, gy, z.z);
+      z.domeMat.opacity = 0.36 * fade;
+      z.ring.material.opacity = 0.9 * fade * (0.85 + 0.15 * Math.sin(gameTime * 6));
+      z.ring2.material.opacity = 0.75 * fade * (0.8 + 0.2 * Math.sin(gameTime * 7 + 1));
+      z.ring2.rotation.z -= dt * 1.1;
+      for (const s of z.puffs) s.material.opacity = 0.56 * fade;
+      z.mesh.rotation.y += dt * z.spin;
+      z.tickT -= dt;
+      if (z.tickT <= 0) {
+        z.tickT = z.tickEvery;
+        const doBlind = z.blindT > 0 && z.t > 0.12;
+        for (const t of combatants) {
+          if (!t.alive || t.alt !== z.alt || t === z.owner) continue;
+          if (dist2d(t.x, t.z, z.x, z.z) > z.r + t.radius * 0.3) continue;
+          if (!hasLineOfSight(z.alt, z.x, z.z, t.x, t.z)) continue;
+          if (z.sub === 'ffe') {
+            if (t.braiseSrc && t.braiseSrc !== z && t.braiseUntil > gameTime) continue;
+            t.braiseSrc = z; t.braiseUntil = gameTime + 0.65;
+          }
+          const dealt = hitWithEffects(z.owner, t, z.dmg, { kind: z.sub === 'ffe' ? 'vapeur' : z.sub === 'vve' ? 'brume' : 'vapeur', canCrit: false });
+          if (dealt > 0 && t.alive) {
+            if (z.ignite) applyIgnite(t, z.owner, z.igniteDps * powerScale(z.owner) * (z.owner.isPlayer ? 1 : 0.6), 1.2);
+            if (doBlind) applyBlind(t, z.blindT, z.owner);
+            if (z.slowMul > 0) slowEntity(t, z.slowT, z.slowMul);
+          }
+          if (state !== 'playing') return;
+        }
+        spawnRing(z.x, surfaceY(z.alt, z.x, z.z) + 0.1, z.z, z.col, z.r * 0.55, z.r * 1.02, 0.4, { opacity: 0.5, additive: z.sub !== 'ffe' });
+      }
+      if (z.t >= z.dur) { disposeObject3D(z.mesh); if (z.mesh.parent) z.mesh.parent.remove(z.mesh); zones.splice(i, 1); }
+      continue;
+    }
     if (z.kind === 'steam') {
       const fadeIn = clamp(z.t / 0.3, 0, 1);
       const fadeOut = clamp((z.dur - z.t) / 0.5, 0, 1);
       const fade = Math.min(fadeIn, fadeOut);
-      z.domeMat.opacity = 0.2 * fade;
-      for (const s of z.puffs) s.material.opacity = 0.34 * fade;
+      z.domeMat.opacity = 0.3 * fade;
+      for (const s of z.puffs) s.material.opacity = 0.46 * fade;
+      if (z.ring) { z.ring.material.opacity = (0.68 + 0.25 * Math.sin(gameTime * 5)) * fade; z.ring.rotation.z += dt * 0.5; }
+      if (z.ring2) { z.ring2.material.opacity = (0.55 + 0.25 * Math.sin(gameTime * 6 + 1)) * fade; z.ring2.rotation.z -= dt * 0.9; z.ring2.scale.setScalar(z.r * (0.55 + 0.07 * Math.sin(gameTime * 3))); }
       z.mesh.rotation.y += dt * 0.6;
       z.blindT -= dt;
       z.tickT -= dt;
@@ -8346,15 +8854,17 @@ function updateZones(dt) {
           }
           if (state !== 'playing') return;
         }
-        spawnRing(z.x, surfaceY(z.alt, z.x, z.z) + 0.1, z.z, COMBOS.fe.color, z.r * 0.4, z.r, 0.4, { opacity: 0.35 });
+        spawnRing(z.x, surfaceY(z.alt, z.x, z.z) + 0.1, z.z, COMBOS.fe.color, z.r * 0.5, z.r * 1.04, 0.42, { opacity: 0.6 });
       }
       if (z.t >= z.dur) { disposeObject3D(z.mesh); if (z.mesh.parent) z.mesh.parent.remove(z.mesh); zones.splice(i, 1); }
       continue;
     }
     if (z.kind === 'tornado') {
       const fade = Math.min(clamp(z.t / 0.2, 0, 1), clamp((z.dur - z.t) / 0.35, 0, 1));
-      z.cone.material.opacity = 0.5 * fade; z.core.material.opacity = 0.45 * fade;
-      for (const s of z.sprites) s.material.opacity = 0.5 * fade;
+      z.cone.material.opacity = 0.62 * fade; z.core.material.opacity = 0.55 * fade;
+      for (const s of z.sprites) s.material.opacity = 0.6 * fade;
+      if (z.ring) { z.ring.material.opacity = 0.85 * fade; z.ring.rotation.z -= dt * 1.6; }
+      if (z.ring2) { z.ring2.material.opacity = 0.6 * fade; z.ring2.rotation.z += dt * 2.4; }
       if (z.speed > 0 && z.ux !== 0 || z.uz !== 0) {
         const nx = z.x + z.ux * z.speed * dt, nz = z.z + z.uz * z.speed * dt;
         if (projOutOfBounds(z.alt, nx, nz) || !hasLineOfSight(z.alt, z.x, z.z, nx, nz)) { z.ux = 0; z.uz = 0; z.dur = Math.min(z.dur, z.t + 0.35); }
@@ -8429,9 +8939,10 @@ function updateZones(dt) {
     }
     if (z.kind === 'braise' || z.kind === 'vve') {
       const fade = Math.min(clamp(z.t / 0.3, 0, 1), clamp((z.dur - z.t) / 0.5, 0, 1));
-      z.domeMat.opacity = (z.kind === 'braise' ? 0.24 : 0.22) * fade;
-      if (z.ring) z.ring.material.opacity = 0.7 * fade;
-      for (const s of z.puffs) s.material.opacity = (z.kind === 'braise' ? 0.42 : 0.36) * fade;
+      z.domeMat.opacity = (z.kind === 'braise' ? 0.32 : 0.32) * fade;
+      if (z.ring) z.ring.material.opacity = 0.88 * fade * (0.82 + 0.18 * Math.sin(gameTime * 5));
+      if (z.ringO) { z.ringO.material.opacity = 0.62 * fade * (0.75 + 0.25 * Math.sin(gameTime * 6 + 1)); z.ringO.rotation.z -= dt * 0.7; }
+      for (const s of z.puffs) s.material.opacity = (z.kind === 'braise' ? 0.48 : 0.46) * fade;
       z.mesh.rotation.y += dt * (z.kind === 'braise' ? 1.2 : 3.4);
       // Vague 243 : braises en spirale (Nuage de Braise) ; silhouettes floues + gouttelettes en spirale (Brume Tourbillonnante).
       if (z.kind === 'braise' && z.embers) {
@@ -8483,7 +8994,10 @@ function updateZones(dt) {
       const fade = Math.min(clamp(z.t / 0.2, 0, 1), clamp((z.dur - z.t) / 0.35, 0, 1));
       z.cone.material.opacity = 0.62 * fade; z.core.material.opacity = 0.55 * fade;
       for (const s of z.sprites) s.material.opacity = 0.6 * fade;
-      const nx = z.baseX + z.ux * z.speed * dt, nz = z.baseZ + z.uz * z.speed * dt;
+      // v255 : le serpent avance jusqu'à sa portée (maxTravel), puis tourne sur place jusqu'à la fin de sa durée.
+      const adv = z.maxTravel != null ? Math.min(z.speed * dt, Math.max(0, z.maxTravel - (z.traveled || 0))) : z.speed * dt;
+      z.traveled = (z.traveled || 0) + adv;
+      const nx = z.baseX + z.ux * adv, nz = z.baseZ + z.uz * adv;
       z.baseX = nx; z.baseZ = nz;
       if (projOutOfBounds(z.alt, nx, nz)) z.dur = Math.min(z.dur, z.t);
       z.phase += dt * 4.4;
@@ -8943,7 +9457,7 @@ const camState = { yaw: Math.PI, pitch: 0, bobT: 0, recoil: 0, recoilVel: 0, loo
 const TOP_PITCH_DEG = 58;
 const TOP_PITCH = TOP_PITCH_DEG * Math.PI / 180;
 const TOP_DIST = 21.5, TOP_FOV = 50;
-const input = { keys: new Set(), fire: false, autoFire: false, firePending: false, power: false, powerPending: false, joyX: 0, joyY: 0, joyId: null, simX: 0, simZ: 0, jump: false, locked: false, aiming: false,
+const input = { keys: new Set(), fire: false, autoFire: false, firePending: false, power: false, powerPending: false, joyX: 0, joyY: 0, joyId: null, simX: 0, simZ: 0, locked: false, aiming: false,
   mouseNdc: new THREE.Vector2(0, -0.12), mousePx: { x: innerWidth * 0.5, y: innerHeight * 0.34 }, mouseRawPx: { x: innerWidth * 0.5, y: innerHeight * 0.34 }, aimJoyX: 0, aimJoyY: 0, aimFiring: false, aimJoyId: null };
 const tmpVec = new THREE.Vector3();
 const aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -9427,11 +9941,7 @@ function updatePlayer(dt) {
     p.tempShieldT -= dt;
     if (p.tempShieldT <= 0) { p.tempShieldT = 0; p.shield = Math.max(0, p.shield - (p.tempShield || 0)); p.tempShield = 0; showToast('Bouclier temporaire dissipé.', 'info'); }
   }
-  // Saut (Espace / bouton SAUT) : petite impulsion verticale, physique simple.
-  if (input.jump) {
-    if (p.grounded) { p.jumpV = 7.4; p.grounded = false; sfx('jump'); tutComplete('dash'); }
-    input.jump = false;
-  }
+  // v253 : plus de saut (bouton et commandes retirés). La physique verticale reste pour les projections de sorts (géyser).
   if (!p.grounded || p.airY > 0) {
     p.jumpV -= 25 * dt; p.airY = (p.airY || 0) + p.jumpV * dt;
     if (p.airY <= 0) { p.airY = 0; p.jumpV = 0; p.grounded = true; }
@@ -9522,7 +10032,23 @@ function updateMist(dt) {
     sfx('mist');
   }
   if (mist.t < 1) { mist.t = Math.min(1, mist.t + dt / mist.dur); mist.current = lerp(mist.from, mist.to, easeInOut(mist.t)); }
-  if (fogWall) { fogWall.scale.set(Math.max(0.05, mist.current), 1, Math.max(0.05, mist.current)); fogPoints.scale.set(Math.max(0.05, mist.current), 1, Math.max(0.05, mist.current)); fogWall.rotation.y += dt * 0.05; fogPoints.rotation.y -= dt * 0.035; }
+  if (fogWall) {
+    const R = Math.max(0.05, mist.current), ub = underState.blend || 0;
+    // v256 : plus de bande blanche au sol sous l'arène. Le mur vertical garde une opacité très faible (0,035 max),
+    // depthWrite coupé, et s'efface presque entièrement quand il passe entre la caméra et le joueur ou sous l'arène.
+    const crossing = state === 'playing' && !!player && segCrossesCircle(camera.position.x, camera.position.z, player.x, player.z, R);
+    mist.wallFade = (mist.wallFade || 0) + (((crossing || ub > 0.02) ? 1 : 0) - (mist.wallFade || 0)) * (1 - Math.exp(-dt * 8));
+    const wf = Math.max(mist.wallFade || 0, ub);
+    fogWall.scale.set(R, 1, R);
+    fogWall.position.y = 8.5;
+    fogWall.material.opacity = lerp(0.035, 0.006, wf);
+    const wall2 = fogWall.children[0]; if (wall2 && wall2.material) wall2.material.opacity = lerp(0.016, 0.003, wf);
+    fogPoints.scale.set(R, 1, R);
+    fogPoints.material.opacity = 0.2 * (1 - ub) * (1 - 0.85 * (mist.wallFade || 0));
+    fogPoints.visible = fogPoints.material.opacity > 0.012;
+    fogWall.rotation.y += dt * 0.05; fogPoints.rotation.y -= dt * 0.035;
+  }
+  updateMistRing(Math.max(0.05, mist.current));
   mistTickT -= dt;
   if (mistTickT <= 0) {
     mistTickT += 0.5;
@@ -9684,10 +10210,16 @@ function botThink(b, ai) {
     const onPlayer = countBotsOnPlayer(b);
     const cap = PLAYER_TARGET_CAP[b.alt] || 1;
     if (onPlayer >= cap) near = nearBot; // plafond atteint : seulement un autre bot s'il est visible
-    else if (nearBot && grandom() < 0.62) near = nearBot; // les bots préfèrent se battre entre eux
+    else if (onPlayer === 0) near = grandom() < 0.6 ? nearPlayer : (nearBot || nearPlayer); // v255 : au moins 1 bot sur le joueur presque tout le temps
+    else if (nearBot && grandom() < 0.82) near = nearBot; // v255 : les autres préfèrent nettement se battre entre eux
     else near = nearPlayer;
   }
   if (!target && near) target = near;
+  // v255 : s'il n'y a aucun bot sur le joueur à cet étage, un bot qui voit le joueur peut le prendre pour cible (jamais plus que le plafond).
+  if (nearPlayer && gameTime >= SPAWN_GRACE && !b._dummy && countBotsOnPlayer(b) < (PLAYER_TARGET_CAP[b.alt] || 1) && !(target && target.isPlayer)) {
+    if (!target) target = nearPlayer;
+    else if (grandom() < (countBotsOnPlayer(b) === 0 ? 0.24 : 0.06)) target = nearPlayer;
+  }
   // v197 : une ouverture du coffre en cours au sommet attire les bots sur l'ouvreur (sans dépasser le plafond de bots sur le joueur).
   if (b.alt === 2 && !CHEST.opened && (CHEST.prog || 0) > 0.04 && CHEST.owner != null && CHEST.owner !== b.id) {
     const ow = getEntityById(CHEST.owner);
@@ -9704,6 +10236,21 @@ function botThink(b, ai) {
       // Mémoire courte : on cherche au dernier endroit connu, puis on abandonne (1,2 s pour le joueur).
       target = near || null;
     }
+  }
+  // v255 : plafond strict — jamais plus de 1 (alt. 0) ou 2 (alt. 1/2) bot qui cible le joueur, même après riposte, coffre ou mémoire.
+  // Les autres bots visent un autre bot visible (le reste se bat entre eux) au lieu de s'entasser sur le joueur.
+  if (target && target.isPlayer && countBotsOnPlayer(b) >= (PLAYER_TARGET_CAP[b.alt] || 1)) target = null;
+  if (!target) {
+    let rival = nearBot && nearBot.alive && nearBot.alt === b.alt ? nearBot : null;
+    if (!rival || !botCanSee(b, rival)) {
+      rival = null; let bestD = botSightOf(b) * 1.4;
+      for (const t of combatants) {
+        if (!t.alive || t === b || t.alt !== b.alt || t.isPlayer || t._dummy) continue;
+        const d = dist2d(b.x, b.z, t.x, t.z);
+        if (d < bestD && botCanSee(b, t)) { bestD = d; rival = t; }
+      }
+    }
+    if (rival) target = rival;
   }
   ai.targetId = target ? target.id : null;
   const targetVisible = target ? botCanSee(b, target) : false;
@@ -9961,12 +10508,7 @@ function botMoveAndCast(b, dt) {
     if (td > 0.001) { const step = Math.min(td, trackSpeed * dt); ai.trackX += (tdx / td) * step; ai.trackZ += (tdz / td) * step; }
   } else { ai.trackX = null; ai.trackZ = null; }
   if (ai.reactT > 0) ai.reactT = Math.max(0, ai.reactT - dt);
-  // Saut : les bots sautent parfois pour esquiver ou pendant une ruée.
-  if ((b.hopY || 0) <= 0 && (b.dashT > 0 || ai.goal === 'hunt' || ai.goal === 'flee' || ai.goal === 'ramp') && grandom() < dt * 0.5) { b.jumpV = 5.4; }
-  if ((b.jumpV || 0) !== 0 || (b.hopY || 0) > 0) {
-    b.jumpV = (b.jumpV || 0) - 22 * dt; b.hopY = (b.hopY || 0) + b.jumpV * dt;
-    if (b.hopY <= 0) { b.hopY = 0; b.jumpV = 0; }
-  }
+  // v253 : les bots ne sautent plus non plus.
 
   if (b.onRamp) {
     // Sur une rampe : les bots la remontent toujours (jamais de descente accidentelle depuis le haut).
@@ -10085,6 +10627,11 @@ function botMoveAndCast(b, dt) {
       const minR = LEVEL_INNER[1] + 1.35;
       if (rr < minR) { const w = ((minR - rr) / 1.35) * 2.2; vx += (b.x / rr) * w; vz += (b.z / rr) * w; }
     }
+    // v255 : un bot qui ne cible pas le joueur ne reste pas collé à lui (le joueur n'est jamais encerclé).
+    if (player && player.alive && b.alt === player.alt && ai.targetId !== player.id) {
+      const px = b.x - player.x, pz = b.z - player.z, pd = Math.hypot(px, pz);
+      if (pd < 4.4 && pd > 0.001) { const w = ((4.4 - pd) / 4.4) * 2.4; vx += (px / pd) * w; vz += (pz / pd) * w; }
+    }
     const vl = Math.hypot(vx, vz);
     if (vl > 0.05) {
       vx /= Math.max(1, vl); vz /= Math.max(1, vl);
@@ -10122,6 +10669,22 @@ function botMoveAndCast(b, dt) {
       b.facing = Math.atan2(tx - b.x, tz - b.z);
       castSpell(b, tx, tz);
     }
+  }
+}
+
+/* v255 : contrôle final du plafond — 1 bot max sur le joueur à l'altitude 0, 2 aux altitudes 1 et 2.
+   Les bots les plus proches du joueur gardent leur cible ; les autres la lâchent (et repartent sur un autre bot). */
+function enforcePlayerTargetCap() {
+  if (!player || !player.alive || !Array.isArray(bots)) return;
+  const onP = bots.filter((b) => b && b.alive && !b._dummy && b.ai && b.ai.targetId === player.id);
+  if (!onP.length) return;
+  onP.sort((a, b) => dist2d(a.x, a.z, player.x, player.z) - dist2d(b.x, b.z, player.x, player.z));
+  const counts = [0, 0, 0];
+  for (const b of onP) {
+    const k = clamp(b.alt | 0, 0, 2), cap = PLAYER_TARGET_CAP[k] || 1;
+    if (counts[k] >= cap) {
+      b.ai.targetId = null; b.ai.lastTargetId = null; b.ai.think = 0; b.ai.trackX = null; b.ai.trackZ = null;
+    } else counts[k]++;
   }
 }
 
@@ -10165,6 +10728,7 @@ function updateBots(dt) {
       }
     }
   }
+  enforcePlayerTargetCap();
 }
 
 /* =====================================================================
@@ -10213,22 +10777,55 @@ function updateEnvironmentAnimations(dt) {
     }
   }
   underState.roofOpacity = roofOp;
+  // v253 : décor et sols spéciaux des étages au-dessus transparents sous l'arène (tier 1) et sous le sommet (tier 2).
+  // v253 : fondu ciblé uniquement quand le joueur est SOUS l'étage concerné (pas de fondu global des terrasses).
+  let hideU1 = false, hideU2 = false;
+  if (state === 'playing' && player) {
+    const prU = Math.hypot(player.x, player.z);
+    hideU1 = player.alt === 0 && prU < 43;              // sous l'arène : terrasses (étage 1) et sommet (étage 2)
+    hideU2 = hideU1 || (player.alt === 1 && prU < 26.2); // sous le sommet depuis les terrasses
+  }
+  underState.chestFade += ((hideU2 ? 1 : 0) - underState.chestFade) * kf;
+  underState.hideU1 = hideU1; underState.hideU2 = hideU2;
+  let upperFadedN = 0, upperSum = 0, upperCnt = 0;
+  for (const um of upperFadeMats) {
+    const hideT = um.tier === 2 ? hideU2 : hideU1;
+    const hide = hideT || (um.occBox ? decorOccludesPlayer(um.occBox) : false);
+    const low = um.fadeTo != null ? um.fadeTo : null;
+    if (um.baseTransparent) {
+      const target = hide ? (low != null ? low : um.base * 0.06) : um.base;
+      um.m.opacity += (target - um.m.opacity) * kf;
+    } else {
+      const to = low != null ? low : 0.07;
+      if (um.faded !== hide) { um.faded = hide; um.m.transparent = hide; um.m.depthWrite = hide ? false : um.baseDepthWrite; um.m.opacity = hide ? to : um.base; um.m.needsUpdate = true; }
+      if (hide) um.m.opacity += (to - um.m.opacity) * kf;
+    }
+    if (hide) { upperFadedN++; upperSum += um.m.opacity; upperCnt++; }
+  }
+  underState.upperFaded = upperFadedN;
+  underState.upperOpacity = upperCnt ? +(upperSum / upperCnt).toFixed(3) : 1;
   for (const pm of portalMeshes) {
     pm.ring.rotation.y = t * 1.25 + pm.phase;
     pm.ring2.rotation.y = -t * 2.0 + pm.phase;
     pm.ring.position.y = 1.86 + Math.sin(t * 2.1 + pm.phase) * 0.1;
     pm.ring2.position.y = pm.ring.position.y;
     pm.floorRing.rotation.z += dt * 0.55;
-    pm.glow.material.opacity = 0.3 + 0.1 * Math.sin(t * 3 + pm.phase);
-    if (pm.beam) pm.beam.material.opacity = 0.11 + 0.045 * Math.sin(t * 2.3 + pm.phase);
-    if (pm.beamCore) pm.beamCore.material.opacity = 0.16 + 0.07 * Math.sin(t * 3.1 + pm.phase);
+    pm.glow.material.opacity = (pm.under ? 0.4 : 0.3) + 0.1 * Math.sin(t * 3 + pm.phase);
+    if (pm.beam) pm.beam.material.opacity = (pm.under ? 0.18 : 0.11) + 0.045 * Math.sin(t * 2.3 + pm.phase);
+    if (pm.beamCore) pm.beamCore.material.opacity = (pm.under ? 0.3 : 0.16) + 0.07 * Math.sin(t * 3.1 + pm.phase);
+    if (pm.under) {
+      if (pm.haloRing) { pm.haloRing.rotation.z -= dt * 0.8; pm.haloRing.scale.setScalar(1.85 + 0.12 * Math.sin(t * 2.6 + pm.phase)); }
+      if (pm.upArrow) { pm.upArrow.position.y = 3.65 + Math.sin(t * 2.4 + pm.phase) * 0.18; pm.upArrow.rotation.y = t * 1.6; const s = 1 + 0.08 * Math.sin(t * 4 + pm.phase); pm.upArrow.scale.set(s, s, s); }
+    }
   }
   for (const bm of beaconMeshes) bm.mesh.material.opacity = bm.base + bm.amp * Math.sin(t * bm.speed + bm.phase);
   for (const tm of TRAP_MESHES) {
     tm.ring.rotation.z += dt * 0.5; tm.cross.rotation.z -= dt * 0.85;
     const pulseA = 0.5 + 0.5 * Math.sin(t * 3.4 + tm.phase);
-    tm.ring.material.opacity = 0.62 + 0.25 * pulseA;
-    tm.core.material.opacity = 0.1 + 0.08 * pulseA;
+    const trapFade = 1 - 0.9 * ub; // v253 : pièges des terrasses (sol spécial) transparents quand le joueur est sous l'arène
+    tm.ring.material.opacity = (0.62 + 0.25 * pulseA) * trapFade;
+    tm.core.material.opacity = (0.1 + 0.08 * pulseA) * trapFade;
+    tm.cross.material.opacity = 0.8 * trapFade;
     if (tm.flash > 0) { tm.flash = Math.max(0, tm.flash - dt * 2.8); tm.group.scale.setScalar(1 + tm.flash * 0.13); }
   }
   if (chestLid) {
@@ -10237,24 +10834,68 @@ function updateEnvironmentAnimations(dt) {
   }
   // v251 delta : coffre texturé fermé / ouvert (bascule de visibilité, sans pièce mobile).
   if (chestClosedMesh && chestOpenMesh) { chestClosedMesh.visible = !CHEST.opened; chestOpenMesh.visible = CHEST.opened; }
-  if (chestBeam && !CHEST.opened) { chestBeam.rotation.y += dt * 0.5; chestBeam.material.opacity = 0.09 + 0.045 * Math.sin(t * 2.3); }
-  if (chestGlow && !CHEST.opened) chestGlow.material.opacity = 0.46 + 0.15 * Math.sin(t * 2.8);
+  if (chestBeam && !CHEST.opened) { chestBeam.rotation.y += dt * 0.5; chestBeam.material.opacity = (0.09 + 0.045 * Math.sin(t * 2.3)) * (1 - underState.chestFade); }
+  if (chestGlow && !CHEST.opened) chestGlow.material.opacity = (0.46 + 0.15 * Math.sin(t * 2.8)) * (1 - underState.chestFade);
   for (const f of floaters) { f.position.y = f.userData.baseY + Math.sin(t * 0.42 + f.userData.phase) * 0.8; f.rotation.y += dt * 0.09; }
   // v251 delta : décor animé (plateformes flottantes, cascade d'énergie, nuages de brume) et halos des lanternes/braseros.
+  // v255 : sous l'arène (hideU1) ou sous le sommet (hideU2), TOUS les décors decor-map / Nexus deviennent transparents (fx animés, halos, plans croisés déjà fondus par upperFadeMats).
+  let decorHiddenN = 0;
+  const occPlay = state === 'playing' && !!player && player.alive;
   for (const dd of decorDyn) {
+    let ddOcc = false;
+    if (occPlay) {
+      let bx = dd.box;
+      if (!bx && dd.half) { const c = dd.mesh.position; _occBoxTmp.min.set(c.x - dd.half.x, c.y, c.z - dd.half.z); _occBoxTmp.max.set(c.x + dd.half.x, c.y + dd.half.y * 2, c.z + dd.half.z); bx = _occBoxTmp; }
+      if (bx && decorOccludesPlayer(bx)) ddOcc = true;
+    }
+    const ddHide = hideU1 || (hideU2 && dd.tier >= 2) || ddOcc;
+    dd.fade += ((ddHide ? 0 : 1) - dd.fade) * kf;
+    const fd = dd.fade;
     if (dd.kind === 'float') {
       const yy = dd.baseY + Math.sin(t * 0.5 + dd.phase) * 0.6;
       dd.mesh.position.y = yy; dd.mesh.rotation.y += dt * 0.16;
-      if (dd.halo) { dd.halo.position.y = yy + 2.7 + Math.sin(t * 0.5 + dd.phase) * 0.2; dd.halo.material.opacity = 0.16 + 0.07 * Math.sin(t * 1.7 + dd.phase); }
+      dd.mesh.material.opacity = fd;
+      if (dd.halo) { dd.halo.position.y = yy + 2.7 + Math.sin(t * 0.5 + dd.phase) * 0.2; dd.halo.material.opacity = (0.16 + 0.07 * Math.sin(t * 1.7 + dd.phase)) * fd; dd.halo.visible = fd > 0.01; }
     } else if (dd.isCascade) {
       dd.mesh.position.y = dd.baseY + Math.sin(t * 3.2 + dd.phase) * 0.06;
-      dd.mesh.material.opacity = 0.8 + 0.1 * Math.sin(t * 5.0 + dd.phase);
+      dd.mesh.material.opacity = (0.8 + 0.1 * Math.sin(t * 5.0 + dd.phase)) * fd;
     } else if (dd.isCloud) {
       dd.mesh.position.x += Math.cos(dd.phase) * dt * 0.16; dd.mesh.position.z += Math.sin(dd.phase) * dt * 0.16;
-      dd.mesh.material.opacity = 0.46 + 0.12 * Math.sin(t * 0.8 + dd.phase);
+      dd.mesh.material.opacity = (0.46 + 0.12 * Math.sin(t * 0.8 + dd.phase)) * fd;
     }
+    dd.mesh.visible = fd > 0.01;
+    if (fd < 0.1) decorHiddenN++;
   }
-  for (const hl of decorHalos) hl.sp.material.opacity = hl.base * (0.82 + 0.18 * Math.sin(t * 2.9 + hl.phase));
+  for (const hl of decorHalos) {
+    const hlOcc = occPlay && hl.box && decorOccludesPlayer(hl.box);
+    const hlHide = hideU1 || (hideU2 && hl.tier >= 2) || hlOcc;
+    hl.fade += ((hlHide ? 0 : 1) - hl.fade) * kf;
+    hl.sp.material.opacity = hl.base * (0.82 + 0.18 * Math.sin(t * 2.9 + hl.phase)) * hl.fade;
+    hl.sp.visible = hl.fade > 0.01;
+    if (hl.fade < 0.1) decorHiddenN++;
+  }
+  underState.decorFaded = decorHiddenN;
+  // v256 : effacement par OCCLUSION caméra→joueur de tous les décors enregistrés (matériaux propres à chaque décor).
+  let occFadedN = 0;
+  for (const oc of decorOccluders) {
+    let hide = false;
+    if (state === 'playing' && player) {
+      if (oc.tier === 2 ? hideU2 : oc.tier === 1 ? hideU1 : false) hide = true;
+      else if (occPlay && decorOccludesPlayer(oc.box)) hide = true;
+    }
+    oc.hide = hide;
+    oc.fade += ((hide ? 1 : 0) - oc.fade) * kf;
+    const f = oc.fade;
+    if (f > 0.004) {
+      if (!oc.faded) { oc.faded = true; for (const ms of oc.mats) { ms.m.transparent = true; ms.m.depthWrite = false; if (ms.baseAlphaTest) ms.m.alphaTest = 0; ms.m.needsUpdate = true; } }
+      for (const ms of oc.mats) { const to = Math.min(ms.base, DECOR_FADE_OPACITY); ms.m.opacity = ms.base + (to - ms.base) * f; }
+    } else if (oc.faded) {
+      oc.faded = false;
+      for (const ms of oc.mats) { ms.m.transparent = ms.baseTransparent; ms.m.depthWrite = ms.baseDepthWrite; ms.m.alphaTest = ms.baseAlphaTest; ms.m.opacity = ms.base; ms.m.needsUpdate = true; }
+    }
+    if (f > 0.5) occFadedN++;
+  }
+  underState.occFaded = occFadedN; underState.occTotal = decorOccluders.length;
 }
 
 function updateActorVisuals(dt) {
@@ -10470,10 +11111,35 @@ function updateCamera(dt) {
   const targetFov = (isTouchUi() ? TOP_FOV + 2 : TOP_FOV) * (1 - 0.10 * aim);
   if (Math.abs(camera.fov - targetFov) > 0.01) { camera.fov = targetFov; camera.updateProjectionMatrix(); }
   viewGroup.visible = false;
-  updateAimLine(aimingNow);
+  updateAimGuide(aimingNow);
 }
-/* Trajectoire pointillée courte affichée uniquement pendant la visée précise (clic droit maintenu). */
-function updateAimLine(show) {
+/* v255 : guide de visée au sol pour les 20 sorts — tous avancent depuis le lanceur dans la direction visée.
+   « advance » (couloir large + cercle d'impact en bout de course) : Boule explosive, Vapeur, Tornade, Cœur de Fournaise,
+   Nuage de Braise, Serpent, Source Bouillante, Brume Tourbillonnante, Équilibre d'Éther, Lame de Marée.
+   Cône : Jet torrentiel. Dash : Pas de Tempête. Ligne + flèche : les 4 attaques de base et les projectiles (Lame de vent, Éclats, Pluie de Givre, Aile Incendiaire). */
+const AIM_ADVANCE_COMBOS = { ff: 1, fe: 1, fv: 1, fff: 1, ffv: 1, ffe: 1, eef: 1, vve: 1, fev: 1, eee: 1 };
+const aimGuide = { ready: false, group: null, ring: null, fill: null, line: null, railA: null, railB: null, head: null, chevrons: [], mats: [], info: { visible: false, combo: 'base', mode: 'line', radius: 0, len: 0, target: null } };
+function ensureAimGuide() {
+  if (aimGuide.ready) return aimGuide;
+  const g = new THREE.Group(); g.name = 'aim-guide';
+  const mk = (op) => { const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: op, depthWrite: false, depthTest: false, side: THREE.DoubleSide }); m.userData.baseOp = op; aimGuide.mats.push(m); return m; };
+  const stripGeo = new THREE.PlaneGeometry(1, 1);
+  const triGeo = new THREE.BufferGeometry(); triGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.8, 0, 0, 0.8, 0, 0, 0, 1.5, 0], 3)); triGeo.computeVertexNormals();
+  const ringGeo = new THREE.RingGeometry(0.9, 1, 48);
+  const fillGeo = new THREE.CircleGeometry(1, 40);
+  aimGuide.fill = new THREE.Mesh(fillGeo, mk(0.16)); aimGuide.fill.rotation.x = -Math.PI / 2; aimGuide.fill.renderOrder = 12; g.add(aimGuide.fill);
+  aimGuide.ring = new THREE.Mesh(ringGeo, mk(0.92)); aimGuide.ring.rotation.x = -Math.PI / 2; aimGuide.ring.renderOrder = 13; g.add(aimGuide.ring);
+  aimGuide.line = new THREE.Mesh(stripGeo, mk(0.32)); aimGuide.line.rotation.order = 'YXZ'; aimGuide.line.renderOrder = 12; g.add(aimGuide.line);
+  aimGuide.railA = new THREE.Mesh(stripGeo, mk(0.8)); aimGuide.railA.rotation.order = 'YXZ'; aimGuide.railA.renderOrder = 13; g.add(aimGuide.railA);
+  aimGuide.railB = new THREE.Mesh(stripGeo, mk(0.8)); aimGuide.railB.rotation.order = 'YXZ'; aimGuide.railB.renderOrder = 13; g.add(aimGuide.railB);
+  aimGuide.head = new THREE.Mesh(triGeo, mk(0.95)); aimGuide.head.rotation.order = 'YXZ'; aimGuide.head.renderOrder = 14; g.add(aimGuide.head);
+  for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(triGeo, mk(0.85)); c.rotation.order = 'YXZ'; c.renderOrder = 14; g.add(c); aimGuide.chevrons.push(c); }
+  g.visible = false; scene.add(g);
+  aimGuide.group = g; aimGuide.ready = true; g.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+  return aimGuide;
+}
+function updateAimGuide(precise) {
+  // Trajectoire pointillée courte pendant la visée précise (clic droit maintenu) — existant v242.
   if (!camState.aimLine) {
     const geo = new THREE.BufferGeometry();
     const pos = new Float32Array(14 * 3);
@@ -10483,16 +11149,56 @@ function updateAimLine(show) {
     scene.add(camState.aimLine); camState.aimLinePos = pos;
   }
   const L = camState.aimLine;
-  if (!show || !player || !player.alive) { L.visible = false; return; }
-  L.visible = true;
-  const adx = player.aimX - player.x, adz = player.aimZ - player.z, adl = Math.hypot(adx, adz) || 1;
-  const fx = adx / adl, fz = adz / adl;
-  const gy = (player.y || 0) + 0.26;
-  const len = Math.min(14, Math.max(2.5, adl));
-  for (let i = 0; i < 14; i++) { const d = 1.1 + (len - 1.1) * (i / 13); camState.aimLinePos[i * 3] = player.x + fx * d; camState.aimLinePos[i * 3 + 1] = gy; camState.aimLinePos[i * 3 + 2] = player.z + fz * d; }
-  L.geometry.attributes.position.needsUpdate = true;
-  L.computeLineDistances();
-  L.material.opacity = 0.7 + 0.25 * Math.sin(performance.now() * 0.012);
+  const showDashed = !!precise && !!player && player.alive;
+  if (!showDashed) L.visible = false;
+  else {
+    L.visible = true;
+    const adx = player.aimX - player.x, adz = player.aimZ - player.z, adl = Math.hypot(adx, adz) || 1;
+    const fx = adx / adl, fz = adz / adl, gy = (player.y || 0) + 0.26, len = Math.min(14, Math.max(2.5, adl));
+    for (let i = 0; i < 14; i++) { const d = 1.1 + (len - 1.1) * (i / 13); camState.aimLinePos[i * 3] = player.x + fx * d; camState.aimLinePos[i * 3 + 1] = gy; camState.aimLinePos[i * 3 + 2] = player.z + fz * d; }
+    L.geometry.attributes.position.needsUpdate = true; L.computeLineDistances(); L.material.opacity = 0.7 + 0.25 * Math.sin(performance.now() * 0.012);
+  }
+  const guide = ensureAimGuide();
+  const show = state === 'playing' && !!player && player.alive;
+  if (!show) { guide.group.visible = false; guide.info.visible = false; return; }
+  const combo = comboOf(player), key = combo.key, color = combo.color != null ? combo.color : 0xffffff, range = combo.range || 15;
+  let dx = player.aimX - player.x, dz = player.aimZ - player.z, dl = Math.hypot(dx, dz);
+  if (!(dl > 0.2) || !Number.isFinite(dl)) { dx = Math.sin(player.facing || 0); dz = Math.cos(player.facing || 0); dl = 1; }
+  dx /= dl; dz /= dl;
+  const mode = key === 'ee' ? 'cone' : key === 'vvv' ? 'dash' : AIM_ADVANCE_COMBOS[key] ? 'advance' : 'line';
+  const radius = mode === 'advance' ? (combo.zoneR || 2.5) : 0.95;
+  const len = range;
+  const tx = player.x + dx * len, tz = player.z + dz * len;
+  const ang = Math.atan2(dx, dz), now = performance.now() * 0.001;
+  const gy = (player.y || 0) + 0.24, gyT = surfaceY(player.alt, tx, tz) + 0.24;
+  for (const m of guide.mats) m.color.setHex(color);
+  guide.group.visible = true;
+  guide.info = { visible: true, combo: key, name: combo.name, mode, radius: +radius.toFixed(2), len: +len.toFixed(2), target: { x: +tx.toFixed(2), z: +tz.toFixed(2) }, dir: { x: +dx.toFixed(2), z: +dz.toFixed(2) } };
+  const showCircle = mode === 'advance' || mode === 'line';
+  guide.ring.visible = showCircle; guide.fill.visible = showCircle;
+  if (showCircle) {
+    guide.ring.position.set(tx, gyT + 0.02, tz); guide.ring.scale.setScalar(radius); guide.fill.position.set(tx, gyT, tz); guide.fill.scale.setScalar(radius);
+    guide.fill.material.opacity = 0.13 + 0.04 * Math.sin(now * 6); guide.ring.material.opacity = 0.82 + 0.14 * Math.abs(Math.sin(now * 3.5));
+  }
+  const w = mode === 'cone' ? Math.max(1.6, range * 0.5) : mode === 'advance' ? (combo.zoneR || 2.5) * 2 : mode === 'dash' ? 3.6 : 0.72;
+  const lx = (player.x + tx) / 2, lz = (player.z + tz) / 2;
+  guide.line.position.set(lx, gy + 0.01, lz); guide.line.rotation.y = ang; guide.line.rotation.x = Math.PI / 2; guide.line.scale.set(w, len, 1);
+  guide.line.material.opacity = (mode === 'cone' || mode === 'dash') ? 0.24 : mode === 'advance' ? 0.2 : 0.3;
+  const showRails = mode === 'advance' || mode === 'line';
+  guide.railA.visible = showRails; guide.railB.visible = showRails;
+  if (showRails) {
+    const px = Math.cos(ang), pz = -Math.sin(ang), ro = mode === 'advance' ? w * 0.5 : 0.36;
+    for (const [rail, sgn] of [[guide.railA, -1], [guide.railB, 1]]) {
+      rail.position.set(lx + px * sgn * ro, gy + 0.02, lz + pz * sgn * ro); rail.rotation.y = ang; rail.rotation.x = Math.PI / 2; rail.scale.set(0.075, len, 1);
+    }
+  }
+  const hs = mode === 'line' || mode === 'advance' ? 0.85 : 1.35;
+  guide.head.position.set(tx - dx * 0.8 * hs, gyT + 0.04, tz - dz * 0.8 * hs); guide.head.rotation.y = ang; guide.head.rotation.x = Math.PI / 2; guide.head.scale.setScalar(hs);
+  for (let i = 0; i < guide.chevrons.length; i++) {
+    const c = guide.chevrons[i], ph = (now * 1.15 + i / 3) % 1, d = 1.2 + (len - 1.8) * ph;
+    c.position.set(player.x + dx * d, gy + 0.04, player.z + dz * d); c.rotation.y = ang; c.rotation.x = Math.PI / 2; c.scale.setScalar((mode === 'line' || mode === 'advance' ? 0.55 : 0.8) * (0.7 + 0.3 * ph));
+    c.material.opacity = 0.25 + 0.75 * Math.sin(Math.PI * ph);
+  }
 }
 
 /* ---------- Boussole (ruban en haut au centre) ---------- */
@@ -10721,6 +11427,7 @@ function updateGame(dt) {
   updateFallingLances(dt); if (state !== 'playing') return;
   updateTelegraphs(dt); if (state !== 'playing') return;
   updateZones(dt); if (state !== 'playing') return;
+  updateEffects(dt);
   updateBeams(dt);
   updateChest(dt); if (state !== 'playing') return;
   updateObjectives(dt); if (state !== 'playing') return;
@@ -10780,7 +11487,7 @@ function frame(now) {
 }
 
 function clearInput() {
-  input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.power = false; input.powerPending = false; input.jump = false; input.aiming = false;
+  input.keys.clear(); input.fire = false; input.autoFire = false; input.firePending = false; input.power = false; input.powerPending = false; input.aiming = false;
   input.joyId = null; input.joyX = 0; input.joyY = 0; input.simX = 0; input.simZ = 0;
   input.aimJoyId = null; input.aimJoyX = 0; input.aimJoyY = 0; input.aimFiring = false;
   if (dom.joystickKnob) dom.joystickKnob.style.transform = 'translate(0px, 0px)';
@@ -10894,7 +11601,6 @@ function bindJoystick() {
     });
   }
   hold(dom.btnDash, () => requestDash(), null);
-  hold(dom.btnJump, () => { input.jump = true; }, null);
 
   // Un premier toucher sur le canvas active les commandes tactiles (tablettes/hybrides où la détection initiale a échoué).
   // Aucun glissement ne fait tourner la caméra : elle garde son orientation fixe.
@@ -10995,7 +11701,6 @@ function bindEvents() {
     if (e.code === 'KeyK' && tut.active && !e.repeat) { e.preventDefault(); askSkipTutorial(); return; }
     if (MOVE_KEYS.has(e.code) || e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') e.preventDefault();
     if (MOVE_KEYS.has(e.code)) { input.keys.add(e.code); return; }
-    if (e.code === 'Space' && !e.repeat) { input.jump = true; return; }
     if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) requestDash();
   });
   window.addEventListener('keyup', (e) => { input.keys.delete(e.code); });
@@ -11092,6 +11797,9 @@ function bindEvents() {
   dom.btnSettings.addEventListener('click', () => { if (state === 'menu') openPanel('settings'); });
   if (dom.btnPauseSettings) dom.btnPauseSettings.addEventListener('click', () => { if (state === 'paused') openPanel('settings'); });
   dom.btnTutorial.addEventListener('click', () => { if (state !== 'menu' && state !== 'paused') return; tut.force = true; closeSubPanels(); startGame(); });
+  if (dom.btnDev) dom.btnDev.addEventListener('click', () => { if (!dom.devPanel) return; dom.devPanel.classList.toggle('hidden'); if (dom.devMsg) dom.devMsg.textContent = profile.devUnlocked ? 'Mode développeur actif.' : ''; if (!dom.devPanel.classList.contains('hidden') && dom.devCode) { dom.devCode.value = ''; dom.devCode.focus(); } });
+  if (dom.btnDevOk) dom.btnDevOk.addEventListener('click', () => { const ok = tryDevCode(dom.devCode ? dom.devCode.value : ''); if (dom.devMsg) dom.devMsg.textContent = ok ? 'Mode développeur activé : tous les skins, équipements et pouvoirs.' : 'Code incorrect.'; if (ok) { if (dom.devPanel) dom.devPanel.classList.add('hidden'); sfx('levelup'); } else if (dom.devCode) { dom.devCode.value = ''; dom.devCode.focus(); } });
+  if (dom.devCode) dom.devCode.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (dom.btnDevOk) dom.btnDevOk.click(); } });
   if (dom.btnGrimoireClose) dom.btnGrimoireClose.addEventListener('click', closePanel);
   if (dom.btnRewardsClose) dom.btnRewardsClose.addEventListener('click', closePanel);
   if (dom.btnMissionsClose) dom.btnMissionsClose.addEventListener('click', closePanel);
@@ -11168,13 +11876,15 @@ window.__runefall = {
   setPseudo(v) { profile.pseudo = sanitizePseudo(v); saveProfile(); refreshMenuUI(); return profile.pseudo; },
   claimMissionById(id) { const v = claimMission(id); if (state === 'menu') { renderMissions(); refreshMenuUI(); } return v; },
   claimRewardByKey(key) { const v = claimReward(key); if (state === 'menu') { renderRewards(); refreshMenuUI(); } return v; },
-  grimoireState() { const chosen = grimoireChosenElements(), nextLevel = grimoireNextLevel(chosen); return { count: GRIMOIRE_NODES.length, circleCount: GRIMOIRE_NODES.filter((n) => n.angle !== null).length, discovered: grimoireDiscoveredCount(chosen), chosen: chosen.slice(), nextLevel, nextElements: ELEM_ORDER.filter((e) => !chosen.includes(e)), nextLabel: grimoireNextLabel(chosen), nodes: GRIMOIRE_NODES.map((n) => { const pos = grimoirePos(n); const def = grimoireDef(n); return { id: n.id, key: n.key, name: def.name, label: n.label, level: n.level, ring: n.ring, kind: n.kind, inCircle: n.angle !== null, angle: n.angle, x: pos ? pos.x : null, y: pos ? pos.y : null, recipe: grimoireReq(n), state: grimoireAvailable(n, chosen) ? 'discovered' : 'locked', special: false }; }), view: { zoom: 1, pan: false } }; },
+  grimoireState() { const chosen = grimoireChosenElements(), nextLevel = grimoireNextLevel(chosen); return { count: GRIMOIRE_NODES.length, circleCount: GRIMOIRE_NODES.filter((n) => n.angle !== null).length, discovered: grimoireDiscoveredCount(chosen), chosen: chosen.slice(), nextLevel, nextElements: ELEM_ORDER.filter((e) => !chosen.includes(e)), nextLabel: grimoireNextLabel(chosen), nodes: GRIMOIRE_NODES.map((n) => { const pos = grimoirePos(n); const def = grimoireDef(n); return { id: n.id, key: n.key, name: def.name, label: n.label, level: n.level, ring: n.ring, kind: n.kind, angle: n.angle, inCircle: n.angle !== null && !GR_OUTSIDE_POS[n.id], x: pos ? pos.x : null, y: pos ? pos.y : null, recipe: grimoireReq(n), state: grimoireAvailable(n) ? 'discovered' : 'locked', special: !!GR_OUTSIDE_POS[n.id] }; }), view: { zoom: 1, pan: false } }; },
   get grimoireAnimInfo() { return { key: grcAnimKey, frames: grcAnimFrames, t: +grcAnimT.toFixed(3), active: !!grcAnimRAF, canvas: !!$('grimoire-anim') }; },
   get spellAnimKeys() { return Object.keys(SPELL_ANIM_DEFS); },
   grimoireOpenSheet(id) { if (state === 'menu') openGrimoireSheet(id); return grimoireSelected; },
-  menuInfo() { const rect = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right), bottom: Math.round(b.bottom) }; }; const layers = menuHero3D.layersInfo || menuHeroLayers(); return { hero3d: { ready: menuHero3D.ready, failed: menuHero3D.failed, mode: menuHero3D.mode || layers.mode, w: menuHero3D.w, h: menuHero3D.h, images: layers.layers.map((l) => l.src).filter(Boolean).map((s) => (s.startsWith('data:') || s.startsWith('blob:')) ? 'hero-svg:' + profile.selectedCharacter : s), imagesLoaded: layers.layers.filter((l) => l.src && mhImgCache.get(l.src) && mhImgCache.get(l.src).ok).map((l) => (l.src.startsWith('data:') || l.src.startsWith('blob:')) ? 'hero-svg:' + profile.selectedCharacter : l.src), fallbackHidden: !!(dom.menuHeroFallback && dom.menuHeroFallback.classList.contains('hidden')) }, heroCanvas: rect(dom.menuHeroCanvas), heroStage: rect(dom.menuHeroStage), play: rect(dom.btnCombat), gear: rect(dom.menuGearSlots), playHtml: dom.btnCombat ? dom.btnCombat.innerHTML : '', gearCount: dom.menuGearSlots ? dom.menuGearSlots.children.length : 0, hero: rect(document.querySelector('.m2-hero')), left: rect(document.querySelector('.m2-left')), right: rect(document.querySelector('.m2-right')), top: rect(document.querySelector('.m2-top')), overlayScroll: { w: dom.menu.scrollWidth, cw: dom.menu.clientWidth, h: dom.menu.scrollHeight, ch: dom.menu.clientHeight } }; },
+  menuInfo() { const rect = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right), bottom: Math.round(b.bottom), cx: Math.round(b.x + b.width / 2), cy: Math.round(b.y + b.height / 2) }; }; const h = menuHero3D; return { hero3d: { ready: h.ready, failed: h.failed, mode: h.mode, w: h.w, h: h.h, gear: h.gear, model: h.model || null, meshes3d: h.meshes3d || null, bodyMats: h.bodyMats || 0, spritesInMenu: 0, actorsInGame: actorsGroup.children.length, fallbackHidden: !!(dom.menuHeroFallback && dom.menuHeroFallback.classList.contains('hidden')) }, heroCanvas: rect(dom.menuHeroCanvas), heroStage: rect(dom.menuHeroStage), gearStage: rect(document.querySelector('.m3-gear-mid')), gear: rect(dom.menuGearSlots), gearItems: dom.menuGearSlots ? Array.from(dom.menuGearSlots.children).map((el) => ({ slot: el.dataset.slot || null, label: el.querySelector('.m3-gear-txt small') ? el.querySelector('.m3-gear-txt small').textContent : '', name: el.querySelector('.m3-gear-txt b') ? el.querySelector('.m3-gear-txt b').textContent : '' })) : [], play: rect(dom.btnCombat), playHtml: dom.btnCombat ? dom.btnCombat.innerHTML : '', topRight: rect(document.querySelector('.m3-top-right')), right: rect(document.querySelector('.m3-right')), left: rect(document.querySelector('.m3-left')), overlayScroll: { w: dom.menu.scrollWidth, cw: dom.menu.clientWidth, h: dom.menu.scrollHeight, ch: dom.menu.clientHeight } }; },
   get aliveCount() { return aliveCount; }, get kills() { return killCount; }, get pendingLevelUps() { return pendingLevelUps; },
   get currentOffer() { return currentOffer; }, get offerMode() { return offerMode; }, get offerGuardUntil() { return offerGuardUntil; }, get input() { return input; },
+  get aimGuideInfo() { return aimGuide.info ? { ...aimGuide.info, visible: !!(aimGuide.info.visible && state === 'playing' && player && player.alive) } : { visible: false }; },
+  get spellFxInfo() { const kinds = {}; for (const z of zones) kinds[z.kind] = (kinds[z.kind] || 0) + 1; const projKinds = {}; for (const p of projectiles) projKinds[p.kind] = (projKinds[p.kind] || 0) + 1; return { zones: zones.length, kinds, projKinds, lanes: zones.filter((z) => z.kind === 'lane').length, advancing: zones.filter((z) => ['advcloud', 'wave', 'tornado', 'serpent'].includes(z.kind)).length, telegraphs: telegraphs.length, telegraphKinds: telegraphs.map((t) => t.kind || 'zone'), teleRadii: telegraphs.map((t) => t.radius), zonesList: zones.filter((z) => ['advcloud', 'steam', 'tornado', 'vve', 'braise', 'serpent', 'wave'].includes(z.kind)).map((z) => ({ kind: z.kind, sub: z.sub || null, r: z.r, hasRing: !!z.ring, moving: z.moving != null ? !!z.moving : null, x: +z.x.toFixed(2), z: +z.z.toFixed(2) })) }; },
   get mist() { return { phase: mist.phase, current: mist.current, target: mist.to, nextShrinkAt: mist.nextShrinkAt, firstWarned: !!mist.firstWarned, t: mist.t }; },
   get ui() {
     const id = (x) => x || null;
@@ -11216,14 +11926,25 @@ window.__runefall = {
   get portals() { return PORTALS; }, get ramps() { return RAMPS; }, get levelY() { return LEVEL_Y; }, get endStats() { return endStats; },
   get levelR() { return LEVEL_R; }, get levelInner() { return LEVEL_INNER; }, get cliffRmin() { return CLIFF_RMIN; }, get mistSeq() { return MIST_SEQ; }, get obstacles() { return OBSTACLES; }, get traps() { return TRAPS; }, get pulsePeriod() { return PULSE_PERIOD; },
   get settings() { return profile.settings; }, get profile() { return profile; }, get selectedSpell() { return selectedSpell; }, get telegraphs() { return telegraphs; },
-  get gearArt() { if (!player || !player.visual) return null; const v = player.visual; const d = (v.driveArt || (v.mesh && v.mesh.userData && v.mesh.userData.driveArt) || null); const art = d && d.art ? d.art : null; return { mode: art ? art.mode : 'base', skin: art ? art.skin : null, armor: art ? art.armor : null, weapon: art ? art.weapon : null, hat: art ? art.hat : null, hasSkinSprite: !!(d && d.skinSpr), hasArmorSprite: !!(d && d.armorSpr), hasWeaponSprite: !!(d && d.nexusWeaponSpr), staffVisible: !!(v.staff && v.staff.visible), bodyMeshVisible: !!(v.bodyMesh && v.bodyMesh.visible), art: art || null, meshes3d: { cloth: !!(v.clothMesh && v.clothMesh.isMesh), armor: !!(v.armorMesh && v.armorMesh.isMesh), skin: !!(v.skinMesh && v.skinMesh.isMesh), staff: !!(v.staffMesh && v.staffMesh.isMesh), orb: !!(v.orb && v.orb.isMesh) }, bodyMats: (v.bodyMats || []).length, spritesInGame: 0 }; },
-  get underInfo() { const W = innerWidth, H = innerHeight; const project = (x, y, z) => { const vec = new THREE.Vector3(x, y, z).project(camera); return { sx: Math.round((vec.x * 0.5 + 0.5) * W), sy: Math.round((-vec.y * 0.5 + 0.5) * H), visible: vec.z > -1 && vec.z < 1 && Math.abs(vec.x) <= 1 && Math.abs(vec.y) <= 1 }; }; const pl = player ? project(player.x, player.y + 1.4, player.z) : null; const enemy = (typeof bots !== 'undefined' ? bots : []).filter((b) => b.alive && player && b.alt === player.alt).map((b) => ({ name: b.name, ...project(b.x, b.y + 1.4, b.z) })); const crystals = (typeof pickups !== 'undefined' ? pickups : []).filter((q) => player && q.alt === player.alt).map((q) => ({ x: q.x, z: q.z, ...project(q.x, (q.y != null ? q.y : (LEVEL_Y[q.alt] || 0)) + 0.8, q.z) })); return { active: underState.active, blend: +underState.blend.toFixed(3), roofOpacity: +underState.roofOpacity.toFixed(3), lightScale: +underState.lightScale.toFixed(3), underLight: underLight ? +underLight.intensity.toFixed(1) : 0, roofFade: roofFadeMats.map((rm) => ({ tier: rm.tier, under: !!rm.under, opacity: +rm.m.opacity.toFixed(2), transparent: !!rm.m.transparent })), camUnder: +(camState.underBlend || 0).toFixed(3), player: pl, playerAura: !!(player && player.visual && player.visual.underAura && player.visual.underAura.visible), enemyAuras: (typeof bots !== 'undefined' ? bots : []).filter((b) => b.alive && b.alt === 0 && b.visual && b.visual.underAura && b.visual.underAura.visible).length, enemies: enemy, crystals, playerCrystalDist: player ? (pickups || []).filter((q) => q.alt === 0).map((q) => +dist2d(player.x, player.z, q.x, q.z).toFixed(1)).sort((a, b) => a - b).slice(0, 5) : [] }; },
+  get gearArt() { if (!player || !player.visual) return null; const v = player.visual; const d = (v.driveArt || (v.mesh && v.mesh.userData && v.mesh.userData.driveArt) || null); const art = d && d.art ? d.art : null; const pd = v.paperDoll || null; const realPlanes = pd ? pd.children.filter((c) => c.isMesh && c.userData && c.userData.realArt) : []; return { mode: art ? art.mode : 'base', skin: art ? art.skin : null, armor: art ? art.armor : null, weapon: art ? art.weapon : null, hat: art ? art.hat : null, skinFam: art ? art.skinFam : null, armorFam: art ? art.armorFam : null, weaponFam: art ? art.weaponFam : null, hatFam: art ? art.hatFam : null, hasSkinSprite: !!(d && d.skinSpr), hasArmorSprite: !!(d && d.armorSpr), hasWeaponSprite: !!(d && d.nexusWeaponSpr), staffVisible: !!(v.staff && v.staff.visible), bodyMeshVisible: !!(v.bodyMesh && v.bodyMesh.visible), art: art || null, realArt: { planes: realPlanes.length, skinPlanes: realPlanes.filter((c) => c.userData.realArt.kind === 'skin').length, armorPlanes: realPlanes.filter((c) => c.userData.realArt.kind === 'armor').length, views: realPlanes.filter((c) => c.userData.realArt.kind === 'skin').map((c) => c.userData.realArt.view), skinPaths: realPlanes.filter((c) => c.userData.realArt.kind === 'skin').map((c) => c.userData.realArt.path), armorPaths: realPlanes.filter((c) => c.userData.realArt.kind === 'armor').map((c) => c.userData.realArt.path), weaponPath: art ? art.weapon : null, weaponSprite: !!(d && d.nexusWeaponSpr), mesh3dHidden: !v.bodyMesh.visible && !(v.clothMesh && v.clothMesh.visible) && !(v.armorMesh && v.armorMesh.visible) && !(v.staff && v.staff.visible) }, meshes3d: { cloth: !!(v.clothMesh && v.clothMesh.isMesh), armor: !!(v.armorMesh && v.armorMesh.isMesh), skin: !!(v.skinMesh && v.skinMesh.isMesh), staff: !!(v.staffMesh && v.staffMesh.isMesh), orb: !!(v.orb && v.orb.isMesh) }, bodyMats: (v.bodyMats || []).length, spritesInGame: 0 }; },
+  get underInfo() { const W = innerWidth, H = innerHeight; const project = (x, y, z) => { const vec = new THREE.Vector3(x, y, z).project(camera); return { sx: Math.round((vec.x * 0.5 + 0.5) * W), sy: Math.round((-vec.y * 0.5 + 0.5) * H), visible: vec.z > -1 && vec.z < 1 && Math.abs(vec.x) <= 1 && Math.abs(vec.y) <= 1 }; }; const pl = player ? project(player.x, player.y + 1.4, player.z) : null; const enemy = (typeof bots !== 'undefined' ? bots : []).filter((b) => b.alive && player && b.alt === player.alt).map((b) => ({ name: b.name, ...project(b.x, b.y + 1.4, b.z) })); const crystals = (typeof pickups !== 'undefined' ? pickups : []).filter((q) => player && q.alt === player.alt).map((q) => ({ x: q.x, z: q.z, ...project(q.x, (q.y != null ? q.y : (LEVEL_Y[q.alt] || 0)) + 0.8, q.z) })); return { active: underState.active, blend: +underState.blend.toFixed(3), roofOpacity: +underState.roofOpacity.toFixed(3), upperMats: upperFadeMats.length, upperFaded: underState.upperFaded, upperOpacity: underState.upperOpacity, lightScale: +underState.lightScale.toFixed(3), underLight: underLight ? +underLight.intensity.toFixed(1) : 0, roofFade: roofFadeMats.map((rm) => ({ tier: rm.tier, under: !!rm.under, opacity: +rm.m.opacity.toFixed(2), transparent: !!rm.m.transparent })), camUnder: +(camState.underBlend || 0).toFixed(3), player: pl, playerAura: !!(player && player.visual && player.visual.underAura && player.visual.underAura.visible), enemyAuras: (typeof bots !== 'undefined' ? bots : []).filter((b) => b.alive && b.alt === 0 && b.visual && b.visual.underAura && b.visual.underAura.visible).length, enemies: enemy, crystals, playerCrystalDist: player ? (pickups || []).filter((q) => q.alt === 0).map((q) => +dist2d(player.x, player.z, q.x, q.z).toFixed(1)).sort((a, b) => a - b).slice(0, 5) : [], chestFade: +(underState.chestFade || 0).toFixed(3), fog: fogWall ? { scaleY: +fogWall.scale.y.toFixed(3), y: +fogWall.position.y.toFixed(2), opacity: +fogWall.material.opacity.toFixed(3), wall2Opacity: fogWall.children[0] ? +fogWall.children[0].material.opacity.toFixed(3) : null, pointsOpacity: +fogPoints.material.opacity.toFixed(3), pointsVisible: !!fogPoints.visible, wallFade: +(mist.wallFade || 0).toFixed(3), crossing: !!(state === 'playing' && player && segCrossesCircle(camera.position.x, camera.position.z, player.x, player.z, Math.max(0.05, mist.current))), baseOpacity: 0.035, baseWall2Opacity: 0.016, depthWrite: !!fogWall.material.depthWrite } : null, mistRing: mistRing.core ? { visible: !!mistRing.core.visible, r: +mistRing.r.toFixed(1), opacity: +mistRing.core.material.opacity.toFixed(2), y: mistRing.core.position.y } : null }; },
   get camPos() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
   camSync(dt = 1 / 60) { updateCamera(dt); return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
   setPhotoZoom(z = 1, centered = false) { photoZoom = clamp(Number(z) || 1, 0.22, 1.6); photoCentered = !!centered; camState.topReady = false; return { zoom: photoZoom, centered: photoCentered }; },
   photoFace(deg = 0, pitch = null) { if (!player) return null; const rad = Number(deg) * Math.PI / 180; photoFaceAngle = rad; photoYaw = Math.PI; photoPitch = pitch != null ? clamp(Number(pitch), 0.02, 1.2) : null; camState.yaw = Math.PI; camState.topReady = false; player.aimX = player.x + Math.sin(rad) * 14; player.aimZ = player.z + Math.cos(rad) * 14; player.facing = rad; return { deg: Number(deg), facing: +player.facing.toFixed(3), yaw: camState.yaw, pitch: pitch != null ? photoPitch : null }; },
   photoOff() { photoFaceAngle = null; photoPitch = null; return null; },
-  get decorInfo() { const placed = decorMapInfo(); const files = Array.from(new Set(placed.map((p) => p.file))).sort(); const byAlt = { 0: 0, 1: 0, 2: 0, horsArene: 0 }; for (const p of placed) { if (p.alt === 0 || p.alt === 1 || p.alt === 2) byAlt[p.alt]++; else byAlt.horsArene++; } return { totalSprites: 40, filesPlaced: files.length, totalPlacements: placed.length, byAlt, counts: { ...decorPlacedCounts }, dynamic: decorDyn.length, halos: decorHalos.length, sprites2D: 0, staticMerged: staticEnvGroup.children.length === 0, list: placed }; },
+  get decorInfo() { const placed = decorMapInfo(); const files = Array.from(new Set(placed.map((p) => p.file))).sort(); const byAlt = { 0: 0, 1: 0, 2: 0, horsArene: 0 }; for (const p of placed) { if (p.alt === 0 || p.alt === 1 || p.alt === 2) byAlt[p.alt]++; else byAlt.horsArene++; } return { totalSprites: 40, filesPlaced: files.length, totalPlacements: placed.length, byAlt, counts: { ...decorPlacedCounts }, dynamic: decorDyn.length, halos: decorHalos.length, underFaded: decorDyn.filter((d) => d.fade < 0.1).length + decorHalos.filter((h) => h.fade < 0.1).length, halosFaded: decorHalos.filter((h) => h.fade < 0.1).length, sprites2D: 0, staticMerged: staticEnvGroup.children.length === 0, list: placed }; },
+  // v256 : effacement par occlusion caméra→joueur (preuves : nombre d'objets enregistrés, opacité, état).
+  get occInfo() {
+    const list = decorOccluders.map((o) => ({ name: o.name, kind: o.kind, tier: o.tier, hide: !!o.hide, fade: +o.fade.toFixed(3), opacity: o.mats.length ? +o.mats[0].m.opacity.toFixed(3) : null, depthWrite: o.mats.length ? !!o.mats[0].m.depthWrite : null, transparent: o.mats.length ? !!o.mats[0].m.transparent : null, mats: o.mats.length, box: { min: [+o.box.min.x.toFixed(1), +o.box.min.y.toFixed(1), +o.box.min.z.toFixed(1)], max: [+o.box.max.x.toFixed(1), +o.box.max.y.toFixed(1), +o.box.max.z.toFixed(1)] } }));
+    const byKind = {}; for (const o of decorOccluders) byKind[o.kind] = (byKind[o.kind] || 0) + 1;
+    return { total: decorOccluders.length, byKind, fadeOpacity: DECOR_FADE_OPACITY, faded: list.filter((o) => o.fade > 0.5).length, hidden: list.filter((o) => o.hide).length, maxFadedOpacity: list.filter((o) => o.fade > 0.9).reduce((m, o) => Math.max(m, o.opacity || 0), 0), dyn: decorDyn.length, halos: decorHalos.length, chestOccMats: upperFadeMats.filter((u) => u.occBox).length, player: player ? { x: +player.x.toFixed(2), y: +player.y.toFixed(1), z: +player.z.toFixed(2), alt: player.alt } : null, under: { hideU1: !!underState.hideU1, hideU2: !!underState.hideU2, upperFaded: underState.upperFaded, upperOpacity: underState.upperOpacity, roofOpacity: +underState.roofOpacity.toFixed(3), occFaded: underState.occFaded || 0 }, list };
+  },
+  // v256 : anneaux d'effet au sol (preuves : durée max 1 s, retrait et libération, aucun anneau blanc résiduel).
+  get ringInfo() {
+    const scan = (root) => { let rings = 0, white = 0, meshes = 0; root.traverse((o) => { if (!o.isMesh) return; meshes++; if (o.geometry && o.geometry.type === 'RingGeometry') { rings++; const m = o.material; if (o.visible && m && m.color && m.color.r > 0.8 && m.color.g > 0.8 && m.color.b > 0.8 && (m.opacity == null || m.opacity > 0.02)) white++; } }); return { meshes, rings, white }; };
+    return { effects: effects.length, list: effects.map((e) => ({ life: +Math.max(0, e.life).toFixed(2), dur: +e.dur.toFixed(2), opacity: +((e.mesh.material && e.mesh.material.opacity) || 0).toFixed(3) })), fx: scan(fxGroup), zones: scan(zonesGroup), fxChildren: fxGroup.children.length, zonesChildren: zonesGroup.children.length, zonesCount: zones.length, maxDur: 1 };
+  },
   get terrainInfo() { return { reliefAmp: RELIEF_AMP.slice(), reliefTile: RELIEF_TILE.slice(), baseY: RELIEF_BASE_Y.slice(), textures: Object.keys(V251_TEX), paths: V251_PATHS.length, cliffTextured: true, reliefFlats: RELIEF_FLATS.map((a) => a.length), samples: [[0, 50, 40], [0, -55, 12], [1, 34, 10], [1, -30, -20], [2, 12, -8]].map(([a, x, z]) => ({ alt: a, x, z, y: +terrainSurfaceY(a, x, z).toFixed(3), relief: +reliefOffset(a, x, z).toFixed(3) })) }; },
   get dmgTotals() { return dmgTotals; }, get cam() { return { yaw: camState.yaw, pitch: camState.pitch, locked: input.locked, fov: camera.fov, rotating: rotatingNow(), touch: isTouchUi(), aiming: input.aiming, aimBlend: camState.aimBlend }; },
   get xpTable() { return { bots: XP_TABLE, player: XP_PLAYER_TABLE }; }, get playerL2Xp() { return XP_PLAYER_TABLE[1]; }, get xpPlayerMult() { return XP_PLAYER_MULT; }, get altXpMult() { return ALT_XP_MULT; }, get botGateT() { return BOT_LEVEL_GATE_T; },
@@ -11233,12 +11954,21 @@ window.__runefall = {
   get touchUiInfo() {
     const rect = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right), bottom: Math.round(b.bottom) }; };
     const vis = (el) => !!el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getClientRects().length > 0;
-    return { touch: isTouchUi(), joystick: vis(dom.joystick), aimJoystick: !!document.getElementById('aim-joystick'), fire: vis(dom.btnFire), dash: vis(dom.btnDash), jump: vis(dom.btnJump), power: vis(dom.btnPower), fireIcon: dom.fireIco ? dom.fireIco.getAttribute('src') : null, fireLabel: dom.fireLabel ? dom.fireLabel.textContent : '', fireColor: dom.btnFire ? dom.btnFire.style.getPropertyValue('--fc') : '', joystickRect: rect(dom.joystick), fireRect: rect(dom.btnFire), dashRect: rect(dom.btnDash), jumpRect: rect(dom.btnJump), powerRect: rect(dom.btnPower), cardsRect: rect(dom.levelCards), viewport: { w: innerWidth, h: innerHeight } };
+    return { touch: isTouchUi(), joystick: vis(dom.joystick), aimJoystick: !!document.getElementById('aim-joystick'), fire: vis(dom.btnFire), dash: vis(dom.btnDash), jump: false, power: vis(dom.btnPower), fireIcon: dom.fireIco ? dom.fireIco.getAttribute('src') : null, fireLabel: dom.fireLabel ? dom.fireLabel.textContent : '', fireColor: dom.btnFire ? dom.btnFire.style.getPropertyValue('--fc') : '', joystickRect: rect(dom.joystick), fireRect: rect(dom.btnFire), dashRect: rect(dom.btnDash), jumpRect: null, powerRect: rect(dom.btnPower), cardsRect: rect(dom.levelCards), viewport: { w: innerWidth, h: innerHeight } };
   },
   get nameplateBoxes() { if (!player || !dom.nameplates) return []; const W = innerWidth, H = innerHeight; return bots.filter((b) => b.np && b.np.shown === true).map((b) => { const r = b.np.root.getBoundingClientRect(); return { name: b.name, left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), w: W, h: H, inside: r.left >= -1 && r.top >= -1 && r.right <= W + 1 && r.bottom <= H + 1 }; }); },
   get discoveredCombos() { return [...discoveredCombos]; }, get spawnGrace() { return SPAWN_GRACE; }, get botDmgAlt() { return BOT_DMG_ALT; }, get comboDefs() { return COMBOS; },
   get champAlert() { return { ...champAlert }; },
   get botElements() { return bots.map((b) => ({ name: b.name, dom: dominantElemOf(b), comboKey: b.comboKey, alt: b.alt, persona: b.persona, relicHeals: b._relicHeals || 0, goal: b.ai ? b.ai.goal : null })); },
+  // v255 : ciblage des bots (preuve du plafond 1–2 sur le joueur et des duels entre bots).
+  get botTargets() {
+    const list = bots.filter((b) => b && b.alive && !b._dummy).map((b) => {
+      const t = b.ai && b.ai.targetId != null ? getEntityById(b.ai.targetId) : null;
+      return { name: b.name, alt: b.alt, goal: b.ai ? b.ai.goal : null, targetId: b.ai ? b.ai.targetId : null, targetName: t ? t.name : null, onPlayer: !!(t && t.isPlayer), dPlayer: player ? +dist2d(b.x, b.z, player.x, player.z).toFixed(1) : null };
+    });
+    const onPlayerByAlt = [0, 1, 2].map((a) => list.filter((x) => x.onPlayer && x.alt === a).length);
+    return { caps: PLAYER_TARGET_CAP.slice(), onPlayerByAlt, onPlayerTotal: list.filter((x) => x.onPlayer).length, onOtherBots: list.filter((x) => x.targetName && !x.onPlayer).length, noTarget: list.filter((x) => !x.targetName).length, bots: list };
+  },
   get tutorial() { return { active: tut.active, step: tut.step, id: (TUTORIAL_STEPS[tut.step] || {}).id || null, guide: _tutGuide.key, done: !!profile.tutorialDone, flags: { ...tut.flags }, steps: TUTORIAL_STEPS.length }; },
   get audio() { return { unlocked: Sfx.isUnlocked(), volume: profile.settings.volume, mute: !!profile.settings.mute, music: profile.settings.music, musicState: window.__rfMusic ? { unlocked: window.__rfMusic.isUnlocked(), running: window.__rfMusic.isRunning(), step: window.__rfMusic.step } : null }; },
   // v250 : réglages mesurables, difficulté courante et emplacements d'images Nexus.
@@ -11386,6 +12116,9 @@ window.__runefall = {
   openPanel(which, mode) { if (state === 'menu') openPanel(which, mode); return state; },
   closePanel() { closePanel(); },
   resetSave() { resetProfile(); selectedSpell = 'lance'; freezeBots = false; refreshMenuUI(); refreshSpellCards(); },
+  devUnlock(code) { const ok = tryDevCode(code); return { ok, devUnlocked: !!profile.devUnlocked, spells: (profile.spellsUsed || []).length, skins: (profile.collectedSkins || []).length, items: (profile.inventory || []).length }; },
+  get devInfo() { return { devUnlocked: !!profile.devUnlocked, spellsUsed: (profile.spellsUsed || []).slice(), skins: (profile.collectedSkins || []).length, items: (profile.inventory || []).length, characters: (profile.characters || []).slice(), charactersTotal: CHARACTERS.length, grimoireDiscovered: grimoireDiscoveredCount(), grimoireTotal: GRIMOIRE_NODES.length }; },
+  resetSpellsUsed() { profile.spellsUsed = []; saveProfile(); if (dom.grimoire && !dom.grimoire.classList.contains('hidden')) renderGrimoire(); return true; },
   refreshUI() { refreshMenuUI(); if (dom.collection && !dom.collection.classList.contains('hidden')) renderCollection(); if (dom.inventory && !dom.inventory.classList.contains('hidden')) renderInventory(); },
   setQuality(q) { profile.settings.quality = q; saveProfile(); applyQuality(); return MOBILE_Q; },
   gfx() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, points: r.points, lines: r.lines, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs ? renderer.info.programs.length : 0, mobileQ: MOBILE_Q, aa: rendererAA, shadows: renderer.shadowMap.enabled, sunCast: sun.castShadow, shadowMapAllocated: !!(sun.shadow && sun.shadow.map), shadowMapSize: sun.shadow && sun.shadow.map ? [sun.shadow.map.width, sun.shadow.map.height] : null, canvas: [dom.canvas.width, dom.canvas.height], css: [innerWidth, innerHeight], dpr: window.devicePixelRatio || 1, pixelRatio: renderer.getPixelRatio() }; },
@@ -11397,6 +12130,7 @@ window.__runefall = {
   },
   // Vague 243 (tests/captures uniquement) : met à jour les visuels d'acteurs et rend une image sans avancer le temps de jeu.
   renderNow() { if (player) { updateActorVisuals(0); updateCamera(0); } renderer.render(scene, camera); return true; },
+  envPump(seconds = 1, step = 1 / 30) { let left = Math.min(6, Math.max(0, Number(seconds) || 0)); while (left > 0.0001) { const dt = Math.min(step, left); left -= dt; updateEnvironmentAnimations(dt); } if (player) { updateActorVisuals(0); updateCamera(0); } renderer.render(scene, camera); return { active: underState.active, blend: +underState.blend.toFixed(3), upperFaded: underState.upperFaded, upperOpacity: underState.upperOpacity, roofOpacity: +underState.roofOpacity.toFixed(3), upperMats: upperFadeMats.length }; },
   // Vague 243 (tests uniquement) : applique du poison à une cible pour vérifier qu'il ne se cumule jamais (un seul dot par entité).
   testPoison(i, stacks = 1, duration = 3.2) { const t = i === 'player' ? player : (i === 'dummy' ? bots[bots.length - 1] : bots[i]); if (!t || !player) return null; applyPoison(t, stacks, player, duration); return { dot: t.dot ? { kind: t.dot.kind, dps: t.dot.dps, time: +t.dot.time.toFixed(2), maxTime: t.dot.maxTime } : null, heap: 1 }; },
   dash() { if (player && player.alive) requestDash(player); return player ? player.dashCharges : 0; },
@@ -11423,6 +12157,8 @@ function init() {
   bindEvents();
   onResize();
   checkOrientation();
+  // v255 : un profil déjà en mode développeur reçoit tous les déblocages (héros, skins, équipements, pouvoirs) dès le chargement.
+  if (profile.devUnlocked) { grantDevUnlocks(); refreshMenuUI(); }
   camera.position.set(51, 36, 42); camera.lookAt(0, 7.2, 0); camLook.set(0, 7.2, 0);
   selectedSpell = 'lance';
   showMenu();

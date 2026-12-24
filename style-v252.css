@@ -1,0 +1,77 @@
+/* =====================================================================
+   RUNEFALL ARENA 3D — v252
+   Menu : arme, armure et chapeau à droite au milieu, au-dessus de JOUER ;
+   personnage du menu en vraie 3D ; boutique : seulement les 3 coffres.
+   Chargée après style-v251.css (surcharges uniquement).
+   ===================================================================== */
+
+/* =====================================================================
+   1. MENU : équipement à droite, au milieu, au-dessus de JOUER
+   ===================================================================== */
+.m3-right { justify-content: space-between; }
+.m3-gear-mid {
+  flex: 1 1 auto; width: 100%; min-height: 0;
+  display: flex; align-items: center; justify-content: flex-end;
+}
+.m3-right .m3-gear-details {
+  flex: 0 1 auto; width: 100%; max-width: clamp(176px, 30vh, 260px);
+  gap: clamp(4px, 1vh, 8px);
+}
+.m3-right .m3-gear-details .m3-gear-slot {
+  padding: clamp(3px, 0.9vh, 7px) clamp(7px, 1vw, 11px) clamp(3px, 0.9vh, 7px) clamp(4px, 0.6vw, 7px);
+  gap: clamp(5px, 0.8vw, 9px); border-width: 2px; border-radius: clamp(10px, 2vh, 14px);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--rc, #ffd67d) 17%, rgba(8, 24, 38, 0.92)), rgba(4, 14, 24, 0.9));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 16px color-mix(in srgb, var(--rc, #ffd67d) 16%, transparent);
+}
+.m3-right .m3-gear-details .m3-gear-ico {
+  width: clamp(28px, 7.4vh, 44px); height: clamp(28px, 7.4vh, 44px);
+  border-radius: clamp(7px, 1.6vh, 11px);
+}
+.m3-right .m3-gear-details .m3-gear-ico .gear-ico-img { object-fit: contain; }
+.m3-right .m3-gear-txt small { font-size: clamp(7px, 1.55vh, 10px); color: color-mix(in srgb, var(--rc, #ffd67d) 62%, #dfeef2); }
+.m3-right .m3-gear-txt b { font-size: clamp(10px, 2.15vh, 15px); }
+.m3-bottom-right { flex: 0 0 auto; align-items: flex-end; justify-content: flex-end; width: 100%; }
+/* Canvas du personnage : la 3D du menu se tourne au doigt ou à la souris. */
+.mh-canvas { filter: none; cursor: grab; touch-action: none; }
+.mh-canvas:active { cursor: grabbing; }
+@media (max-width: 900px), (max-height: 430px) {
+  .m3-right .m3-gear-details { max-width: clamp(138px, 40vw, 178px); gap: 4px; }
+  .m3-right .m3-gear-details .m3-gear-slot { padding: 3px 6px 3px 3px; gap: 5px; border-radius: 9px; }
+  .m3-right .m3-gear-details .m3-gear-ico { width: clamp(26px, 8.6vh, 36px); height: clamp(26px, 8.6vh, 36px); border-radius: 7px; }
+  .m3-right .m3-gear-txt small { font-size: clamp(6.5px, 1.9vh, 8px); }
+  .m3-right .m3-gear-txt b { font-size: clamp(9px, 2.7vh, 11.5px); }
+}
+
+/* =====================================================================
+   2. BOUTIQUE : uniquement les 3 coffres (image, nom, prix en pièces)
+   ===================================================================== */
+#collection.shop-mode #collection-shard-pill, #collection.shop-mode #collection-coin-pill { display: none !important; }
+#collection.shop-mode .shop-side { display: none !important; }
+#collection.shop-mode .shop-body { align-items: center; justify-content: center; overflow: hidden; }
+#collection.shop-mode .shop-main { overflow: visible; align-items: center; justify-content: center; }
+#collection.shop-mode .shop-chests {
+  width: 100%; max-width: 980px; flex: 0 1 auto; height: 100%;
+  max-height: clamp(170px, 45vh, 400px); align-items: stretch; gap: clamp(8px, 1.8vw, 20px);
+}
+#collection.shop-mode .chest-card.chest-buy {
+  flex-direction: column; justify-content: center; align-items: center; text-align: center;
+  gap: clamp(5px, 1.5vh, 12px); padding: clamp(8px, 2.2vh, 18px) clamp(8px, 1.4vw, 16px);
+  border-radius: clamp(14px, 3vh, 22px); border-width: 2px;
+}
+#collection.shop-mode .chest-card .chest-art { width: clamp(86px, 27vh, 150px); height: clamp(86px, 27vh, 150px); }
+#collection.shop-mode .chest-card .chest-name {
+  font-family: Georgia, "Times New Roman", serif; font-size: clamp(13px, 3.4vh, 21px); font-weight: 700;
+  line-height: 1.1; color: #fff3d9; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); white-space: nowrap;
+}
+#collection.shop-mode .chest-card .chest-price {
+  font-size: clamp(13px, 3.4vh, 20px); padding: clamp(3px, 0.9vh, 7px) clamp(9px, 1.2vw, 15px);
+}
+#collection.shop-mode .chest-card .chest-price small { font-size: 0.72em; font-weight: 800; color: #ffd894; letter-spacing: 0.02em; }
+#collection.shop-mode .chest-card.poor .chest-price { opacity: 0.72; }
+@media (max-height: 430px) {
+  #collection.shop-mode .shop-chests { gap: clamp(6px, 1.4vw, 12px); max-height: 47vh; }
+  #collection.shop-mode .chest-card.chest-buy { gap: 5px; padding: 8px 8px 9px; border-radius: 15px; }
+  #collection.shop-mode .chest-card .chest-art { width: clamp(64px, 23vh, 92px); height: clamp(64px, 23vh, 92px); }
+  #collection.shop-mode .chest-card .chest-name { font-size: clamp(12px, 3.6vh, 15px); }
+  #collection.shop-mode .chest-card .chest-price { font-size: clamp(12px, 3.8vh, 16px); padding: 2px 9px; }
+}
