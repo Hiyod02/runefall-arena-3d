@@ -1,0 +1,35 @@
+name: push-v256-docs
+on:
+  push:
+    branches:
+      - main
+permissions:
+  contents: write
+concurrency:
+  group: push-v256-docs
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Telecharger le paquet docs v256
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 3 -A "Mozilla/5.0" -o /tmp/push-v256-docs.tar.gz "https://tmpfiles.org/dl/1798106340.4cd6491f19bdbfe4/woAimXDx2grc/push-v256-docs.tar.gz"
+          echo "0fc7f6f34b3ab4de4e531d77990791dd58ebc52febb73886aa2261f9cd47e146  /tmp/push-v256-docs.tar.gz" | sha256sum -c -
+          rm -rf /tmp/push-v256-docs && mkdir -p /tmp/push-v256-docs
+          tar -xzf /tmp/push-v256-docs.tar.gz -C /tmp/push-v256-docs
+          cp -a /tmp/push-v256-docs/. .
+          git rm -q .github/workflows/push-v256-docs.yml
+      - name: Commit et push
+        run: |
+          set -euo pipefail
+          git config user.name "Runefall Publisher"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "docs: mise en ligne officielle v256 (GitHub public, itch.io)"; fi
+          git push origin HEAD:main
