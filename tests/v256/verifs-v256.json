@@ -1,7 +1,33 @@
 {
   "version": "v256",
   "date": "2026-12-23",
-  "statut": "prive - publie sur itch.io, page protegee par mot de passe (build #2856230, version 256-r1) ; GitHub non touche ; version officielle inchangee (v249)",
+  "statut": "version officielle v256 - depot GitHub Hiyod02/runefall-arena-3d repasse public (main = 419cdca) et build 256-r1 (#2856230) en ligne sur itch.io ; page itch.io encore en mode Restreint avec mot de passe",
+  "mise_en_ligne_officielle": {
+    "date": "2026-12-24",
+    "github": {
+      "depot": "Hiyod02/runefall-arena-3d",
+      "visibilite": "public",
+      "branche": "main",
+      "commit": "419cdca3f4c9c43be5956af07ec65ebdd98463bc",
+      "commit_precedent": "16843e2ec3c04c92f421ab3e9759ecbf316c7a00",
+      "workflow": "push-v256 (temporaire, retire)",
+      "empreintes_identiques_au_disque": {
+        "index.html": "7843ff1b3177a7cbb436e42486d6e5104df6a72f8146cf65b957485b44311f8b",
+        "script.js": "3244db2dc75250ee646c9ded800e32d12ac520418f7ad764840de65d252d6e04",
+        "style-v255.css": "63f53b2eaa1abbe3d950109b49eb51bbef126064b8a3884b67c9a34097854e69",
+        "README.md": "48f433837a8537b9bf72077d4526856b229e35b8ae7b7e3dac5465e5b55d9d16"
+      },
+      "ajouts": ["style-v252.css", "style-v253.css", "style-v255.css", "RAPPORT-v252.md", "RAPPORT-v253.md", "RAPPORT-v254.md", "RAPPORT-v255.md", "RAPPORT-v256.md", "tests/v256 (17 fichiers)"],
+      "description_et_homepage": "description v256 + homepage https://hiyod02.itch.io/runefall-arena-3d"
+    },
+    "itch": {
+      "build": 2856230,
+      "version": "256-r1",
+      "etat": "completed",
+      "page_sans_mot_de_passe": "HTTP 200, game_password_page present, game_drop absent",
+      "visibilite_page": "Restreint avec mot de passe (inchange : reglage du tableau de bord itch.io, non accessible ici)"
+    }
+  },
   "viewport": [
     844,
     390

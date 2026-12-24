@@ -24,7 +24,7 @@
     "liens_index": "8 x ?v=256&r=1"
   },
   "date": "2026-12-24",
-  "objet": "Test du build v256 publie en prive sur itch.io (page protegee par mot de passe, plein ecran 844x390), sans rien rendre public.",
+  "objet": "Test du build v256 (256-r1, #2856230) en ligne sur itch.io (page Restreinte avec mot de passe, plein ecran 844x390) ; devenu la version officielle v256 le 24 decembre 2026 (GitHub public, main = 419cdca).",
   "page": {
     "url": "https://hiyod02.itch.io/runefall-arena-3d",
     "sans_mot_de_passe": {
@@ -354,10 +354,11 @@
     "tests/v256/itch-256-07-apres-combat.png"
   ],
   "captures_taille": "toutes 844x390 (verifie)",
-  "rien_en_public": {
+  "mise_en_ligne_officielle": {
+    "date": "2026-12-24",
     "page_sans_mot_de_passe": "HTTP 200, game_password_page present, game_drop absent",
-    "build": "#2856230 / 256-r1",
-    "github": "non touche",
-    "version_officielle": "v249 inchangee"
+    "build": "#2856230 / 256-r1 (inchange)",
+    "github": "depot Hiyod02/runefall-arena-3d repasse public ; main = 419cdca3f4c9c43be5956af07ec65ebdd98463bc (v256)",
+    "version_officielle": "v256"
   }
 }

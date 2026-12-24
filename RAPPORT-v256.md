@@ -1,15 +1,20 @@
 # Runefall Arena 3D — v256 « Dessous de la map : transparence par occlusion »
 
-Complément privé à la v255, **publié en privé sur itch.io** (page protégée par mot de passe, jamais publique). La version officielle reste la v249 ; le dépôt GitHub public n'a pas été touché (aucun commit, aucun push). Rien de ce qui était validé n'a été refait (menu skin, HUD messages, attaques, bots, mode développeur, triples purs).
+**Version officielle v256** (24 décembre 2026) : build `256-r1` en ligne sur itch.io (`https://hiyod02.itch.io/runefall-arena-3d`, page encore en mode Restreint avec mot de passe) et dépôt GitHub `Hiyod02/runefall-arena-3d` de nouveau **public**, branche `main` au commit `419cdca` (v256). Rien de ce qui était validé n'a été refait (menu skin, HUD messages, attaques, bots, mode développeur, triples purs).
 
-## Publication privée sur itch.io (24 décembre 2026)
+## Mise en ligne officielle (24 décembre 2026)
+
+- **GitHub** : dépôt `Hiyod02/runefall-arena-3d` repassé en **public** (visible sans compte : page HTTP 200, API `"private": false`, `"visibility": "public"`). Branche `main` : commit **`419cdca3f4c9c43be5956af07ec65ebdd98463bc`** « v256 : transparence par occlusion des decors, brume de zone et anneaux (version officielle) » (poussé par le workflow temporaire `push-v256`, retiré depuis) ; cette section est ajoutée par le commit de documentation suivant. Fichiers en ligne identiques au disque : `index.html` sha256 `7843ff1b…` (8 liens `?v=256&r=1`), `script.js` sha256 `3244db2d…` (850 024 octets), `style-v255.css` sha256 `63f53b2e…`, `README.md` sha256 `48f43383…` (en-tête v256). Ajouts : `style-v252.css`, `style-v253.css`, `style-v255.css`, `RAPPORT-v252.md` à `RAPPORT-v256.md`, `tests/v256/` (17 fichiers). `assets/`, `vendor/`, `style.css`, `style-vue.css`, `style-v250.css`, `style-v251.css` : inchangés et identiques. Description du dépôt mise à jour (v256) et lien vers la page itch.io.
+- **itch.io** : build **`256-r1`** (#2856230, upload #21757520, état `completed`) sur `https://hiyod02.itch.io/runefall-arena-3d`. Sans mot de passe, la page répond toujours HTTP 200 avec `game_password_page` et sans `game_drop` : elle reste en mode **Restreint** avec mot de passe. Le réglage se fait dans le tableau de bord itch.io, page du jeu → **Edit** → section **Visibility & access** (bas de page) → **Public** ; Butler et la clé API ne permettent pas de modifier une page, et la connexion au compte itch.io n'est pas accessible ici.
+
+## Publication privée initiale sur itch.io (24 décembre 2026)
 
 - **Butler** : `hiyod02/runefall-arena-3d:html5`, version **`256-r1`**, build **`#2856230`** (précédent `#2840391`), upload `#21757520`, état `completed` (406 fichiers, 20 dossiers).
 - **Archive** : `runefall-arena-3d-v256-itch.zip` — 426 entrées (406 fichiers, 20 dossiers), 19 987 704 octets, sha256 `5387a152911256a5bd28addb64c9fecd16955a296d649c845c8a73b5042a032c` (base v255 + `index.html`, `script.js` ; les 404 autres fichiers sont identiques à la v255). `index.html` : 8 liens `?v=256&r=1`.
 - **Page** : https://hiyod02.itch.io/runefall-arena-3d — sans mot de passe : HTTP 200, `game_password_page` présent, aucun cadre de jeu → **toujours protégée par mot de passe, rien en public**. Aucun réglage de visibilité n'a été modifié ; seul le build HTML5 a été remplacé.
 - **Build en ligne vérifié** : récupéré avec Butler (`butler fetch`) puis comparé au disque : `script.js` sha256 `3244db2d…`, `index.html` sha256 `7843ff1b…` identiques.
 - **Page ouverte dans le navigateur cloud** avec le secret `ITCH_PAGE_PASSWORD` (valeur jamais écrite dans un fichier ni affichée) : iframe réelle `https://html-classic.itch.zone/html/21757520-2856230/index.html`, `script.js?v=256&r=1`, `style-v255.css?v=256&r=1`, bouton plein écran → jeu en **844×390**.
-- **GitHub** : non touché (dernier commit local `6e1941a`, inchangé) ; version officielle inchangée.
+- **GitHub** : non touché lors de cette étape privée (dernier commit local `6e1941a`, inchangé) ; version officielle alors inchangée (v249).
 
 ## Cause du bug
 
