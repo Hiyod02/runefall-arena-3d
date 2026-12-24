@@ -1,39 +1,101 @@
 {
-  "version": "v250-correctif",
-  "viewPort": [844, 390],
-  "consoleErrors": 0,
-  "failedRequests": 0,
-  "driveAssets": { "bonus": 8, "decor": 9, "decorCut": 9, "skins": 90, "armures": 90, "zombies": 6, "totalIntegres": 203 },
-  "bonusCards": {
-    "iconsDrive": ["assets/drive/bonus/bonus-recharge-reduite.png", "assets/drive/bonus/bonus-poison.png", "assets/drive/bonus/bonus-corps-a-corps.png"],
-    "naturalWidth": [256, 256, 256],
-    "tousLes7Png": { "bonus-poison.png": 256, "bonus-corps-a-corps.png": 256, "bonus-pv.png": 256, "bonus-degats.png": 256, "bonus-projectiles-rapides.png": 256, "bonus-recharge-reduite.png": 256, "bonus-vitesse.png": 256 }
+  "version": "v251",
+  "date": "2026-12-22",
+  "officialVersionUnchanged": "v249",
+  "backup": {
+    "folder": "backups/v250-20261222-143358/",
+    "zip": "runefall-arena-3d-v250-sauvegarde.zip",
+    "v250Archive": "runefall-arena-3d-v250-itch.zip"
   },
-  "decor": { "spritesCharges": 9, "alt0": "decor-arbre-runique", "alt1": "decor-cristaux-amethyste", "alt2": "decor-obelisque-dore" },
-  "skins": {
-    "nebuleuse": { "skin": "assets/drive/skins/skin-nebuleuse-avant.webp", "armure": "assets/drive/armures/armure-nebuleuse-avant.webp", "corps3DVisible": false, "batons3DVisible": false },
-    "braise": { "skin": "assets/drive/skins/skin-braise-avant.webp", "armure": "assets/drive/armures/armure-braise-avant.webp", "corps3DVisible": false, "batons3DVisible": false }
+  "archiveV251": {
+    "file": "runefall-arena-3d-v251-itch.zip",
+    "size": "18 Mo (19 151 017 octets decompresses, 373 entrees)",
+    "sha256": "893de99b100647262a20af94d02c92b95dbc4df3f2befb73dc70aa30f10cf9ea"
   },
-  "pouvoirNebuleuse": {
-    "chapeauNebuleuseRarete4": { "actif": true, "zombies": 3, "periode": 30, "dgt": 4, "cible": "bot vivant le plus proche, meme altitude", "testPV": { "avant": 89, "apres": 65 } },
-    "chapeauNebuleuseRarete3": { "actif": false },
-    "chapeauBraiseRarete4": { "actif": false },
-    "carteBonusZombies": false,
-    "fiche": { "stats": 2, "pouvoirs": 2, "invocationMythique": "assets/drive/bonus/bonus-invocation-zombies.png", "iconeChargee": 256 }
+  "console": { "errors": 0, "pageErrors": 0, "httpErrors": 0 },
+  "menu": {
+    "default": { "mode": "hero", "ready": true, "failed": false, "imagesLoaded": 4, "fallbackHidden": true },
+    "braiseDawn": {
+      "mode": "drive",
+      "images": ["assets/drive/skins/skin-braise-avant.webp", "assets/drive/armures/armure-braise-avant.webp", "assets/nexus/armes/nexus-arme-baton-aster.webp"],
+      "imagesLoaded": 3,
+      "playButtonText": "JOUER",
+      "playHasIcon": false,
+      "gearSlots": 3
+    }
   },
-  "xpKill": {
-    "sommetNiv0_0xp": { "base": 180, "mult": 1.085, "toast": "+195 XP", "credite": 195, "killXp": 195, "niveau": 1, "xp": 5, "hud": "NIV. 1 5 / 230", "choix": ["Feu", "Eau", "Vent"] },
-    "jardinsNiv0_0xp": { "base": 80, "mult": 1.085, "complement": 190, "toast": "+190 XP", "credite": 190, "killXp": 190, "niveau": 1, "xp": 0, "hud": "NIV. 1 0 / 230", "choix": ["Feu", "Eau", "Vent"] }
+  "reglages": {
+    "rows": ["Sensibilite", "Aide a la visee", "Volume effets", "Volume musique", "Muet", "Qualite graphique", "Rejouer le didacticiel"],
+    "panelPc": "720 x 280 px centre",
+    "panelMobile": "720 x 280 px centre (844x390)"
   },
-  "captures": [
-    "tests/v251/bonus-drive-844x390.png",
-    "tests/v251/skin-nebuleuse-844x390.png",
-    "tests/v251/skin-braise-844x390.png",
-    "tests/v251/decor-alt0-844x390.png",
-    "tests/v251/decor-alt1-844x390.png",
-    "tests/v251/decor-alt2-844x390.png",
-    "tests/v251/kill-0xp-844x390.png"
+  "boutique": {
+    "side": "0 / 45",
+    "bodyText": ["0 / 45", "120", "300", "600"],
+    "chests": 3,
+    "skinSets": 15,
+    "percentSigns": false
+  },
+  "grimoire": {
+    "specialBannerPresent": false,
+    "fev": {
+      "name": "Equilibre d'Ether",
+      "label": "Ether",
+      "x": 88.28,
+      "y": 27.9,
+      "angle": -30,
+      "inCircle": true,
+      "special": false,
+      "titleInSheet": "Equilibre d'Ether"
+    },
+    "animationsTested": 20,
+    "animationsActive": 20,
+    "spellAnimKeys": ["feu", "eau", "vent", "terre", "foudre", "glace", "lave", "tempete", "sable", "metal", "ombre", "lumiere", "sang", "cristal", "nature", "vide", "ether", "fev", "fff", "polyvalent"]
+  },
+  "textures": {
+    "braise": { "mode": "drive", "skin": "assets/drive/skins/skin-braise-avant.webp", "armor": "assets/drive/armures/armure-braise-avant.webp", "weapon": "assets/nexus/armes/nexus-arme-baton-aster.webp", "hasSkinSprite": true, "hasArmorSprite": true, "hasWeaponSprite": true, "staffVisible": false, "bodyMeshVisible": false },
+    "givre": { "mode": "drive", "skin": "assets/drive/skins/skin-givre-avant.webp", "armor": "assets/drive/armures/armure-givre-avant.webp", "weapon": "assets/nexus/armes/nexus-arme-lance-orage.webp", "hasSkinSprite": true, "hasArmorSprite": true, "hasWeaponSprite": true, "staffVisible": false, "bodyMeshVisible": false },
+    "nebuleuse": { "mode": "drive", "skin": "assets/drive/skins/skin-nebuleuse-avant.webp", "armor": "assets/drive/armures/armure-nebuleuse-avant.webp", "weapon": "assets/nexus/armes/nexus-arme-orbe-aether.webp", "hasSkinSprite": true, "hasArmorSprite": true, "hasWeaponSprite": true, "staffVisible": false, "bodyMeshVisible": false }
+  },
+  "sousArene": {
+    "pc": { "active": true, "blend": 0.999, "roofOpacity": 0.07, "lightScale": 2.549, "underLight": 129.9, "camUnder": 0.992, "playerVisible": true, "playerAura": true, "enemyAuras": 10, "enemiesVisible": 3, "crystalsVisible": 1 },
+    "mobile": { "active": true, "blend": 1, "roofOpacity": 0.07, "lightScale": 2.55, "underLight": 130, "camUnder": 0.992, "playerVisible": true, "playerAura": true, "enemyAuras": 10, "enemiesVisible": 3, "crystalsVisible": 2 }
+  },
+  "pause": {
+    "buttons": ["Reprendre", "Parametres", "Quitter"],
+    "pauseSettingsKeepsPauseVisible": true,
+    "pauseSettingsState": "paused",
+    "escapeClosesSettingsThenResumes": true,
+    "tutorialFromPause": { "state": "playing", "tutorialActive": true, "settingsHidden": true, "pauseHidden": true }
+  },
+  "mouse": "tests/v251/mouse-test.json",
+  "screenshots": [
+    "tests/v251/v251-menu-pc.png",
+    "tests/v251/v251-menu-844x390.png",
+    "tests/v251/v251-menu-defaut-pc.png",
+    "tests/v251/v251-reglages-pc.png",
+    "tests/v251/v251-reglages-844x390.png",
+    "tests/v251/v251-boutique-pc.png",
+    "tests/v251/v251-boutique-844x390.png",
+    "tests/v251/v251-grimoire-fev-pc.png",
+    "tests/v251/v251-grimoire-fev-844x390.png",
+    "tests/v251/v251-grimoire-fev-anim-pc.png",
+    "tests/v251/v251-grimoire-fff-anim-pc.png",
+    "tests/v251/v251-partie-braise-pc.png",
+    "tests/v251/v251-partie-givre-pc.png",
+    "tests/v251/v251-partie-nebuleuse-pc.png",
+    "tests/v251/v251-partie-braise-844x390.png",
+    "tests/v251/v251-partie-givre-844x390.png",
+    "tests/v251/v251-partie-nebuleuse-844x390.png",
+    "tests/v251/v251-sous-arene-pc.png",
+    "tests/v251/v251-sous-arene-844x390.png",
+    "tests/v251/v251-pause-pc.png",
+    "tests/v251/v251-pause-844x390.png",
+    "tests/v251/v251-pause-reglages-pc.png",
+    "tests/v251/v251-pause-reglages-844x390.png"
   ],
-  "supprimes": ["assets/icons/bonus/*.svg (13)", "assets/nexus/* (20)"],
-  "manque": []
+  "publication": {
+    "itchio": { "game": "hiyod02/runefall-arena-3d", "channel": "html5", "version": "v251", "buildId": 2821583, "uploadId": 21757520, "passwordProtected": true, "public": false },
+    "github": { "repo": "Hiyod02/runefall-arena-3d", "branch": "main", "commit": "fd07b55acae4f9edbdf21bb308987b31a1094276", "cleanupCommit": "0b9a9cf2800e0d31245fc65207544d2e43cefb08" }
+  }
 }

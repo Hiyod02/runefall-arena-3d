@@ -1,0 +1,236 @@
+/* =====================================================================
+   RUNEFALL ARENA 3D — v258
+   Personnages (25 skins du Drive), pouvoirs + recharge en horloge,
+   boutique 3 coffres sans doublon, menu fixe, 14 maps.
+   Chargée après style-v257.css (surcharges uniquement).
+   ===================================================================== */
+.hidden { display: none !important; }
+
+/* =====================================================================
+   1. MENU PRINCIPAL — personnage FIXE de face, capacités en dessous, gros JOUER
+   ===================================================================== */
+#menu.m3-overlay .m3-menu {
+  grid-template-columns: minmax(128px, 0.5fr) minmax(0, 1.35fr) minmax(132px, 0.55fr);
+  gap: clamp(6px, 1.4vw, 18px);
+  align-items: stretch;
+}
+.v258-hero-stage {
+  flex-direction: column; align-items: center; justify-content: center; gap: clamp(2px, 0.8vh, 8px);
+  min-height: 0; height: 100%; overflow: hidden;
+}
+.v258-hero-art {
+  flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center;
+  pointer-events: none;
+}
+.v258-hero-art img {
+  display: block; height: 100%; width: auto; max-width: 100%; max-height: 100%;
+  object-fit: contain; object-position: center bottom;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 22px rgba(125, 226, 255, 0.16));
+  transform: none !important; animation: none !important;
+}
+.v258-hero-info {
+  flex: 0 0 auto; width: 100%; max-width: min(560px, 100%); display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: clamp(3px, 0.8vh, 7px) clamp(8px, 1.2vw, 14px); border-radius: 14px;
+  background: linear-gradient(180deg, rgba(5, 20, 32, 0.72), rgba(4, 14, 24, 0.86));
+  border: 1px solid rgba(140, 200, 215, 0.22); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+}
+.v258-hero-title { display: flex; align-items: center; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.v258-hero-name { font-family: Georgia, "Times New Roman", serif; font-size: clamp(15px, 4.2vh, 26px); line-height: 1; letter-spacing: 0.02em; }
+.v258-hero-passive { margin: 0; font-size: clamp(8.5px, 2vh, 11px); color: #b9ced6; text-align: center; line-height: 1.3; }
+
+.char-powers-list { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 4px 6px; width: 100%; }
+.pw-item {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%; text-align: left;
+  padding: 3px 7px 3px 4px; border-radius: 10px;
+  background: rgba(8, 26, 40, 0.86); border: 1px solid rgba(140, 200, 215, 0.24);
+}
+.pw-item.passive { border-color: rgba(111, 240, 168, 0.32); }
+.pw-item.active { border-color: rgba(255, 209, 102, 0.38); }
+.pw-ico { width: clamp(22px, 5.6vh, 34px); height: clamp(22px, 5.6vh, 34px); flex: 0 0 auto; object-fit: contain; border-radius: 7px; background: rgba(3, 12, 20, 0.6); pointer-events: none; }
+.pw-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.15; }
+.pw-copy b { font-size: clamp(8.5px, 2.05vh, 11.5px); color: #ffe9b8; font-weight: 900; letter-spacing: 0.02em; }
+.pw-copy small { font-size: clamp(7px, 1.7vh, 9.5px); color: #a9c2cb; }
+.pw-none { margin: 0; font-size: clamp(8px, 1.9vh, 10px); color: #8fa8b2; }
+#menu .m3-play { padding: clamp(8px, 1.8vh, 16px) clamp(12px, 1.7vw, 24px); }
+#menu .m3-play strong { font-size: clamp(30px, 10.5vh, 66px); }
+
+/* =====================================================================
+   2. COLLECTION — 25 personnages par rareté (sélectionné en grand, gris si non possédé)
+   ===================================================================== */
+.v258-collection .panel-shell { width: min(1340px, 97vw); height: min(660px, 96vh); max-height: 96vh; display: flex; flex-direction: column; }
+.v258-collection .collection-body { grid-template-columns: minmax(190px, 0.62fr) minmax(0, 1.55fr); gap: clamp(8px, 1.2vw, 14px); flex: 1 1 auto; min-height: 0; }
+.v258-col-hero { gap: 4px; padding: clamp(5px, 1vh, 9px); }
+.v258-col-hero .hero-stage { height: clamp(92px, 30vh, 230px); width: 100%; }
+.v258-col-info { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; flex: 0 0 auto; overflow: visible; }
+.v258-col-title { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.v258-col-title strong { font-family: Georgia, "Times New Roman", serif; font-size: clamp(15px, 4.2vh, 23px); line-height: 1.05; }
+.v258-col-passive { margin: 0; font-size: clamp(8.5px, 2vh, 11px); color: #b9ced6; line-height: 1.3; text-align: center; }
+.v258-col-info .char-powers-list { margin-top: 1px; }
+.v258-col-info .pw-item { padding: 2px 6px 2px 3px; }
+.v258-col-info .pw-copy small { max-width: 240px; }
+.v258-col-info .collection-buy { margin-top: 4px; width: 100%; display: flex; justify-content: center; }
+.hero-real-doll {
+  position: relative; height: 100%; width: 100%; display: flex; align-items: flex-end; justify-content: center;
+  pointer-events: none;
+}
+.hero-real-doll img { display: block; height: 100%; max-height: 100%; width: auto; max-width: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5)); }
+.hero-real-doll.locked img { filter: grayscale(1) brightness(0.58) contrast(0.95) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45)); }
+.hero-real-doll.active::after {
+  content: ""; position: absolute; left: 50%; bottom: 2px; width: 70%; height: 12px; transform: translateX(-50%);
+  border-radius: 50%; background: radial-gradient(ellipse, rgba(125, 226, 255, 0.42), transparent 70%); pointer-events: none;
+}
+.v258-col-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 7px; align-content: start; overflow-y: auto; padding-right: 3px; min-height: 0; }
+.rar-group-head {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin-top: 2px; padding: 2px 8px; border-radius: 9px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rc, #b8c2d0) 26%, transparent), transparent 72%);
+  border-left: 3px solid var(--rc, #b8c2d0);
+}
+.rar-group-head img { width: 16px; height: 16px; object-fit: contain; }
+.rar-group-head span { font-family: Georgia, serif; font-size: clamp(11px, 2.8vh, 14px); font-weight: 700; color: var(--rc, #dbe6f0); letter-spacing: 0.04em; }
+.rar-group-head b { margin-left: auto; font-size: clamp(8px, 2vh, 10px); color: #a9c2cb; font-variant-numeric: tabular-nums; }
+.v258-col-grid .char-card { flex-direction: row; align-items: center; text-align: left; gap: 6px; padding: 4px 6px 4px 4px; border-radius: 12px; min-height: 52px; }
+.cc-portrait { position: relative; flex: 0 0 auto; width: clamp(38px, 11vh, 54px); height: clamp(38px, 11vh, 54px); border-radius: 10px; overflow: hidden; background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--rc, #8fa8b2) 28%, transparent), rgba(3, 12, 20, 0.7) 70%); border: 1px solid color-mix(in srgb, var(--rc, #8fa8b2) 45%, transparent); display: flex; align-items: flex-end; justify-content: center; }
+.cc-portrait-img { width: 138%; height: 138%; object-fit: contain; object-position: center bottom; display: block; pointer-events: none; flex: 0 0 auto; }
+.cc-rar-badge { position: absolute; right: 1px; top: 1px; width: 15px; height: 15px; object-fit: contain; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
+.char-card.locked .cc-portrait-img { filter: grayscale(1) brightness(0.56); }
+.cc-body { display: flex; flex-direction: column; gap: 0; min-width: 0; line-height: 1.15; }
+.cc-rar { font-size: clamp(6.5px, 1.55vh, 8px); font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: var(--rc, #b8c2d0); }
+.cc-body strong { font-size: clamp(10px, 2.5vh, 13px); color: #f1f8fa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-passive { font-size: clamp(7px, 1.7vh, 9px); color: #a9c2cb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-state { font-size: clamp(7px, 1.65vh, 8.5px); color: #cfe2e8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.char-card.active .cc-state { color: #9dffc4; }
+.char-card.locked .cc-body strong { color: #c2d2d8; }
+.char-card.selected { box-shadow: 0 0 0 1.5px var(--rc), 0 0 18px color-mix(in srgb, var(--rc) 34%, transparent); }
+.cbuy-price { display: inline-flex; align-items: center; gap: 4px; font-size: clamp(10px, 2.4vh, 13px); font-weight: 800; color: #ffe3a8; }
+.cbuy-price b { font-size: 1.15em; }
+.cbuy-price .cur-ico-img { width: 16px; height: 16px; }
+.cbuy-btn { padding: 6px 14px; font-size: clamp(10px, 2.4vh, 13px); }
+
+/* =====================================================================
+   3. BOUTIQUE — 3 coffres seuls, probabilités affichées, solde visible
+   ===================================================================== */
+#collection .shop-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: clamp(4px, 1vh, 10px) 2px 2px; }
+.v258-shop-main { min-height: 0; height: auto; overflow: visible; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.8vh, 16px); }
+.shop-top { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 10px; padding: 0 4px; }
+.shop-balance { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(40, 27, 8, 0.82); border: 1px solid rgba(255, 208, 120, 0.5); color: #ffe3a8; font-size: clamp(11px, 2.8vh, 15px); font-weight: 800; }
+.shop-balance b { font-size: 1.15em; color: #fff3cf; font-variant-numeric: tabular-nums; }
+.shop-balance .cur-ico-img { width: clamp(15px, 3.6vh, 20px); height: clamp(15px, 3.6vh, 20px); }
+.shop-owned { font-size: clamp(8.5px, 2.1vh, 11px); color: #a9c2cb; font-weight: 700; }
+.v258-shop-main .shop-chests { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 1.6vw, 18px); width: 100%; }
+#collection .chest-card.chest-buy {
+  display: flex; flex-direction: column; align-items: center; gap: clamp(3px, 0.9vh, 7px); padding: clamp(8px, 2vh, 16px) clamp(8px, 1.3vw, 16px);
+  border-radius: 18px; cursor: pointer; text-align: center; color: #eef8fa;
+  border: 1.5px solid color-mix(in srgb, var(--rc, #e0aa70) 55%, transparent);
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--rc, #e0aa70) 20%, transparent), transparent 62%), linear-gradient(165deg, rgba(14, 36, 52, 0.95), rgba(5, 16, 27, 0.96));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+#collection .chest-card.chest-buy:hover { transform: translateY(-3px); border-color: var(--rc); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.44), 0 0 26px color-mix(in srgb, var(--rc) 32%, transparent); }
+#collection .chest-card.chest-buy.poor { opacity: 0.66; filter: saturate(0.6); cursor: not-allowed; }
+#collection .chest-card.chest-buy.poor:hover { transform: none; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38); }
+#collection .chest-card .chest-art { width: clamp(58px, 19vh, 118px); height: clamp(58px, 19vh, 118px); display: flex; align-items: center; justify-content: center; }
+#collection .chest-card .chest-art img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5)); }
+.chest-name { font-family: Georgia, "Times New Roman", serif; font-size: clamp(14px, 3.8vh, 21px); line-height: 1.05; color: var(--rc, #ffe9b8); }
+#collection .chest-card .chest-price { display: inline-flex; align-items: center; gap: 5px; padding: 3px 12px; border-radius: 999px; background: rgba(42, 28, 8, 0.86); border: 1px solid rgba(255, 208, 120, 0.55); color: #ffe3a8; font-weight: 800; font-size: clamp(11px, 2.9vh, 15px); }
+#collection .chest-card .chest-price b { font-size: 1.2em; color: #fff3cf; font-variant-numeric: tabular-nums; }
+#collection .chest-card .chest-price small { font-size: 0.72em; font-weight: 700; color: #d8c39a; }
+#collection .chest-card .chest-price .cur-ico-img { width: clamp(14px, 3.4vh, 19px); height: clamp(14px, 3.4vh, 19px); }
+.chest-odds { display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 5px 8px; border-radius: 10px; background: rgba(3, 12, 20, 0.62); border: 1px solid rgba(140, 200, 215, 0.16); font-size: clamp(8px, 2.05vh, 11px); line-height: 1.35; }
+.chest-odds span { display: flex; justify-content: space-between; gap: 6px; font-weight: 700; white-space: nowrap; }
+.chest-odds span { font-size: 0.94em; }
+.chest-odds b { color: #f4fcfd; font-variant-numeric: tabular-nums; }
+.chest-rule { font-size: clamp(6.5px, 1.6vh, 8.5px); color: #8fa8b2; line-height: 1.25; }
+
+/* Ouverture de coffre */
+#chest-reveal { z-index: 70; background: rgba(2, 8, 15, 0.82); backdrop-filter: blur(4px); }
+.chest-reveal-box { width: min(560px, 94vw); max-height: 94vh; padding: clamp(8px, 2vh, 18px) clamp(10px, 2vw, 22px); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; overflow: hidden; }
+.cr-anim { position: relative; width: 100%; min-height: clamp(160px, 52vh, 300px); display: flex; align-items: center; justify-content: center; }
+.cr-chest { width: clamp(84px, 26vh, 150px); height: auto; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55)); transition: transform 0.25s ease, opacity 0.25s ease; }
+#chest-reveal.opening .cr-chest { animation: crShake 0.24s ease-in-out 4; }
+#chest-reveal.revealed .cr-chest { display: none; }
+@keyframes crShake { 0%, 100% { transform: rotate(0deg) scale(1); } 25% { transform: rotate(-7deg) scale(1.06); } 75% { transform: rotate(7deg) scale(1.06); } }
+.cr-result { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; animation: crPop 0.42s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes crPop { 0% { opacity: 0; transform: scale(0.55) translateY(14px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+.cr-rarity-badge { width: 26px; height: 26px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(255, 220, 140, 0.6)); }
+.cr-art { position: relative; height: clamp(96px, 32vh, 190px); width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.cr-art img { height: 100%; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 24px rgba(255, 225, 150, 0.28)); }
+.cr-text { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.cr-text strong { font-family: Georgia, "Times New Roman", serif; font-size: clamp(20px, 6.2vh, 34px); line-height: 1; }
+.cr-text .rarity-tag { font-size: clamp(8px, 2vh, 11px); padding: 2px 12px; }
+
+/* =====================================================================
+   4. BOUTONS DE POUVOIR + RECHARGE EN HORLOGE (partie)
+   ===================================================================== */
+body.touch-ui #hud #touch-actions {
+  bottom: calc(22px + var(--safe-bottom));
+  grid-template-columns: 50px 58px 100px; grid-template-rows: 50px 50px; gap: 4px 6px;
+  align-items: center; justify-items: center;
+}
+body.touch-ui #hud #touch-actions.no-powers { grid-template-columns: 50px 100px; }
+body.touch-ui #hud #touch-actions #btn-dash { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+body.touch-ui #hud #touch-actions #btn-fire { grid-column: 3; grid-row: 1 / span 2; }
+body.touch-ui #hud #touch-actions.no-powers #btn-fire { grid-column: 2; }
+body.touch-ui #hud #touch-actions #btn-cpower-1 { grid-column: 2; grid-row: 1; align-self: end; }
+body.touch-ui #hud #touch-actions #btn-cpower-2 { grid-column: 2; grid-row: 2; align-self: start; }
+
+/* Recharge en horloge : gris à l'appui, la couleur revient en tournant dans le sens des aiguilles ;
+   à la moitié du temps la moitié droite est colorée ; à la fin, éclat quand c'est prêt. */
+body.touch-ui #hud #touch-actions #btn-fire, .cpower-btn { --col: 0deg; position: relative; overflow: visible; }
+body.touch-ui #hud #touch-actions #btn-fire::after,
+.cpower-btn::after {
+  content: ""; position: absolute; inset: -3px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.12s linear;
+  background: conic-gradient(from 0deg, transparent 0deg var(--col), rgba(74, 82, 94, 0.93) var(--col) 360deg);
+}
+body.touch-ui #hud #touch-actions #btn-fire.cd-wait::after, .cpower-btn.cd-wait::after { opacity: 1; }
+.cpower-btn {
+  width: 54px; height: 54px; min-width: 54px; padding: 0; margin: 0;
+  background: radial-gradient(circle at 36% 24%, #fff6dc, var(--pc, #ffd166) 58%, #24150a 125%);
+  border: 2px solid color-mix(in srgb, var(--pc, #ffd166) 62%, #fff);
+  color: #1b0d03; box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc, #ffd166) 24%, transparent), 0 6px 16px rgba(0, 0, 0, 0.45);
+  overflow: visible;
+}
+.cpower-btn .cpower-ico { width: 27px; height: 27px; object-fit: contain; display: block; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); }
+.cpower-btn .cpower-cd {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+  font-size: 15px; font-weight: 900; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); font-variant-numeric: tabular-nums;
+}
+.cpower-btn .cpower-name { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); white-space: nowrap; font-size: 6.6px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; color: #ffe9b8; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95); pointer-events: none; max-width: 80px; overflow: hidden; text-overflow: ellipsis; }
+.cpower-btn .cpower-key { position: absolute; right: -4px; top: -5px; padding: 0 3px; border-radius: 4px; background: rgba(4, 13, 21, 0.95); border: 1px solid rgba(255, 255, 255, 0.25); font-size: 7px; font-weight: 800; color: #dbeef3; pointer-events: none; }
+.cpower-btn.cd-wait { filter: saturate(0.35); }
+.cpower-btn.cd-wait .cpower-ico { opacity: 0.55; }
+.cpower-btn.cd-ready { animation: cpowerReady 0.55s ease-out 1; }
+body.touch-ui #hud #touch-actions #btn-fire.cd-ready { animation: fireReady 0.55s ease-out 1; }
+@keyframes cpowerReady {
+  0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.95), 0 0 22px 6px rgba(255, 240, 190, 0.9); transform: scale(1.12); }
+  100% { box-shadow: 0 0 0 16px rgba(255, 255, 255, 0), 0 6px 16px rgba(0, 0, 0, 0.45); transform: scale(1); }
+}
+@keyframes fireReady {
+  0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.95), 0 0 30px 8px rgba(255, 240, 190, 0.9); filter: brightness(1.35); }
+  100% { box-shadow: 0 0 0 18px rgba(255, 255, 255, 0), 0 10px 28px rgba(0, 0, 0, 0.5); filter: brightness(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cpower-btn.cd-ready, body.touch-ui #hud #touch-actions #btn-fire.cd-ready { animation: none; }
+}
+
+/* =====================================================================
+   5. PETITS ÉCRANS (844 × 390 et proches)
+   ===================================================================== */
+@media (max-height: 460px) {
+  .v258-hero-info { gap: 2px; padding: 3px 8px; }
+  .pw-item { padding: 2px 5px 2px 3px; }
+  .pw-copy small { font-size: 7px; }
+  .v258-col-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px 6px; }
+  .chest-rule { display: none; }
+  #collection .chest-card.chest-buy { gap: 3px; padding: 6px 8px; }
+  #collection .chest-card .chest-art { width: clamp(48px, 17vh, 76px); height: clamp(48px, 17vh, 76px); }
+}
+
+/* Nom de la map affiché en petit en haut à gauche au début de la partie */
+#hud .map-name-hud {
+  position: absolute; left: calc(14px + var(--safe-left)); top: calc(30px + var(--safe-top)); z-index: 6;
+  padding: 2px 10px; border-radius: 999px; background: rgba(4, 14, 24, 0.82); border: 1px solid rgba(140, 200, 215, 0.35);
+  font-size: clamp(9px, 2.3vh, 12px); font-weight: 800; color: #ffe9b8; letter-spacing: 0.03em; white-space: nowrap;
+  opacity: 0; transform: translateY(-6px); transition: opacity 0.5s ease, transform 0.5s ease; pointer-events: none;
+}
+#hud .map-name-hud.show { opacity: 1; transform: translateY(0); }
+@media (max-width: 700px) { #hud .map-name-hud { left: calc(52px + var(--safe-left)); } }
