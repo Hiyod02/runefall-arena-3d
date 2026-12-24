@@ -1,0 +1,35 @@
+name: push-v256
+on:
+  push:
+    branches:
+      - main
+permissions:
+  contents: write
+concurrency:
+  group: push-v256
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Telecharger le paquet v256
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 3 -A "Mozilla/5.0" -o /tmp/push-v256.tar.gz "https://tmpfiles.org/dl/1798106033.e6bfb85f4504a3b9/wLAlmzDg0307/push-v256.tar.gz"
+          echo "d265556df5f6ca7664f54864e181a2ddfd72c01b715e94e099ef14b101de3b9c  /tmp/push-v256.tar.gz" | sha256sum -c -
+          rm -rf /tmp/push-v256 && mkdir -p /tmp/push-v256
+          tar -xzf /tmp/push-v256.tar.gz -C /tmp/push-v256
+          cp -a /tmp/push-v256/. .
+          git rm -q .github/workflows/push-v256.yml
+      - name: Commit et push
+        run: |
+          set -euo pipefail
+          git config user.name "Runefall Publisher"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "v256 : transparence par occlusion des decors, brume de zone et anneaux (version officielle)"; fi
+          git push origin HEAD:main
