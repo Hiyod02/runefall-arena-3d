@@ -9,8 +9,7 @@
    - Bouton « Désactiver » le mode dev visible (menu + niveaux).
    Chargée après style-v259.css (surcharges uniquement).
    ===================================================================== */
-.hidden { display: none !important; }
-.ico { display: inline-block; vertical-align: middle; object-fit: contain; flex: 0 0 auto; pointer-events: none; }
+.ico { display: inline-block; vertical-align: middle; flex: 0 0 auto; pointer-events: none; }
 
 /* =====================================================================
    1. ACCUEIL 844 x 390 — skin fixe de face, capacités dessous, JOUER à part
@@ -147,15 +146,13 @@
 .level-card .lv-bot-ico { width: clamp(8px, 2.3vh, 11px); height: auto; flex: 0 0 auto; object-fit: contain; pointer-events: none; }
 .level-card.locked .lv-meta { color: #93a2ab; }
 .level-card.locked .lv-name { color: #b9c6cd; }
-.level-card.cleared:not(.selected) { border-color: rgba(111, 240, 168, 0.5); }
 
 /* =====================================================================
    3. BOUTIQUE & SKINS — coffres PNG reconnaissables, coches / cadenas SVG
    ===================================================================== */
 #collection .chest-card .chest-art { display: grid; place-items: center; }
 #collection .chest-card .chest-art img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.chest-nodup-ico { font-size: 0; padding: 0; }
-.chest-nodup-ico .ico { width: 9px; height: 9px; color: #9dffc4; }
+.chest-nodup-ico .ico { width: 9px; height: 9px; }
 .cc-state { display: inline-flex; align-items: center; }
 .cc-state .ico { width: clamp(10px, 2.7vh, 14px); height: clamp(10px, 2.7vh, 14px); }
 .char-card.locked .cc-state { color: #8fa8b2; }
@@ -174,7 +171,7 @@
 #hud-topleft .icon-btn {
   position: static !important; inset: auto !important; flex: 0 0 auto;
   width: clamp(30px, 8.6vh, 38px); height: clamp(30px, 8.6vh, 38px);
-  padding: 0; border-radius: 10px; display: grid; place-items: center; font-size: 0;
+  padding: 0; border-radius: 10px; display: grid; place-items: center;
 }
 #hud-topleft .icon-btn .ico { width: 58%; height: 58%; display: block; color: #e2f4f8; }
 #hud-topleft #btn-pause { border: 1px solid rgba(150, 210, 222, 0.3); background: rgba(6, 22, 34, 0.72); cursor: pointer; }
@@ -192,10 +189,7 @@
 }
 #hud #hud-topleft .hud-mini-item strong { font-size: clamp(10px, 2.5vh, 14px); }
 #hud #hud-topleft .hud-mini-xp .bar { width: clamp(34px, 5vw, 72px); }
-/* La barre de vie compacte passe SOUS la barre du haut. */
-#hud .hud-vitals-mini { top: calc(48px + var(--safe-top)) !important; left: calc(8px + var(--safe-left)) !important; }
 body.touch-ui #hud #hud-topleft #btn-fullscreen { display: grid !important; }
-body.touch-ui #hud .hud-vitals-mini { top: calc(48px + var(--safe-top)) !important; left: calc(8px + var(--safe-left)) !important; }
 
 /* Icônes de jeu en SVG (flèches, cadenas, éclair, dash, couronne) */
 .edge-ind .edge-arrow .ico, .hud-marker .marker-arrow .ico { width: clamp(10px, 2.6vh, 13px); height: clamp(10px, 2.6vh, 13px); display: block; }

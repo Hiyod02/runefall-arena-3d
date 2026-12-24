@@ -5246,18 +5246,19 @@ function renderCollection() {
 
 /* ---------- Niveaux : 15 niveaux progressifs, verrouillés en gris avec cadenas ---------- */
 /* v260 : aperçu réel de la map (map-<theme>-vue du Drive, versions légères 480x480), étoiles de difficulté, rareté des bots. */
-function levelPreviewPath(def) { return def.theme ? `assets/v260/maps/map-${def.theme}-vue.webp` : 'assets/v260/maps/map-arene-vue.webp'; }
+function levelPreviewPath(def) { return `assets/v260/maps/map-${def.theme || 'arene'}-vue.webp`; }
 function levelStars(n) { return Math.max(1, Math.min(5, Math.ceil((Number(n) || 1) / 3))); }
+const LEVEL_BOT_LABELS = ['Bots : communs', 'Bots : rares', 'Bots : épiques', 'Bots : légendaires'];
 function levelBotRarity(n) { const c = DIFFICULTY_LEVELS[clamp(Number(n) || 1, 1, 15)]; return clamp(c && c.maxSkinRarity != null ? c.maxSkinRarity : 0, 0, 3); }
-function levelBotLabel(n) { return ['Bots : communs', 'Bots : rares', 'Bots : épiques', 'Bots : légendaires'][levelBotRarity(n)]; }
+function levelBotLabel(n) { return LEVEL_BOT_LABELS[levelBotRarity(n)]; }
 function renderLevels() {
   if (!dom.levelsGrid) return;
   if (dom.levelsCoins) dom.levelsCoins.textContent = String(profile.coins || 0);
-  refreshDevSettings();
+  const lvBar = $('levels-dev-bar'); if (lvBar) lvBar.classList.toggle('hidden', !devModeOn());
   const sel = currentLevel();
   dom.levelsGrid.innerHTML = MAP_DEFS.map((def, i) => {
     const n = i + 1, unlocked = levelUnlocked(n), cleared = n < maxUnlockedLevel(), isSel = n === sel;
-    const stars = levelStars(n), botRar = levelBotRarity(n), botTxt = levelBotLabel(n);
+    const stars = levelStars(n), botRar = levelBotRarity(n), botTxt = LEVEL_BOT_LABELS[botRar];
     const starHtml = Array.from({ length: 5 }, (_, k) => `<i class="lv-star${k < stars ? ' on' : ''}"></i>`).join('');
     return `<button type="button" class="level-card${unlocked ? ' unlocked' : ' locked'}${cleared ? ' cleared' : ''}${isSel ? ' selected' : ''}" data-level="${n}" data-stars="${stars}" data-bots="${botRar}" title="${def.name} — difficulté ${stars}/5 — ${botTxt}${unlocked ? '' : ' (verrouillé)'}" ${unlocked ? '' : 'aria-disabled="true"'}>
       <span class="lv-thumb"><img class="lv-img" src="${levelPreviewPath(def)}" alt="Aperçu : ${def.name}" draggable="false" loading="lazy" decoding="async" /><span class="lv-lock" aria-hidden="true">${SVG_LOCK}</span></span>
@@ -5294,7 +5295,6 @@ function refreshDevSettings() {
   if (dom.devActiveBox) dom.devActiveBox.classList.toggle('hidden', !on);
   if (dom.devCodeInput && on) dom.devCodeInput.value = '';
   const menuBar = $('menu-dev-bar'); if (menuBar) menuBar.classList.toggle('hidden', !on);
-  const lvBar = $('levels-dev-bar'); if (lvBar) lvBar.classList.toggle('hidden', !on);
 }
 
 /* ---------- Fin de partie ---------- */
@@ -11861,7 +11861,6 @@ let mapGroup = null;
 let forcedMapKey = null;
 let arenaFadeCount = -1;    // nombre de matériaux de fondu de l'arène (les étages des maps sont ajoutés puis retirés)
 let currentMapKey = 'arene';
-let mapNameTimer = 0;
 const ARENA_SAVE = { ramps: RAMPS.slice(), portals: PORTALS.slice(), traps: TRAPS.slice(), shrines: SHRINES.map((x) => ({ ...x })), chest: { ...CHEST }, relic: { ...RELIC }, obstacles: OBSTACLES.map((a) => a.slice()) };
 function mapG2W(gx, gy) { return { x: (gx - 50) * MS, z: (gy - 50) * MS }; }
 function mapW2G(x, z) { return { gx: x / MS + 50, gy: z / MS + 50 }; }
@@ -12097,7 +12096,6 @@ function setArenaEnvVisible(v) {
 function showMapNameHud(name) {
   const el = $('map-name-hud'); if (!el) return;
   el.textContent = name; el.classList.remove('hidden'); el.classList.add('show');
-  clearTimeout(mapNameTimer);
 }
 function restoreArenaMap() {
   if (arenaFadeCount >= 0) upperFadeMats.length = arenaFadeCount;
