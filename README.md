@@ -1,4 +1,16 @@
-# Runefall Arena 3D — v259 (build de test ; version officielle inchangée : v256)
+# Runefall Arena 3D — v260 (build de test ; version officielle inchangée : v256)
+
+Battle royale magique en HTML5 / Three.js (PC et téléphone). **v260 = build de test sur la page itch.io protégée par mot de passe (`260-r1`, build `#2862495`) ; rien en public ; la version officielle reste la v256.** `index.html` pointe `style.css`, `style-vue.css`, `style-v250.css`, `style-v251.css`, `style-v252.css`, `style-v253.css`, `style-v255.css`, `style-v257.css`, `style-v258.css`, `style-v259.css`, `style-v260.css` et `script.js` en `?v=260&r=1`. Détails complets : [RAPPORT-v260.md](RAPPORT-v260.md) ; preuves : `tests/v260/` (23 captures 844×390). Dépôt public : https://github.com/Hiyod02/runefall-arena-3d . Les sections v259 et antérieures ci-dessous restent valables (v259 = build de test précédent).
+
+## v260 (build de test)
+
+- **Accueil** : skin central **fixe, de face, en grand** (aucune rotation, aucune animation), **capacités en dessous** (nom, rareté, pouvoirs ; pour les skins communs : Attaque élémentaire + Dash).
+- **Images réparées** : les **15 aperçus de niveaux** affichent la vraie image de chaque map (`assets/v260/maps/map-<theme>-vue.webp` 480×480 dérivés des `map-<theme>-vue.png` du Drive, originaux intacts ; niveau 1 = capture propre de l'arène), verrouillés gris + **cadenas SVG** par-dessus ; boutique : **3 coffres PNG** reconnaissables (`assets/v260/chests/coffre-{simple,royal,legendaire}.png`) ; **tous les glyphes-icônes** (▲ ➤ ✦ ⛶ 🗗 ⏸ ▶ 🔒 ✓ ⚠ ★ ♛ ✎) remplacés par des **SVG vectoriels** ou du texte — plus aucun « ! » ni rectangle noir.
+- **Menu bas** : petit **libellé sous chaque icône** (Grimoire, Missions, Niveaux, Boutique, Héros, Récomp.).
+- **Chevauchements** : barre haute du HUD regroupée **en haut à gauche** (pause, plein écran, nom du niveau toujours visible, Vivants/Temps/Niv./XP), **rien au centre** ; **JOUER** ne recouvre ni le personnage, ni ses capacités, ni le bouton plein écran ; **plein écran fonctionne** (menu et partie, aussi en tactile) ; boutons du bas entièrement visibles en 844×390.
+- **Niveaux** : chaque carte montre **numéro, nom, étoiles de difficulté (1 à 5 : `ceil(n/3)`), rareté des bots** (communs N1–2, rares N3–5, épiques N6–9, légendaires N10–15) ; bouton **Désactiver** le mode dev visible dans le **menu**, l'écran **Niveaux** et les **Paramètres** quand il est actif, retour à la progression réelle sans perdre pièces ni skins.
+- **Style** : `style-v260.css` (219 lignes, chargée après `style-v259.css`).
+- **Preuves** : `tests/v260/` (23 captures 844×390), `RAPPORT-v260.md`.
 
 Battle royale magique en HTML5 / Three.js (PC et téléphone). **v259 = build de test sur la page itch.io protégée par mot de passe (`259-r1`, build `#2859849`) ; rien en public ; la version officielle reste la v256.** `index.html` pointe `style.css`, `style-vue.css`, `style-v250.css`, `style-v251.css`, `style-v252.css`, `style-v253.css`, `style-v255.css`, `style-v257.css`, `style-v258.css`, `style-v259.css` et `script.js` en `?v=259&r=1`. Détails complets : [RAPPORT-v259.md](RAPPORT-v259.md) ; preuves : `tests/v259/` (15 maps + 12 captures 844×390 + `simulation-coffres.json`). Dépôt public : https://github.com/Hiyod02/runefall-arena-3d . Les sections v258 et antérieures ci-dessous restent valables (v258 = build de test précédent).
 

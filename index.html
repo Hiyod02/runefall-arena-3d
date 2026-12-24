@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="style-v257.css?v=257&r=1" />
   <link rel="stylesheet" href="style-v258.css?v=258&r=5" />
   <link rel="stylesheet" href="style-v259.css?v=259&r=1" />
+  <link rel="stylesheet" href="style-v260.css?v=260&r=1" />
 </head>
 <body class="menu-open">
   <!-- Écran de chargement -->
@@ -34,8 +35,8 @@
   <!-- Effets plein écran -->
   <div id="mist-edge" aria-hidden="true"></div>
   <div id="vignette" aria-hidden="true"></div>
-  <div id="pulse-alert" aria-hidden="true"><span>⚠ Pulse de brume imminente</span></div>
-  <div id="mist-alert" aria-hidden="true"><span id="mist-alert-text">⚠ La brume se referme — repliez-vous vers le centre</span></div>
+  <div id="pulse-alert" aria-hidden="true"><span>Pulse de brume imminente</span></div>
+  <div id="mist-alert" aria-hidden="true"><span id="mist-alert-text">La brume se referme — repliez-vous vers le centre</span></div>
   <div id="damage-flash" aria-hidden="true"></div>
   <div id="steam-overlay" aria-hidden="true"></div>
   <div id="dmg-arcs" aria-hidden="true"></div>
@@ -51,46 +52,50 @@
 
   <!-- HUD de partie allégé (v150) : vie, XP et niveau, vivants, temps, brume, altitude, dash, éléments + recharge, objectif + distance -->
   <div id="hud" class="hidden" aria-label="Interface de combat">
-    <div id="map-name-hud" class="map-name-hud hidden" aria-live="polite"></div>
-    <!-- HUD minimal v250 : vivants, temps, niveau + XP en haut au centre ; vie compacte en haut à gauche (sous les boutons pause) -->
-    <section class="hud-top glass hud-mini" aria-label="Partie en cours">
-      <div class="hud-mini-item"><span>Vivants</span><strong id="hud-alive">20</strong></div>
-      <i class="hud-mini-sep"></i>
-      <div class="hud-mini-item"><span>Temps</span><strong id="hud-time">00:00</strong></div>
-      <i class="hud-mini-sep"></i>
-      <div class="hud-mini-item"><span>Niv.</span><strong id="hud-level">1</strong></div>
-      <div class="hud-mini-xp"><div class="bar xp-bar"><i id="hud-xp-fill"></i></div><span id="hud-xp-text">0 / 190 XP</span></div>
-      <span id="hud-mist" class="hud-extra"></span><span id="hud-mist-radius" class="hud-extra"></span>
-    </section>
+    <!-- v260 : tout en haut à gauche (pause, plein écran, nom du niveau, puis vivants/temps/niveau) — rien au centre -->
+    <div id="hud-topleft">
+      <button id="btn-pause" class="icon-btn glass" type="button" aria-label="Pause"><svg class="ico ico-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor"/></svg></button>
+      <button id="btn-fullscreen" class="icon-btn glass icon-btn-fs" type="button" aria-label="Passer en plein écran" title="Plein écran"><svg class="ico ico-fs" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4.5h5M20 9V4.5h-5M4 15v4.5h5M20 15v4.5h-5"/></svg></button>
+      <div id="map-name-hud" class="map-name-hud" aria-live="polite"></div>
+      <section class="hud-top glass hud-mini" aria-label="Partie en cours">
+        <div class="hud-mini-item"><span>Vivants</span><strong id="hud-alive">20</strong></div>
+        <i class="hud-mini-sep"></i>
+        <div class="hud-mini-item"><span>Temps</span><strong id="hud-time">00:00</strong></div>
+        <i class="hud-mini-sep"></i>
+        <div class="hud-mini-item"><span>Niv.</span><strong id="hud-level">1</strong></div>
+        <div class="hud-mini-xp"><div class="bar xp-bar"><i id="hud-xp-fill"></i></div><span id="hud-xp-text">0 / 190 XP</span></div>
+        <span id="hud-mist" class="hud-extra"></span><span id="hud-mist-radius" class="hud-extra"></span>
+      </section>
+    </div>
     <section class="hud-player glass hud-vitals-mini" aria-label="Points de vie">
       <div class="bar hp-bar"><i id="hud-hp-fill"></i><b id="hud-shield-fill"></b></div>
       <span id="hud-hp-text">130 / 130</span>
     </section>
     <!-- Indicateurs en bord d'écran : coffre du sommet et direction sûre quand la brume arrive -->
-    <div id="edge-chest" class="edge-ind edge-chest hidden" aria-hidden="true"><span class="edge-arrow" id="edge-chest-arrow">▲</span><span class="edge-ico"><img src="assets/ui/coffre-sommet.webp" alt="" draggable="false" /></span><span class="edge-label" id="edge-chest-dist">Coffre</span></div>
-    <div id="edge-safe" class="edge-ind edge-safe hidden" aria-hidden="true"><span class="edge-arrow" id="edge-safe-arrow">▲</span><span class="edge-ico"><img src="assets/ui/brume-zone.webp" alt="" draggable="false" /></span><span class="edge-label">Zone sûre</span></div>
+    <div id="edge-chest" class="edge-ind edge-chest hidden" aria-hidden="true"><span class="edge-arrow" id="edge-chest-arrow"><svg class="ico ico-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l8 16.6-8-4.7L4 20.2z" fill="currentColor"/></svg></span><span class="edge-ico"><img src="assets/ui/coffre-sommet.webp" alt="" draggable="false" /></span><span class="edge-label" id="edge-chest-dist">Coffre</span></div>
+    <div id="edge-safe" class="edge-ind edge-safe hidden" aria-hidden="true"><span class="edge-arrow" id="edge-safe-arrow"><svg class="ico ico-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l8 16.6-8-4.7L4 20.2z" fill="currentColor"/></svg></span><span class="edge-ico"><img src="assets/ui/brume-zone.webp" alt="" draggable="false" /></span><span class="edge-label">Zone sûre</span></div>
 
     <!-- Objectif actuel avec distance (un seul marqueur) -->
     <div id="objective-marker" class="hud-marker hidden" aria-hidden="true">
-      <span id="objective-arrow" class="marker-arrow">▲</span><span id="objective-alt" class="marker-alt hidden"></span><span id="objective-text">Cristaux · 12 m</span>
+      <span id="objective-arrow" class="marker-arrow"><svg class="ico ico-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l8 16.6-8-4.7L4 20.2z" fill="currentColor"/></svg></span><span id="objective-alt" class="marker-alt hidden"></span><span id="objective-text">Cristaux · 12 m</span>
     </div>
 
     <!-- Bénédictions d'autel actives (Fureur / Célérité), avec compte à rebours -->
     <div id="blessing-hud" class="blessing-hud hidden" aria-live="polite"></div>
 
     <div id="dash-indicator" class="dash-indicator glass">
-      <div class="dash-ring"><i id="dash-ring-fill"></i><span id="dash-glyph">➤</span></div>
+      <div class="dash-ring"><i id="dash-ring-fill"></i><span id="dash-glyph"><svg class="ico ico-dash" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
       <div class="dash-copy"><strong>Dash</strong><span id="dash-text">Prêt</span></div>
     </div>
 
     <!-- Éléments : 1er choix au niveau 1, 2e au niveau 4, 3e au niveau 7 (cartes en bas, sans pause) -->
     <section id="elements-hud" class="elements-hud glass" aria-label="Éléments débloqués">
       <div class="elem-slots">
-        <button id="slot-elem-1" class="elem-slot locked" type="button" aria-label="Premier élément (niveau 1)"><span class="elem-glyph" id="elem-glyph-1"><span class="elem-lock">🔒</span></span><small id="elem-name-1">Niv. 1</small><kbd>1</kbd></button>
+        <button id="slot-elem-1" class="elem-slot locked" type="button" aria-label="Premier élément (niveau 1)"><span class="elem-glyph" id="elem-glyph-1"><span class="elem-lock"><svg class="ico ico-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.4" width="14" height="10.2" rx="2.4" fill="currentColor"/><path d="M8 10.4V8a4 4 0 0 1 8 0v2.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></span><small id="elem-name-1">Niv. 1</small><kbd>1</kbd></button>
         <span class="elem-link">+</span>
-        <button id="slot-elem-2" class="elem-slot locked" type="button" aria-label="Deuxième élément (niveau 4)"><span class="elem-glyph" id="elem-glyph-2"><span class="elem-lock">🔒</span></span><small id="elem-name-2">Niv. 4</small><kbd>2</kbd></button>
+        <button id="slot-elem-2" class="elem-slot locked" type="button" aria-label="Deuxième élément (niveau 4)"><span class="elem-glyph" id="elem-glyph-2"><span class="elem-lock"><svg class="ico ico-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.4" width="14" height="10.2" rx="2.4" fill="currentColor"/><path d="M8 10.4V8a4 4 0 0 1 8 0v2.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></span><small id="elem-name-2">Niv. 4</small><kbd>2</kbd></button>
         <span class="elem-link">+</span>
-        <button id="slot-elem-3" class="elem-slot locked" type="button" aria-label="Troisième élément (niveau 7)"><span class="elem-glyph" id="elem-glyph-3"><span class="elem-lock">🔒</span></span><small id="elem-name-3">Niv. 7</small><kbd>3</kbd></button>
+        <button id="slot-elem-3" class="elem-slot locked" type="button" aria-label="Troisième élément (niveau 7)"><span class="elem-glyph" id="elem-glyph-3"><span class="elem-lock"><svg class="ico ico-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.4" width="14" height="10.2" rx="2.4" fill="currentColor"/><path d="M8 10.4V8a4 4 0 0 1 8 0v2.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></span><small id="elem-name-3">Niv. 7</small><kbd>3</kbd></button>
       </div>
       <div class="combo-info">
         <span class="combo-glyph" id="combo-glyph"></span>
@@ -100,14 +105,14 @@
         </div>
       </div>
     </section>
-    <button id="btn-power" class="power-btn glass locked" type="button" aria-label="Pouvoir majeur (E)"><span id="power-glyph">✦</span><span class="power-copy"><strong>Surcharge</strong><small id="power-text">Verrouillée</small></span><kbd>E</kbd></button>
+    <button id="btn-power" class="power-btn glass locked" type="button" aria-label="Pouvoir majeur (E)"><span id="power-glyph"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4 2 4.6 13.1h6.1L9.5 22l9-11.2h-6.2z" fill="currentColor"/></svg></span><span class="power-copy"><strong>Surcharge</strong><small id="power-text">Verrouillée</small></span><kbd>E</kbd></button>
 
     <!-- Didacticiel en jeu : une consigne à la fois, validée par l'action -->
     <div id="tuto-box" class="tuto-box glass hidden" aria-live="polite">
       <div class="tuto-head"><span class="tuto-kicker">DIDACTICIEL</span><span id="tuto-step">Étape 1 / 8</span><button id="btn-tuto-skip" class="tuto-skip" type="button">Passer</button></div>
       <div id="tuto-title" class="tuto-title"></div>
       <p id="tuto-text"></p>
-      <div id="tuto-guide" class="tuto-guide hidden"><span id="tuto-guide-arrow" class="tuto-guide-arrow">▲</span><span id="tuto-guide-text"></span></div>
+      <div id="tuto-guide" class="tuto-guide hidden"><span id="tuto-guide-arrow" class="tuto-guide-arrow"><svg class="ico ico-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l8 16.6-8-4.7L4 20.2z" fill="currentColor"/></svg></span><span id="tuto-guide-text"></span></div>
       <div id="tuto-dots" class="tuto-dots"></div>
       <button id="btn-tuto-next" class="tuto-next hidden" type="button">J'ai compris — Jouer</button>
     </div>
@@ -118,7 +123,7 @@
     </div>
     <!-- Vague 245 : un seul gros bouton d'attaque à droite (icône + couleur du pouvoir/élément en cours) ; plus de second joystick -->
     <div id="touch-actions">
-      <button id="btn-dash" class="touch-btn dash-btn" type="button" aria-label="Dash"><span class="touch-icon">➤</span><small>DASH</small><i id="touch-dash-cd"></i></button>
+      <button id="btn-dash" class="touch-btn dash-btn" type="button" aria-label="Dash"><span class="touch-icon"><svg class="ico ico-dash" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><small>DASH</small><i id="touch-dash-cd"></i></button>
       <button id="btn-fire" class="touch-btn fire-btn" type="button" aria-label="Attaquer"><img id="fire-ico" class="fire-ico" src="assets/ui/montee-niveau.webp" alt="" draggable="false" /><small id="fire-label">ATTAQUE</small></button>
       <!-- v258 : 2 boutons de pouvoir (1 pour les épiques, 2 pour les légendaires et mythiques ; aucun pour communs et rares) -->
       <button id="btn-cpower-1" class="touch-btn cpower-btn hidden" type="button" aria-label="Pouvoir 1"><img id="cpower-ico-1" class="cpower-ico" src="" alt="" draggable="false" /><span id="cpower-cd-1" class="cpower-cd"></span><span id="cpower-name-1" class="cpower-name"></span><kbd class="cpower-key">T</kbd></button>
@@ -131,8 +136,6 @@
       <div id="talent-cards" class="talent-cards"></div>
     </div>
 
-    <button id="btn-pause" class="icon-btn glass" type="button" aria-label="Pause">⏸</button>
-    <button id="btn-fullscreen" class="icon-btn glass icon-btn-fs" type="button" aria-label="Passer en plein écran" title="Plein écran">⛶</button>
   </div>
 
   <!-- v250 : menu simplifié, presque uniquement des icônes -->
@@ -143,7 +146,7 @@
           <button id="menu-level-chip" class="m3-level-chip" type="button" title="Choisir un niveau"><b id="menu-level-num">N1</b><span id="menu-level-name">Arène des Trois Cimes</span></button>
           <label class="m3-pseudo-wrap" title="Modifier mon pseudo">
             <input id="menu-pseudo" class="m3-pseudo" type="text" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Mon pseudo" value="Apprenti" />
-            <span class="m3-pencil" aria-hidden="true">✎</span>
+            <span class="m3-pencil" aria-hidden="true"><svg class="ico ico-pencil" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.2L16.6 4.2a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L8.2 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14.8 6l3.2 3.2" stroke="currentColor" stroke-width="2"/></svg></span>
           </label>
           <div class="m3-xp-row" aria-label="Expérience du compte">
             <span class="m3-level" title="Niveau du compte">Niv. <strong id="menu-account-level">0</strong></span>
@@ -153,18 +156,22 @@
           <div class="m3-wallet" aria-label="Pièces">
             <span class="m3-cur" title="Pièces — monnaie unique, gagnée en jouant"><img src="assets/ui/monnaie-pieces.webp" alt="Pièces" draggable="false" /><strong id="menu-coins">0</strong></span>
           </div>
+          <div id="menu-dev-bar" class="menu-dev-bar hidden" aria-live="polite">
+            <span class="dev-on-dot" aria-hidden="true"></span><span>Mode dev actif</span>
+            <button id="btn-menu-dev-off" class="btn-danger small" type="button">Désactiver</button>
+          </div>
         </div>
         <div class="m3-left-main">
-          <button id="btn-combos" class="m3-ico-btn m3-ico-grimoire" type="button" aria-label="Grimoire des sorts" title="Grimoire"><img src="assets/ui/menu-grimoire.webp" alt="" draggable="false" /><i class="m3-badge hidden" id="menu-combos-badge"></i></button>
+          <button id="btn-combos" class="m3-ico-btn m3-ico-grimoire" type="button" aria-label="Grimoire des sorts" title="Grimoire"><img src="assets/ui/menu-grimoire.webp" alt="" draggable="false" /><span class="m3-ico-lab">Grimoire</span><i class="m3-badge hidden" id="menu-combos-badge"></i></button>
           <span id="menu-combos-count" class="sr-only">20 emplacements</span>
-          <button id="btn-missions" class="m3-ico-btn" type="button" aria-label="Missions" title="Missions"><img src="assets/ui/menu-missions.webp" alt="" draggable="false" /><i class="m3-badge hidden" id="menu-missions-dot"></i></button>
+          <button id="btn-missions" class="m3-ico-btn" type="button" aria-label="Missions" title="Missions"><img src="assets/ui/menu-missions.webp" alt="" draggable="false" /><span class="m3-ico-lab">Missions</span><i class="m3-badge hidden" id="menu-missions-dot"></i></button>
           <span id="menu-missions-count" class="sr-only">0 à récupérer</span>
         </div>
         <div class="m3-left-bottom">
-          <button id="btn-levels" class="m3-ico-btn m3-ico-levels" type="button" aria-label="Niveaux" title="Niveaux"><img src="assets/ui/montee-niveau.webp" alt="" draggable="false" /></button>
-          <button id="btn-shop" class="m3-ico-btn" type="button" aria-label="Boutique" title="Boutique"><img src="assets/ui/menu-boutique.webp" alt="" draggable="false" /></button>
-          <button id="btn-collection" class="m3-ico-btn" type="button" aria-label="Héros" title="Héros"><img src="assets/ui/menu-heros.webp" alt="" draggable="false" /></button>
-          <button id="btn-rewards" class="m3-ico-btn" type="button" aria-label="Récompenses" title="Récompenses"><img src="assets/ui/menu-recompenses.webp" alt="" draggable="false" /><i class="m3-badge hidden" id="menu-rewards-dot"></i></button>
+          <button id="btn-levels" class="m3-ico-btn m3-ico-levels" type="button" aria-label="Niveaux" title="Niveaux"><img src="assets/ui/montee-niveau.webp" alt="" draggable="false" /><span class="m3-ico-lab">Niveaux</span></button>
+          <button id="btn-shop" class="m3-ico-btn" type="button" aria-label="Boutique" title="Boutique"><img src="assets/ui/menu-boutique.webp" alt="" draggable="false" /><span class="m3-ico-lab">Boutique</span></button>
+          <button id="btn-collection" class="m3-ico-btn" type="button" aria-label="Héros" title="Héros"><img src="assets/ui/menu-heros.webp" alt="" draggable="false" /><span class="m3-ico-lab">Héros</span></button>
+          <button id="btn-rewards" class="m3-ico-btn" type="button" aria-label="Récompenses" title="Récompenses"><img src="assets/ui/menu-recompenses.webp" alt="" draggable="false" /><span class="m3-ico-lab">Récomp.</span><i class="m3-badge hidden" id="menu-rewards-dot"></i></button>
           <span id="menu-collection-count" class="sr-only">1 / 9</span>
           <span id="menu-rewards-count" class="sr-only">Niveau 0</span>
         </div>
@@ -172,11 +179,19 @@
 
       <section class="m3-center mh-center v258-hero-stage" id="menu-hero-stage" aria-label="Mon personnage (fixe, de face)">
         <div class="v258-hero-art"><img id="menu-hero-img" src="" alt="" draggable="false" /></div>
+        <div class="v258-hero-info" id="menu-hero-info">
+          <div class="v258-hero-title">
+            <strong class="v258-hero-name" id="menu-char-name">—</strong>
+            <span id="menu-char-rarity" class="rarity-tag">—</span>
+          </div>
+          <div id="menu-char-powers" class="char-powers-list" aria-label="Capacités du personnage"></div>
+          <p id="menu-char-passive" class="v258-hero-passive hidden"></p>
+        </div>
       </section>
 
       <div class="m3-right">
         <div class="m3-top-right">
-          <button id="btn-menu-fullscreen" class="m3-ico-btn m3-fs" type="button" aria-label="Passer en plein écran" title="Plein écran">⛶</button>
+          <button id="btn-menu-fullscreen" class="m3-ico-btn m3-fs" type="button" aria-label="Passer en plein écran" title="Plein écran"><svg class="ico ico-fs" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4.5h5M20 9V4.5h-5M4 15v4.5h5M20 15v4.5h-5"/></svg></button>
           <button id="btn-settings" class="m3-ico-btn m3-settings" type="button" aria-label="Paramètres" title="Paramètres">
             <svg class="m3-gear-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.23.4.32.61.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.1.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
           </button>
@@ -291,7 +306,7 @@
   <div id="chest-reveal" class="overlay compact-overlay hidden" role="dialog" aria-label="Ouverture de coffre">
     <div class="chest-reveal-box glass-modal">
       <div id="cr-anim" class="cr-anim">
-        <img id="cr-chest-img" class="cr-chest" src="assets/ui/coffre-bois.webp" alt="" draggable="false" />
+        <img id="cr-chest-img" class="cr-chest" src="assets/v260/chests/coffre-simple.png" alt="" draggable="false" />
         <div id="cr-result" class="cr-result hidden">
           <img id="cr-rarity-badge" class="cr-rarity-badge" src="" alt="" draggable="false" />
           <div id="cr-art" class="cr-art"></div>
@@ -329,7 +344,7 @@
     <div class="panel-shell glass levels-shell">
       <header class="panel-head">
         <div><h2>Niveaux</h2></div>
-        <div class="panel-head-right"><span class="shards-pill coin-pill"><img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="Pièces" /> <strong id="levels-coins">0</strong> pièces</span><button id="btn-levels-close" class="btn-ghost small" type="button">Retour</button></div>
+        <div class="panel-head-right"><span id="levels-dev-bar" class="dev-active-box hidden"><span class="dev-on-dot" aria-hidden="true"></span><span class="dev-on-txt">Mode dev actif</span><button id="btn-levels-dev-off" class="btn-danger small" type="button">Désactiver</button></span><span class="shards-pill coin-pill"><img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="Pièces" /> <strong id="levels-coins">0</strong> pièces</span><button id="btn-levels-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
       <div id="levels-grid" class="levels-grid"></div>
     </div>
@@ -383,7 +398,7 @@
   <!-- Victoire / Défaite -->
   <div id="result" class="overlay compact-overlay hidden">
     <div class="modal result-modal glass-modal">
-      <div id="result-crest" class="result-crest">♛</div>
+      <div id="result-crest" class="result-crest"><svg class="ico ico-crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.6 3.6L12 5l4.4 6.6L21 8l-1.8 10H4.8z" fill="currentColor"/></svg></div>
       <div id="result-kicker" class="modal-kicker">FIN DE LA PARTIE</div>
       <h2 id="result-title">Victoire !</h2>
       <p id="result-subtitle" class="modal-text"></p>
@@ -423,6 +438,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=259&r=1"></script>
+  <script type="module" src="script.js?v=260&r=1"></script>
 </body>
 </html>

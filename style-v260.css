@@ -1,0 +1,219 @@
+/* =====================================================================
+   RUNEFALL ARENA 3D — v260
+   IMAGES CASSÉES ET CHEVAUCHEMENTS
+   - Accueil : skin central FIXE, de face, en grand, capacités en dessous.
+   - Vraies images : aperçus des 15 maps, coffres PNG, icônes SVG (0 « ! »).
+   - Libellés sous les icônes du menu bas.
+   - HUD : nom du niveau + vivants regroupés en haut à gauche, rien au centre.
+   - Niveaux : numéro, nom, étoiles de difficulté, rareté des bots.
+   - Bouton « Désactiver » le mode dev visible (menu + niveaux).
+   Chargée après style-v259.css (surcharges uniquement).
+   ===================================================================== */
+.hidden { display: none !important; }
+.ico { display: inline-block; vertical-align: middle; object-fit: contain; flex: 0 0 auto; pointer-events: none; }
+
+/* =====================================================================
+   1. ACCUEIL 844 x 390 — skin fixe de face, capacités dessous, JOUER à part
+   ===================================================================== */
+#menu.m3-overlay { padding: calc(6px + var(--safe-top)) calc(10px + var(--safe-right)) calc(5px + var(--safe-bottom)) calc(10px + var(--safe-left)); overflow: hidden; }
+#menu.m3-overlay .m3-menu {
+  grid-template-columns: minmax(196px, 0.62fr) minmax(0, 1.28fr) minmax(156px, 0.50fr);
+  gap: clamp(4px, 1vw, 12px);
+  align-items: stretch;
+}
+#menu .m3-id { gap: clamp(2px, 0.7vh, 5px); max-width: 100%; }
+#menu .m3-pencil { display: inline-flex; align-items: center; }
+#menu .m3-pencil .ico { width: 12px; height: 12px; color: #ffd67d; }
+
+/* Personnage : image NETTE, fixe (aucune rotation, aucune animation), de face, en grand. */
+#menu .v258-hero-stage { gap: 4px; justify-content: flex-end; align-items: center; padding: 0; height: 100%; overflow: visible; }
+#menu .v258-hero-art { flex: 1 1 auto; min-height: 0; width: 100%; align-items: flex-end; justify-content: center; }
+#menu .v258-hero-art img {
+  height: 100%; width: auto; max-width: 100%; max-height: 100%;
+  object-fit: contain; object-position: center bottom;
+  transform: none !important; animation: none !important; transition: none !important;
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.55));
+}
+/* Capacités sous le personnage : compactes, lisibles, dans la colonne centrale. */
+#menu .v258-hero-info {
+  width: auto; max-width: 100%; flex: 0 0 auto; gap: 2px;
+  padding: clamp(3px, 0.8vh, 7px) clamp(8px, 1.4vw, 14px); border-radius: 13px;
+  background: linear-gradient(180deg, rgba(5, 20, 32, 0.78), rgba(4, 14, 24, 0.9));
+  border: 1px solid rgba(140, 200, 215, 0.26);
+}
+#menu .v258-hero-title { gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
+#menu .v258-hero-name { font-size: clamp(13px, 3.5vh, 21px); }
+#menu .v258-hero-info .rarity-tag {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 5px; border-radius: 999px;
+  border: 1px solid rgba(140, 200, 215, 0.4); font-size: clamp(7.5px, 1.95vh, 10.5px); font-weight: 900; letter-spacing: 0.04em;
+  background: rgba(4, 14, 24, 0.7); white-space: nowrap;
+}
+#menu .v258-hero-info .rarity-tag img { width: clamp(11px, 2.8vh, 15px); height: clamp(11px, 2.8vh, 15px); object-fit: contain; }
+#menu .v258-hero-info .char-powers-list { flex-wrap: nowrap; gap: 4px; justify-content: center; }
+#menu .v258-hero-info .pw-item { padding: 2px 6px 2px 3px; gap: 4px; border-radius: 9px; }
+#menu .v258-hero-info .pw-item.active:only-child { padding-right: 8px; }
+#menu .v258-hero-info .pw-ico { width: clamp(18px, 4.8vh, 28px); height: clamp(18px, 4.8vh, 28px); }
+#menu .v258-hero-info .pw-copy b { font-size: clamp(8px, 2vh, 11px); }
+#menu .v258-hero-info .pw-copy small { font-size: clamp(7px, 1.7vh, 9px); }
+#menu .v258-hero-info .pw-none {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px;
+  background: rgba(8, 26, 40, 0.86); border: 1px solid rgba(140, 200, 215, 0.22);
+  font-size: clamp(7.5px, 1.95vh, 10px); font-weight: 800; color: #a9c2cb; white-space: nowrap;
+}
+
+/* Icônes du menu (gauche) : petit libellé SOUS chaque icône, boutons entièrement visibles. */
+#menu .m3-left-main { flex-direction: row; align-items: flex-start; gap: 5px; }
+#menu .m3-left-bottom { flex-direction: row; flex-wrap: nowrap; align-items: flex-start; gap: 4px; }
+#menu .m3-left .m3-ico-btn {
+  width: clamp(42px, 12.6vh, 54px); height: auto; min-height: clamp(46px, 13.6vh, 60px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 4px 2px 3px; border-radius: 13px; overflow: hidden;
+}
+#menu .m3-left .m3-ico-btn img { width: clamp(22px, 6.6vh, 31px); height: clamp(22px, 6.6vh, 31px); flex: 0 0 auto; }
+#menu .m3-ico-lab {
+  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: clamp(6.8px, 1.8vh, 9px); font-weight: 800; letter-spacing: 0.01em; line-height: 1.05;
+  color: #d3e6ec; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); pointer-events: none;
+}
+#menu .m3-ico-btn .m3-badge { top: 3px; right: 3px; width: 8px; height: 8px; }
+/* Boutons du haut à droite : plein écran (SVG) + paramètres, jamais recouverts par JOUER. */
+#menu .m3-top-right { gap: 5px; position: relative; z-index: 7; }
+#menu .m3-top-right .m3-ico-btn { width: clamp(32px, 9.4vh, 42px); height: clamp(32px, 9.4vh, 42px); min-height: 0; padding: 6px; display: grid; place-items: center; border-radius: 12px; }
+#menu .m3-top-right .m3-fs .ico { width: 62%; height: 62%; color: #e9f7fa; }
+#menu .m3-top-right .m3-gear-svg { width: 72%; height: 72%; }
+/* JOUER : réduit pour ne recouvrir ni le personnage, ni les capacités, ni les boutons. */
+#menu .m3-bottom-right { gap: 5px; min-width: 0; }
+#menu .m3-play { padding: clamp(7px, 1.9vh, 15px) clamp(11px, 1.5vw, 22px); border-radius: clamp(14px, 3vh, 24px); max-width: 100%; }
+#menu .m3-play strong { font-size: clamp(25px, 9.3vh, 50px); line-height: 0.94; white-space: nowrap; }
+
+/* Mode développeur actif : bouton « Désactiver » visible dans le menu. */
+.menu-dev-bar {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
+  padding: 2px 4px 2px 7px; border-radius: 10px;
+  background: rgba(42, 30, 8, 0.88); border: 1px solid rgba(255, 208, 120, 0.55);
+  font-size: clamp(8px, 2vh, 10px); font-weight: 900; color: #ffe9b8; white-space: nowrap;
+}
+.menu-dev-bar .btn-danger.small, .dev-active-box .btn-danger.small {
+  padding: 2px 8px; border-radius: 8px; font-size: clamp(8px, 1.9vh, 10px); font-weight: 900; line-height: 1.25;
+}
+#levels-dev-bar { gap: 5px; padding: 2px 4px 2px 8px; }
+#levels .panel-head-right { gap: 7px; flex-wrap: nowrap; }
+#levels .panel-head-right .shards-pill { padding: 3px 9px; font-size: clamp(9px, 2.2vh, 12px); }
+#levels .panel-head-right .btn-ghost.small { padding: 4px 10px; font-size: clamp(9px, 2.2vh, 12px); }
+
+/* =====================================================================
+   2. NIVEAUX — vraie image de la map + verrouillé gris avec cadenas,
+      numéro, nom, étoiles de difficulté, rareté des bots
+   ===================================================================== */
+#levels.v259-levels .panel-shell { padding-top: clamp(5px, 1.4vh, 13px); padding-bottom: clamp(5px, 1.3vh, 12px); }
+.level-card { gap: 2px; padding: 4px; border-radius: 12px; }
+.level-card .lv-thumb {
+  height: clamp(38px, 11.6vh, 60px); border-radius: 8px;
+  background: linear-gradient(160deg, #22385a, #0b1626);
+}
+.level-card .lv-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  object-fit: cover; object-position: center 42%; pointer-events: none;
+}
+.level-card.locked { filter: none; background: linear-gradient(165deg, rgba(40, 48, 58, 0.95), rgba(14, 18, 24, 0.97)); border-color: rgba(150, 165, 175, 0.28); }
+.level-card.locked .lv-thumb { background: #1a222c; }
+.level-card.locked .lv-img { filter: grayscale(1) brightness(0.56) contrast(0.94); }
+.level-card.locked .lv-thumb::after { content: none !important; display: none !important; }
+.level-card .lv-lock {
+  position: absolute; inset: 0; display: none; place-items: center;
+  background: linear-gradient(180deg, rgba(6, 12, 20, 0.12), rgba(6, 12, 20, 0.46));
+}
+.level-card.locked .lv-lock { display: grid; }
+.lv-lock .ico { width: clamp(20px, 5.8vh, 30px); height: clamp(20px, 5.8vh, 30px); color: #f1f7f9; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.9)); }
+.level-card .lv-top { justify-content: flex-start; gap: 4px; padding: 0 1px; }
+.level-card .lv-num { font-size: clamp(12px, 3.6vh, 19px); min-width: 1.05em; }
+.level-card .lv-stars { display: inline-flex; align-items: center; gap: 1.5px; }
+.level-card .lv-star {
+  width: clamp(8px, 2.25vh, 11px); height: clamp(8px, 2.25vh, 11px); display: block;
+  background: rgba(150, 175, 190, 0.3);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.level-card .lv-star.on { background: linear-gradient(180deg, #ffeaa9, #ffb23c); }
+.level-card.locked .lv-star.on { background: linear-gradient(180deg, #c4ccd2, #8994a0); }
+.level-card .lv-done { margin-left: auto; display: inline-flex; align-items: center; color: #9dffc4; }
+.level-card .lv-done .ico { width: clamp(10px, 2.9vh, 14px); height: clamp(10px, 2.9vh, 14px); }
+.level-card .lv-name { padding: 0 1px; font-size: clamp(8px, 2.1vh, 11px); }
+.level-card .lv-meta {
+  display: flex; align-items: center; gap: 3px; min-width: 0; padding: 0 1px;
+  font-size: clamp(6.8px, 1.85vh, 9.5px); font-weight: 800; line-height: 1.15; color: #b7d2dc;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.level-card .lv-meta > span { overflow: hidden; text-overflow: ellipsis; }
+.level-card .lv-bot-ico { width: clamp(8px, 2.3vh, 11px); height: auto; flex: 0 0 auto; object-fit: contain; pointer-events: none; }
+.level-card.locked .lv-meta { color: #93a2ab; }
+.level-card.locked .lv-name { color: #b9c6cd; }
+.level-card.cleared:not(.selected) { border-color: rgba(111, 240, 168, 0.5); }
+
+/* =====================================================================
+   3. BOUTIQUE & SKINS — coffres PNG reconnaissables, coches / cadenas SVG
+   ===================================================================== */
+#collection .chest-card .chest-art { display: grid; place-items: center; }
+#collection .chest-card .chest-art img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.chest-nodup-ico { font-size: 0; padding: 0; }
+.chest-nodup-ico .ico { width: 9px; height: 9px; color: #9dffc4; }
+.cc-state { display: inline-flex; align-items: center; }
+.cc-state .ico { width: clamp(10px, 2.7vh, 14px); height: clamp(10px, 2.7vh, 14px); }
+.char-card.locked .cc-state { color: #8fa8b2; }
+.v258-col-grid .char-card.locked .cc-state .ico { opacity: 0.85; }
+
+/* =====================================================================
+   4. PARTIE — HUD haut tout à gauche (pause, plein écran, nom du niveau,
+      vivants/temps/niveau) : rien au centre, aucun chevauchement.
+   ===================================================================== */
+#hud #hud-topleft {
+  position: absolute; left: calc(8px + var(--safe-left)); top: calc(6px + var(--safe-top)); z-index: 8;
+  display: flex; align-items: center; gap: 5px; max-width: calc(100vw - 16px);
+  pointer-events: none;
+}
+#hud #hud-topleft > * { pointer-events: auto; }
+#hud-topleft .icon-btn {
+  position: static !important; inset: auto !important; flex: 0 0 auto;
+  width: clamp(30px, 8.6vh, 38px); height: clamp(30px, 8.6vh, 38px);
+  padding: 0; border-radius: 10px; display: grid; place-items: center; font-size: 0;
+}
+#hud-topleft .icon-btn .ico { width: 58%; height: 58%; display: block; color: #e2f4f8; }
+#hud-topleft #btn-pause { border: 1px solid rgba(150, 210, 222, 0.3); background: rgba(6, 22, 34, 0.72); cursor: pointer; }
+#hud #hud-topleft .map-name-hud {
+  position: static !important; left: auto !important; top: auto !important; z-index: auto;
+  opacity: 1 !important; transform: none !important; transition: none !important;
+  max-width: clamp(92px, 22vw, 228px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 3px 9px; font-size: clamp(8px, 2.05vh, 10.5px); line-height: 1.15;
+  background: rgba(4, 14, 24, 0.78); border: 1px solid rgba(140, 200, 215, 0.32);
+}
+#hud #hud-topleft .hud-top.hud-mini {
+  position: static !important; left: auto !important; top: auto !important; transform: none !important;
+  display: flex !important; align-items: center; width: auto; min-width: 0; max-width: none;
+  margin: 0; padding: 4px 10px; border-radius: 12px; text-align: left;
+}
+#hud #hud-topleft .hud-mini-item strong { font-size: clamp(10px, 2.5vh, 14px); }
+#hud #hud-topleft .hud-mini-xp .bar { width: clamp(34px, 5vw, 72px); }
+/* La barre de vie compacte passe SOUS la barre du haut. */
+#hud .hud-vitals-mini { top: calc(48px + var(--safe-top)) !important; left: calc(8px + var(--safe-left)) !important; }
+body.touch-ui #hud #hud-topleft #btn-fullscreen { display: grid !important; }
+body.touch-ui #hud .hud-vitals-mini { top: calc(48px + var(--safe-top)) !important; left: calc(8px + var(--safe-left)) !important; }
+
+/* Icônes de jeu en SVG (flèches, cadenas, éclair, dash, couronne) */
+.edge-ind .edge-arrow .ico, .hud-marker .marker-arrow .ico { width: clamp(10px, 2.6vh, 13px); height: clamp(10px, 2.6vh, 13px); display: block; }
+.edge-arrow, .marker-arrow { display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
+.tuto-guide-arrow .ico { width: 10px; height: 10px; display: block; }
+.dash-glyph .ico, #dash-glyph .ico { width: 16px; height: 16px; display: block; color: #d9fbff; }
+.touch-btn .touch-icon .ico, .touch-icon .ico { width: clamp(17px, 4.4vh, 22px); height: clamp(17px, 4.4vh, 22px); display: block; }
+#power-glyph { display: inline-flex; align-items: center; justify-content: center; }
+#power-glyph .ico { width: 24px; height: 24px; display: block; }
+.cpower-btn .cpower-ico .ico, #btn-cpower-1 .ico, #btn-cpower-2 .ico { width: 26px; height: 26px; display: block; }
+.elem-lock { display: inline-flex; align-items: center; justify-content: center; }
+.elem-lock .ico { width: clamp(12px, 3.1vh, 16px); height: clamp(12px, 3.1vh, 16px); opacity: 0.85; color: #c8d6dd; }
+.result-crest .ico { width: 56%; height: 56%; display: block; }
+.np-crown { display: inline-flex; align-items: center; }
+.np-crown .ico { width: 12px; height: 12px; display: block; color: #ffd36c; }
+
+/* Alerte brume : pastille animée à la place de l'ancien glyphe */
+#pulse-alert span::before, #mist-alert span::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%;
+  background: #ffcf60; box-shadow: 0 0 8px #ffcf60; vertical-align: 1px;
+}
