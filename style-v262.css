@@ -1,0 +1,74 @@
+/* =====================================================================
+   RUNEFALL ARENA 3D — v262
+   FINITIONS
+   1. Fiche héros verrouillé : personnage entièrement gris comme dans la
+      grille, mention « À débloquer dans les coffres », aucun bouton d'achat.
+   2. Boutons ATTAQUE / DASH / pouvoirs : recharge en horloge (Surcharge
+      comprise) — gris à l'appui, couleur qui revient en tournant, éclat prêt.
+   3. Paramètres : petit numéro de build, séparé de la version officielle.
+   Chargée après style-v260.css (surcharges uniquement).
+   ===================================================================== */
+
+/* =====================================================================
+   1. FICHE HÉROS VERROUILLÉ EN GRIS
+   ===================================================================== */
+#collection-stage .hero-real-doll.hero-pick.locked .hrd-skin {
+  filter: grayscale(1) brightness(0.58) contrast(0.95) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+  opacity: 1;
+}
+/* v262 : la fiche non possédée affiche la mention des coffres (l'ancien bloc d'achat était masqué depuis v259). */
+.v258-col-info .collection-buy { display: flex; }
+#collection .collection-hero-info .collection-buy {
+  position: static; padding: 0; margin-top: 3px; background: none;
+}
+.collection-lock-note {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 3px 11px; border-radius: 999px; max-width: 100%;
+  background: rgba(8, 18, 30, 0.88); border: 1px solid rgba(150, 170, 190, 0.55);
+  color: #cfdae2; font-size: clamp(9px, 2.2vh, 12px); font-weight: 900; letter-spacing: 0.02em; white-space: nowrap;
+}
+.collection-lock-note .ico { width: clamp(11px, 2.7vh, 14px); height: clamp(11px, 2.7vh, 14px); color: #aebcc8; }
+@media (max-height: 430px) {
+  #collection .collection-hero .v258-col-hero .hero-stage { height: clamp(96px, 32vh, 126px); }
+}
+
+/* =====================================================================
+   2. SURCHARGE : HORLOGE DE RECHARGE + ÉCLAT QUAND C'EST PRÊT
+   ===================================================================== */
+#btn-power { --col: 0deg; }
+#btn-power #power-glyph { position: relative; border-radius: 50%; }
+#btn-power #power-glyph::after {
+  content: ""; position: absolute; inset: -4px; border-radius: 50%; pointer-events: none;
+  opacity: 0; transition: opacity 0.12s linear;
+  background: conic-gradient(from 0deg, transparent 0deg var(--col, 0deg), rgba(74, 82, 94, 0.95) var(--col, 0deg) 360deg);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+#btn-power.cd-wait #power-glyph::after { opacity: 1; }
+#btn-power.cd-wait { filter: saturate(0.28) brightness(0.8); }
+#btn-power.cd-wait #power-glyph { color: #b9c3cc; }
+#btn-power.cd-wait.active { box-shadow: none; border-color: rgba(170, 190, 200, 0.45); }
+#btn-power.cd-ready #power-glyph { animation: powerClockReady 0.55s ease-out 1; }
+@keyframes powerClockReady {
+  0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.95), 0 0 20px 7px rgba(255, 240, 190, 0.95); transform: scale(1.2); }
+  100% { box-shadow: 0 0 0 14px rgba(255, 255, 255, 0), 0 0 0 rgba(0, 0, 0, 0); transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #btn-power.cd-ready #power-glyph { animation: none; }
+}
+
+/* =====================================================================
+   3. PARAMÈTRES : PETIT NUMÉRO DE BUILD, SÉPARÉ DE LA VERSION OFFICIELLE
+   ===================================================================== */
+.settings-light .set-build {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 7px;
+  padding-top: 1px; font-size: clamp(8.5px, 1.95vh, 10.5px); font-weight: 700; color: #8fa8b2;
+  letter-spacing: 0.02em; line-height: 1.2;
+}
+.set-build .set-build-official b { color: #b9ced6; font-weight: 800; }
+.set-build .set-build-sep { opacity: 0.45; }
+.set-build .set-build-now {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+  background: rgba(8, 24, 38, 0.82); border: 1px solid rgba(140, 200, 215, 0.26); color: #cfe2e8;
+  font-variant-numeric: tabular-nums;
+}
+.set-build .set-build-now b { color: #ffd68a; font-weight: 900; }

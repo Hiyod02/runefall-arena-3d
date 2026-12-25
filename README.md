@@ -1,8 +1,18 @@
-# Runefall Arena 3D — v261 (build de test ; version officielle inchangée : v256)
+# Runefall Arena 3D — v262 (build de test ; version officielle inchangée : v256)
 
-Battle royale magique en HTML5 / Three.js (PC et téléphone). **v261 = build de test sur la page itch.io protégée par mot de passe (`261-r1`, build `#2864464`) ; rien en public ; la version officielle reste la v256.** `index.html` pointe `style-v260.css?v=261&r=1` et `script.js?v=261&r=1`. Détails complets : [RAPPORT-v261.md](RAPPORT-v261.md) ; preuves : `tests/v261/` (5 captures 844×390 + `simulation-coffres.json`). Dépôt public : https://github.com/Hiyod02/runefall-arena-3d . Les sections v260 et antérieures ci-dessous restent valables (v260 = build de test précédent).
+Battle royale magique en HTML5 / Three.js (PC et téléphone). **v262 = build de test sur la page itch.io protégée par mot de passe (`262-r1`, build `#2883874`) ; rien en public ; la version officielle reste la v256.** `index.html` pointe `style-v260.css?v=262&r=1`, `style-v262.css?v=262&r=1` et `script.js?v=262&r=1`. Détails complets : [RAPPORT-v262.md](RAPPORT-v262.md) ; preuves : `tests/v262/` (8 captures 844×390 + `verifs-v262.json`). Dépôt public : https://github.com/Hiyod02/runefall-arena-3d . Les sections v261 et antérieures ci-dessous restent valables (v261 = build de test précédent).
 
-## v261 (build de test)
+## v262 (build de test)
+
+- **Fiche héros verrouillé en gris** : un héros non possédé s'affiche entièrement gris dans la fiche détail (`grayscale(1) brightness(0.58)` sur le skin), comme dans la grille ; nom, rareté et pouvoirs restent lisibles ; aucun bouton d'achat, mention « À débloquer dans les coffres » (cadenas).
+- **Étiquettes des bots** : les noms et barres de vie ne passent plus sous ATTAQUE, DASH, les 2 boutons pouvoirs ni Surcharge ; elles montent au-dessus du bouton gênant, sinon se décalent à gauche ou à droite. 0 chevauchement mesuré en 844×390 bureau et tactile.
+- **Surcharge et pouvoirs** : recharge en horloge de la Surcharge sur son glyphe (`conic-gradient` `--col`, gris à l'appui `cd-wait`, couleur qui revient en tournant, éclat `powerClockReady` quand c'est prêt) ; les 2 boutons pouvoirs du personnage gardent la même horloge (`cd-wait`, `cpowerReady`). Mesuré sur le Roi : Surcharge 18 s (54 % à mi-recharge), Onde royale 16 s, Bouclier royal 24 s.
+- **Faucheur** : 3 zombies rapides (5 dégâts ×3 toutes les 0,8 s, vie 21,9 s) invoqués toutes les 30 s (30,07 / 60,07 / 90,07 / 120,07 s mesurés) qui foncent sur la cible la plus proche (bot à 9,4 m : 100 → 15 PV en 4,7 s, éliminé à 5,6 s).
+- **Étiquette de build** : `GAME_BUILD = 'v262'`, `OFFICIAL_VERSION = 'v256'` ; ligne discrète dans les Paramètres « Version officielle v256 · Build v262 ».
+- **Style** : `style-v262.css` (74 lignes, chargée après `style-v260.css`). **Aucune valeur de jeu modifiée** (raretés, probabilités, 25 héros, 15 niveaux, monnaie unique, personnage d'accueil fixe, version officielle v256).
+- **Preuves** : `tests/v262/` (8 captures 844×390 + `verifs-v262.json`), `RAPPORT-v262.md` ; itch.io `262-r1`, build `#2883874`.
+
+## v261 (build de test précédent)
 
 - **Raretés exactes partout** : les 5 raretés de personnages et de coffres sont **Commun, Rare, Épique, Légendaire, Mythique** ; aucun autre libellé de rareté dans le jeu (0 occurrence du libellé interdit sur tous les fichiers servis). 25 personnages : 7 communs sans pouvoir (Paysan, Marin, Mineur, Cuisinier, Explorateur, Pirate, Alchimiste), 7 rares à bonus passif (Samouraï, Valkyrie, Pharaon, Chevalier, Ninja, Gladiateur, Druide), 6 épiques à 1 pouvoir actif + 1 bonus (Mage de glace, Seigneur de la lave, Gardien de la forêt, Sorcière, Robot, Vampire), 4 légendaires à 2 pouvoirs (Roi, Ange, Démon, Dragon céleste), 1 mythique (Faucheur : Invocation de 3 zombies rapides toutes les 30 s + Faux céleste).
 - **Probabilités exactes des coffres** (déjà en place depuis v259, vérifiées affichées et appliquées) : **Coffre simple 120 pièces** — Commun 70 %, Rare 25 %, Épique 4 %, Légendaire 0,9 %, Mythique 0,1 % ; **Coffre royal 300** — 35 / 40 / 20 / 4,5 / 0,5 % ; **Coffre légendaire 600** — 10 / 30 / 40 / 18 / 2 %. Mention « Sans doublon » dans la boutique ; sans doublon, glissement vers la rareté au-dessus, remboursement quand tout est possédé.

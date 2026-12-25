@@ -302,6 +302,10 @@ const POWER_DEFS = {
 };
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
+/* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
+const GAME_BUILD = 'v262';
+const OFFICIAL_VERSION = 'v256';
+
 const TIERS = {
   novice: { label: 'Novice', color: '#59d98f', hex: 0x4fd487, css: '#6fe3a1', inaccuracy: 0.62, aggression: 0.4, speed: 8.3, dashChance: 0.35 },
   adepte: { label: 'Adepte', color: '#58b7ff', hex: 0x4aa9f5, css: '#74c4ff', inaccuracy: 0.42, aggression: 0.62, speed: 8.8, dashChance: 0.5 },
@@ -4541,7 +4545,11 @@ function askConfirm(kicker, title, text, yesLabel, onYes, noLabel) {
   confirmAction = onYes; dom.confirmModal.classList.remove('hidden');
 }
 /* v259 : les skins s'obtiennent uniquement dans les coffres. Aucun achat direct, aucun prix affiché. */
-function renderCollectionBuy() { if (dom.collectionBuy) dom.collectionBuy.innerHTML = ''; }
+/* v262 : fiche d'un héros non possédé — personnage en gris, aucun bouton d'achat, mention des coffres uniquement. */
+function renderCollectionBuy(ch, ownedSel) {
+  if (!dom.collectionBuy) return;
+  dom.collectionBuy.innerHTML = ownedSel ? '' : `<span class="collection-lock-note">${SVG_LOCK}<span>À débloquer dans les coffres</span></span>`;
+}
 function closeSubPanels() {
   for (const el of [dom.collection, dom.inventory, dom.settings, dom.combos, dom.grimoire, dom.rewards, dom.missions, dom.levels, dom.confirmModal]) if (el) el.classList.add('hidden');
   document.body.classList.remove('sub-open');
@@ -5285,6 +5293,9 @@ function syncSettingsUI() {
   if (dom.setVolume) { dom.setVolume.value = s.volume; dom.valVolume.textContent = Math.round(s.volume * 100) + ' %'; }
   if (dom.setMute) dom.setMute.checked = !!s.mute;
   if (dom.setMusic) { const mv = s.music != null ? s.music : 0.35; dom.setMusic.value = mv; dom.valMusic.textContent = Math.round(mv * 100) + ' %'; }
+  const bOff = $('set-build-official'), bNum = $('set-build-num');
+  if (bOff) bOff.textContent = OFFICIAL_VERSION;
+  if (bNum) bNum.textContent = GAME_BUILD;
   refreshDevSettings();
 }
 /* v259 : panneau Paramètres — bouton développeur (code 1345), puis bouton pour DÉSACTIVER le mode développeur. */
@@ -5554,8 +5565,15 @@ function updateHud(force = false) {
     else { cls = 'ready'; txt = 'Prêt · E'; }
     if (force || hudCache.pwCls !== cls) { hudCache.pwCls = cls; dom.btnPower.classList.remove('locked', 'ready', 'cool', 'active'); dom.btnPower.classList.add(cls); }
     hudText('pwTxt', dom.powerText, txt, force);
-    const pct = !p.ultUnlocked ? 0 : p.powerCharges > 0 ? 100 : clamp(1 - p.powerCd / POWER_CD, 0, 1) * 100;
+    // v262 : recharge en horloge comme ATTAQUE et les pouvoirs — gris à l'appui, la couleur revient en tournant, éclat quand c'est prêt.
+    const wait = p.ultUnlocked && p.powerCd > 0.05;
+    const pct = !p.ultUnlocked ? 0 : clamp(1 - p.powerCd / POWER_CD, 0, 1) * 100;
     hudVar('pwCd', dom.btnPower, '--pcd', pct.toFixed(1) + '%', force);
+    hudVar('pwCol', dom.btnPower, '--col', (pct * 3.6).toFixed(1) + 'deg', force);
+    hudClass('pwWait', dom.btnPower, 'cd-wait', wait, force);
+    if (cls === 'ready') {
+      if (hudCache.pwReady !== true) { hudCache.pwReady = true; dom.btnPower.classList.remove('cd-ready'); void dom.btnPower.offsetWidth; dom.btnPower.classList.add('cd-ready'); }
+    } else hudCache.pwReady = false;
   }
   // --- Alertes d'ambiance ---
   const _outR = mapActive ? Math.hypot(p.x - mapActive.fog.x, p.z - mapActive.fog.z) : pRadius;
@@ -10581,11 +10599,51 @@ function updateActorVisuals(dt) {
   }
 }
 
+/* v262 : rectangles des boutons d'action visibles (ATTAQUE, DASH, pouvoirs du personnage, Surcharge) pour garder les étiquettes des bots lisibles. */
+function nameplateHudRects() {
+  const out = [];
+  for (const idEl of ['btn-fire', 'btn-dash', 'btn-cpower-1', 'btn-cpower-2', 'btn-power']) {
+    const el = document.getElementById(idEl);
+    if (!el || el.classList.contains('hidden')) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    out.push({ left: r.left - 4, top: r.top - 4, right: r.right + 4, bottom: r.bottom + 4 });
+  }
+  return out;
+}
+/* Étiquette (centre cx, cy ; demi-taille halfW x halfH) : si elle chevauche un bouton, elle monte au-dessus, sinon elle se décale à côté. */
+function nameplateAvoidHud(cx, cy, halfW, halfH, W, topSafe, rects) {
+  const over = (x, y) => rects.filter((r) => x + halfW > r.left && x - halfW < r.right && y + halfH > r.top && y - halfH < r.bottom);
+  let hits = over(cx, cy);
+  if (!hits.length) return { sx: cx, sy: cy };
+  // 1) monter au-dessus des boutons qui gênent (au plus haut d'entre eux).
+  for (let pass = 0; pass < 3; pass++) {
+    const y = Math.min(...hits.map((r) => r.top)) - halfH;
+    if (y - halfH < topSafe) break;
+    hits = over(cx, y);
+    if (!hits.length) return { sx: cx, sy: y };
+  }
+  // 2) se décaler à gauche ou à droite du bouton, du côté le plus proche de la position d'origine.
+  const side = [];
+  for (const r of hits) {
+    const lx = r.left - halfW, rx = r.right + halfW;
+    if (lx - halfW >= 4 && !over(lx, cy).length) side.push({ sx: lx, sy: cy });
+    if (rx + halfW <= W - 4 && !over(rx, cy).length) side.push({ sx: rx, sy: cy });
+  }
+  if (side.length) { side.sort((a, b) => Math.abs(a.sx - cx) - Math.abs(b.sx - cx)); return side[0]; }
+  // 3) repli : juste au-dessus du bouton qui gêne, sans sortir de l'écran.
+  const top = Math.min(...rects.filter((r) => cx + halfW > r.left && cx - halfW < r.right).map((r) => r.top));
+  if (Number.isFinite(top)) return { sx: cx, sy: Math.max(topSafe + halfH, Math.min(cy, top - halfH)) };
+  return { sx: cx, sy: cy };
+}
 function updateNameplates() {
   if (!player) return;
   const W = innerWidth, H = innerHeight;
   const eyeY = (player.y || 0) + (player.airY || 0) + EYE_H;
   const dir = dirFromYawPitch(camState.yaw, camState.pitch);
+  let hudRects = null;
   for (const b of bots) {
     if (!b.np) continue;
     const root = b.np.root;
@@ -10606,11 +10664,15 @@ function updateNameplates() {
         const sc = clamp(1.12 - dPlayer / 60, 0.82, 1.08);
         // Vague 245 : étiquette maintenue entièrement dans l'écran, jamais coupée aux bords.
         if (!b.np.w) { b.np.w = root.offsetWidth || 128; b.np.h = root.offsetHeight || 34; }
-        const hw = b.np.w * sc * 0.5, hh = b.np.h * sc;
-        const sx = clamp(rawSx, hw + 6, Math.max(hw + 6, W - hw - 6));
+        // v262 : taille réelle à l'écran (translate(-100%) puis scale autour du centre) pour un placement exact.
+        const halfW = b.np.w * sc * 0.5, halfH = b.np.h * sc * 0.5, baseHalfH = b.np.h * 0.5;
         // Vague 245 (revue visuelle) : l'étiquette reste sous le bandeau HUD haut au lieu de passer derrière (desktop et tactile).
         const topSafe = isTouchUi() ? 84 : 82;
-        const sy = clamp(rawSy, hh + topSafe, Math.max(hh + topSafe, H - 4));
+        let sx = clamp(rawSx, halfW + 6, Math.max(halfW + 6, W - halfW - 6));
+        let sy = clamp(rawSy, topSafe + baseHalfH + halfH, Math.max(topSafe + baseHalfH + halfH, H - 4 + baseHalfH - halfH));
+        // v262 : l'étiquette ne passe plus sous ATTAQUE, DASH, pouvoirs et Surcharge : elle monte au-dessus ou se décale.
+        if (hudRects === null) hudRects = nameplateHudRects();
+        if (hudRects.length) { const pos = nameplateAvoidHud(sx, sy - baseHalfH, halfW, halfH, W, topSafe, hudRects); sx = pos.sx; sy = pos.sy + baseHalfH; }
         const tr = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%) scale(${sc.toFixed(2)})`;
         if (b.np.transform !== tr) { b.np.transform = tr; root.style.transform = tr; }
         const op = clamp(1.25 - dPlayer / 34, 0.65, 1).toFixed(2);
@@ -11525,7 +11587,7 @@ window.__runefall = {
       cards: currentOffer.map((c) => ({ name: c.name, cat: c.cat, key: c.key, desc: c.desc })),
       combo: dom.comboName ? dom.comboName.textContent : '',
       elems: dom.elemName1 ? [dom.elemName1.textContent, dom.elemName2.textContent, dom.elemName3 ? dom.elemName3.textContent : ''] : [],
-      power: dom.btnPower ? { text: dom.powerText ? dom.powerText.textContent : '', locked: dom.btnPower.classList.contains('locked'), ready: dom.btnPower.classList.contains('ready'), active: dom.btnPower.classList.contains('active') } : null,
+      power: dom.btnPower ? { text: dom.powerText ? dom.powerText.textContent : '', locked: dom.btnPower.classList.contains('locked'), ready: dom.btnPower.classList.contains('ready'), active: dom.btnPower.classList.contains('active'), cool: dom.btnPower.classList.contains('cool'), wait: dom.btnPower.classList.contains('cd-wait'), cdReady: dom.btnPower.classList.contains('cd-ready'), col: dom.btnPower.style.getPropertyValue('--col'), pcd: dom.btnPower.style.getPropertyValue('--pcd') } : null,
       dmgNums: dom.dmgNumbers ? dom.dmgNumbers.children.length : 0,
       dmgNumsText: dom.dmgNumbers ? Array.from(dom.dmgNumbers.children).map((e) => e.textContent) : [],
       arcs: dom.dmgArcs ? dom.dmgArcs.children.length : 0,
@@ -11551,6 +11613,7 @@ window.__runefall = {
   get portals() { return PORTALS; }, get ramps() { return RAMPS; }, get levelY() { return LEVEL_Y; }, get endStats() { return endStats; },
   get levelR() { return LEVEL_R; }, get levelInner() { return LEVEL_INNER; }, get cliffRmin() { return CLIFF_RMIN; }, get mistSeq() { return mistSeq(); }, get obstacles() { return OBSTACLES; }, get traps() { return TRAPS; }, get pulsePeriod() { return PULSE_PERIOD; },
   get settings() { return profile.settings; }, get profile() { return profile; }, get selectedSpell() { return selectedSpell; }, get telegraphs() { return telegraphs; },
+  get gameBuild() { return { build: GAME_BUILD, official: OFFICIAL_VERSION }; },
   get gearArt() { if (!player || !player.visual) return null; const v = player.visual; const art = v.driveArt && v.driveArt.art ? v.driveArt.art : null; const key = v.skinKey || (art ? art.skinKey : playerCharacterKey()); const view = v.skinView || 'avant'; const spr = v.skinSprite || null; const path = skinCutPath(key, view); return { mode: 'skin-sprite', skin: art ? art.skin : null, armor: null, weapon: null, hat: null, skinKey: key, single: true, spriteCount: spr ? 1 : 0, planeCount: 0, activeView: view, visiblePath: path, realArt: { planes: 0, skinPlanes: 0, armorPlanes: 0, stampPlanes: 0, sprite: !!spr, views: [view], loadedViews: SKIN_VIEWS_4.slice(), skinPaths: [path], armorPaths: [] }, hasArmorSprite: false, hasWeaponSprite: false, meshes3d: { cloth: false, armor: false, skin: false, staff: false, orb: false }, bodyMats: (v.bodyMats || []).length }; },
   get underInfo() { const W = innerWidth, H = innerHeight; const project = (x, y, z) => { const vec = new THREE.Vector3(x, y, z).project(camera); return { sx: Math.round((vec.x * 0.5 + 0.5) * W), sy: Math.round((-vec.y * 0.5 + 0.5) * H), visible: vec.z > -1 && vec.z < 1 && Math.abs(vec.x) <= 1 && Math.abs(vec.y) <= 1 }; }; const pl = player ? project(player.x, player.y + 1.4, player.z) : null; const enemy = (typeof bots !== 'undefined' ? bots : []).filter((b) => b.alive && player && b.alt === player.alt).map((b) => ({ name: b.name, ...project(b.x, b.y + 1.4, b.z) })); const crystals = (typeof pickups !== 'undefined' ? pickups : []).filter((q) => player && q.alt === player.alt).map((q) => ({ x: q.x, z: q.z, ...project(q.x, (q.y != null ? q.y : (LEVEL_Y[q.alt] || 0)) + 0.8, q.z) })); return { active: underState.active, blend: +underState.blend.toFixed(3), roofOpacity: +underState.roofOpacity.toFixed(3), upperMats: upperFadeMats.length, upperFaded: underState.upperFaded, upperOpacity: underState.upperOpacity, lightScale: +underState.lightScale.toFixed(3), underLight: underLight ? +underLight.intensity.toFixed(1) : 0, roofFade: roofFadeMats.map((rm) => ({ tier: rm.tier, under: !!rm.under, opacity: +rm.m.opacity.toFixed(2), transparent: !!rm.m.transparent })), camUnder: +(camState.underBlend || 0).toFixed(3), player: pl, playerAura: !!(player && player.visual && player.visual.underAura && player.visual.underAura.visible), enemyAuras: (typeof bots !== 'undefined' ? bots : []).filter((b) => b.alive && b.alt === 0 && b.visual && b.visual.underAura && b.visual.underAura.visible).length, enemies: enemy, crystals, playerCrystalDist: player ? (pickups || []).filter((q) => q.alt === 0).map((q) => +dist2d(player.x, player.z, q.x, q.z).toFixed(1)).sort((a, b) => a - b).slice(0, 5) : [], chestFade: +(underState.chestFade || 0).toFixed(3), fog: fogWall ? { scaleY: +fogWall.scale.y.toFixed(3), y: +fogWall.position.y.toFixed(2), opacity: +fogWall.material.opacity.toFixed(3), wall2Opacity: fogWall.children[0] ? +fogWall.children[0].material.opacity.toFixed(3) : null, pointsOpacity: +fogPoints.material.opacity.toFixed(3), pointsVisible: !!fogPoints.visible, wallFade: +(mist.wallFade || 0).toFixed(3), crossing: !!(state === 'playing' && player && segCrossesCircle(camera.position.x, camera.position.z, player.x, player.z, Math.max(0.05, mist.current))), baseOpacity: 0.02, baseWall2Opacity: 0.008, depthWrite: !!fogWall.material.depthWrite } : null, mistRing: mistRing.core ? { visible: !!mistRing.core.visible, r: +mistRing.r.toFixed(1), opacity: +mistRing.core.material.opacity.toFixed(2), y: mistRing.core.position.y } : null }; },
   get camPos() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
@@ -11692,6 +11755,7 @@ window.__runefall = {
   },
   quiet(v) { simQuiet = !!v; return simQuiet; },
   usePower() { return tryUsePower(); },
+  unlockUlt(v = true) { if (player) { player.ultUnlocked = !!v; player.powerCd = 0; player.powerCharges = 0; updateHud(true); } return player ? !!player.ultUnlocked : false; },
   setElement(slot, elem) { return setPlayerElement(slot, elem); },
   cycleElement(slot) { return cycleElement(slot); },
   setLoadout(a, b, c) {
