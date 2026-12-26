@@ -17,7 +17,6 @@ const grandom = () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-function seedGame(s) { gameState = (Number(s) >>> 0) || 0x1a2b3c4d; }
 const rand = (a = 1, b) => (b === undefined ? grandom() * a : a + grandom() * (b - a));
 const pick = (arr) => arr[Math.floor(grandom() * arr.length)];
 /* PRNG dédié aux effets visuels (particules, phases, secousse, bruit audio, apparence des cristaux).
@@ -247,7 +246,6 @@ function comboKeyFromTriple(a, b, c) {
   const triple = [ELEMENTS[a] ? a : 'feu', ELEMENTS[b] ? b : 'feu', ELEMENTS[c] ? c : 'feu'].sort((m, n) => ELEM_ORDER.indexOf(m) - ELEM_ORDER.indexOf(n)).join('+');
   return COMBO_BY_TRIPLE[triple] || 'fff';
 }
-function comboKeyOfLoadout(loadout, useThird) { return comboKeyResolved(loadout); }
 function comboOf(e) {
   if (!e) return BASIC_SPELLS.base;
   if (e.isPlayer) return comboDefByKey(comboKeyResolved(e.loadout));
@@ -263,7 +261,6 @@ function botComboOf(e) {
   return cb._bot || (cb._bot = Object.assign({}, cb, BOT_VV));
 }
 /* Vague 242 : au niveau 0, un bot n'a aucun élément : il utilise l'attaque de base. */
-function botBaseWeak(e) { return !e.isPlayer && (!e.loadout || e.loadout.length === 0); }
 const TELEGRAPH_T = 0.8;      // télégraphe visible au sol avant toute zone de dégâts
 const SPAWN_GRACE = 15;       // aucune agression des bots sur le joueur
 const POWER_CD = 18;          // recharge de la Surcharge élémentaire (pouvoir majeur)
@@ -303,7 +300,7 @@ const POWER_DEFS = {
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
 /* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
-const GAME_BUILD = 'v266';
+const GAME_BUILD = 'v267';
 const OFFICIAL_VERSION = 'v256';
 
 const TIERS = {
@@ -327,22 +324,11 @@ const V250 = {
   baseProjSpeeds: { base: 34, feu: 34, eau: 32, vent: 40, vv: 46, ev: 34, eev: 38, vvf: 46 },
   projRadiusBase: 0.42
 };
-const V250_AVANT = {
-  playerSpeed: 10.2, botSpeed: Object.fromEntries(Object.keys(TIERS).map((k) => [k, TIERS[k].speed])),
-  cd: { base: BASIC_SPELLS.base.cd, feu: BASIC_SPELLS.feu.cd, eau: BASIC_SPELLS.eau.cd, vent: BASIC_SPELLS.vent.cd, ...Object.fromEntries(ELEM_COMBO_LIST.concat(TRIPLE_COMBO_LIST).map((k) => [k, COMBOS[k].cd])) },
-  projSpeed: { ...V250.baseProjSpeeds, ff: 0, ee: 0, fe: 0, fv: 0, fev: 0, vvv: 0, fff: 0, ffe: 0, ffv: 0, eef: 0, vve: 0 },
-  projRadius: { one: 0.42, two: 0.42, three: 0.42, note: 'rayon de collision historique : 0,42 pour lame de vent et éclat de glace' }
-};
 /* Application unique des nouveaux réglages aux données de sorts (les bots Vent utilisent la même base que COMBOS.vv). */
 for (const k of ['base', 'feu', 'eau', 'vent']) BASIC_SPELLS[k].cd = V250.cdSingle[k];
 for (const k of ELEM_COMBO_LIST) COMBOS[k].cd = V250.cdPair[k];
 for (const k of TRIPLE_COMBO_LIST) COMBOS[k].cd = Math.round((COMBOS[k].cd + V250.cdTripleAdd) * 10) / 10;
 BOT_VV.cd = COMBOS.vv.cd; BOT_VV.speed = V250.baseProjSpeeds.vv * V250.projSpeedScale;
-const V250_APRES = {
-  playerSpeed: 10.2 * V250.moveScale, botSpeed: Object.fromEntries(Object.keys(TIERS).map((k) => [k, TIERS[k].speed * V250.moveScale])),
-  cd: { base: BASIC_SPELLS.base.cd, feu: BASIC_SPELLS.feu.cd, eau: BASIC_SPELLS.eau.cd, vent: BASIC_SPELLS.vent.cd, ...Object.fromEntries(ELEM_COMBO_LIST.concat(TRIPLE_COMBO_LIST).map((k) => [k, COMBOS[k].cd])) },
-  projSpeed: { base: 34 * V250.projSpeedScale, feu: 34 * V250.projSpeedScale, eau: 32 * V250.projSpeedScale, vent: 40 * V250.projSpeedScale, vv: 46 * V250.projSpeedScale, ev: 34 * V250.projSpeedScale, eev: 38 * V250.projSpeedScale, vvf: 46 * V250.projSpeedScale }
-};
 function projElemCountForCombo(combo) { if (!combo) return 1; if (Array.isArray(combo.triple)) return 3; if (Array.isArray(combo.pair)) return 2; return 1; }
 function projSizeForCombo(combo) {
   if (!combo) return V250.projSize.one;
@@ -450,7 +436,6 @@ const PORTALS = [
   { id: 'p1a', alt: 1, x: 31, z: -21, toAlt: 2, tx: 13, tz: -6, color: 0xffcf78 },
   { id: 'p1b', alt: 1, x: -31, z: 21, toAlt: 2, tx: -13, tz: 6, color: 0xffcf78 }
 ];
-const PORTAL_RADIUS = 1.45;
 const PORTAL_COOLDOWN = 6.5;
 
 const TRAPS = [
@@ -471,8 +456,6 @@ const SHRINES = [
 ];
 let shrineVisuals = [];
 const BOUNTY = { firstAt: 30, delay: 45, nextAt: 30, active: false, done: false, targetId: null, kills: 0 };
-const BOUNTY_TABLE = [[2, 60], [3, 32], [4, 8]];
-const SUMMIT_GRACE = 15;
 const PULSE_PERIOD = 7.5;
 /* Départ à 14 m du bord (r 72) et à 4 m sous le premier rétrécissement de brume (62 m) : jamais collé au bord. */
 const PLAYER_START = { x: 0, z: 58 };
@@ -574,33 +557,6 @@ const TALENT_TREES = {
   }
 };
 
-const ULTIMATES = {
-  obsidianRain: {
-    key: 'obsidianRain', spell: 'lance', name: 'Pluie d’Obsidienne', icon: 'rain', cd: 12,
-    desc: (e) => `Toutes les 12 s, 12 lances tombent en deux vagues sur la zone visée (ou le groupe d’ennemis le plus proche) : ${Math.round(30 * powerScale(e) * (1 + (e.up.sharpPct || 0)))} dégâts par ennemi touché (une fois par pluie), rayon 3,0 m, ralentit de 15 % dans la zone.`
-  },
-  voidBlade: {
-    key: 'voidBlade', spell: 'lance', name: 'Lame du Néant', icon: 'voidBlade', cd: 6, active: 2,
-    desc: (e) => `Le tir devient un rayon perforant de 22 m pendant 2 s : ${Math.round(48 * powerScale(e) * (1 + (e.up.sharpPct || 0)))} dégâts par rayon à tous les ennemis traversés. Recharge ensuite 6 s.`
-  },
-  toxicForest: {
-    key: 'toxicForest', spell: 'spores', name: 'Forêt Toxique', icon: 'forest', cd: 20,
-    desc: (e) => `5 champignons géants poussent autour de vous. Zone toxique de 9 m pendant 10 s : ${fnum(9 * powerScale(e) * (1 + (e.up.potencyPct || 0)))} dégâts/s, 1 pile de poison toutes les 0,9 s, ralentit de 15 %. Recharge : 20 s.`
-  },
-  epidemic: {
-    key: 'epidemic', spell: 'spores', name: 'Épidémie', icon: 'epidemic', cd: 18,
-    desc: (e) => `Tous les ennemis empoisonnés explosent en chaîne : ${Math.round(34 * powerScale(e))} dégâts (rayon 4,3 m) et propagent 2 piles de poison aux ennemis proches. Recharge : 18 s.`
-  },
-  aetherHole: {
-    key: 'aetherHole', spell: 'gravity', name: 'Trou d’Aether', icon: 'hole', cd: 22,
-    desc: (e) => `Attraction géante de 4 s (rayon 10 m) qui aspire les ennemis, puis implosion de ${Math.round(72 * powerScale(e) * (1 + (e.up.critMassPct || 0)))} dégâts (rayon 10,5 m). Recharge : 22 s.`
-  },
-  gravNova: {
-    key: 'gravNova', spell: 'gravity', name: 'Nova Gravitationnelle', icon: 'nova', cd: 16,
-    desc: (e) => `3 explosions en chaîne sur les ennemis regroupés : ${Math.round(38 * powerScale(e) * (1 + (e.up.critMassPct || 0)))} dégâts par explosion (rayon 4,7 m). Recharge : 16 s.`
-  }
-};
-
 /* Bonus communs : cumulables 3 fois (sauf Second souffle). La rareté augmente leur force. */
 const BONUS_DEFS = {
   poisonChance: { name: 'Venin sournois', icon: 'venom', max: 3, vals: [0.2, 0.25, 0.31, 0.38],
@@ -640,7 +596,6 @@ const BONUS_DEFS = {
     apply: (e) => { e.secondWind = true; },
     desc: () => `Une seule fois par partie : au lieu de mourir, vous revenez avec 30 % de vos PV max et 2 s d’invulnérabilité.` }
 };
-const BONUS_KEYS = Object.keys(BONUS_DEFS);
 const BONUS_MULT_MAX = 3;
 const BOT_BONUS_KEYS = ['poisonChance', 'regen', 'magnet', 'boots', 'crit', 'frenzy', 'bark', 'focus', 'spectral'];
 const HEAL_PCT = [0.22, 0.32, 0.44, 0.56];
@@ -704,8 +659,6 @@ Object.assign(ICON_PATHS, {
   surcharge: '<path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4zM12 6.5v9M7.5 11h9"/>',
   apprenti: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2 19 19M19 5l-2.8 2.8M7.8 16.2 5 19"/>'
 });
-const ELEM_ICON = { feu: 'elFeu', eau: 'elEau', vent: 'elVent' };
-
 /* =====================================================================
    3. PROFIL, COLLECTION, ÉQUIPEMENT & RÉGLAGES (sauvegarde locale)
    ===================================================================== */
@@ -724,8 +677,6 @@ function rarityAsset(r) { return `assets/rarity/${RARITY_ASSET[r] || 'commun'}.w
 const COIN_ICO = '<img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="pièces" draggable="false" />';
 /* Fichiers du Drive « Partage de fichier » utilisés tels quels (originaux dans assets/v258/skins, décors dans assets/v258/decor,
    textures dans assets/v258/textures). Les versions -cut sont les mêmes images avec le fond uni retiré (alpha), pour l'affichage. */
-const SKIN_VIEWS = ['avant', 'arriere', 'gauche', 'droite', 'dessus', 'dessous'];
-function skinRawPath(key, view = 'avant') { return `assets/v258/skins/skin-${key}${view === 'avant' ? '' : '-' + view}.png`; }
 function skinCutPath(key, view = 'avant') { return `assets/v258/skins-cut/skin-${key}${view === 'avant' ? '' : '-' + view}.png`; }
 const DRIVE_BONUS_ICONS = {
   poison: 'bonus-poison.png', melee: 'bonus-corps-a-corps.png', hp: 'bonus-pv.png', dmg: 'bonus-degats.png',
@@ -737,18 +688,6 @@ const POWER_ICON = {
   melee: driveBonusIcon('melee'), proj: driveBonusIcon('projSpeed'), poison: driveBonusIcon('poison'), zombies: 'assets/v258/icons/skin-pouvoir-zombies.png'
 };
 function familyForSpell(spell) { return spell === 'lance' ? 'obsidian' : spell === 'spores' ? 'spores' : 'gravity'; }
-const DRIVE_DECOR = [
-  { file: 'decor-arbre-runique', alt: 0, angle: 40, radius: 67.0, scale: 8.6 },
-  { file: 'decor-cristaux-cyan', alt: 0, angle: 150, radius: 67.2, scale: 5.6 },
-  { file: 'decor-arche-jardin', alt: 0, angle: 260, radius: 66.6, scale: 6.4 },
-  { file: 'decor-cristaux-amethyste', alt: 1, angle: 56, radius: 38.2, scale: 5.6 },
-  { file: 'decor-brasero', alt: 1, angle: 176, radius: 38.4, scale: 5.2 },
-  { file: 'decor-pilier-violet', alt: 1, angle: 296, radius: 38.6, scale: 6.2 },
-  { file: 'decor-obelisque-dore', alt: 2, angle: 72, radius: 21.0, scale: 6.4 },
-  { file: 'decor-rochers-sommet', alt: 2, angle: 192, radius: 21.2, scale: 5.4 },
-  { file: 'decor-pedestal-runique', alt: 2, angle: 312, radius: 21.0, scale: 5.2 }
-];
-function driveAssetCount() { return { bonus: Object.keys(DRIVE_BONUS_ICONS).length, decor: DRIVE_DECOR.length, skins: CHARACTERS.length * 7, zombies: 6, characters: CHARACTERS.length }; }
 function powerDef(key, name, desc, icon, cd, kind) { return { key, name, desc, icon: POWER_ICON[icon] || POWER_ICON.dmg, cd, kind }; }
 /* 25 personnages : 7 communs (aucun pouvoir), 7 rares (bonus passif), 6 épiques (1 actif + 1 passif),
    4 légendaires (2 actifs), 1 mythique (2 actifs très forts). Plus c'est rare, plus c'est fort. */
@@ -907,7 +846,6 @@ function devModeOn() { return profile.devMode === true; }
 function ownsCharacter(key) { return !!CHAR_MAP[key] && (profile.characters.includes(key) || devModeOn()); }
 function playerCharacterKey() { return ownsCharacter(profile.selectedCharacter) ? profile.selectedCharacter : STARTER_CHARACTER; }
 function selectCharacter(key) { if (!ownsCharacter(key)) return false; profile.selectedCharacter = key; saveProfile(); return true; }
-function resetProfile() { profile = defaultProfile(); try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } saveProfile(); }
 /* ---- v259 : 15 niveaux progressifs (Niveau 1 = arène d'origine, puis les 14 maps) ---- */
 const LEVEL_COUNT = 15;
 function maxUnlockedLevel() { return clamp(Math.floor(Number(profile.levelsUnlocked) || 1), 1, LEVEL_COUNT); }
@@ -956,10 +894,7 @@ function computeCharBonuses(key = playerCharacterKey()) {
 /* Sciences des dégâts du joueur : personnage seul, toujours plafonnées. */
 function playerFocusOf(e) { return e.isPlayer ? clamp(e.b.focusPct + (e.charDef?.focusPct || 0) + ((e.shrineHasteT || 0) > 0 ? 0.25 : 0), 0, FOCUS_CAP) : clamp(e.b.focusPct, 0, FOCUS_CAP); }
 function playerArmorOf(e) { return e.isPlayer ? clamp(e.b.armor + (e.charDef?.armorPct || 0), 0, ARMOR_CAP) : clamp(e.b.armor, 0, ARMOR_CAP); }
-function playerCritOf(e) { return e.isPlayer ? clamp(e.b.crit + (e.charDef?.critPct || 0), 0, CRIT_CHANCE_CAP) : clamp(e.b.crit, 0, CRIT_CHANCE_CAP); }
 function playerRegenOf(e) { return e.b.regen + (e.isPlayer ? (e.charDef?.regen || 0) : 0); }
-const ULT_KINDS = new Set(['power', 'feu', 'vapeur', 'tornade', 'glace', 'vent', 'eau', 'explosion']);
-const POISON_KINDS = new Set(['burn', 'vapeur', 'tornade', 'feu', 'explosion']);
 function damageMultFor(caster, kind, target = null) {
   if (!caster) return 1;
   let m = 1;
@@ -1745,8 +1680,6 @@ function makeGlowTexture(inner = 'rgba(255,255,255,1)', outer = 'rgba(255,255,25
   return tex;
 }
 const glowTex = makeGlowTexture();
-const fogTex = makeGlowTexture('rgba(214,224,255,1)', 'rgba(160,150,255,0)');
-
 // Matériaux & géométries partagés
 const mat = (color, opts = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...opts });
 const basic = (color, opts = {}) => new THREE.MeshBasicMaterial({ color, ...opts });
@@ -1805,22 +1738,6 @@ function addMesh(parent, geo, material, x, y, z, sx = 1, sy = 1, sz = 1) {
 }
 
 /* Vague 242 : sols texturés légèrement (CanvasTexture procédurale, aucun fichier externe) — jardins verts, terrasses violettes, sommet doré. */
-function makeGroundTexture(kind, repeat) {
-  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
-  const pal = kind === 'grass' ? ['#2f9a6c', '#3fb37a', '#277a5b', '#6fd6a0'] : kind === 'purple' ? ['#5b4a98', '#7360b8', '#463a7c', '#9a86e0'] : kind === 'gold' ? ['#b98a43', '#d9a856', '#8f6a32', '#ffe08a'] : ['#4a5678', '#5d6d94', '#3a4464', '#8e9cc4'];
-  g.fillStyle = pal[0]; g.fillRect(0, 0, 256, 256);
-  const rng = mulberry32(kind === 'grass' ? 771 : kind === 'purple' ? 882 : kind === 'gold' ? 993 : 664);
-  for (let i = 0; i < 1000; i++) { g.fillStyle = pal[1 + (i % 3)]; g.globalAlpha = 0.08 + 0.16 * rng(); const s = 2 + 6 * rng(); g.fillRect(rng() * 256, rng() * 256, s * 2.2, s); }
-  g.globalAlpha = kind === 'gold' ? 0.24 : 0.14; g.strokeStyle = kind === 'grass' ? '#d6ffe8' : kind === 'purple' ? '#eadfff' : '#fff3c4'; g.lineWidth = 2;
-  for (let k = 0; k < 4; k++) {
-    const cx = 64 + (k % 2) * 128, cy = 64 + Math.floor(k / 2) * 128;
-    g.beginPath(); g.arc(cx, cy, 26, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.moveTo(cx, cy - 26); g.lineTo(cx + 26, cy); g.lineTo(cx, cy + 26); g.lineTo(cx - 26, cy); g.closePath(); g.stroke();
-  }
-  g.globalAlpha = 1;
-  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.repeat.set(repeat, repeat);
-  return tex;
-}
 /* =====================================================================
    v251 DELTA — VRAIE 3D : TEXTURES DRIVE, TERRAIN À RELIEF, DÉCOR COMPLET
    ===================================================================== */
@@ -2597,74 +2514,10 @@ function buildDecorMap() {
     }
   }
 }
-function decorMapInfo() {
-  const list = [];
-  const push = (d, kind) => {
-    for (const s of d.spots) {
-      const pt = spotXZ(s);
-      list.push({ file: 'decor-map-' + d.file.replace(/^decor-map-/, '') + '.png', kind, alt: s.alt, x: +pt.x.toFixed(2), z: +pt.z.toFixed(2), angleDeg: s.a != null ? s.a : null, radius: s.r != null ? s.r : null, collision: !!d.col || !!d.pillars, h: s.h || d.h || null, planes: d.planes || (kind === 'decal' ? 1 : 2) });
-    }
-  };
-  for (const d of V251_PROPS) push(d, 'plan-croise');
-  for (const d of V251_DECALS) push(d, 'decalque-sol');
-  for (const d of V251_DYN) push(d, d.kind === 'float' ? 'plateforme-flottante' : 'fx-anime');
-  push({ file: 'piedestal-coffre', h: 1.05, spots: [{ alt: 2, x: CHEST.x, z: CHEST.z }] }, 'plan-croise');
-  push({ file: 'coffre-ferme', h: 2.2, spots: [{ alt: 2, x: CHEST.x, z: CHEST.z }] }, 'plan-croise');
-  push({ file: 'coffre-ouvert', h: 2.2, spots: [{ alt: 2, x: CHEST.x, z: CHEST.z }] }, 'plan-croise');
-  return list;
-}
-
 /* v250 : décor stylisé supplémentaire (lanternes runiques, arbres à étages, arches en ruine, rochers moussus,
    cristaux décoratifs) + liserés colorés par altitude. Tout est fusionné dans le décor statique (aucun appel de rendu en plus),
    sans collision : ce sont des éléments purement visuels placés près des bords. */
 const V250_T_DECK = 7.52, V250_S_DECK = 15.52; // hauteurs des terrasses et du sommet (miroir des constantes locales de buildIslandTiers)
-/* Correctif v250 : les 9 décors du Drive (3 par altitude), détourés, posés en sprites/billboards dans l'arène. */
-let driveDecorGroup = null;
-const driveDecorSprites = [];
-function buildDriveDecorSprites() {
-  driveDecorGroup = new THREE.Group(); driveDecorGroup.name = 'driveDecor'; scene.add(driveDecorGroup);
-  for (const d of DRIVE_DECOR) {
-    const path = `assets/drive/decor-cut/${d.file}.webp`;
-    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: driveTex(path), transparent: true, alphaTest: 0.18, depthWrite: false }));
-    const a = d.angle * Math.PI / 180, x = Math.cos(a) * d.radius, z = Math.sin(a) * d.radius;
-    spr.center.set(0.5, 0.02);
-    spr.position.set(x, LEVEL_Y[d.alt] + 0.05, z);
-    spr.scale.set(d.scale, d.scale, 1);
-    spr.renderOrder = 1; spr.castShadow = false;
-    driveDecorGroup.add(spr);
-    driveDecorSprites.push({ file: d.file, source: `assets/drive/decor/${d.file}.png`, spritePath: path, alt: d.alt, x: +x.toFixed(2), z: +z.toFixed(2), sprite: spr });
-  }
-}
-/* v250 Nexus : les 10 décors fournis dans assets/nexus/decor/ (fichiers d'origine tels quels, ratio conservé).
-   Répartition par altitude : 4 jardins (bas), 3 terrasses (milieu), 3 sommet (haut). */
-const NEXUS_DECOR = [
-  { file: 'nexus-decor-arbre-luciole', alt: 0, angle: 95, radius: 67.6, h: 7.0, aspect: 512 / 768 },
-  { file: 'nexus-decor-arbre-ancien', alt: 0, angle: 205, radius: 68.0, h: 8.4, aspect: 768 / 1024 },
-  { file: 'nexus-decor-rocher-mousse', alt: 0, angle: 315, radius: 67.2, h: 4.2, aspect: 1 },
-  { file: 'nexus-decor-ruine-arche', alt: 0, angle: 355, radius: 66.8, h: 4.6, aspect: 2 },
-  { file: 'nexus-decor-ruine-colonne', alt: 1, angle: 116, radius: 38.3, h: 5.6, aspect: 256 / 768 },
-  { file: 'nexus-decor-rocher-runique', alt: 1, angle: 236, radius: 38.6, h: 3.8, aspect: 1 },
-  { file: 'nexus-decor-lanterne-runique', alt: 1, angle: 356, radius: 38.2, h: 4.4, aspect: 256 / 512 },
-  { file: 'nexus-decor-portail-ancien', alt: 2, angle: 12, radius: 20.6, h: 5.4, aspect: 512 / 768 },
-  { file: 'nexus-decor-statue-gardien', alt: 2, angle: 132, radius: 20.9, h: 5.2, aspect: 512 / 768 },
-  { file: 'nexus-decor-cristal-geant', alt: 2, angle: 252, radius: 21.0, h: 4.8, aspect: 384 / 512 }
-];
-let nexusDecorGroup = null;
-const nexusDecorSprites = [];
-function buildNexusDecorSprites() {
-  nexusDecorGroup = new THREE.Group(); nexusDecorGroup.name = 'nexusDecor'; scene.add(nexusDecorGroup);
-  for (const d of NEXUS_DECOR) {
-    const path = `assets/nexus/decor/${d.file}.webp`;
-    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: driveTex(path), transparent: true, alphaTest: 0.12, depthWrite: false }));
-    const a = d.angle * Math.PI / 180, x = Math.cos(a) * d.radius, z = Math.sin(a) * d.radius;
-    spr.center.set(0.5, 0.02);
-    spr.position.set(x, LEVEL_Y[d.alt] + 0.05, z);
-    spr.scale.set(d.h * d.aspect, d.h, 1);
-    spr.renderOrder = 1; spr.castShadow = false;
-    nexusDecorGroup.add(spr);
-    nexusDecorSprites.push({ file: d.file, sourcePath: path, alt: d.alt, angle: d.angle, radius: d.radius, width: +(d.h * d.aspect).toFixed(2), height: d.h, x: +x.toFixed(2), z: +z.toFixed(2), sprite: spr });
-  }
-}
 function buildV250Decor(drng) {
   const T_DECK = V250_T_DECK, S_DECK = V250_S_DECK;
   const lanternCols = [0x6ff5d0, 0xc5a6ff, 0xffd27a];
@@ -2959,27 +2812,6 @@ function triggerWeaponKick() {
   weaponView.kickVel = 6.2;
   camState.recoilVel += 0.55;
 }
-function updateWeaponView(dt, moving) {
-  if (!weaponView.group) return;
-  const show = state === 'playing' && player && player.alive && !rotatingNow();
-  viewGroup.visible = show;
-  if (!show) return;
-  weaponView.kickVel -= weaponView.kick * 95 * dt + weaponView.kickVel * 10 * dt;
-  weaponView.kick = Math.max(0, weaponView.kick + weaponView.kickVel * dt * 4.2);
-  const kk = Math.min(1.4, weaponView.kick), mv = moving ? 1 : 0;
-  const swayX = Math.sin(camState.bobT * 0.5) * 0.012 * mv;
-  const swayY = Math.abs(Math.cos(camState.bobT)) * 0.01 * mv;
-  const g = weaponView.group, bp = weaponView.basePos, br = weaponView.baseRot;
-  // v240 : en visée précise, la baguette se recentre et reste stable (moins de balancement et de recul visuel).
-  const aim = state === 'playing' ? (camState.aimBlend || 0) : 0;
-  const kMul = 1 - 0.72 * aim, swayMul = 1 - 0.7 * aim;
-  const px = lerp(bp.x, 0.0, aim) + (swayX - kk * 0.022) * swayMul;
-  const py = lerp(bp.y, -0.25, aim) - swayY + kk * 0.02 * kMul;
-  const pz = lerp(bp.z, -0.86, aim) + kk * 0.11 * kMul;
-  g.position.set(px, py, pz);
-  g.rotation.set(lerp(br.x - kk * 0.36, -0.08, aim), lerp(br.y + kk * 0.06, 0.04, aim), lerp(br.z + kk * 0.1, -0.06, aim));
-}
-
 /* Retour visuel : marqueur de touche, arc de direction des dégâts, fil des éliminations. */
 function showHitmarker(crit, headshot) {
   const el = dom.hitmarker; if (!el) return;
@@ -3013,7 +2845,7 @@ function damageSourceLabel(source, kind) {
   if (source && source.isPlayer) return 'Vous';
   return kind === 'test' ? 'Test' : 'Dégâts';
 }
-let _dmgFlashAt = 0, _dmgFlashTimer = 0, _lastDmgTimer = 0;
+let _dmgFlashAt = 0, _dmgFlashTimer = 0;
 function flashDamage() {
   const el = dom.damageFlash; if (!el) return;
   const now = performance.now();
@@ -3124,13 +2956,6 @@ let endStats = null, lastFrame = performance.now(), uiAccum = 0, minimapAccum = 
 /* Mesure de performance (dev / rapport) : temps par section de frame et i/s réels (rAF). */
 const perf = { frames: 0, acc: {}, max: {}, frameMs: 0, fpsFrames: 0, last: 0 };
 function perfAdd(k, ms) { perf.acc[k] = (perf.acc[k] || 0) + ms; if (perf.max[k] === undefined || ms > perf.max[k]) perf.max[k] = ms; }
-function perfReset() { perf.frames = 0; perf.acc = {}; perf.max = {}; perf.frameMs = 0; perf.fpsFrames = 0; perf.last = 0; return true; }
-function perfReport() {
-  const n = Math.max(1, perf.frames), fn = Math.max(1, perf.fpsFrames);
-  const sections = {};
-  for (const k in perf.acc) sections[k] = { avg: +(perf.acc[k] / n).toFixed(3), max: +(perf.max[k] || 0).toFixed(2) };
-  return { frames: perf.frames, avgFrameMs: +(perf.frameMs / fn).toFixed(2), fps: +(1000 / Math.max(0.001, perf.frameMs / fn)).toFixed(1), sections };
-}
 const mist = { phase: 0, current: MIST_SEQ[0], from: MIST_SEQ[0], to: MIST_SEQ[0], t: 1, dur: 8, nextShrinkAt: MIST_INTERVAL, firstWarned: false };
 const pulse = { timer: 9, warn: false, warnT: 0, count: 0 };
 const PLAYER_BASE_HP = 130;
@@ -3144,7 +2969,6 @@ const BOT_CAST_MULT = { novice: 2.6, adepte: 2.5, champion: 2.35, legende: 2.05 
 const BOT_VS_BOT = 0.47; // bots↔bots : réglé par simulation (vivants ≈ 14 à 2 min, ≈ 8 à 4 min)
 // v148 : ennemis fragiles mais dangereux — les dégâts des bots sur le joueur remontent (0,28 → 1,35)
 // pour que la partie reste disputée sans redonner de PV aux ennemis.
-const BOT_TO_PLAYER = 1.35;
 // Les bots lancent leurs ultimes moins souvent que le joueur : leurs ultimes restent une menace
 // (dégâts et effets complets), mais l'ultime du joueur reste un avantage décisif.
 const BOT_ULT_CD_MULT = 1.6;
@@ -3305,54 +3129,11 @@ const ACTOR_GEO = {
   iceSpike: markShared(new THREE.ConeGeometry(0.15, 0.8, 4)),
   decalDisc: markShared(new THREE.CircleGeometry(1, 22))
 };
-const ACTOR_LIT_MAT = markShared(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 const _basicMatCache = new Map();
 function sharedBasicMat(color, opts = {}) {
   const key = color + '|' + JSON.stringify(opts);
   if (!_basicMatCache.has(key)) _basicMatCache.set(key, markShared(new THREE.MeshBasicMaterial({ color, ...opts })));
   return _basicMatCache.get(key);
-}
-const _spriteMatCache = new Map();
-function sharedSpriteMat(color, opacity = 0.5) {
-  const key = color + '|' + opacity;
-  if (!_spriteMatCache.has(key)) _spriteMatCache.set(key, markShared(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending })));
-  return _spriteMatCache.get(key);
-}
-const _partM = new THREE.Matrix4(), _partQ = new THREE.Quaternion(), _partE = new THREE.Euler(), _partV = new THREE.Vector3(), _partS = new THREE.Vector3();
-function mergeActorParts(parts) {
-  let total = 0;
-  const prepared = [];
-  for (const p of parts) {
-    const g = p.geo.index ? p.geo.toNonIndexed() : p.geo.clone();
-    _partE.set(p.rx || 0, p.ry || 0, p.rz || 0);
-    _partQ.setFromEuler(_partE);
-    _partM.compose(_partV.set(p.x || 0, p.y || 0, p.z || 0), _partQ, _partS.set(p.sx ?? 1, p.sy ?? 1, p.sz ?? 1));
-    g.applyMatrix4(_partM);
-    const pos = g.getAttribute('position'), nor = g.getAttribute('normal');
-    if (pos && pos.count) { prepared.push({ pos, nor, col: p.col }); total += pos.count; }
-    g.dispose();
-  }
-  const posArr = new Float32Array(total * 3), norArr = new Float32Array(total * 3), colArr = new Float32Array(total * 3);
-  let off = 0;
-  for (const p of prepared) {
-    posArr.set(p.pos.array, off * 3);
-    if (p.nor) norArr.set(p.nor.array, off * 3);
-    const r = p.col.r, gg = p.col.g, b = p.col.b;
-    for (let i = 0; i < p.pos.count; i++) { const j = (off + i) * 3; colArr[j] = r; colArr[j + 1] = gg; colArr[j + 2] = b; }
-    off += p.pos.count;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(norArr, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
-  geo.computeBoundingSphere();
-  return geo;
-}
-function _tint(hex, mul = 1, addHex = null, addK = 0) {
-  const c = new THREE.Color(hex);
-  c.r *= mul; c.g *= mul; c.b *= mul;
-  if (addHex != null && addK) { const e = new THREE.Color(addHex); c.r += e.r * addK; c.g += e.g * addK; c.b += e.b * addK; }
-  return c;
 }
 /* v258 : le personnage est SON skin du Drive (images skin-<nom>.png / vues), sans aucun équipement par-dessus.
    Les 4 vues avant/droite/arrière/gauche sont posées en plans croisés : on voit le bon côté quand il se tourne. */
@@ -3368,7 +3149,6 @@ function driveTex(path) {
   return tex;
 }
 /* Texture en cours de chargement : on renvoie tout de suite la texture (Three la complète dès réception). */
-function driveTexPeek(path) { return driveTex(path); }
 const PAPER_DOLL_GEO = markShared(new THREE.PlaneGeometry(1, 1));
 function botSkinKeyFor(e) { if (e && e.charKey && CHAR_MAP[e.charKey]) return e.charKey; const pool = botSkinPool(); return pool[Math.abs(((e && e.id) || 1) * 7 + 3) % pool.length].key; }
 function driveRealLook(e) {
@@ -3634,8 +3414,7 @@ function createBotEntity(def) {
 /* ---------- Pouvoir du skin le plus fort : Nébuleuse mythique (chapeau) ----------
    Toutes les 30 s : 3 petits zombies faibles apparaissent autour du joueur, vont vers la cible la plus proche et l'attaquent.
    Uniquement ce skin : ce n'est pas une carte bonus et aucun autre skin ne l'obtient. */
-const ZOMBIE_POWER_PERIOD = 30, ZOMBIE_COUNT = 3, ZOMBIE_DMG = 5, ZOMBIE_SPEED = 16, ZOMBIE_LIFE = 22, ZOMBIE_ATK_CD = 0.8, ZOMBIE_RANGE = 1.7;
-function playerHasZombieSkin() { return playerCharacterKey() === 'faucheur'; }
+const ZOMBIE_COUNT = 3, ZOMBIE_DMG = 5, ZOMBIE_SPEED = 16, ZOMBIE_LIFE = 22, ZOMBIE_ATK_CD = 0.8, ZOMBIE_RANGE = 1.7;
 function summonNebuleuseZombies() {
   if (!player || !player.alive) return 0;
   const texPath = 'assets/v258/zombies-cut/zombie-nebuleuse-avant.png';
@@ -4040,8 +3819,6 @@ function showMenu() {
   refreshMenuUI();
 }
 
-function refreshSpellCards() { /* les cartes de sorts du menu ont été remplacées par les éléments (v150) */ }
-
 function togglePause(force) {
   if (state === 'playing') {
     if (force === false) return;
@@ -4159,9 +3936,6 @@ function botProgressOnLevel(b, lv) {
 
 /* ---------- Talents : arbre par sort, cartes, ultimes, arbre en pause ---------- */
 function frDecimals(s) { return s.replace(/(\d)\.(\d)/g, '$1,$2'); }
-function snapshotTalentState(p) { return { upCount: { ...p.upCount }, up: { ...p.up }, b: { ...p.b }, bonusStacks: { ...p.bonusStacks }, dashCharges: p.dashCharges, dashCdMax: p.dashCdMax, secondWind: p.secondWind, shield: p.shield, shieldRecharge: p.shieldRecharge, noDamageT: p.noDamageT }; }
-function restoreTalentState(p, s) { p.upCount = s.upCount; p.up = s.up; p.b = s.b; p.bonusStacks = s.bonusStacks; p.dashCharges = s.dashCharges; p.dashCdMax = s.dashCdMax; p.secondWind = s.secondWind; p.shield = s.shield; p.shieldRecharge = s.shieldRecharge; p.noDamageT = s.noDamageT; }
-
 function canTakeTalent(e, def) { return (e.upCount[def.key] || 0) < def.max && (!def.req || (e.upCount[def.req] || 0) >= 1); }
 
 function applySpellTalent(e, key) {
@@ -4572,27 +4346,6 @@ function closeSubPanels() {
   if (typeof stopGrimoireAnim === 'function') stopGrimoireAnim();
 }
 /* Écran simple des combinaisons découvertes (menu) : 10 combinaisons à 3 éléments + rappel des 6 à 2 éléments. */
-function combosFoundSet() {
-  const s = new Set(Array.isArray(profile.combosFound) ? profile.combosFound : []);
-  for (const k of discoveredCombos) s.add(k);
-  return s;
-}
-function renderCombosScreen() {
-  if (!dom.combosGrid) return;
-  const found = combosFoundSet();
-  const n3 = TRIPLE_COMBO_LIST.filter((k) => found.has(k)).length;
-  if (dom.combosCount) dom.combosCount.textContent = `${n3} / 10`;
-  let html = '';
-  for (const k of TRIPLE_COMBO_LIST) {
-    const c = COMBOS[k], ok = found.has(k);
-    const icons = c.triple.map((el) => `<span class="cmb-el" style="color:${ELEMENTS[el].css}">${ELEMENTS[el].name}</span>`).join('<i>+</i>');
-    html += `<article class="combo-tile ${ok ? 'found' : 'unknown'}" style="--cc:${c.css}">
-      <div class="cmb-glyph">${ok ? talentIcon(c.icon) : '?'}</div>
-      <div class="cmb-body"><div class="cmb-tag">${icons}</div><strong class="cmb-name">${ok ? c.name : 'Combinaison inconnue'}</strong><p class="cmb-desc">${ok ? c.desc : 'Découvrez-la en jeu pour révéler son nom et son effet.'}</p></div></article>`;
-  }
-  html += `<div class="combo-two-line"><span>À 2 éléments (6) :</span>${ELEM_COMBO_LIST.map((k) => { const c = COMBOS[k], ok = found.has(k); return `<b class="${ok ? 'ok' : ''}" style="color:${c.css}">${c.name}</b>`; }).join('')}</div>`;
-  dom.combosGrid.innerHTML = html;
-}
 /* =====================================================================
    GRIMOIRE EN CERCLES RUNIQUES : 20 emplacements
    ===================================================================== */
@@ -5064,8 +4817,6 @@ function closePanel() { closeSubPanels(); if (state === 'paused') { if (dom.paus
 /* =====================================================================
    v240 — MENU PRINCIPAL : COMPTE, MONNAIES, ÉQUIPEMENTS, HÉROS 3D
    ===================================================================== */
-const CHOICE_LABELS = { 1: '1er élément', 4: '2e élément', 7: '3e élément' };
-const CHOICE_ORDINAL = { 1: '1er', 4: '2e', 7: '3e' };
 function accountProgression(prof = profile) {
   const info = accountLevelInfo(prof.accountXp);
   const raw = prof.elementPicks || {};
@@ -5079,11 +4830,6 @@ function accountProgression(prof = profile) {
   const tierLevels = [0, 1, 4, 7];
   const tier = tierLevels[chosen.length];
   return { ...info, picks, chosen, nextLevel, pending, missing, tier };
-}
-function chooseElementAt(level, elem) {
-  const prog = accountProgression();
-  if (level !== prog.nextLevel || !prog.pending || !ELEMENTS[elem]) return false;
-  profile.elementPicks[level] = elem; saveProfile(); return true;
 }
 function awardAccountProgress(victory, kills, level) {
   const xpGain = 25 + kills * 5 + level * 8 + (victory ? 50 : 0);
@@ -5117,7 +4863,6 @@ function refreshAccountUI() {
 /* ---------- Boutique : 3 coffres (skins uniquement), probabilités affichées, solde de pièces, ouverture animée ---------- */
 let shopReveal = null;
 function ownedCharSet() { return new Set(Array.isArray(profile.characters) ? profile.characters : []); }
-function unownedShopSkins() { const owned = ownedCharSet(); return CHARACTERS.filter((c) => !owned.has(c.key)); }
 /* Tirage d'un coffre : rareté selon les probabilités ; si tous les skins de cette rareté sont possédés, glisse sur la rareté au-dessus.
    Si tout est possédé à partir de cette rareté, remboursement en pièces. Aucun doublon possible. */
 function rollChestReward(chest, owned = ownedCharSet()) {
@@ -5151,21 +4896,6 @@ function openShopChest(chestId, opts = {}) {
   return { ok: true, key: c.key, name: c.name, rarity: c.rarity, rarityLabel: c.rarityLabel, rolledRarity: roll.rolledRarity, slid: roll.slid, chestId: chest.id, coins: profile.coins, owned: profile.characters.length };
 }
 /* Simulation (tests) : n ouvertures indépendantes (collection neuve à chaque tirage) + série sans doublon jusqu'à collection complète. */
-function simulateChests(chestId, n = 1000) {
-  const chest = chestById(chestId); if (!chest) return null;
-  const counts = [0, 0, 0, 0, 0], rolledCounts = [0, 0, 0, 0, 0];
-  for (let i = 0; i < n; i++) { const r = rollChestReward(chest, new Set()); if (r.ok) { counts[r.rarity]++; rolledCounts[r.rolledRarity]++; } }
-  // Série réelle sans doublon : on ouvre jusqu'à tout posséder (max 200 coffres).
-  const owned = new Set([STARTER_CHARACTER]); let opened = 0, refunds = 0, duplicates = 0, obtained = 0, seqRefundAt = null;
-  while (opened < 200) {
-    const before = owned.size; const r = rollChestReward(chest, owned); opened++;
-    if (!r.ok) { refunds++; if (seqRefundAt == null) seqRefundAt = opened; if (refunds >= 5) break; continue; }
-    if (owned.has(r.key)) duplicates++; else { owned.add(r.key); obtained++; }
-    if (before === owned.size && !r.ok) break;
-  }
-  const pct = counts.map((c) => +(c / n * 100).toFixed(2));
-  return { chestId: chest.id, n, odds: chest.odds.slice(), obtainedPct: pct, rolledPct: rolledCounts.map((c) => +(c / n * 100).toFixed(2)), duplicates, series: { opened, obtained, refunds, allOwnedAt: seqRefundAt, totalOwned: owned.size, totalCharacters: CHARACTERS.length } };
-}
 function showChestReveal(rev, chest) {
   if (!dom.chestReveal) { showToast(`Coffre ouvert : ${rev.name} (${charById(rev.key).rarityLabel}) !`, 'gold'); return; }
   dom.chestReveal.classList.remove('hidden');
@@ -5273,7 +5003,6 @@ function levelPreviewPath(def) { return `assets/v260/maps/map-${def.theme || 'ar
 function levelStars(n) { return Math.max(1, Math.min(5, Math.ceil((Number(n) || 1) / 3))); }
 const LEVEL_BOT_LABELS = ['Bots : communs', 'Bots : rares', 'Bots : épiques', 'Bots : légendaires'];
 function levelBotRarity(n) { const c = DIFFICULTY_LEVELS[clamp(Number(n) || 1, 1, 15)]; return clamp(c && c.maxSkinRarity != null ? c.maxSkinRarity : 0, 0, 3); }
-function levelBotLabel(n) { return LEVEL_BOT_LABELS[levelBotRarity(n)]; }
 function renderLevels() {
   if (!dom.levelsGrid) return;
   if (dom.levelsCoins) dom.levelsCoins.textContent = String(profile.coins || 0);
@@ -6357,24 +6086,11 @@ function dirFromYawPitch(yaw, pitch) {
   const cp = Math.cos(pitch);
   return { x: Math.sin(yaw) * cp, y: Math.sin(pitch), z: Math.cos(yaw) * cp };
 }
-function rayGroundTarget(ox, oy, oz, dir, alt, maxRange) {
-  // Point visé au sol : intersection du rayon avec le sol de l'étage, sinon point à portée sur l'horizontale.
-  const dx = dir.x, dz = dir.z; const hl = Math.hypot(dx, dz) || 0.0001;
-  const gy = LEVEL_Y[alt] + 0.05;
-  let hx, hz;
-  if (dir.y < -0.02) {
-    const t = (gy - oy) / dir.y;
-    if (t > 0 && t * hl <= maxRange + 0.01) { hx = ox + dx * t; hz = oz + dz * t; }
-  }
-  if (hx === undefined) { hx = ox + (dx / hl) * maxRange; hz = oz + (dz / hl) * maxRange; }
-  return clampToWalkablePoint(alt, hx, hz, 0);
-}
 /* =====================================================================
    v240 — AIDE À LA VISÉE (TÉLÉPHONE) & ZONES DE TÊTE
    ===================================================================== */
 /* Vague 245 : cône d'aide à la visée élargi pour le tir tactile (demi-angle : 12° / 18° / 24°, soit 24° / 36° / 48° de cône total). */
 const AIM_STRENGTH = { low: { deg: 12, range: 18, label: 'Faible' }, normal: { deg: 18, range: 24, label: 'Normale' }, high: { deg: 24, range: 30, label: 'Forte' } };
-const HEAD_MIN_Y = 1.70, HEAD_MAX_Y = 2.40, HEAD_CENTER_Y = 1.98, HEAD_HIT_RADIUS = 0.46;
 const DIRECT_AIM_COMBOS = new Set(['base', 'feu', 'eau', 'vent', 'vv', 'ev', 'eev', 'vvf']); // sorts directs (dont attaque de base et 1er élément) : l'accroche téléphone vise le centre du corps
 const BOT_HEADSHOT_CHANCE = 0.07; // les bots visent la tête rarement (critique plafonné pour ne jamais tuer en un tir)
 let aimLockState = { active: false, targetId: null, targetName: '', angleDeg: 0, dist: 0, point: null, dir: null, strength: 'normal', coneDeg: 7, range: 24 };
@@ -6443,7 +6159,7 @@ function directShotVy(caster, info, speed) {
   }
   return 0;
 }
-function aimAssistDir(e, dir) { return dir; } // v240 : remplacé par l'accroche (computeAimLock), réservée aux sorts directs
+// v240 : remplacé par l'accroche (computeAimLock), réservée aux sorts directs
 /* ---------- Éléments : choix de l'ordre (R / F au clavier, boutons tactiles) ---------- */
 const discoveredCombos = new Set();
 let objectiveChest = false; // objectif choisi par le joueur (touche C ou clic sur le marqueur d'objectif) : le coffre du sommet
@@ -6480,11 +6196,6 @@ function unlockSlot3(p, src = 'api') {
   return true;
 }
 /* Vague 242 : les éléments ne se changent plus librement en partie. Ils se choisissent aux niveaux 1, 4 et 7. */
-function setPlayerElement(slot, elem) {
-  if (!player || !ELEMENTS[elem]) return false;
-  showToast('Les éléments se choisissent aux niveaux 1, 4 et 7 (cartes en bas de l’écran).', 'info');
-  return false;
-}
 function cycleElement(slot) {
   if (state !== 'playing' || !player || !player.alive) return null;
   const need = [1, 4, 7][Math.min(2, player.loadout.length)];
@@ -6546,31 +6257,6 @@ function castSpell(caster, tx, tz, aimDir = null) {
 }
 
 /* Point d'impact au sol d'une zone (joueur : rayon caméra ; bot : cible bornée à la portée). */
-function castGroundPoint(caster, info, maxRange) {
-  if (caster.isPlayer) {
-    // Vue du dessus : la zone se pose au point visé au sol par la souris (ou devant le joystick droit), borné à la portée.
-    // Si un ennemi est proche de ce point (≤ 1,6 m), la zone se centre sur lui.
-    let tx = caster.aimX, tz = caster.aimZ;
-    if (!Number.isFinite(tx) || !Number.isFinite(tz)) { tx = caster.x + info.ux * maxRange * 0.8; tz = caster.z + info.uz * maxRange * 0.8; }
-    let hd = Math.hypot(tx - caster.x, tz - caster.z) || 1;
-    if (hd > maxRange) { const k = maxRange / hd; tx = caster.x + (tx - caster.x) * k; tz = caster.z + (tz - caster.z) * k; hd = maxRange; }
-    let best = null, bestD = 1.8;
-    for (const t of combatants) {
-      if (!t.alive || t === caster || t.alt !== caster.alt) continue;
-      const d = Math.hypot(t.x - tx, t.z - tz);
-      if (d > bestD) continue;
-      const dC = Math.hypot(t.x - caster.x, t.z - caster.z);
-      if (dC > maxRange + t.radius) continue;
-      if (!hasLineOfSight(caster.alt, caster.x, caster.z, t.x, t.z)) continue;
-      bestD = d; best = t;
-    }
-    if (best) return clampToWalkablePoint(caster.alt, best.x, best.z, 0);
-    return clampToWalkablePoint(caster.alt, tx, tz, 0);
-  }
-  const d = Math.min(info.dist != null ? info.dist : maxRange, maxRange);
-  return clampToWalkablePoint(caster.alt, caster.x + info.ux * d, caster.z + info.uz * d, 0);
-}
-
 /* v255 : attaques qui AVANCENT — helpers communs. */
 function spellDir(ux, uz, off = 0) { if (!off) return { ux, uz }; const a = Math.atan2(ux, uz) + off; return { ux: Math.sin(a), uz: Math.cos(a) }; }
 /* Grosse attaque qui avance depuis le lanceur (boule de feu, orbe d'eau) et éclate au premier impact ou en fin de portée.
@@ -6924,28 +6610,6 @@ function launchWave(owner, ux, uz, alt, o) {
   zones.push({ kind: 'wave', owner, alt, sx: owner.x, sz: owner.z, x: owner.x, z: owner.z, ux, uz, r: o.halfW, t: 0, dur: o.range / o.speed, speed: o.speed, dmg: o.dmg, push: o.push, slow: o.slow, slowT: o.slowT, color: o.color, hit: new Set(), mesh: g, arc, foam, trailG, trail, trailMat, trailAcc: 0, tickT: 0 });
 }
 /* Nuage de Braise : vapeur brûlante persistante ; la brûlure ne se cumule jamais (une seule source par cible). */
-function spawnBraiseCloud(owner, x, z, alt, o) {
-  const gy = surfaceY(alt, x, z);
-  const g = new THREE.Group(); g.position.set(x, gy, z);
-  const col = COMBOS.ffe.color;
-  const domeMat = basic(col, { transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-  const dome = new THREE.Mesh(FX_DOME_GEO, domeMat); dome.scale.set(o.radius, o.radius * 0.6, o.radius); dome.position.y = 0.05; g.add(dome);
-  const ring = new THREE.Mesh(GEO.ringUnit, basic(0xffb066, { transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; ring.scale.setScalar(o.radius); g.add(ring);
-  const puffs = [];
-  for (let i = 0; i < 7; i++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xff8a3a : 0xffd08a, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const a = i / 7 * TAU, rr = o.radius * 0.55;
-    sp.position.set(Math.cos(a) * rr, 0.7 + (i % 3) * 0.5, Math.sin(a) * rr); sp.scale.set(o.radius * 1.0, o.radius * 0.85, 1); g.add(sp); puffs.push(sp);
-  }
-  // Vague 243 : braises orange qui montent en spirale (spec Nuage de Braise).
-  const embers = [];
-  for (let i = 0; i < 7; i++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xffb347 : 0xff6a1f, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
-    sp.scale.set(0.3, 0.3, 1); sp.position.set(0, 0.5, 0); g.add(sp); embers.push(sp);
-  }
-  zonesGroup.add(g);
-  zones.push({ kind: 'braise', owner, alt, x, z, r: o.radius, t: 0, dur: o.dur, tickT: 0.1, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, domeMat, ring, puffs, embers, col });
-}
 /* Serpent de Flamme : tornade qui avance en serpentant et attire légèrement les ennemis. */
 function spawnFlameSerpent(owner, x, z, alt, ux, uz, o) {
   const gy = surfaceY(alt, x, z);
@@ -6972,35 +6636,6 @@ function spawnFlameSerpent(owner, x, z, alt, ux, uz, o) {
   zones.push({ kind: 'serpent', owner, alt, baseX: x, baseZ: z, x, z, ux, uz, r: o.radius, t: 0, dur: o.dur, speed: o.speed, maxTravel: o.maxTravel != null ? o.maxTravel : null, traveled: 0, phase: 0, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, cone, core, ring, sprites, head, col, tickT: 0.1 });
 }
 /* Brume Tourbillonnante : nuage qui aveugle et ralentit les ennemis dedans, dégâts faibles (fuite). */
-function spawnMaelstrom(owner, x, z, alt, o) {
-  const gy = surfaceY(alt, x, z);
-  const g = new THREE.Group(); g.position.set(x, gy, z);
-  const col = COMBOS.vve.color;
-  const domeMat = basic(col, { transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
-  const dome = new THREE.Mesh(FX_DOME_GEO, domeMat); dome.scale.set(o.radius, o.radius * 0.6, o.radius); dome.position.y = 0.05; g.add(dome);
-  const ring = new THREE.Mesh(GEO.ringUnit, basic(0xdff4ff, { transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; ring.scale.setScalar(o.radius); g.add(ring);
-  // v253 : second anneau blanc tournant, bord de la Brume Tourbillonnante bien lisible.
-  const ringO = new THREE.Mesh(GEO.ringUnit, basic(0xffffff, { transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })); ringO.rotation.x = -Math.PI / 2; ringO.position.y = 0.07; ringO.scale.setScalar(o.radius * 1.06); g.add(ringO);
-  const puffs = [];
-  for (let i = 0; i < 8; i++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xbfe6ff : 0xffffff, transparent: true, opacity: 0.46, depthWrite: false }));
-    const a = i / 8 * TAU, rr = o.radius * 0.6;
-    sp.position.set(Math.cos(a) * rr, 0.8 + (i % 3) * 0.5, Math.sin(a) * rr); sp.scale.set(o.radius * 0.95, o.radius * 0.8, 1); g.add(sp); puffs.push(sp);
-  }
-  // Vague 243 : silhouettes floues (de l'extérieur) et gouttelettes en spirale dans la brume (spec Brume Tourbillonnante).
-  const shadows = [];
-  for (let i = 0; i < 6; i++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x1f3550, transparent: true, opacity: 0.3, depthWrite: false }));
-    sp.position.set(0, 1.1, 0); sp.scale.set(0.9, 1.9, 1); g.add(sp); shadows.push(sp);
-  }
-  const swirls = [];
-  for (let i = 0; i < 8; i++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xe6f6ff : 0x9fd9ff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
-    sp.scale.set(0.24, 0.24, 1); sp.position.set(0, 1.2, 0); g.add(sp); swirls.push(sp);
-  }
-  zonesGroup.add(g);
-  zones.push({ kind: 'vve', owner, alt, x, z, r: o.radius, t: 0, dur: o.dur, tickT: 0.1, dmg: o.dmg, power: o.power, echo: o.echo, mesh: g, domeMat, ring, ringO, puffs, shadows, swirls, col });
-}
 /* Source Bouillante : geyser qui projette les ennemis en l'air (les interrupt pour un temps). */
 function launchEntity(t, alt, dur, height) {
   if (t.isPlayer) {
@@ -7372,21 +7007,6 @@ function spawnJetFx(caster, info, range, color, mul = 1) {
   zonesGroup.add(m);
   zones.push({ kind: 'fx', mesh: m, t: 0, dur: 0.3, fromR: 1, toR: 0.2, op: 0.6, jet: true, ownGeo: geo });
 }
-function spawnBomb(caster, tx, tz, alt, opts = {}) {
-  const dx = Math.sin(caster.facing), dz = Math.cos(caster.facing);
-  const sx = caster.x + dx * 0.7, sz = caster.z + dz * 0.7;
-  const sy = caster.isPlayer ? (caster.y + (caster.airY || 0) + EYE_H - 0.22) : (caster.y + 1.3);
-  const dist = Math.hypot(tx - sx, tz - sz);
-  const ty = surfaceY(alt, tx, tz) + 0.3;
-  const g = new THREE.Group();
-  const bcol = opts.color || COMBOS.ff.color;
-  const szk = (opts.size || V250.projSize.two) / V250.projSize.two;
-  const core = new THREE.Mesh(FX_BALL_GEO, mat(opts.color ? 0xffd0a0 : 0xffb066, { emissive: opts.color ? 0xff3a10 : 0xff6a1e, emissiveIntensity: 1.0 })); core.castShadow = false; if (opts.color || szk !== 1) core.scale.setScalar((opts.color ? 1.9 : 1) * szk);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: bcol, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
-  sp.scale.set((opts.color ? 4.6 : 2.0) * szk, (opts.color ? 4.6 : 2.0) * szk, 1);
-  g.add(core, sp); g.position.set(sx, sy, sz); projectilesGroup.add(g);
-  projectiles.push({ kind: 'bomb', owner: caster, alt, x: sx, z: sz, y: sy, sx, sy, sz, tx, tz, ty, t: 0, dur: clamp(0.24 + dist * 0.024, 0.26, 0.55), arc: 1.0 + dist * 0.14, radius: opts.radius || 3.2, dmg: opts.dmg || 20, power: !!opts.power, comboKey: opts.comboKey || 'ff', mesh: g });
-}
 function spawnWindBlade(caster, dx, dz, alt, dmg, power, opts = {}) {
   const isP = caster.isPlayer, col = opts.color || COMBOS.vv.color, size = opts.size || 1;
   const g = new THREE.Group();
@@ -7413,16 +7033,6 @@ function spawnIceShard(caster, a, alt, dmg, freeze, power, opts = {}) {
   g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(dx, dz); projectilesGroup.add(g);
   const speed = opts.speed || (34 * V250.projSpeedScale);
   projectiles.push({ kind: 'iceshard', owner: caster, alt, x, z, y, vy: opts.vy || 0, vx: dx * speed, vz: dz * speed, speed, life: (opts.range || COMBOS.ev.range) / speed, damage: dmg, freeze, radius: V250.projRadiusBase * size, size, color: col, hitSet: new Set(), mesh: g, isPlayer: isP });
-}
-
-function findRicochetTarget(pr, owner) {
-  let best = null, bestD = 9.2;
-  for (const t of combatants) {
-    if (!t.alive || t === owner || t.alt !== pr.alt || pr.hitSet.has(t.id)) continue;
-    const d = dist2d(pr.x, pr.z, t.x, t.z);
-    if (d < bestD && hasLineOfSight(pr.alt, pr.x, pr.z, t.x, t.z)) { best = t; bestD = d; }
-  }
-  return best;
 }
 
 function removeProjectileAt(i) {
@@ -7960,7 +7570,6 @@ function updateBeams(dt) {
 /* Zones d'avertissement au sol : anneaux qui se remplissent avant chaque chute de lance. */
 const TELE_CIRCLE_GEO = markShared(new THREE.CircleGeometry(1, 24));
 const TELE_RING_GEO = markShared(new THREE.RingGeometry(0.84, 1, 26));
-const TELE_INNER_MAT = sharedBasicMat(0xffffff, { transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
 /* Refonte session 1 : télégraphe au sol (0,8 s) avant toute zone de dégâts ; aucun ralentissement caché.
    onDone est appelé quand le délai est écoulé. */
 function spawnTelegraph(x, z, alt, radius, dur, color, owner = null, onDone = null, kind = null) {
@@ -8121,26 +7730,6 @@ function bombExplode(caster, x, z, alt, radius, dmg, power, comboKey = 'ff') {
 }
 
 /* ---------- Nuage de Vapeur brûlante ---------- */
-function createSteamCloud(owner, x, z, alt, radius, power, echo) {
-  const gy = surfaceY(alt, x, z);
-  const g = new THREE.Group(); g.position.set(x, gy, z);
-  const domeMat = basic(COMBOS.fe.color, { transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
-  const dome = new THREE.Mesh(FX_DOME_GEO, domeMat); dome.scale.set(radius, radius * 0.55, radius); dome.position.y = 0.05; g.add(dome);
-  // v253 : bordure nette de la zone (double anneau blanc/coloré) pour voir exactement où la vapeur attaque.
-  const ring = new THREE.Mesh(GEO.ringUnit, basic(0xffffff, { transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.09; ring.scale.setScalar(radius); g.add(ring);
-  const ring2 = new THREE.Mesh(GEO.ringUnit, basic(COMBOS.fe.color, { transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })); ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.1; ring2.scale.setScalar(radius * 0.62); g.add(ring2);
-  const puffs = [];
-  for (let i = 0; i < 6; i++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xffffff : 0xdfeaf0, transparent: true, opacity: 0.46, depthWrite: false }));
-    const a = i / 6 * TAU, rr = radius * 0.55;
-    sp.position.set(Math.cos(a) * rr, 0.75 + (i % 3) * 0.45, Math.sin(a) * rr); sp.scale.set(radius * 1.1, radius * 0.9, 1); g.add(sp); puffs.push(sp);
-  }
-  zonesGroup.add(g);
-  const brouillard = !!(owner.pw && owner.pw.brouillard);
-  const dur = (COMBOS.fe.zoneT + (brouillard ? 1.0 : 0) + (power ? 0.6 : 0)) * (echo ? 0.85 : 1);
-  zones.push({ kind: 'steam', owner, alt, x, z, r: radius, t: 0, dur, tickT: 0.12, blindT: 0, blindDur: COMBOS.fe.blind + (brouillard ? 0.6 : 0) + (power ? 0.3 : 0), slow: brouillard, power, echo, mesh: g, domeMat, ring, ring2, puffs });
-}
-
 /* ---------- Tornade de feu ---------- */
 function createTornado(owner, x, z, alt, ux, uz, radius, power, echo, opts = {}) {
   const gy = surfaceY(alt, x, z);
@@ -8584,35 +8173,6 @@ function updateFallingLances(dt) {
 }
 
 /* Lame du Néant : rayon perforant géant pendant 2 s. */
-function fireVoidBeam(e, ux, uz) {
-  const len = 22, halfW = 1.7;
-  const dmg = 48 * powerScale(e) * (1 + (e.up.sharpPct || 0));
-  for (const t of combatants) {
-    if (!t.alive || t === e || t.alt !== e.alt) continue;
-    const rx = t.x - e.x, rz = t.z - e.z;
-    const proj = rx * ux + rz * uz;
-    if (proj < 0 || proj > len) continue;
-    const perp = Math.abs(rx * uz - rz * ux);
-    if (perp > halfW + t.radius) continue;
-    hitWithEffects(e, t, dmg, { kind: 'voidbeam' });
-      spawnRing(t.x, t.y + 1.1, t.z, 0xd9c7ff, 0.3, 1.6, 0.28, { opacity: 0.9, additive: true });
-    spawnRing(t.x, t.y + 0.12, t.z, 0x7d6bff, 0.3, 1.3, 0.3, { opacity: 0.6 });
-    if (state !== 'playing') break;
-  }
-  const g = new THREE.Group();
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, len, 8, 1, true), basic(0xe9dcff, { transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
-  core.rotation.x = Math.PI / 2; core.position.set(0, 0, len / 2); core.castShadow = false;
-  const outer = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, len, 10, 1, true), basic(e.isPlayer ? 0x9a6bff : 0xff5d86, { transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }));
-  outer.rotation.x = Math.PI / 2; outer.position.set(0, 0, len / 2); outer.castShadow = false;
-  const tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: e.isPlayer ? 0xc9a8ff : 0xff8fa3, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
-  tip.position.set(0, 0, len); tip.scale.set(6, 6, 1);
-  g.add(core, outer, tip);
-  g.position.set(e.x, e.y + 1.25, e.z); g.rotation.y = Math.atan2(ux, uz);
-  fxGroup.add(g);
-  beams.push({ mesh: g, life: 0.32, maxLife: 0.32, core, outer, tip, alt: e.alt });
-  if (e.isPlayer) { cameraShake = Math.min(1, cameraShake + 0.24); flashScreen('violet'); }
-}
-
 /* Forêt Toxique : 5 champignons géants + zone toxique de 9 m pendant 10 s. */
 function castToxicForest(e) {
   const pt = clampToWalkablePoint(e.alt, e.x, e.z, 0);
@@ -8929,19 +8489,6 @@ function getMoveInput() {
   const len = Math.hypot(x, z);
   if (len > 1) { x /= len; z /= len; }
   return { x, z, len: Math.min(1, len) };
-}
-
-function pickAutoTarget(e, range = 28) {
-  let best = null, bestScore = Infinity;
-  for (const t of combatants) {
-    if (!t.alive || t === e || t.alt !== e.alt) continue;
-    const d = dist2d(e.x, e.z, t.x, t.z);
-    if (d > range) continue;
-    const visible = hasLineOfSight(e.alt, e.x, e.z, t.x, t.z);
-    const score = d + (visible ? 0 : 26) + (t.tier === 'legende' ? 1.5 : 0);
-    if (score < bestScore) { bestScore = score; best = t; }
-  }
-  return best;
 }
 
 function computeMouseAim() {
@@ -9565,15 +9112,6 @@ function countBotsOnPlayer(except) {
   return n;
 }
 
-function findNearestEnemy(b, maxRange) {
-  let best = null, bestD = maxRange;
-  for (const t of combatants) {
-    if (!t.alive || t === b || t.alt !== b.alt) continue;
-    const d = dist2d(b.x, b.z, t.x, t.z);
-    if (d < bestD) { bestD = d; best = t; }
-  }
-  return best;
-}
 function findNearestPickupForBot(b, maxD = 46) {
   let best = null, bestD = maxD;
   for (const p of pickups) {
@@ -10360,9 +9898,6 @@ let photoFaceAngle = null, photoYaw = Math.PI, photoPitch = null; // captures fa
 const camLook = new THREE.Vector3(0, 7.5, 0);
 const camDesired = new THREE.Vector3();
 const camTarget = new THREE.Vector3();
-const MINI_PX = 328;
-let mapCtx = null;
-
 /* v266 : règle unique des étages du dessus. Tout élément (décor, personnage, effet) plus haut que le joueur est caché. */
 function altAbovePlayer(alt) { return state === 'playing' && !!player && alt > player.alt; }
 function tierAbovePlayer(tier) { return tier > 0 && altAbovePlayer(tier); }
@@ -10885,167 +10420,7 @@ function updateAimGuide(precise) {
 }
 
 /* ---------- Boussole (ruban en haut au centre) ---------- */
-const COMPASS_NAMES = ['N', 'E', 'S', 'O'];
-function headingOfDir(x, z) { return ((Math.PI - Math.atan2(x, z)) * 180 / Math.PI + 360) % 360; }
-let _compassGrad = null, _compassKey = '';
 /* v260 : pictos vectoriels de la boussole / mini-carte (couronne = coffre fermé, étoile = coffre ouvert) — aucun glyphe de police. */
-function drawMapGlyph(ctx, kind, x, y, r, color) {
-  ctx.save();
-  ctx.translate(x, y); ctx.fillStyle = color; ctx.strokeStyle = 'rgba(4,14,22,0.85)'; ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  if (kind === 'crown') {
-    ctx.moveTo(-r, -r * 0.45); ctx.lineTo(-r * 0.55, r * 0.25); ctx.lineTo(0, -r * 0.85); ctx.lineTo(r * 0.55, r * 0.25); ctx.lineTo(r, -r * 0.45);
-    ctx.lineTo(r * 0.8, r * 0.7); ctx.lineTo(-r * 0.8, r * 0.7); ctx.closePath();
-  } else {
-    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; const px = Math.cos(a) * rr, py = Math.sin(a) * rr; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
-    ctx.closePath();
-  }
-  ctx.fill(); ctx.stroke();
-  ctx.restore();
-}
-function drawCompass() {
-  const cv = dom.compass; if (!cv || !player) return;
-  const ctx = cv.getContext('2d'); const W = cv.width, H = cv.height;
-  ctx.clearRect(0, 0, W, H);
-  const heading = headingOfDir(Math.sin(camState.yaw), Math.cos(camState.yaw));
-  const cx = W / 2, ppd = 2.9, span = cx / ppd;
-  const key = W + 'x' + H;
-  if (!_compassGrad || _compassKey !== key) {
-    _compassKey = key; _compassGrad = ctx.createLinearGradient(0, 0, W, 0);
-    _compassGrad.addColorStop(0, 'rgba(6,18,28,0)'); _compassGrad.addColorStop(0.16, 'rgba(6,18,28,0.7)'); _compassGrad.addColorStop(0.84, 'rgba(6,18,28,0.7)'); _compassGrad.addColorStop(1, 'rgba(6,18,28,0)');
-  }
-  ctx.fillStyle = _compassGrad; ctx.fillRect(0, 0, W, H);
-  const start = Math.floor((heading - span) / 15) * 15;
-  for (let d = start; d <= heading + span; d += 15) {
-    const delta = d - heading; if (Math.abs(delta) > span) continue;
-    const x = cx + delta * ppd;
-    const norm = ((d % 360) + 360) % 360;
-    const major = norm % 90 === 0;
-    const fade = 1 - Math.pow(Math.abs(delta) / span, 2);
-    ctx.globalAlpha = clamp(fade, 0, 1);
-    ctx.strokeStyle = major ? 'rgba(255,232,190,0.95)' : 'rgba(160,200,215,0.65)';
-    ctx.lineWidth = major ? 2.5 : 1.5;
-    ctx.beginPath(); ctx.moveTo(x, 5); ctx.lineTo(x, major ? 17 : 12); ctx.stroke();
-    if (major) {
-      ctx.fillStyle = norm === 0 ? '#ffd67d' : '#e9f6fa'; ctx.font = 'bold 19px Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      ctx.fillText(COMPASS_NAMES[norm / 90], x, 19);
-    } else if (norm % 45 === 0) {
-      ctx.fillStyle = 'rgba(180,210,220,0.7)'; ctx.font = 'bold 11px Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(String(norm), x, 19);
-    }
-  }
-  ctx.globalAlpha = 1;
-  // Marqueurs : portails, rampes et sommet/coffre.
-  const markers = [];
-  for (const p of PORTALS) if (p.alt === player.alt) markers.push({ x: p.x, z: p.z, col: p.toAlt === 2 ? '#ffcf7a' : '#68e3ff', kind: 'portal' });
-  for (const r of RAMPS) if (r.from === player.alt) markers.push({ x: r.bx, z: r.bz, col: '#aef0ff', kind: 'ramp' });
-  if (player.alt < 2) markers.push({ x: 0, z: 0, col: '#ffd67d', kind: 'summit' });
-  for (const m of markers) {
-    const bearing = headingOfDir(m.x - player.x, m.z - player.z);
-    const delta = ((bearing - heading + 540) % 360) - 180;
-    if (Math.abs(delta) > span - 4) continue;
-    const x = cx + delta * ppd;
-    const fade = 1 - Math.pow(Math.abs(delta) / (span - 4), 2);
-    ctx.globalAlpha = clamp(fade + 0.15, 0, 1);
-    if (m.kind === 'summit') {
-      drawMapGlyph(ctx, player.alt === 2 && CHEST.opened ? 'star' : 'crown', x, 11, 9, m.col);
-    } else if (m.kind === 'portal') {
-      ctx.strokeStyle = 'rgba(4,14,22,0.9)'; ctx.lineWidth = 2.5; ctx.fillStyle = m.col;
-      ctx.beginPath(); ctx.moveTo(x, 1); ctx.lineTo(x + 6, 10); ctx.lineTo(x + 2.2, 10); ctx.lineTo(x + 2.2, 15); ctx.lineTo(x - 2.2, 15); ctx.lineTo(x - 2.2, 10); ctx.lineTo(x - 6, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
-    } else {
-      ctx.strokeStyle = m.col; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
-      ctx.beginPath(); ctx.moveTo(x - 5, 12); ctx.lineTo(x, 6); ctx.lineTo(x + 5, 12); ctx.moveTo(x - 5, 18); ctx.lineTo(x, 12); ctx.lineTo(x + 5, 18); ctx.stroke();
-    }
-  }
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = 'rgba(8,22,34,0.92)'; ctx.fillRect(cx - 1.5, 0, 3, 7);
-  ctx.fillStyle = '#ffe6b0'; ctx.beginPath(); ctx.moveTo(cx, 30); ctx.lineTo(cx - 6, 40); ctx.lineTo(cx + 6, 40); ctx.closePath(); ctx.fill();
-}
-
-function initMinimapSize() {
-  dom.minimap.width = MINI_PX; dom.minimap.height = MINI_PX;
-  mapCtx = dom.minimap.getContext('2d');
-}
-function drawMinimap() {
-  if (!mapCtx || !player) return;
-  const ctx = mapCtx, W = MINI_PX, cx = W / 2, cy = W / 2, scale = (W * 0.5 - 14) / 58;
-  ctx.clearRect(0, 0, W, W);
-  ctx.save();
-  ctx.beginPath(); ctx.arc(cx, cy, W * 0.485, 0, TAU); ctx.clip();
-  ctx.fillStyle = 'rgba(4, 15, 25, 0.9)'; ctx.fillRect(0, 0, W, W);
-  // Altitude 0 — Jardins brisés (vert)
-  ctx.beginPath(); ctx.arc(cx, cy, 58 * scale, 0, TAU); ctx.fillStyle = 'rgba(47, 144, 109, 0.42)'; ctx.fill(); ctx.strokeStyle = 'rgba(111, 227, 161, 0.6)'; ctx.lineWidth = 2; ctx.stroke();
-  // Altitude 1 — Terrasses runiques (violet)
-  ctx.beginPath(); ctx.arc(cx, cy, 34 * scale, 0, TAU); ctx.arc(cx, cy, LEVEL_INNER[1] * scale, 0, TAU, true); ctx.fillStyle = 'rgba(98, 82, 158, 0.78)'; ctx.fill(); ctx.strokeStyle = 'rgba(192, 161, 255, 0.72)'; ctx.lineWidth = 1.5; ctx.stroke();
-  // Altitude 2 — Sommet d'Aether (doré)
-  ctx.beginPath(); ctx.arc(cx, cy, 20 * scale, 0, TAU); ctx.fillStyle = 'rgba(168, 128, 62, 0.9)'; ctx.fill(); ctx.strokeStyle = 'rgba(255, 207, 122, 0.9)'; ctx.lineWidth = 1.8; ctx.stroke();
-  // Numéros d'altitude
-  ctx.font = 'bold 15px Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(220, 255, 238, 0.78)'; ctx.fillText('0', cx + 46 * scale, cy + 2);
-  ctx.fillStyle = 'rgba(232, 222, 255, 0.85)'; ctx.fillText('1', cx + 27.3 * scale, cy + 2);
-  ctx.fillStyle = 'rgba(255, 240, 205, 0.95)'; ctx.fillText('2', cx + 11 * scale, cy + 2);
-  // Anneau de brume et zone extérieure mortelle
-  const mr = Math.max(0.1, Math.min(58, mist.current)) * scale;
-  ctx.beginPath(); ctx.rect(0, 0, W, W); ctx.arc(cx, cy, mr, 0, TAU, true); ctx.fillStyle = 'rgba(118, 82, 214, 0.38)'; ctx.fill('evenodd');
-  ctx.beginPath(); ctx.arc(cx, cy, mr, 0, TAU); ctx.strokeStyle = 'rgba(202, 175, 255, 0.95)'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.stroke(); ctx.setLineDash([]);
-  // Pièges (Niveau 1)
-  ctx.fillStyle = 'rgba(255, 108, 140, 0.85)';
-  for (const t of TRAPS) { ctx.beginPath(); ctx.arc(cx + t.x * scale, cy + t.z * scale, 3.4, 0, TAU); ctx.fill(); }
-  // Rampes (tirets + point d'arrivée)
-  for (const r of RAMPS) {
-    const active = r.from === player.alt || r.to === player.alt;
-    ctx.strokeStyle = active ? (r.to === 2 ? 'rgba(255, 207, 122, 0.92)' : 'rgba(143, 234, 255, 0.88)') : 'rgba(150, 170, 190, 0.3)';
-    ctx.lineWidth = active ? 3 : 1.5; ctx.setLineDash([4, 3]);
-    ctx.beginPath(); ctx.moveTo(cx + r.bx * scale, cy + r.bz * scale); ctx.lineTo(cx + r.tx * scale, cy + r.tz * scale); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = active ? '#fff3d6' : 'rgba(200, 210, 220, 0.45)';
-    ctx.beginPath(); ctx.arc(cx + r.tx * scale, cy + r.tz * scale, active ? 3.2 : 2, 0, TAU); ctx.fill();
-  }
-  // Portails (icônes flèche vers le haut)
-  for (const p of PORTALS) {
-    const active = p.alt === player.alt;
-    const x = cx + p.x * scale, y = cy + p.z * scale;
-    ctx.globalAlpha = active ? 1 : 0.45;
-    ctx.fillStyle = p.toAlt === 2 ? '#ffcf7a' : '#68e3ff';
-    ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x + 5.2, y + 2.5); ctx.lineTo(x + 2, y + 2.5); ctx.lineTo(x + 2, y + 6); ctx.lineTo(x - 2, y + 6); ctx.lineTo(x - 2, y + 2.5); ctx.lineTo(x - 5.2, y + 2.5); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(4, 14, 22, 0.85)'; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-  // Cristaux
-  ctx.globalAlpha = 0.7;
-  for (const p of pickups) {
-    ctx.fillStyle = p.alt === 0 ? '#6ff2de' : p.alt === 1 ? '#c7b3ff' : '#ffd078';
-    ctx.beginPath(); ctx.arc(cx + p.x * scale, cy + p.z * scale, 2, 0, TAU); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  // Marqueur sommet / coffre (au centre de la carte)
-  const pulseA = 0.65 + 0.35 * Math.sin(gameTime * 5);
-  ctx.strokeStyle = `rgba(255, 214, 130, ${0.45 + 0.4 * pulseA})`; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(cx, cy, 6 + pulseA * 3, 0, Math.PI * 2); ctx.stroke();
-  drawMapGlyph(ctx, CHEST.opened ? 'star' : 'crown', cx, cy + 1, 8, CHEST.opened ? 'rgba(190, 180, 160, 0.85)' : '#ffd67d');
-  // Mages (bots) — plus estompés s'ils sont à un autre étage
-  for (const b of bots) {
-    if (!b.alive) continue;
-    const x = cx + b.x * scale, y = cy + b.z * scale;
-    const col = TIERS[b.tier]?.css || '#fff';
-    ctx.globalAlpha = b.alt === player.alt ? 1 : 0.55;
-    ctx.beginPath(); ctx.arc(x, y, b.tier === 'legende' ? 6.2 : 4.4, 0, TAU); ctx.fillStyle = col; ctx.fill();
-    ctx.lineWidth = b.tier === 'legende' ? 2.4 : 1.2; ctx.strokeStyle = b.tier === 'legende' ? '#fff3cf' : 'rgba(4, 14, 22, 0.85)'; ctx.stroke();
-    if (Math.hypot(b.x, b.z) > mist.current) { ctx.beginPath(); ctx.arc(x, y, b.tier === 'legende' ? 8.8 : 6.8, 0, TAU); ctx.strokeStyle = 'rgba(190, 160, 255, 0.9)'; ctx.lineWidth = 1.4; ctx.stroke(); }
-    ctx.globalAlpha = 1;
-  }
-  // Joueur : flèche lumineuse orientée par la caméra
-  const px = cx + player.x * scale, py = cy + player.z * scale;
-  const fx = Math.sin(camState.yaw), fz = Math.cos(camState.yaw), rx = -fz, rz = fx;
-  ctx.beginPath();
-  ctx.moveTo(px + fx * 13, py + fz * 13);
-  ctx.lineTo(px - fx * 8 + rx * 8, py - fz * 8 + rz * 8);
-  ctx.lineTo(px - fx * 3.5, py - fz * 3.5);
-  ctx.lineTo(px - fx * 8 - rx * 8, py - fz * 8 - rz * 8);
-  ctx.closePath();
-  ctx.fillStyle = '#9df7ff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  ctx.beginPath(); ctx.arc(px, py, 18 + 3 * Math.sin(gameTime * 4), 0, TAU); ctx.strokeStyle = 'rgba(141, 245, 255, 0.3)'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.restore();
-}
-
 /* =====================================================================
    16. BOUCLE DE JEU, ÉVÉNEMENTS & DÉMARRAGE
    ===================================================================== */
@@ -11201,7 +10576,6 @@ function applyLookDelta(dx, dy, scale) {
 }
 /* Vague 242 : plus de capture de souris (pas de pointer lock) — la souris vise directement au sol en vue du dessus. */
 function wantsPointerLock() { return false; }
-function requestPointerLock() { /* désactivé en vue du dessus */ }
 function exitPointerLock() {
   try {
     if (document.pointerLockElement) {
@@ -11563,365 +10937,6 @@ function bindEvents() {
   bindJoystick();
 }
 
-/* Crochet de test interne (sans interface) : lecture d'état et avance rapide pour vérifier une partie. */
-window.__runefall = {
-  get state() { return state; }, get time() { return gameTime; }, get player() { return player; }, get bots() { return bots; },
-  // v240 : hooks de test (visée, critique tête, compte, grimoire, menu 3D).
-  get aimLock() { return { ...aimLockState, settings: { ...aimAssistSettings() } }; },
-  get lastHit() { return lastHitInfo ? { ...lastHitInfo } : null; },
-  get combatStats() { return { ...combatStats }; },
-  setRandomCrit(v) { noRandomCrit = !v; return !noRandomCrit; },
-  // Vague 244 : hasards séparés (tests d'équilibrage : effets et Three.js ne consomment jamais le PRNG de jeu).
-  setGameSeed(v) { seedGame(v); return gameState; },
-  setVisualSeed(v) { fxState = (Number(v) >>> 0) || 0x9e3779b9; return fxState; },
-  visualRand(n = 1) { return vrand(n); },
-  forceAimAssist(v) { pilotAssistOverride = v === 'on' ? 'on' : v === 'off' ? 'off' : null; return { ...refreshAimLock() }; },
-  refreshAim() { return { ...refreshAimLock() }; },
-  fireOnce() { if (!player || !player.alive) return null; const combo = comboOf(player).key; castSpell(player, null, null); triggerWeaponKick(); return { combo, lock: { ...aimLockState } }; },
-  setBotDrift(i, vx, vz) { const b = bots[i]; if (!b) return null; b._driftVx = Number(vx) || 0; b._driftVz = Number(vz) || 0; return { x: b.x, z: b.z }; },
-  stopBotDrift() { for (const b of bots) { b._driftVx = 0; b._driftVz = 0; } return true; },
-  get progression() { const p = accountProgression(); return { level: p.level, xp: p.xp, next: p.next, frac: p.frac, picks: { ...p.picks }, chosen: [...p.chosen], nextLevel: p.nextLevel, pending: p.pending, missing: [...p.missing], tier: p.tier }; },
-  addAccountXp(n) { profile.accountXp = Math.max(0, profile.accountXp + Math.round(Number(n) || 0)); saveProfile(); refreshMenuUI(); if (dom.grimoire && !dom.grimoire.classList.contains('hidden')) renderGrimoire(false); return accountProgression().level; },
-  setAccountLevel(level) { const l = clamp(Math.floor(Number(level) || 0), 0, ACCOUNT_MAX_LEVEL); profile.accountXp = ACCOUNT_XP_TABLE[l]; saveProfile(); refreshMenuUI(); if (dom.grimoire && !dom.grimoire.classList.contains('hidden')) renderGrimoire(false); return l; },
-  chooseElement(level, elem) { const ok = chooseElementAt(level, elem); if (ok) { refreshMenuUI(); if (dom.grimoire && !dom.grimoire.classList.contains('hidden') && state === 'menu') { renderGrimoire(false); if (grimoireSelected) openGrimoireSheet(grimoireSelected); } } return ok; },
-  resetAccountChoices() { profile.elementPicks = emptyElementPicks(); profile.accountXp = 0; saveProfile(); refreshMenuUI(); if (dom.grimoire && !dom.grimoire.classList.contains('hidden')) renderGrimoire(false); return true; },
-  setPseudo(v) { profile.pseudo = sanitizePseudo(v); saveProfile(); refreshMenuUI(); return profile.pseudo; },
-  claimMissionById(id) { const v = claimMission(id); if (state === 'menu') { renderMissions(); refreshMenuUI(); } return v; },
-  claimRewardByKey(key) { const v = claimReward(key); if (state === 'menu') { renderRewards(); refreshMenuUI(); } return v; },
-  grimoireState() { const chosen = grimoireChosenElements(), nextLevel = grimoireNextLevel(chosen); return { count: GRIMOIRE_NODES.length, circleCount: GRIMOIRE_NODES.filter((n) => n.angle !== null).length, discovered: grimoireDiscoveredCount(chosen), chosen: chosen.slice(), nextLevel, nextElements: ELEM_ORDER.filter((e) => !chosen.includes(e)), nextLabel: grimoireNextLabel(chosen), nodes: GRIMOIRE_NODES.map((n) => { const pos = grimoirePos(n); const def = grimoireDef(n); return { id: n.id, key: n.key, name: def.name, label: n.label, level: n.level, ring: n.ring, kind: n.kind, angle: n.angle, inCircle: n.angle !== null && !GR_OUTSIDE_POS[n.id], x: pos ? pos.x : null, y: pos ? pos.y : null, recipe: grimoireReq(n), state: grimoireAvailable(n) ? 'discovered' : 'locked', special: !!GR_OUTSIDE_POS[n.id] }; }), view: { zoom: 1, pan: false } }; },
-  get grimoireAnimInfo() { return { key: grcAnimKey, frames: grcAnimFrames, t: +grcAnimT.toFixed(3), active: !!grcAnimRAF, canvas: !!$('grimoire-anim') }; },
-  get spellAnimKeys() { return Object.keys(SPELL_ANIM_DEFS); },
-  grimoireOpenSheet(id) { if (state === 'menu') openGrimoireSheet(id); return grimoireSelected; },
-  menuInfo() {
-    const rect = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right), bottom: Math.round(b.bottom), cx: Math.round(b.x + b.width / 2), cy: Math.round(b.y + b.height / 2) }; };
-    const overlap = (a, b) => !!(a && b && a.w > 0 && b.w > 0 && a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y);
-    const img = $('menu-hero-img'); const cs = img ? getComputedStyle(img) : null;
-    const anim = cs ? cs.animationName : ''; const tf = cs ? cs.transform : '';
-    const heroR = rect(img), infoR = rect($('menu-hero-info')), stageR = rect(dom.menuHeroStage), playR = rect(dom.btnCombat), fsR = rect(dom.btnMenuFullscreen), trR = rect(document.querySelector('.m3-top-right'));
-    const labels = [...document.querySelectorAll('#menu .m3-ico-lab')].map((e) => { const b = e.closest('button'); const er = e.getBoundingClientRect(), br = b ? b.getBoundingClientRect() : null; return { text: e.textContent, visible: er.width > 0 && er.height > 0, inside: br ? (er.x >= br.x - 1 && er.right <= br.right + 1 && er.bottom <= br.bottom + 1) : false }; });
-    const clickable = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) return false; const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!(t && (t === el || el.contains(t))); };
-    return { heroFixed: { img: img ? img.getAttribute('src') : null, rect: heroR, name: dom.menuCharName ? dom.menuCharName.textContent : '', rotated: !(anim === 'none' && (tf === 'none' || tf === 'matrix(1, 0, 0, 1, 0, 0)')), anim, transform: tf }, heroStage: stageR, heroInfo: infoR, heroInfoHtml: $('menu-hero-info') ? $('menu-hero-info').innerText.replace(/\s+/g, ' ').trim() : '', powers: $('menu-char-powers') ? $('menu-char-powers').children.length : 0, play: playR, playHtml: dom.btnCombat ? dom.btnCombat.innerHTML : '', topRight: trR, fullscreenBtn: fsR, fullscreenClickable: clickable(dom.btnMenuFullscreen), overlaps: { playHero: overlap(playR, heroR), playInfo: overlap(playR, infoR), playStage: overlap(playR, stageR), playFs: overlap(playR, fsR), playTopRight: overlap(playR, trR) }, labels, right: rect(document.querySelector('.m3-right')), left: rect(document.querySelector('.m3-left')), overlayScroll: { w: dom.menu.scrollWidth, cw: dom.menu.clientWidth, h: dom.menu.scrollHeight, ch: dom.menu.clientHeight } };
-  },
-  get aliveCount() { return aliveCount; }, get kills() { return killCount; }, get pendingLevelUps() { return pendingLevelUps; },
-  get currentOffer() { return currentOffer; }, get offerMode() { return offerMode; }, get offerGuardUntil() { return offerGuardUntil; }, get input() { return input; },
-  get aimGuideInfo() { return aimGuide.info ? { ...aimGuide.info, visible: !!(aimGuide.info.visible && state === 'playing' && player && player.alive) } : { visible: false }; },
-  get spellFxInfo() { const kinds = {}; for (const z of zones) kinds[z.kind] = (kinds[z.kind] || 0) + 1; const projKinds = {}; for (const p of projectiles) projKinds[p.kind] = (projKinds[p.kind] || 0) + 1; return { zones: zones.length, kinds, projKinds, lanes: zones.filter((z) => z.kind === 'lane').length, advancing: zones.filter((z) => ['advcloud', 'wave', 'tornado', 'serpent'].includes(z.kind)).length, telegraphs: telegraphs.length, telegraphKinds: telegraphs.map((t) => t.kind || 'zone'), teleRadii: telegraphs.map((t) => t.radius), zonesList: zones.filter((z) => ['advcloud', 'steam', 'tornado', 'vve', 'braise', 'serpent', 'wave'].includes(z.kind)).map((z) => ({ kind: z.kind, sub: z.sub || null, r: z.r, hasRing: !!z.ring, moving: z.moving != null ? !!z.moving : null, x: +z.x.toFixed(2), z: +z.z.toFixed(2) })) }; },
-  get mist() { return { phase: mist.phase, current: mist.current, target: mist.to, nextShrinkAt: mist.nextShrinkAt, firstWarned: !!mist.firstWarned, t: mist.t }; },
-  get ui() {
-    const id = (x) => x || null;
-    return {
-      fullscreen: isFullscreen(),
-      zoneToast: dom.zoneToast ? { text: dom.zoneToast.textContent, visible: !dom.zoneToast.classList.contains('hidden') && dom.zoneToast.classList.contains('show'), count: document.querySelectorAll('#zone-toast').length } : null,
-      crystalMarker: dom.crystalMarker ? { visible: !dom.crystalMarker.classList.contains('hidden'), text: dom.crystalMarkerText.textContent, rot: dom.crystalMarkerArrow.style.transform, alt: dom.crystalMarkerAlt ? dom.crystalMarkerAlt.textContent : '' } : null,
-      safeMarker: dom.safeMarker ? { visible: !dom.safeMarker.classList.contains('hidden'), danger: dom.safeMarker.classList.contains('danger'), text: dom.safeMarkerText.textContent, rot: dom.safeMarkerArrow.style.transform } : null,
-      mistAlert: dom.mistAlert ? { shown: dom.mistAlert.classList.contains('show'), danger: dom.mistAlert.classList.contains('danger'), text: dom.mistAlertText.textContent, hudText: dom.hudMist.textContent, hudRadius: dom.hudMistRadius.textContent } : null,
-      objective: dom.objectiveMarker ? { visible: !dom.objectiveMarker.classList.contains('hidden'), danger: dom.objectiveMarker.classList.contains('danger'), text: dom.objectiveText ? dom.objectiveText.textContent : '', rot: dom.objectiveArrow ? dom.objectiveArrow.style.transform : '', alt: dom.objectiveAlt ? dom.objectiveAlt.textContent : '' } : null,
-      lastDmg: dom.hudLastDmg ? { visible: !dom.hudLastDmg.classList.contains('hidden') } : null,
-      minimap: !!dom.minimap, levelCards: dom.levelCards ? !dom.levelCards.classList.contains('hidden') : false,
-      cards: currentOffer.map((c) => ({ name: c.name, cat: c.cat, key: c.key, desc: c.desc })),
-      combo: dom.comboName ? dom.comboName.textContent : '',
-      elems: dom.elemName1 ? [dom.elemName1.textContent, dom.elemName2.textContent, dom.elemName3 ? dom.elemName3.textContent : ''] : [],
-      power: dom.btnPower ? { text: dom.powerText ? dom.powerText.textContent : '', locked: dom.btnPower.classList.contains('locked'), ready: dom.btnPower.classList.contains('ready'), active: dom.btnPower.classList.contains('active'), cool: dom.btnPower.classList.contains('cool'), wait: dom.btnPower.classList.contains('cd-wait'), cdReady: dom.btnPower.classList.contains('cd-ready'), col: dom.btnPower.style.getPropertyValue('--col'), pcd: dom.btnPower.style.getPropertyValue('--pcd') } : null,
-      dmgNums: dom.dmgNumbers ? dom.dmgNumbers.children.length : 0,
-      dmgNumsText: dom.dmgNumbers ? Array.from(dom.dmgNumbers.children).map((e) => e.textContent) : [],
-      arcs: dom.dmgArcs ? dom.dmgArcs.children.length : 0,
-      flash: dom.damageFlash ? dom.damageFlash.classList.contains('show') : false,
-      confirmOpen: !!(dom.confirmModal && !dom.confirmModal.classList.contains('hidden')),
-      confirmTitle: dom.confirmTitle ? dom.confirmTitle.textContent : '',
-      rotateScreen: rotatingNow(),
-      desktopHelp: (() => { const el = document.querySelector('.desktop-help'); if (!el) return null; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && el.offsetParent !== null; })(),
-      mobileHelp: (() => { const el = document.querySelector('.mobile-help'); if (!el) return null; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && el.offsetParent !== null; })(),
-      weapon: weaponView.group ? { scale: weaponView.group.scale.x, baseZ: weaponView.basePos.z, kick: weaponView.kick } : null,
-      cameraNear: camera.near,
-      scroll: (() => { const out = {}; for (const k of ['settings', 'collection', 'inventory', 'confirmModal']) { const el = id(dom[k]); if (el) out[k] = { scrollW: el.scrollWidth, clientW: el.clientWidth, scrollH: el.scrollHeight, clientH: el.clientHeight, hidden: el.classList.contains('hidden') }; } return out; })()
-    };
-  },
-  get pulse() { return { timer: pulse.timer, count: pulse.count, warn: pulse.warn }; }, get chest() { return { ...CHEST }; }, get relic() { return { ...RELIC }; }, get crystalRain() { return { ...CRYSTAL_RAIN }; }, get slot3() { return player ? { unlocked: !!player.slot3Unlocked, selected: !!player.selectedSlot3, loadout: player.loadout.slice() } : null; },
-  get shrines() { return SHRINES.map((s) => ({ id: s.id, name: s.name, alt: s.alt, x: +s.x.toFixed(2), z: +s.z.toFixed(2), r: s.r, active: s.active, cd: +Math.max(0, s.cd).toFixed(2), buff: s.buff, css: s.css })); },
-  get bounty() { const t = BOUNTY.active ? bountyTarget() : null; return { active: BOUNTY.active, nextAt: +BOUNTY.nextAt.toFixed(1), targetId: BOUNTY.targetId, targetName: t ? t.name : null, targetTier: t ? t.tier : null, targetAlt: t ? t.alt : null, kills: BOUNTY.kills }; },
-  get gearInfo() { if (!player) return null; const g = player.charDef || computeCharBonuses(); return { ...g, dmgBySpell: { ...g.dmgBySpell }, character: player.charKey, dashCdMax: +player.dashCdMax.toFixed(2), maxHp: player.maxHp, crit: +playerCritOf(player).toFixed(3), focus: +playerFocusOf(player).toFixed(3), armor: +playerArmorOf(player).toFixed(3), regen: +playerRegenOf(player).toFixed(2), speed: +moveSpeedOf(player).toFixed(2), fury: +(player.shrineFuryT || 0).toFixed(2), haste: +(player.shrineHasteT || 0).toFixed(2), hp: +player.hp.toFixed(1) }; },
-  get pickups() { return pickups; }, get traps() { return TRAPS; }, get clouds() { return clouds; }, get projectiles() { return projectiles; }, get obstacles() { return OBSTACLES; },
-  get orbs() { return orbs; }, get mushrooms() { return mushrooms; }, get zones() { return zones; }, get combos() { return COMBOS; }, get basicSpells() { return BASIC_SPELLS; }, get elements() { return ELEMENTS; }, get cards() { return POWER_DEFS; }, get fallingLances() { return fallingLances; }, get beams() { return beams; }, get ultTimers() { return ultTimers; },
-  get counts() { return { projectiles: projectiles.length, zones: zones.length, clouds: clouds.length, orbs: orbs.length, pickups: pickups.length, mushrooms: mushrooms.length, effects: effects.length, timers: ultTimers.length, falling: fallingLances.length }; },
-  get talents() { return TALENT_TREES; }, get ultimates() { return ULTIMATES; }, get bonusDefs() { return BONUS_DEFS; }, get rarities() { return RARITIES; },
-  get portals() { return PORTALS; }, get ramps() { return RAMPS; }, get levelY() { return LEVEL_Y; }, get endStats() { return endStats; },
-  get levelR() { return LEVEL_R; }, get levelInner() { return LEVEL_INNER; }, get cliffRmin() { return CLIFF_RMIN; }, get mistSeq() { return mistSeq(); }, get obstacles() { return OBSTACLES; }, get traps() { return TRAPS; }, get pulsePeriod() { return PULSE_PERIOD; },
-  get settings() { return profile.settings; }, get profile() { return profile; }, get selectedSpell() { return selectedSpell; }, get telegraphs() { return telegraphs; },
-  get gameBuild() { return { build: GAME_BUILD, official: OFFICIAL_VERSION }; },
-  get gearArt() { if (!player || !player.visual) return null; const v = player.visual; const art = v.driveArt && v.driveArt.art ? v.driveArt.art : null; const key = v.skinKey || (art ? art.skinKey : playerCharacterKey()); const view = v.skinView || 'avant'; const spr = v.skinSprite || null; const path = skinCutPath(key, view); return { mode: 'skin-sprite', skin: art ? art.skin : null, armor: null, weapon: null, hat: null, skinKey: key, single: true, spriteCount: spr ? 1 : 0, planeCount: 0, activeView: view, visiblePath: path, realArt: { planes: 0, skinPlanes: 0, armorPlanes: 0, stampPlanes: 0, sprite: !!spr, views: [view], loadedViews: SKIN_VIEWS_4.slice(), skinPaths: [path], armorPaths: [] }, hasArmorSprite: false, hasWeaponSprite: false, meshes3d: { cloth: false, armor: false, skin: false, staff: false, orb: false }, bodyMats: (v.bodyMats || []).length }; },
-  get underInfo() { const W = innerWidth, H = innerHeight; const project = (x, y, z) => { const vec = new THREE.Vector3(x, y, z).project(camera); return { sx: Math.round((vec.x * 0.5 + 0.5) * W), sy: Math.round((-vec.y * 0.5 + 0.5) * H), visible: vec.z > -1 && vec.z < 1 && Math.abs(vec.x) <= 1 && Math.abs(vec.y) <= 1 }; }; const pl = player ? project(player.x, player.y + 1.4, player.z) : null; const enemy = (typeof bots !== 'undefined' ? bots : []).filter((b) => b.alive && player && b.alt === player.alt).map((b) => ({ name: b.name, ...project(b.x, b.y + 1.4, b.z) })); const crystals = (typeof pickups !== 'undefined' ? pickups : []).filter((q) => player && q.alt === player.alt).map((q) => ({ x: q.x, z: q.z, ...project(q.x, (q.y != null ? q.y : (LEVEL_Y[q.alt] || 0)) + 0.8, q.z) })); return { active: underState.active, blend: +underState.blend.toFixed(3), roofOpacity: +underState.roofOpacity.toFixed(3), upperMats: upperFadeMats.length, upperFaded: underState.upperFaded, upperOpacity: underState.upperOpacity, lightScale: +underState.lightScale.toFixed(3), underLight: underLight ? +underLight.intensity.toFixed(1) : 0, roofFade: roofFadeMats.map((rm) => ({ tier: rm.tier, under: !!rm.under, opacity: +rm.m.opacity.toFixed(2), transparent: !!rm.m.transparent })), camUnder: +(camState.underBlend || 0).toFixed(3), player: pl, playerAura: !!(player && player.visual && player.visual.underAura && player.visual.underAura.visible), enemyAuras: (typeof bots !== 'undefined' ? bots : []).filter((b) => b.alive && b.alt === 0 && b.visual && b.visual.underAura && b.visual.underAura.visible).length, enemies: enemy, crystals, playerCrystalDist: player ? (pickups || []).filter((q) => q.alt === 0).map((q) => +dist2d(player.x, player.z, q.x, q.z).toFixed(1)).sort((a, b) => a - b).slice(0, 5) : [], chestFade: +(underState.chestFade || 0).toFixed(3), fog: fogWall ? { scaleY: +fogWall.scale.y.toFixed(3), y: +fogWall.position.y.toFixed(2), opacity: +fogWall.material.opacity.toFixed(3), wall2Opacity: fogWall.children[0] ? +fogWall.children[0].material.opacity.toFixed(3) : null, pointsOpacity: +fogPoints.material.opacity.toFixed(3), pointsVisible: !!fogPoints.visible, wallFade: +(mist.wallFade || 0).toFixed(3), crossing: !!(state === 'playing' && player && segCrossesCircle(camera.position.x, camera.position.z, player.x, player.z, Math.max(0.05, mist.current))), baseOpacity: 0.02, baseWall2Opacity: 0.008, depthWrite: !!fogWall.material.depthWrite } : null, mistRing: mistRing.core ? { visible: !!mistRing.core.visible, r: +mistRing.r.toFixed(1), opacity: +mistRing.core.material.opacity.toFixed(2), y: mistRing.core.position.y } : null }; },
-  get camPos() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
-  camSync(dt = 1 / 60) { updateCamera(dt); return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
-  setPhotoZoom(z = 1, centered = false) { photoZoom = clamp(Number(z) || 1, 0.22, 1.6); photoCentered = !!centered; camState.topReady = false; return { zoom: photoZoom, centered: photoCentered }; },
-  photoFace(deg = 0, pitch = null) { if (!player) return null; const rad = Number(deg) * Math.PI / 180; photoFaceAngle = rad; photoYaw = Math.PI; photoPitch = pitch != null ? clamp(Number(pitch), 0.02, 1.2) : null; camState.yaw = Math.PI; camState.topReady = false; player.aimX = player.x + Math.sin(rad) * 14; player.aimZ = player.z + Math.cos(rad) * 14; player.facing = rad; return { deg: Number(deg), facing: +player.facing.toFixed(3), yaw: camState.yaw, pitch: pitch != null ? photoPitch : null }; },
-  photoOff() { photoFaceAngle = null; photoPitch = null; return null; },
-  get decorInfo() { const placed = decorMapInfo(); const files = Array.from(new Set(placed.map((p) => p.file))).sort(); const byAlt = { 0: 0, 1: 0, 2: 0, horsArene: 0 }; for (const p of placed) { if (p.alt === 0 || p.alt === 1 || p.alt === 2) byAlt[p.alt]++; else byAlt.horsArene++; } return { totalSprites: 40, filesPlaced: files.length, totalPlacements: placed.length, byAlt, counts: { ...decorPlacedCounts }, dynamic: decorDyn.length, halos: decorHalos.length, underFaded: decorDyn.filter((d) => d.fade < 0.1).length + decorHalos.filter((h) => h.fade < 0.1).length, halosFaded: decorHalos.filter((h) => h.fade < 0.1).length, sprites2D: 0, staticMerged: staticEnvGroup.children.length === 0, list: placed }; },
-  // v256 : effacement par occlusion caméra→joueur (preuves : nombre d'objets enregistrés, opacité, état).
-  get occInfo() {
-    const list = decorOccluders.map((o) => ({ name: o.name, kind: o.kind, tier: o.tier, hide: !!o.hide, fade: +o.fade.toFixed(3), opacity: o.mats.length ? +o.mats[0].m.opacity.toFixed(3) : null, depthWrite: o.mats.length ? !!o.mats[0].m.depthWrite : null, transparent: o.mats.length ? !!o.mats[0].m.transparent : null, mats: o.mats.length, box: { min: [+o.box.min.x.toFixed(1), +o.box.min.y.toFixed(1), +o.box.min.z.toFixed(1)], max: [+o.box.max.x.toFixed(1), +o.box.max.y.toFixed(1), +o.box.max.z.toFixed(1)] } }));
-    const byKind = {}; for (const o of decorOccluders) byKind[o.kind] = (byKind[o.kind] || 0) + 1;
-    return { total: decorOccluders.length, byKind, fadeOpacity: DECOR_FADE_OPACITY, faded: list.filter((o) => o.fade > 0.5).length, hidden: list.filter((o) => o.hide).length, maxFadedOpacity: list.filter((o) => o.fade > 0.9).reduce((m, o) => Math.max(m, o.opacity || 0), 0), dyn: decorDyn.length, halos: decorHalos.length, chestOccMats: upperFadeMats.filter((u) => u.occBox).length, player: player ? { x: +player.x.toFixed(2), y: +player.y.toFixed(1), z: +player.z.toFixed(2), alt: player.alt } : null, under: { hideU1: !!underState.hideU1, hideU2: !!underState.hideU2, upperFaded: underState.upperFaded, upperOpacity: underState.upperOpacity, roofOpacity: +underState.roofOpacity.toFixed(3), occFaded: underState.occFaded || 0 }, list };
-  },
-  // v256 : anneaux d'effet au sol (preuves : durée max 1 s, retrait et libération, aucun anneau blanc résiduel).
-  get ringInfo() {
-    const scan = (root) => { let rings = 0, white = 0, meshes = 0; root.traverse((o) => { if (!o.isMesh) return; meshes++; if (o.geometry && o.geometry.type === 'RingGeometry') { rings++; const m = o.material; if (o.visible && m && m.color && m.color.r > 0.8 && m.color.g > 0.8 && m.color.b > 0.8 && (m.opacity == null || m.opacity > 0.02)) white++; } }); return { meshes, rings, white }; };
-    return { effects: effects.length, list: effects.map((e) => ({ life: +Math.max(0, e.life).toFixed(2), dur: +e.dur.toFixed(2), opacity: +((e.mesh.material && e.mesh.material.opacity) || 0).toFixed(3) })), fx: scan(fxGroup), zones: scan(zonesGroup), fxChildren: fxGroup.children.length, zonesChildren: zonesGroup.children.length, zonesCount: zones.length, maxDur: 1 };
-  },
-  get terrainInfo() { return { reliefAmp: RELIEF_AMP.slice(), reliefTile: RELIEF_TILE.slice(), baseY: RELIEF_BASE_Y.slice(), textures: Object.keys(V251_TEX), paths: V251_PATHS.length, cliffTextured: true, reliefFlats: RELIEF_FLATS.map((a) => a.length), samples: [[0, 50, 40], [0, -55, 12], [1, 34, 10], [1, -30, -20], [2, 12, -8]].map(([a, x, z]) => ({ alt: a, x, z, y: +terrainSurfaceY(a, x, z).toFixed(3), relief: +reliefOffset(a, x, z).toFixed(3) })) }; },
-  get dmgTotals() { return dmgTotals; }, get cam() { return { yaw: camState.yaw, pitch: camState.pitch, locked: input.locked, fov: camera.fov, rotating: rotatingNow(), touch: isTouchUi(), aiming: input.aiming, aimBlend: camState.aimBlend }; },
-  get xpTable() { return { bots: XP_TABLE, player: XP_PLAYER_TABLE }; }, get playerL2Xp() { return XP_PLAYER_TABLE[1]; }, get xpPlayerMult() { return XP_PLAYER_MULT; }, get altXpMult() { return ALT_XP_MULT; }, get botGateT() { return BOT_LEVEL_GATE_T; },
-  get xpStats() { return { ...xpStats }; },
-  get xpConfig() { return { table: XP_PLAYER_TABLE.slice(), crystal: { jardins: CRYSTAL_XP_PLAYER[0], terrasses: CRYSTAL_XP_PLAYER[1], sommet: CRYSTAL_XP_PLAYER[2], elimination: CRYSTAL_XP_KILL }, killBase: KILL_XP_BASE, killPerLevel: KILL_XP_PER_LEVEL, chest: CHEST_XP, playerMult: XP_PLAYER_MULT, altMult: ALT_XP_MULT.slice(), pipBonus: 0.06, aimStrength: AIM_STRENGTH }; },
-  get spawn() { return { x: +playerSpawn.x.toFixed(2), z: +playerSpawn.z.toFixed(2), r: +Math.hypot(playerSpawn.x, playerSpawn.z).toFixed(2) }; },
-  get touchUiInfo() {
-    const rect = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right), bottom: Math.round(b.bottom) }; };
-    const vis = (el) => !!el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getClientRects().length > 0;
-    return { touch: isTouchUi(), joystick: vis(dom.joystick), aimJoystick: !!document.getElementById('aim-joystick'), fire: vis(dom.btnFire), dash: vis(dom.btnDash), jump: false, power: vis(dom.btnPower), fireIcon: dom.fireIco ? dom.fireIco.getAttribute('src') : null, fireLabel: dom.fireLabel ? dom.fireLabel.textContent : '', fireColor: dom.btnFire ? dom.btnFire.style.getPropertyValue('--fc') : '', joystickRect: rect(dom.joystick), fireRect: rect(dom.btnFire), dashRect: rect(dom.btnDash), jumpRect: null, powerRect: rect(dom.btnPower), cardsRect: rect(dom.levelCards), viewport: { w: innerWidth, h: innerHeight } };
-  },
-  get nameplateBoxes() { if (!player || !dom.nameplates) return []; const W = innerWidth, H = innerHeight; return bots.filter((b) => b.np && b.np.shown === true).map((b) => { const r = b.np.root.getBoundingClientRect(); return { name: b.name, left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), w: W, h: H, inside: r.left >= -1 && r.top >= -1 && r.right <= W + 1 && r.bottom <= H + 1 }; }); },
-  get discoveredCombos() { return [...discoveredCombos]; }, get spawnGrace() { return SPAWN_GRACE; }, get botDmgAlt() { return BOT_DMG_ALT; }, get comboDefs() { return COMBOS; },
-  get champAlert() { return { ...champAlert }; },
-  get botElements() { return bots.map((b) => ({ name: b.name, dom: dominantElemOf(b), comboKey: b.comboKey, alt: b.alt, persona: b.persona, relicHeals: b._relicHeals || 0, goal: b.ai ? b.ai.goal : null })); },
-  // v255 : ciblage des bots (preuve du plafond 1–2 sur le joueur et des duels entre bots).
-  get botTargets() {
-    const list = bots.filter((b) => b && b.alive && !b._dummy).map((b) => {
-      const t = b.ai && b.ai.targetId != null ? getEntityById(b.ai.targetId) : null;
-      return { name: b.name, alt: b.alt, goal: b.ai ? b.ai.goal : null, targetId: b.ai ? b.ai.targetId : null, targetName: t ? t.name : null, onPlayer: !!(t && t.isPlayer), dPlayer: player ? +dist2d(b.x, b.z, player.x, player.z).toFixed(1) : null };
-    });
-    const onPlayerByAlt = [0, 1, 2].map((a) => list.filter((x) => x.onPlayer && x.alt === a).length);
-    return { caps: PLAYER_TARGET_CAP.slice(), onPlayerByAlt, onPlayerTotal: list.filter((x) => x.onPlayer).length, onOtherBots: list.filter((x) => x.targetName && !x.onPlayer).length, noTarget: list.filter((x) => !x.targetName).length, bots: list };
-  },
-  get tutorial() { return { active: tut.active, step: tut.step, id: (TUTORIAL_STEPS[tut.step] || {}).id || null, guide: _tutGuide.key, done: !!profile.tutorialDone, flags: { ...tut.flags }, steps: TUTORIAL_STEPS.length }; },
-  get audio() { return { unlocked: Sfx.isUnlocked(), volume: profile.settings.volume, mute: !!profile.settings.mute, music: profile.settings.music, musicState: window.__rfMusic ? { unlocked: window.__rfMusic.isUnlocked(), running: window.__rfMusic.isRunning(), step: window.__rfMusic.step } : null }; },
-  // v250 : réglages mesurables, difficulté courante et emplacements d'images Nexus.
-  tuning() {
-    const sizes = { ...V250.projSize };
-    return {
-      version: V250.version, moveScale: V250.moveScale, projSpeedScale: V250.projSpeedScale, projSize: sizes,
-      projRadius: { one: +(V250.projRadiusBase * sizes.one).toFixed(3), oneVent: +(V250.projRadiusBase * sizes.oneVent).toFixed(3), two: +(V250.projRadiusBase * sizes.two).toFixed(3), three: +(V250.projRadiusBase * sizes.three).toFixed(3) },
-      avant: { ...V250_AVANT, projSpeed: { ...V250_AVANT.projSpeed } }, apres: { ...V250_APRES },
-      playerSpeed: player ? +moveSpeedOf(player).toFixed(3) : V250_APRES.playerSpeed,
-      botMoveSpeed: Object.fromEntries(Object.keys(TIERS).map((k) => [k, +(TIERS[k].speed * V250.moveScale).toFixed(3)])),
-      projectiles: projectiles.slice(0, 12).map((p) => ({ kind: p.kind || null, owner: p.owner && (p.owner.isPlayer ? 'player' : 'bot'), speed: +Math.hypot(p.vx || 0, p.vz || 0).toFixed(2), radius: p.r != null ? p.r : null, size: p.size != null ? p.size : null })),
-      difficultyLevel, difficultyConfig: { ...difficultyConfig() }
-    };
-  },
-  get difficulty() { return { level: difficultyLevel, config: { ...difficultyConfig() }, levels: DIFFICULTY_LEVELS }; },
-  setDifficulty(level) { const l = clamp(Math.floor(Number(level) || 1), 1, 15); difficultyLevel = l; return { level: difficultyLevel, config: { ...difficultyConfig() } }; },
-  // Correctif v250 : images réellement intégrées depuis le Drive (noms de fichiers d'origine).
-  get driveAssets() {
-    return {
-      counts: driveAssetCount(),
-      bonus: Object.values(DRIVE_BONUS_ICONS).map((n) => 'assets/drive/bonus/' + n),
-      decor: driveDecorSprites.map((s) => ({ file: s.file, source: s.source, spritePath: s.spritePath, alt: s.alt, x: s.x, z: s.z, loaded: !!(s.sprite.material.map && s.sprite.material.map.image) })),
-      skins: CHARACTERS.map((c) => ({ key: c.key, skin: skinRawPath(c.key, 'avant'), cut: skinCutPath(c.key, 'avant') })),
-      views: { skins: 175, zombies: 6, total: 181 },
-      zombiePower: { period: ZOMBIE_POWER_PERIOD, count: ZOMBIE_COUNT, dmg: ZOMBIE_DMG, life: ZOMBIE_LIFE, icon: POWER_ICON.zombies, sprite: 'assets/v258/zombies-cut/zombie-nebuleuse-avant.png' },
-      missing: []
-    };
-  },
-  // Images Nexus fournies : 5 skins, 5 armes, 10 décors (fichiers d'origine dans assets/nexus/).
-  get nexusAssets() {
-    return {
-      counts: { skins: 0, armes: 0, decor: nexusDecorSprites.length, total: nexusDecorSprites.length },
-      decor: nexusDecorSprites.map((s) => ({ file: s.file, path: s.sourcePath, alt: s.alt, angle: s.angle, radius: s.radius, width: s.width, height: s.height, x: s.x, z: s.z, loaded: !!(s.sprite.material.map && s.sprite.material.map.image) }))
-    };
-  },
-  get zombies() { return { active: !!(player && player.zombieActive), timer: player ? +(player.zombieT || 0).toFixed(2) : 0, period: ZOMBIE_POWER_PERIOD, summons: zombieSummonCount, list: zombieMinions.map((z) => ({ x: +z.x.toFixed(2), z: +z.z.toFixed(2), alt: z.alt, life: +z.life.toFixed(1), targetId: z.targetId })) }; },
-  summonZombies() { return summonNebuleuseZombies(); },
-  skipTutorial() { finishTutorial(true); return tut.active; },
-  resetDmgTotals() { for (const k of Object.keys(dmgTotals)) delete dmgTotals[k]; },
-  los(alt, ax, az, bx, bz) { return hasLineOfSight(alt, ax, az, bx, bz); },
-  teleportBot(i, x, z, alt) { const b = bots[i]; if (!b) return null; if (x != null) b.x = x; if (z != null) b.z = z; if (alt != null) { b.alt = alt; b.y = LEVEL_Y[alt]; } b.onRamp = null; return { x: b.x, z: b.z, alt: b.alt }; },
-  mouseAim(on) { mouseAimOff = !on; return { mouseAim: !mouseAimOff }; },
-  setLook(yaw, pitch = 0) { camState.yaw = yaw; camState.pitch = 0; camState.recoil = 0; camState.recoilVel = 0; if (player) { player.aimX = player.x + Math.sin(yaw) * 12; player.aimZ = player.z + Math.cos(yaw) * 12; } return { yaw: camState.yaw, pitch: camState.pitch }; },
-  look(dx, dy) { applyLookDelta(dx, dy, 0.0023); return { yaw: camState.yaw, pitch: camState.pitch }; },
-  lookAt(x, y, z) {
-    if (!player) return null;
-    const dx = x - player.x, dz = z - player.z;
-    const yaw = Math.atan2(dx, dz);
-    camState.yaw = yaw; camState.pitch = 0; camState.recoil = 0; camState.recoilVel = 0;
-    player.aimX = x; player.aimZ = z;
-    return { yaw, pitch: 0 };
-  },
-  teleport(x, z, alt) {
-    if (!player) return null;
-    const a = alt == null ? player.alt : clamp(alt | 0, 0, 2);
-    player.x = x; player.z = z;
-    if (a !== player.alt) { player.alt = a; player.y = LEVEL_Y[a]; onAltitudeChanged(player, a); }
-    player.airY = 0; player.jumpV = 0; player.fallDrop = 0; player.onRamp = null; player.grounded = false;
-    camState.topReady = false;
-    return { x: player.x, z: player.z, alt: player.alt, y: player.y };
-  },
-  setAimPoint(x, z, snapCam = true) {
-    if (!player) return null;
-    player.aimX = x; player.aimZ = z; camState.yaw = Math.atan2(x - player.x, z - player.z);
-    if (snapCam) camState.topReady = false;
-    return { yaw: camState.yaw };
-  },
-  setAiming(v) { input.aiming = !!v; return input.aiming; },
-  mouseMove(x, y) { input.mouseRawPx.x = x; input.mouseRawPx.y = y; input.mousePx.x = x; input.mousePx.y = y; input.mouseNdc.x = (x / innerWidth) * 2 - 1; input.mouseNdc.y = -(y / innerHeight) * 2 + 1; return { x, y }; },
-  get mouseInfo() { return { raw: { x: +input.mouseRawPx.x.toFixed(2), y: +input.mouseRawPx.y.toFixed(2) }, smooth: { x: +input.mousePx.x.toFixed(2), y: +input.mousePx.y.toFixed(2) }, ndc: { x: +input.mouseNdc.x.toFixed(4), y: +input.mouseNdc.y.toFixed(4) }, reticle: dom.reticle ? dom.reticle.style.transform : '', tau: MOUSE_SMOOTH_TAU, aim: player ? { x: +player.aimX.toFixed(2), z: +player.aimZ.toFixed(2) } : null }; },
-  get playerState() { return player ? { level: player.level, xp: +player.xp.toFixed(2), loadout: player.loadout.slice(), comboKey: comboKeyResolved(player.loadout), comboName: comboOf(player).name, pendingElemChoices, pendingLevelUps, alt: player.alt, x: +player.x.toFixed(2), z: +player.z.toFixed(2), hp: +player.hp.toFixed(1), maxHp: player.maxHp, alive: player.alive, ultUnlocked: !!player.ultUnlocked, pw: { ...player.pw } } : null; },
-  get lastHit() { return lastHitInfo ? { ...lastHitInfo } : null; },
-  get botLevels() { return bots.map((b) => ({ name: b.name, level: b.level, base: b.baseLevel, alt: b.alt, comboKey: b.comboKey, loadout: b.loadout ? b.loadout.slice() : [] })); },
-  get roofFade() { return roofFadeMats.map((rm) => ({ tier: rm.tier, opacity: +rm.m.opacity.toFixed(2), transparent: !!rm.m.transparent, depthWrite: !!rm.m.depthWrite, base: rm.base, visible: rm.nodes ? rm.nodes.some((n) => n.visible) : null })); },
-  // v265 (tests) : état des étages du dessus quand le joueur est en dessous (tout doit être à opacité 0 et masqué).
-  get layerInfo() {
-    const alt = state === 'playing' && player ? player.alt : null;
-    const roof = roofFadeMats.map((rm) => ({ tier: rm.tier, hide: tierAbovePlayer(rm.tier), opacity: +rm.m.opacity.toFixed(3), visible: rm.nodes ? rm.nodes.some((n) => n.visible) : null }));
-    const up = upperFadeMats.map((um) => ({ tier: um.tier, hide: tierAbovePlayer(um.tier), opacity: +um.m.opacity.toFixed(3), visible: um.nodes ? um.nodes.some((n) => n.visible) : null }));
-    const pick = (arr) => { const a = arr.filter((x) => x.hide); return { total: a.length, maxOpacity: a.length ? Math.max(...a.map((x) => x.opacity)) : 0, stillVisible: a.filter((x) => x.visible !== false && x.opacity > 0.001).length }; };
-    const occ = [1, 2].map((tier) => { const b = alt == null ? [] : decorOccluders.filter((oc) => oc.tier === tier && oc.above); return { tier, above: b.length, hidden: b.filter((oc) => oc.fade > 0.97 && oc.mats.every((ms) => ms.m.opacity < 0.01) && (!oc.root || oc.root.visible === false)).length, maxOpacity: b.length ? +Math.max(...b.map((oc) => oc.mats.reduce((m, ms) => Math.max(m, ms.m.opacity), 0))).toFixed(3) : 0 }; });
-    const botsAbove = alt == null ? { total: 0, visible: 0, minions: 0 } : { total: bots.filter((b) => b.alive && b.alt > alt).length, visible: bots.filter((b) => b.alive && b.alt > alt && b.mesh && b.mesh.visible).length, minions: zombieMinions.filter((z) => altAbovePlayer(z.alt) && z.mesh.visible).length };
-    const crystalsAboveInstances = alt == null ? 0 : [1, 2].filter((a) => a > alt).reduce((s, a) => s + pickupInstances[a].count + haloInstances[a].count + ringInstances[a].count, 0);
-    // v266 : tout ce qui reste visible au-dessus du joueur (doit rester à 0).
-    const visAbove = (list, isVis) => list.filter((x) => altAbovePlayer(x.alt) && isVis(x)).length;
-    const fxAbove = visAbove(projectiles, (x) => !!x.mesh && x.mesh.visible) + visAbove(telegraphs, (x) => !!x.mesh && x.mesh.visible)
-      + visAbove(zones.filter((z) => z.alt != null), (x) => !!x.mesh && x.mesh.visible) + visAbove(clouds, (x) => x.mesh.visible) + visAbove(orbs, (x) => x.mesh.visible)
-      + visAbove(mushrooms, (x) => x.mesh.visible) + visAbove(fallingLances, (x) => x.mesh.visible) + visAbove(beams, (x) => x.mesh.visible)
-      + bots.filter((b) => altAbovePlayer(b.alt)).reduce((s, b) => s + (b.satMeshes || []).filter((m) => m.group.visible).length, 0);
-    const decorAbove = decorDyn.filter((d) => tierAbovePlayer(d.tier) && (d.mesh.visible || (d.halo && d.halo.visible))).length + decorHalos.filter((h) => tierAbovePlayer(h.tier) && h.sp.visible).length;
-    const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
-    const envAbove = tuftMeshes.filter((m, a) => tierAbovePlayer(a) && shown(m)).length + beaconMeshes.filter((b) => tierAbovePlayer(b.tier) && shown(b.mesh)).length
-      + (rainBeamGroup && tierAbovePlayer(CRYSTAL_RAIN.alt) && shown(rainBeamGroup) ? 1 : 0) + (relicGroup && tierAbovePlayer(RELIC.alt) && shown(relicGroup) ? 1 : 0)
-      + shrineVisuals.filter((v, i) => SHRINES[i] && tierAbovePlayer(SHRINES[i].alt) && shown(v.group)).length
-      + (chestRingGroup && tierAbovePlayer(2) && shown(chestRingGroup) && chestRingGroup.children.some((c) => shown(c)) ? 1 : 0);
-    return { state, playerAlt: alt, roof: pick(roof), upper: pick(up), occ, botsAbove, crystalsAboveInstances, crystalCounts: [0, 1, 2].map((a) => pickupInstances[a].count), trapsVisible: TRAP_MESHES.filter((tm) => tm.group && tm.group.visible).length, fxAbove, decorAbove, envAbove };
-  },
-  pickElement(elem) {
-    if (state !== 'playing' || !currentOffer.length) return { ok: false, reason: 'no-offer' };
-    const idx = currentOffer.findIndex((c) => c.cat === 'elem' && c.key === elem);
-    if (idx < 0) return { ok: false, reason: 'not-in-offer', offer: currentOffer.map((c) => c.cat + ':' + c.key) };
-    const ok = resolveTalentChoice(idx, true);
-    return { ok, player: this.playerState };
-  },
-  get precisionInfo() { return { mult: PRECISION_CRIT_MULT, centerRadiusFrac: 0.45, botCritChance: BOT_PRECISION_CRIT_CHANCE, directCombos: [...DIRECT_AIM_COMBOS] }; },
-  matchInfo() {
-    const out = { cameraAngleDeg: TOP_PITCH_DEG, topPitch: TOP_PITCH_DEG, topDist: TOP_DIST, topFov: TOP_FOV, fovNow: +camera.fov.toFixed(2), pointerLock: wantsPointerLock(), roof: this.roofFade, precision: this.precisionInfo };
-    if (player) {
-      const dx = camera.position.x - player.x, dy = camera.position.y - (player.y + 1.1), dz = camera.position.z - player.z;
-      const horiz = Math.hypot(dx, dz);
-      out.angleMeasuredDeg = +(Math.atan2(dy, horiz) * 180 / Math.PI).toFixed(2);
-      out.distNow = +Math.hypot(dx, dy, dz).toFixed(2);
-      out.aimBlend = +(camState.aimBlend || 0).toFixed(2);
-      out.player = this.playerState;
-    }
-    out.botMaxLevelAtSpawn = spawnBotMaxLevel;
-    return out;
-  },
-  quiet(v) { simQuiet = !!v; return simQuiet; },
-  usePower() { return tryUsePower(); },
-  unlockUlt(v = true) { if (player) { player.ultUnlocked = !!v; player.powerCd = 0; player.powerCharges = 0; updateHud(true); } return player ? !!player.ultUnlocked : false; },
-  setElement(slot, elem) { return setPlayerElement(slot, elem); },
-  cycleElement(slot) { return cycleElement(slot); },
-  setLoadout(a, b, c) {
-    // API de test/captures : 1, 2 ou 3 éléments valides (les autres arguments sont ignorés).
-    if (!player) return null;
-    const arr = [];
-    for (const x of [a, b, c]) if (ELEMENTS[x]) arr.push(x);
-    if (!arr.length) arr.push('feu');
-    player.loadout = arr.slice(0, 3);
-    player.slot3Unlocked = player.loadout.length >= 3; player.selectedSlot3 = player.loadout.length >= 3;
-    player.comboKey = comboKeyResolved(player.loadout);
-    const cb = comboOf(player); discoveredCombos.add(cb.key); updateHud(true); return { loadout: player.loadout.slice(), combo: cb.name, key: cb.key };
-  },
-  unlockSlot3(src = 'api') { return player ? unlockSlot3(player, src) : false; },
-  toggleObjective() { toggleObjectiveChest(); return objectiveChest; },
-  hudMarkers() { updateHudMarkers(); return { visible: dom.objectiveMarker ? !dom.objectiveMarker.classList.contains('hidden') : false, text: dom.objectiveText ? dom.objectiveText.textContent : '', alt: dom.objectiveAlt ? dom.objectiveAlt.textContent : '' }; },
-  killBot(id) { const b = bots.find((x) => x.id === id); if (b && b.alive) killEntity(b, player, {}); return b ? { id: b.id, name: b.name, alive: b.alive } : null; },
-  killBotByEnv(id) { const b = bots.find((x) => x.id === id); if (b && b.alive) killEntity(b, null, { kind: 'mist' }); return b ? { id: b.id, name: b.name, alive: b.alive } : null; },
-  addBot(comboKey, x, z, alt, tier = 'novice') {
-    // Bot de test/capture : équipé du combo demandé (niveau 7, 3 éléments), immobile, 100 PV.
-    if (!player || !COMBOS[comboKey]) return null;
-    const b = createBotEntity({ name: 'Test ' + comboKey, tier, combo: comboKey, level: 7, alt: alt == null ? player.alt : alt });
-    if (x != null) b.x = x; if (z != null) b.z = z; b.alt = alt == null ? player.alt : alt; b.y = LEVEL_Y[b.alt];
-    b.fireTimer = 99; b.ai.think = 99; b.ai.targetId = null; b.baseLevel = 7; b.level = 7;
-    b.loadout = b.elemPlan.slice(); b.comboKey = comboKeyResolved(b.loadout);
-    b.maxHp = 100; b.hp = 100; b.portraitNeutral = true;
-    if (b.np) { b.np.lvl.textContent = 'Nv 7'; const dom = dominantElemOf(b); b.np.domEl = dom; b.np.elem.className = 'np-elem np-elem-' + dom; b.np.elem.style.color = ELEMENTS[dom].css; b.np.elem.innerHTML = ELEMENT_ICON_SVG[dom]; }
-    bots.push(b); combatants.push(b); freezeBots = true; return b;
-  },
-  unfreezeBots() { freezeBots = false; return true; },
-  freezeAI(v = true) { freezeBots = !!v; return freezeBots; },
-  xp(amount) { if (player) gainXp(player, amount); return player ? { level: player.level, xp: player.xp, pending: pendingLevelUps } : null; },
-  addCoins(n) { profile.coins = Math.max(0, profile.coins + Math.round(Number(n) || 0)); saveProfile(); refreshMenuUI(); return profile.coins; },
-  setCoins(n) { profile.coins = Math.max(0, Math.round(Number(n) || 0)); saveProfile(); refreshMenuUI(); return profile.coins; },
-  openChest(id, opts) { const res = openShopChest(id, opts || { silent: true }); if (state === 'menu') { if (dom.collection && !dom.collection.classList.contains('hidden')) renderCollection(); refreshMenuUI(); } return res; },
-  simulateChest(id, n) { return simulateChests(id, n == null ? 1000 : n); },
-  get charactersInfo() { return { total: CHARACTERS.length, rarities: CHAR_RARITIES.map((r, i) => ({ key: r.key, label: r.label, css: r.css, total: CHARACTERS.filter((c) => c.rarity === i).length, owned: CHARACTERS.filter((c) => c.rarity === i && profile.characters.includes(c.key)).length })), owned: profile.characters.slice(), selected: profile.selectedCharacter, list: CHARACTERS.map((c) => ({ key: c.key, name: c.name, rarity: c.rarity, rarityLabel: c.rarityLabel, cost: c.cost, passive: c.passiveText || null, powers: c.powers.map((p) => ({ key: p.key, name: p.name, cd: p.cd, desc: p.desc, icon: p.icon })) })) }; },
-  get charPowers() { return player && player.charPowers ? player.charPowers.map((pw) => ({ key: pw.key, name: pw.name, cd: pw.cd, left: +pw.left.toFixed(2), kind: pw.kind, icon: pw.icon })) : []; },
-  castPower(i) { return triggerCharPower(i | 0); },
-  get powerButtons() { return [0, 1].map((i) => { const b = $('btn-cpower-' + (i + 1)); if (!b) return null; const r = b.getBoundingClientRect(); return { visible: !b.classList.contains('hidden') && getComputedStyle(b).display !== 'none', x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), name: ($('cpower-name-' + (i + 1)) || {}).textContent || '', cdText: ($('cpower-cd-' + (i + 1)) || {}).textContent || '', col: b.style.getPropertyValue('--col'), wait: b.classList.contains('cd-wait'), ready: b.classList.contains('cd-ready') }; }).filter(Boolean); },
-  get skinShop() { const pool = unownedShopSkins(); return { total: CHARACTERS.length, owned: CHARACTERS.length - pool.length, pool: pool.length, coins: profile.coins || 0, chestsOpened: profile.shopChests || 0, chests: SHOP_CHESTS.map((c) => ({ id: c.id, name: c.name, price: c.price, odds: c.odds.slice() })) }; },
-  get collectionInfo() { return { title: dom.collectionTitle ? dom.collectionTitle.textContent : '', kicker: dom.collectionKicker ? dom.collectionKicker.textContent : '', coinPill: dom.collectionCoinPill ? !dom.collectionCoinPill.classList.contains('hidden') : false, shardPill: dom.collectionShardPill ? !dom.collectionShardPill.classList.contains('hidden') : false, buyBtns: document.querySelectorAll('#collection .collection-buy button, #collection-buy-btn').length, cards: Array.from(document.querySelectorAll('#collection-grid .char-card')).map((b) => ({ char: b.dataset.char, locked: b.classList.contains('locked'), text: b.textContent.trim() })), selectedName: dom.collectionCharName ? dom.collectionCharName.textContent : '', powers: document.querySelectorAll('#collection-char-powers .pw-item').length, passiveHidden: dom.collectionCharPassive ? dom.collectionCharPassive.classList.contains('hidden') : null, gridText: dom.collectionGrid ? dom.collectionGrid.textContent : '' }; },
-  // v257 : preuves de l'achat de skin (aperçu, bouton ACHETER, confirmation) et du solde de la boutique.
-  get skinBuyInfo() {
-    const sel = collectionSelected && CHAR_MAP[collectionSelected] ? collectionSelected : playerCharacterKey();
-    const c = CHAR_MAP[sel], buy = $('collection-buy');
-    return { selected: sel, name: c ? c.name : null, owned: !!(c && ownsCharacter(c.key)), realOwned: !!(c && profile.characters.includes(c.key)), cost: null, coins: profile.coins || 0, selectedCharacter: playerCharacterKey(), buyBtn: !!(buy && buy.querySelector('#collection-buy-btn')), buyText: buy ? buy.textContent.trim() : '', previewLocked: !!document.querySelector('#collection-stage .hero-real-doll.locked'), confirmOpen: !!(dom.confirmModal && !dom.confirmModal.classList.contains('hidden')), confirmTitle: dom.confirmTitle ? dom.confirmTitle.textContent : '', confirmText: dom.confirmText ? dom.confirmText.textContent : '', confirmYes: dom.confirmYes ? dom.confirmYes.textContent : '', confirmNo: dom.confirmNo ? dom.confirmNo.textContent : '', devMode: devModeOn() };
-  },
-  // v259 : niveaux, mode développeur, monnaie unique.
-  get levelsInfo() { return { count: LEVEL_COUNT, unlocked: maxUnlockedLevel(), selected: currentLevel(), devMode: devModeOn(), list: MAP_DEFS.map((m, i) => ({ level: i + 1, key: m.key, name: m.name, unlocked: levelUnlocked(i + 1), cleared: i + 1 < maxUnlockedLevel(), selected: i + 1 === currentLevel(), minSkinRarity: DIFFICULTY_LEVELS[i + 1].minSkinRarity, maxSkinRarity: DIFFICULTY_LEVELS[i + 1].maxSkinRarity, tierCap: DIFFICULTY_LEVELS[i + 1].tierCap, botHpMult: DIFFICULTY_LEVELS[i + 1].botHpMult, botDmgMult: DIFFICULTY_LEVELS[i + 1].botDmgMult, botCharPowers: DIFFICULTY_LEVELS[i + 1].botCharPowers, preview: levelPreviewPath(m), stars: levelStars(i + 1), botLabel: levelBotLabel(i + 1) })) }; },
-  selectLevel(n) { const ok = selectLevel(n); if (ok && state === 'menu') { if (dom.levels && !dom.levels.classList.contains('hidden')) renderLevels(); refreshMenuUI(); } return { ok, selected: currentLevel() }; },
-  completeLevel(n) { const u = completeLevel(n == null ? currentLevel() : n); if (state === 'menu') { if (dom.levels && !dom.levels.classList.contains('hidden')) renderLevels(); refreshMenuUI(); } return { unlocked: u, maxUnlocked: maxUnlockedLevel(), selected: currentLevel() }; },
-  toggleFullscreen() { toggleFullscreen(); return { fullscreen: isFullscreen(), supported: !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) }; },
-  setDevMode(on) { const v = setDevMode(!!on); return { devMode: v, maxUnlocked: maxUnlockedLevel(), selected: currentLevel(), selectedCharacter: playerCharacterKey(), owned: profile.characters.slice(), charactersCount: profile.characters.length, grimoireDiscovered: grimoireDiscoveredCount() }; },
-  submitDevCode(code) { if (String(code) === DEV_CODE) { setDevMode(true); return { ok: true, devMode: true }; } return { ok: false, devMode: devModeOn() }; },
-  grantAllCharacters() { for (const c of CHARACTERS) if (!profile.characters.includes(c.key)) profile.characters.push(c.key); saveProfile(); if (state === 'menu') refreshMenuUI(); return profile.characters.length; },
-  get devInfo() { const on = devModeOn(); return { devMode: on, btnDevVisible: !!(dom.btnDev && !dom.btnDev.classList.contains('hidden')), btnDevOffVisible: !!(dom.btnDevOff && dom.devActiveBox && !dom.devActiveBox.classList.contains('hidden')), maxUnlocked: maxUnlockedLevel(), allLevelsUnlocked: MAP_DEFS.every((m, i) => levelUnlocked(i + 1)), allSkinsUsable: CHARACTERS.every((c) => ownsCharacter(c.key)), grimoireDiscovered: grimoireDiscoveredCount(), grimoireTotal: GRIMOIRE_NODES.length, grimoireAllColored: GRIMOIRE_NODES.every((n) => grimoireAvailable(n)), realCharacters: profile.characters.slice(), realLevelsUnlocked: profile.levelsUnlocked, realSelectedCharacter: profile.selectedCharacter, selectedCharacter: playerCharacterKey() }; },
-  get economyInfo() { return { coins: profile.coins || 0, hasShards: Object.prototype.hasOwnProperty.call(profile, 'shards'), currencies: ['coins'], shopPrices: SHOP_CHESTS.map((c) => ({ id: c.id, price: c.price, odds: c.odds.slice() })), directSkinBuy: !!(typeof askBuySkin === 'function') }; },
-  get botSkins() { return bots.map((b) => ({ name: b.name, tier: b.tier, charKey: b.charKey || null, rarity: b.charDef ? b.charDef.rarity : null, powers: (b.charPowers || []).map((pw) => ({ key: pw.key, cd: pw.cd, left: +pw.left.toFixed(1) })) })); },
-  get shopInfo() {
-    const c = $('shop-coins');
-    const cards = Array.from(document.querySelectorAll('#shop-main .chest-buy')).map((b) => { const pr = b.querySelector('.chest-price'), img = b.querySelector('.chest-art img'), od = b.querySelector('.chest-odds'); return { id: b.dataset.chest, poor: b.classList.contains('poor'), ariaDisabled: b.getAttribute('aria-disabled'), priceColor: pr ? getComputedStyle(pr).color : null, priceText: pr ? pr.textContent.replace(/\s+/g, ' ').trim() : '', rule: b.querySelector('.chest-rule') ? b.querySelector('.chest-rule').textContent.trim() : '', oddsText: od ? od.textContent.replace(/\s+/g, ' ').trim() : '', artSrc: img ? img.getAttribute('src') : null, artBox: img ? Math.round(img.getBoundingClientRect().width) : 0, rect: (() => { const r = b.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; })() }; });
-    return { coins: c ? +c.textContent : null, balanceVisible: !!c, balanceText: $('shop-balance') ? $('shop-balance').textContent.replace(/\s+/g, ' ').trim() : '', noDup: document.querySelector('.shop-nodup') ? document.querySelector('.shop-nodup').textContent.trim() : '', cards };
-  },
-  selectCharacter(key) { return selectCharacter(key); },
-  openPanel(which, mode) { if (state === 'menu') openPanel(which, mode); return state; },
-  closePanel() { closePanel(); },
-  resetSave() { resetProfile(); selectedSpell = 'lance'; freezeBots = false; refreshMenuUI(); refreshSpellCards(); },
-  resetSpellsUsed() { profile.spellsUsed = []; saveProfile(); if (dom.grimoire && !dom.grimoire.classList.contains('hidden')) renderGrimoire(); return true; },
-  refreshUI() { refreshMenuUI(); if (dom.collection && !dom.collection.classList.contains('hidden')) renderCollection(); },
-  setQuality(q) { profile.settings.quality = q; saveProfile(); applyQuality(); return MOBILE_Q; },
-  gfx() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, points: r.points, lines: r.lines, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs ? renderer.info.programs.length : 0, mobileQ: MOBILE_Q, aa: rendererAA, shadows: renderer.shadowMap.enabled, sunCast: sun.castShadow, shadowMapAllocated: !!(sun.shadow && sun.shadow.map), shadowMapSize: sun.shadow && sun.shadow.map ? [sun.shadow.map.width, sun.shadow.map.height] : null, canvas: [dom.canvas.width, dom.canvas.height], css: [innerWidth, innerHeight], dpr: window.devicePixelRatio || 1, pixelRatio: renderer.getPixelRatio() }; },
-  perfReset() { return perfReset(); },
-  perf() { return perfReport(); },
-  dbg() {
-    const count = (g) => { let meshes = 0, cast = 0, sprites = 0, points = 0, geos = new Set(); g.traverse((o) => { if (o.isMesh) { meshes++; if (o.castShadow) cast++; if (o.geometry) geos.add(o.geometry); } else if (o.isSprite) sprites++; else if (o.isPoints) points++; }); return { meshes, cast, sprites, points, geos: geos.size }; };
-    return { env: count(envGroup), actors: count(actorsGroup), pickups: count(pickupsGroup), projectiles: count(projectilesGroup), clouds: count(cloudsGroup), fx: count(fxGroup), mushrooms: count(mushroomsGroup), satellites: count(satellitesGroup), orbs: count(orbsGroup) };
-  },
-  // Vague 243 (tests/captures uniquement) : met à jour les visuels d'acteurs et rend une image sans avancer le temps de jeu.
-  renderNow() { if (player) { updateActorVisuals(0); updateCamera(0); } renderer.render(scene, camera); return true; },
-  envPump(seconds = 1, step = 1 / 30) { let left = Math.min(6, Math.max(0, Number(seconds) || 0)); while (left > 0.0001) { const dt = Math.min(step, left); left -= dt; updateEnvironmentAnimations(dt); } if (player) { updateActorVisuals(0); updateCamera(0); } renderer.render(scene, camera); return { active: underState.active, blend: +underState.blend.toFixed(3), upperFaded: underState.upperFaded, upperOpacity: underState.upperOpacity, roofOpacity: +underState.roofOpacity.toFixed(3), upperMats: upperFadeMats.length }; },
-  // Vague 243 (tests uniquement) : applique du poison à une cible pour vérifier qu'il ne se cumule jamais (un seul dot par entité).
-  testPoison(i, stacks = 1, duration = 3.2) { const t = i === 'player' ? player : (i === 'dummy' ? bots[bots.length - 1] : bots[i]); if (!t || !player) return null; applyPoison(t, stacks, player, duration); return { dot: t.dot ? { kind: t.dot.kind, dps: t.dot.dps, time: +t.dot.time.toFixed(2), maxTime: t.dot.maxTime } : null, heap: 1 }; },
-  dash() { if (player && player.alive) requestDash(player); return player ? player.dashCharges : 0; },
-  hurt(amount, kind = 'test') { if (player && player.alive) applyDamage(player, amount, null, { kind }); return player ? { hp: player.hp, alive: player.alive, state, swUsed: player.secondWindUsed, invuln: player.invuln } : null; },
-  start() { startGame(); return state; },
-  sceneInfo() { return { roots: scene.children.map((c) => ({ type: c.type, name: c.name || '', vis: c.visible, kids: c.children ? c.children.length : 0 })), envVis: envGroup.visible, staticVis: staticEnvGroup.visible, upperVis: upperEnvGroup.visible, roofVis: roofGroup.visible, decorVis: decorFadeGroup.visible, driveVis: driveDecorGroup ? driveDecorGroup.visible : null, mapGroupVis: mapGroup ? mapGroup.visible : null, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
-  setMap(key) { forcedMapKey = key && MAP_BY_KEY[key] ? key : null; return { forced: forcedMapKey }; },
-  get mapsList() { return MAP_DEFS.map((m, i) => ({ index: i, level: i + 1, key: m.key, name: m.name, arene: !!m.arene, chest: m.chest ? { x: m.chest[0], z: m.chest[1] } : null, ramps: m.ramps ? m.ramps.length : 0, portals: m.portals ? m.portals.length : 0, decors: m.decors || [], texture: m.theme ? `assets/v258/textures/terrain-${m.theme}.png` : null })); },
-  mapInfo() { const d = mapActive ? mapActive.def : MAP_BY_KEY.arene; return { key: currentMapKey, name: d.name, index: d.index != null ? d.index : 0, level: (d.index != null ? d.index : 0) + 1, levelLabel: `Niveau ${(d.index != null ? d.index : 0) + 1} · ${d.name}`, difficulty: difficultyConfig().key, arene: !mapActive, chest: { x: +CHEST.x.toFixed(2), z: +CHEST.z.toFixed(2), alt: CHEST.alt }, fogCenter: mapActive ? mapActive.fog : { x: 0, z: 0 }, radiusNow: +mist.current.toFixed(2), ramps: RAMPS.length, portals: PORTALS.length, obstacles: OBSTACLES.map((a) => a.length), decors: d.decors || [], worldGroup: mapGroup ? mapGroup.name : null, shapes: d.alts ? d.alts.map((a) => a.map((sh) => sh.t)) : null, nameHud: ($('map-name-hud') || {}).textContent || '' }; },
-  get mapNameHudVisible() { const el = $('map-name-hud'); return !!(el && !el.classList.contains('hidden') && el.classList.contains('show')); },
-  teleportPlayer(x, z, alt) { if (!player) return null; if (x != null) player.x = x; if (z != null) player.z = z; if (alt != null) { player.alt = alt; player.y = LEVEL_Y[alt]; } player.onRamp = null; return { x: +player.x.toFixed(2), z: +player.z.toFixed(2), alt: player.alt }; },
-  chooseTalent(i) { return resolveTalentChoice(i, false); },
-  pickTalent(i, force = true) { return resolveTalentChoice(i, !!force); },
-  advance(seconds, opts = {}) {
-    const step = opts.step || 1 / 30; let remaining = seconds, guard = 0;
-    while (remaining > 0.0001 && state === 'playing' && guard++ < 900000) {
-      if (opts.autoTalents && currentOffer.length) {
-        const pickIdx = opts.talentPick != null ? opts.talentPick : Math.floor(grandom() * currentOffer.length);
-        resolveTalentChoice(Math.min(Math.max(0, pickIdx | 0), currentOffer.length - 1), true);
-      }
-      updateGame(step); remaining -= step;
-    }
-    lastFrame = performance.now();
-    return { state, time: gameTime, level: player?.level ?? 0, kills: killCount, alive: aliveCount, hp: Math.round(player?.hp ?? 0), alt: player?.alt ?? -1, x: +(player?.x ?? 0).toFixed(1), z: +(player?.z ?? 0).toFixed(1), rank: playerRank, pending: pendingLevelUps, powerCd: player?.powerCd || 0, powerCharges: player?.powerCharges || 0, ultUnlocked: !!player?.ultUnlocked, combo: player ? comboOf(player).name : '' };
-  }
-};
-
-
 /* =====================================================================
    v258 — 14 NOUVELLES MAPS 3D (formes, 3 étages, coffre décalé, dessous ouvert)
    Chaque map reprend un thème du Drive : decor-<theme>-*.png + terrain-<theme>.png.
@@ -12211,8 +11226,6 @@ function buildMapWorld(def) {
 }
 function setArenaEnvVisible(v) {
   for (const g of [envGroup, staticEnvGroup, upperEnvGroup, roofGroup, decorFadeGroup]) if (g) g.visible = v;
-  if (driveDecorGroup) driveDecorGroup.visible = v;
-  if (nexusDecorGroup) nexusDecorGroup.visible = v;
 }
 function showMapNameHud(name) {
   const el = $('map-name-hud'); if (!el) return;
@@ -12300,8 +11313,6 @@ function applyMapForMatch() {
   applyMapDef(def);
   showMapNameHud(`Niveau ${lv} · ${def.name}`);
 }
-const AREA_DECOR_NAMES = MAP_DEFS.filter((m) => !m.arene).map((m) => m.theme);
-
 function init() {
   buildEnvironment();
   bindEvents();
