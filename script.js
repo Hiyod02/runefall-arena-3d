@@ -303,7 +303,7 @@ const POWER_DEFS = {
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
 /* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
-const GAME_BUILD = 'v264';
+const GAME_BUILD = 'v265';
 const OFFICIAL_VERSION = 'v256';
 
 const TIERS = {
@@ -814,7 +814,7 @@ const SHOP_CHESTS = [
 const CHEST_ALIASES = { bois: 'simple', argent: 'royal', or: 'legendaire' };
 function chestById(id) { const k = CHEST_ALIASES[id] || id; return SHOP_CHESTS.find((c) => c.id === k) || null; }
 
-/* ---- Profil v6 : compte, pièces (monnaie unique), personnages possédés, niveaux débloqués, mode développeur (code 1345). ---- */
+/* ---- Profil v6 : compte, pièces (monnaie unique), personnages possédés, niveaux débloqués, mode développeur (code 12345). ---- */
 const DEFAULT_SETTINGS = { sens: 1, invertY: false, fov: 78, shake: true, bob: true, aimAssistOn: true, aimAssistStrength: 'normal', quality: 'auto', volume: 0.6, music: 0.35, mute: false };
 const SAVE_KEY = 'runefall.profile.v1';
 const STARTER_CHARACTER = 'paysan';
@@ -921,8 +921,8 @@ function completeLevel(n) {
   if (n === maxUnlockedLevel() && n < LEVEL_COUNT) { profile.levelsUnlocked = n + 1; unlocked = n + 1; profile.selectedLevel = n + 1; }
   saveProfile(); return unlocked;
 }
-/* ---- v259 : mode développeur (code 1345) — débloque tout à l'affichage sans modifier la progression réelle. ---- */
-const DEV_CODE = '1345';
+/* ---- v259 : mode développeur (code 12345 depuis la v265) — débloque tout à l'affichage sans modifier la progression réelle. ---- */
+const DEV_CODE = '12345';
 function setDevMode(on) {
   profile.devMode = !!on;
   if (!profile.devMode) {
@@ -1546,7 +1546,7 @@ function registerUpperFadeRoot(root, tier = 2, fadeTo = 0, occBox = null) {
     const out = mats.map((m) => {
       if (!m) return m;
       const c = m.clone();
-      upperFadeMats.push({ m: c, base: m.opacity != null ? m.opacity : 1, baseTransparent: !!m.transparent, baseDepthWrite: m.depthWrite !== false, tier, faded: false, fadeTo, occBox });
+      upperFadeMats.push({ m: c, base: m.opacity != null ? m.opacity : 1, baseTransparent: !!m.transparent, baseDepthWrite: m.depthWrite !== false, tier, faded: false, fadeTo, occBox, nodes: [o] });
       return c;
     });
     o.material = Array.isArray(o.material) ? out : out[0];
@@ -1655,7 +1655,7 @@ function registerDecorOccluderTree(root, opts = {}) {
   });
   const box = new THREE.Box3(); for (const p of parts) box.union(p.world);
   if (box.isEmpty()) box.setFromObject(root);
-  const entry = { name: opts.name || root.name || 'decor', kind: opts.kind || 'decor', tier: opts.tier | 0, mats, parts, box, fade: 0, faded: false };
+  const entry = { name: opts.name || root.name || 'decor', kind: opts.kind || 'decor', tier: opts.tier | 0, mats, parts, box, fade: 0, faded: false, root, above: false };
   decorOccluders.push(entry);
   return entry;
 }
@@ -1710,7 +1710,7 @@ function registerDecorOccluderGroup(src, opts = {}) {
   }
   decorFadeGroup.add(grp);
   if (!parts.length) { const wb = new THREE.Box3().setFromObject(grp); parts.push({ inv: new THREE.Matrix4(), box: wb.clone(), world: wb, maxY: wb.max.y }); }
-  const entry = { name: opts.name || 'decor', kind: opts.kind || 'groupe', tier: opts.tier | 0, mats, parts, box, fade: 0, faded: false, sourceMeshes: meshCount, drawMeshes: grp.children.length };
+  const entry = { name: opts.name || 'decor', kind: opts.kind || 'groupe', tier: opts.tier | 0, mats, parts, box, fade: 0, faded: false, root: grp, above: false, sourceMeshes: meshCount, drawMeshes: grp.children.length };
   decorOccluders.push(entry);
   return entry;
 }
@@ -2067,6 +2067,9 @@ function buildIslandTiers() {
   rr(37.2, 37.52, 0.14, runeMatU); rr(30.0, 30.2, 0.14, runeMatU);
   rr(33.4, 33.65, RELIEF_BASE_Y[1] + 0.085, runeMat1, roofGroup); rr(27.6, 27.78, RELIEF_BASE_Y[1] + 0.085, runeMat1, roofGroup);
   rr(20.4, 20.7, RELIEF_BASE_Y[2] + 0.085, runeMat2, roofGroup); rr(12.3, 12.5, RELIEF_BASE_Y[2] + 0.085, runeMat2, roofGroup); rr(6.3, 6.44, RELIEF_BASE_Y[2] + 0.085, runeMat2, roofGroup);
+  // v265 : chaque matériau de toit sait quels maillages masquer complètement quand l'étage est caché.
+  for (const rm of roofFadeMats) rm.nodes = [];
+  roofGroup.traverse((o) => { if ((o.isMesh || o.isSprite) && o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { const rm = roofFadeMats.find((r) => r.m === m); if (rm) rm.nodes.push(o); } });
 
   // Rochers 3D texturés (terrain-falaise) sur les bords de falaise des trois altitudes.
   const drng = mulberry32(4411);
@@ -2861,12 +2864,14 @@ function mergeStaticEnvironment() {
       if (hasNor) geo.setAttribute('normal', new THREE.BufferAttribute(norArr, 3));
       if (uvArr) geo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
       geo.computeBoundingSphere();
-      let outMat = grp.mat;
+      let outMat = grp.mat, upperEntry = null;
       if (opts.upper) {
         outMat = grp.mat.clone();
-        upperFadeMats.push({ m: outMat, base: grp.mat.opacity != null ? grp.mat.opacity : 1, baseTransparent: !!grp.mat.transparent, baseDepthWrite: grp.mat.depthWrite !== false, tier: grp.tier === 2 ? 2 : 1, faded: false });
+        upperEntry = { m: outMat, base: grp.mat.opacity != null ? grp.mat.opacity : 1, baseTransparent: !!grp.mat.transparent, baseDepthWrite: grp.mat.depthWrite !== false, tier: grp.tier === 2 ? 2 : 1, faded: false, nodes: [] };
+        upperFadeMats.push(upperEntry);
       }
       const mesh = new THREE.Mesh(geo, outMat); mesh.castShadow = grp.cast; mesh.receiveShadow = grp.receive;
+      if (upperEntry) upperEntry.nodes.push(mesh);
       merged.add(mesh);
       if (!opts.upper) {
         for (const m of grp.items) {
@@ -3170,8 +3175,9 @@ const ringInstances = CRYSTAL_COLORS.map((c, alt) => {
 const _pkM = new THREE.Matrix4(), _pkQ = new THREE.Quaternion(), _pkE = new THREE.Euler(), _pkP = new THREE.Vector3(), _pkS = new THREE.Vector3();
 function syncPickupInstances() {
   const counts = [0, 0, 0];
+  const maxAlt = player ? player.alt : 2; // v265 : les cristaux des étages cachés (au-dessus du joueur) ne sont pas dessinés
   for (const p of pickups) {
-    const alt = p.alt; if (alt < 0 || alt > 2) continue;
+    const alt = p.alt; if (alt < 0 || alt > 2 || alt > maxAlt) continue;
     const idx = counts[alt]; if (idx >= PICKUP_CAP) continue; counts[alt]++;
     const bob = Math.sin(p.phase) * 0.07;
     _pkE.set(0, p.rot || 0, 0); _pkQ.setFromEuler(_pkE);
@@ -5282,6 +5288,7 @@ function renderLevels() {
       const n = Number(btn.dataset.level) || 0;
       if (!levelUnlocked(n)) { showToast('Niveau verrouillé — finis le niveau précédent.', 'info'); return; }
       selectLevel(n); renderLevels(); refreshMenuUI();
+      startGame(); // v265 : choisir un niveau lance directement la partie
     });
   }
   refreshLevelChip();
@@ -5300,7 +5307,7 @@ function syncSettingsUI() {
   if (bNum) bNum.textContent = GAME_BUILD;
   refreshDevSettings();
 }
-/* v259 : panneau Paramètres — bouton développeur (code 1345), puis bouton pour DÉSACTIVER le mode développeur. */
+/* v259 : panneau Paramètres — bouton développeur (code 12345), puis bouton pour DÉSACTIVER le mode développeur. */
 function refreshDevSettings() {
   const on = devModeOn();
   if (dom.btnDev) dom.btnDev.classList.toggle('hidden', on);
@@ -5451,7 +5458,6 @@ function updateHud(force = false) {
   const p = player;
   const combo = comboOf(p);
   // --- Vie, XP, niveau ---
-  hudText('level', dom.hudLevel, String(p.level), force);
   const hpPct = clamp(p.hp / p.maxHp, 0, 1) * 100;
   hudWidth('hpW', dom.hudHpFill, hpPct.toFixed(1) + '%', force);
   const shieldPct = clamp(p.shield / p.maxHp, 0, 1) * 100;
@@ -10361,14 +10367,15 @@ function updateEnvironmentAnimations(dt) {
   for (const rm of roofFadeMats) {
     const hide = rm.tier === 1 ? hideT1 : hideT2;
     if (rm.basic) {
-      const target = hide ? rm.base * 0.08 : rm.base;
+      const target = hide ? 0 : rm.base;
       rm.m.opacity += (target - rm.m.opacity) * kf;
     } else {
-      const target = hide ? (rm.under ? 0.10 : 0.07) : 1;
-      if (rm.faded !== hide) { rm.faded = hide; rm.m.transparent = hide; rm.m.depthWrite = !hide; rm.m.opacity = hide ? 0.10 : 1; rm.m.needsUpdate = true; }
-      if (hide) rm.m.opacity += (target - rm.m.opacity) * kf;
-      if (rm.tier === 1 && !rm.under) roofOp = rm.m.opacity;
+      // v265 : toit / falaise du dessus totalement invisibles quand on est en dessous (opacité 0 + maillages masqués).
+      if (rm.faded !== hide) { rm.faded = hide; rm.m.transparent = hide; rm.m.depthWrite = !hide; rm.m.opacity = hide ? 0 : 1; rm.m.needsUpdate = true; }
     }
+    const vis = !(hide && rm.m.opacity < 0.01);
+    if (rm.nodes) for (const n of rm.nodes) if (n.visible !== vis) n.visible = vis;
+    if (rm.tier === 1 && !rm.under) roofOp = rm.m.opacity;
   }
   underState.roofOpacity = roofOp;
   // v253 : décor et sols spéciaux des étages au-dessus transparents sous l'arène (tier 1) et sous le sommet (tier 2).
@@ -10380,22 +10387,27 @@ function updateEnvironmentAnimations(dt) {
   }
   underState.chestFade += ((hideU2 ? 1 : 0) - underState.chestFade) * kf;
   underState.hideU1 = hideU1; underState.hideU2 = hideU2;
-  let upperFadedN = 0, upperSum = 0, upperCnt = 0;
+  let upperFadedN = 0, upperSum = 0, upperCnt = 0, upperHiddenN = 0;
   for (const um of upperFadeMats) {
     const hideT = um.tier === 2 ? hideU2 : hideU1;
-    const hide = hideT || (um.occBox ? segmentHitsWorldBox(um.occBox) : false);
+    const hideOcc = !hideT && um.occBox ? segmentHitsWorldBox(um.occBox) : false;
+    const hide = hideT || hideOcc;
     const low = um.fadeTo != null ? um.fadeTo : null;
     if (um.baseTransparent) {
-      const target = hide ? (low != null ? low : um.base * 0.06) : um.base;
+      // v265 : sous l'étage, l'opacité tend vers 0 (totalement invisible) ; occlusion du coffre : fondu habituel.
+      const target = hideT ? 0 : hideOcc ? (low != null ? low : um.base * 0.06) : um.base;
       um.m.opacity += (target - um.m.opacity) * kf;
     } else {
-      const to = low != null ? low : 0.07;
-      if (um.faded !== hide) { um.faded = hide; um.m.transparent = hide; um.m.depthWrite = hide ? false : um.baseDepthWrite; um.m.opacity = hide ? to : um.base; um.m.needsUpdate = true; }
-      if (hide) um.m.opacity += (to - um.m.opacity) * kf;
+      const to = hideT ? 0 : (low != null ? low : 0.07);
+      if (um.faded !== hide) { um.faded = hide; um.m.transparent = hide ? true : um.baseTransparent; um.m.depthWrite = hide ? false : um.baseDepthWrite; um.m.opacity = hide ? to : um.base; um.m.needsUpdate = true; }
+      if (hide && hideOcc && !hideT) um.m.opacity += (to - um.m.opacity) * kf;
     }
+    const vis = !(hide && um.m.opacity < 0.01);
+    if (um.nodes) for (const n of um.nodes) if (n.visible !== vis) n.visible = vis;
     if (hide) { upperFadedN++; upperSum += um.m.opacity; upperCnt++; }
+    if (hideT) upperHiddenN++;
   }
-  underState.upperFaded = upperFadedN;
+  underState.upperFaded = upperFadedN; underState.upperHidden = upperHiddenN;
   underState.upperOpacity = upperCnt ? +(upperSum / upperCnt).toFixed(3) : 1;
   for (const pm of portalMeshes) {
     pm.ring.rotation.y = t * 1.25 + pm.phase;
@@ -10415,7 +10427,8 @@ function updateEnvironmentAnimations(dt) {
   for (const tm of TRAP_MESHES) {
     tm.ring.rotation.z += dt * 0.5; tm.cross.rotation.z -= dt * 0.85;
     const pulseA = 0.5 + 0.5 * Math.sin(t * 3.4 + tm.phase);
-    const trapFade = 1 - 0.9 * ub; // v253 : pièges des terrasses (sol spécial) transparents quand le joueur est sous l'arène
+    const trapFade = hideU1 ? (1 - ub) : (1 - 0.9 * ub); // v253/v265 : pièges du dessus totalement invisibles quand le joueur est sous les terrasses
+    tm.group.visible = trapFade > 0.01;
     tm.ring.material.opacity = (0.62 + 0.25 * pulseA) * trapFade;
     tm.core.material.opacity = (0.1 + 0.08 * pulseA) * trapFade;
     tm.cross.material.opacity = 0.8 * trapFade;
@@ -10469,32 +10482,37 @@ function updateEnvironmentAnimations(dt) {
   }
   underState.decorFaded = decorHiddenN;
   // v256 : effacement par OCCLUSION caméra→joueur de tous les décors enregistrés (matériaux propres à chaque décor).
-  let occFadedN = 0;
+  let occFadedN = 0, occHiddenN = 0;
   for (const oc of decorOccluders) {
-    let hide = false;
-    if (state === 'playing' && player) {
-      if (oc.tier === 2 ? hideU2 : oc.tier === 1 ? hideU1 : false) hide = true;
-      else if (occPlay && decorOccludesPlayer(oc)) hide = true;
-    }
-    oc.hide = hide;
+    let occ = false; const above = state === 'playing' && player && (oc.tier === 2 ? hideU2 : oc.tier === 1 ? hideU1 : false);
+    if (state === 'playing' && player && !above && occPlay && decorOccludesPlayer(oc)) occ = true;
+    const hide = above || occ;
+    oc.hide = hide; oc.above = !!above;
     oc.fade += ((hide ? 1 : 0) - oc.fade) * kf;
     const f = oc.fade;
     if (f > 0.004) {
       if (!oc.faded) { oc.faded = true; for (const ms of oc.mats) { ms.m.transparent = true; ms.m.depthWrite = false; if (ms.baseAlphaTest) ms.m.alphaTest = 0; ms.m.needsUpdate = true; } }
-      for (const ms of oc.mats) { const to = Math.min(ms.base, DECOR_FADE_OPACITY); ms.m.opacity = ms.base + (to - ms.base) * f; }
+      for (const ms of oc.mats) { const to = Math.min(ms.base, above ? 0 : DECOR_FADE_OPACITY); ms.m.opacity = ms.base + (to - ms.base) * f; }
     } else if (oc.faded) {
       oc.faded = false;
       for (const ms of oc.mats) { ms.m.transparent = ms.baseTransparent; ms.m.depthWrite = ms.baseDepthWrite; ms.m.alphaTest = ms.baseAlphaTest; ms.m.opacity = ms.base; ms.m.needsUpdate = true; }
     }
+    // v265 : décor d'un étage du dessus : totalement invisible (opacité 0 puis groupe masqué).
+    if (oc.root) { const vis = !(above && f > 0.97); if (oc.root.visible !== vis) oc.root.visible = vis; }
     if (f > 0.5) occFadedN++;
+    if (above && f > 0.97) occHiddenN++;
   }
-  underState.occFaded = occFadedN; underState.occTotal = decorOccluders.length;
+  underState.occFaded = occFadedN; underState.occHidden = occHiddenN; underState.occTotal = decorOccluders.length;
 }
 
 function updateActorVisuals(dt) {
   const t = gameTime;
+  const belowAlt = state === 'playing' && player ? player.alt : -1; // v265 : aucun personnage visible sur un étage caché (au-dessus du joueur)
   for (const e of combatants) {
     if (!e.alive || !e.mesh) continue;
+    const visAct = belowAlt < 0 || e.alt <= belowAlt;
+    if (e.mesh.visible !== visAct) e.mesh.visible = visAct;
+    if (e.blobShadow && e.blobShadow.visible !== visAct) e.blobShadow.visible = visAct;
     const v = e.visual;
     const moving = e.dashT > 0 || Math.abs(e.x - (e._px ?? e.x)) + Math.abs(e.z - (e._pz ?? e.z)) > 0.002;
     e._px = e.x; e._pz = e.z;
@@ -10503,7 +10521,7 @@ function updateActorVisuals(dt) {
     e.mesh.position.set(e.x, e.y + e.fallDrop + (e.dashT > 0 ? 0.12 : 0) + (e.hopY || 0) + (e.ai ? (e.airY || 0) : 0), e.z);
     // Ombre au sol sous chaque personnage : reste sur le sol de l'étage, rétrécit quand le personnage saute/dash.
     if (e.blobShadow) {
-      const bs = e.blobShadow; bs.visible = true;
+      const bs = e.blobShadow; bs.visible = visAct;
       const airH = Math.max(0, (e.airY || 0)) + (e.dashT > 0 ? 0.5 : 0);
       bs.position.set(e.x, (e.y != null ? e.y : LEVEL_Y[e.alt]) + 0.085, e.z);
       const sc = clamp(1 - airH * 0.14, 0.55, 1) * (e.isPlayer ? 1.16 : 0.98);
@@ -11431,7 +11449,7 @@ function bindEvents() {
         if (screen.orientation && screen.orientation.lock) { const pr2 = screen.orientation.lock('landscape'); if (pr2 && pr2.catch) pr2.catch(() => {}); }
       } catch { /* verrouillage d'orientation refusé : le jeu continue */ }
     }
-    startGame();
+    openPanel('levels'); // v265 : JOUER ouvre le menu de choix du niveau ; le clic sur un niveau lance la partie.
   });
   dom.btnPause.addEventListener('click', () => togglePause());
   if (dom.slotElem1) dom.slotElem1.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); cycleElement(0); });
@@ -11466,7 +11484,7 @@ function bindEvents() {
   if (dom.btnLevels) dom.btnLevels.addEventListener('click', () => { if (state === 'menu') openPanel('levels'); });
   if (dom.btnLevelsClose) dom.btnLevelsClose.addEventListener('click', closePanel);
   const levelChip = $('menu-level-chip'); if (levelChip) levelChip.addEventListener('click', () => { if (state === 'menu') openPanel('levels'); });
-  // v259 : mode développeur (code 1345) + bouton de désactivation (progression réelle conservée)
+  // v259 : mode développeur (code 12345) + bouton de désactivation (progression réelle conservée)
   if (dom.btnDev) dom.btnDev.addEventListener('click', () => {
     if (!dom.devCodeBox) return;
     dom.devCodeBox.classList.toggle('hidden');
@@ -11733,7 +11751,19 @@ window.__runefall = {
   get playerState() { return player ? { level: player.level, xp: +player.xp.toFixed(2), loadout: player.loadout.slice(), comboKey: comboKeyResolved(player.loadout), comboName: comboOf(player).name, pendingElemChoices, pendingLevelUps, alt: player.alt, x: +player.x.toFixed(2), z: +player.z.toFixed(2), hp: +player.hp.toFixed(1), maxHp: player.maxHp, alive: player.alive, ultUnlocked: !!player.ultUnlocked, pw: { ...player.pw } } : null; },
   get lastHit() { return lastHitInfo ? { ...lastHitInfo } : null; },
   get botLevels() { return bots.map((b) => ({ name: b.name, level: b.level, base: b.baseLevel, alt: b.alt, comboKey: b.comboKey, loadout: b.loadout ? b.loadout.slice() : [] })); },
-  get roofFade() { return roofFadeMats.map((rm) => ({ tier: rm.tier, opacity: +rm.m.opacity.toFixed(2), transparent: !!rm.m.transparent, depthWrite: !!rm.m.depthWrite, base: rm.base })); },
+  get roofFade() { return roofFadeMats.map((rm) => ({ tier: rm.tier, opacity: +rm.m.opacity.toFixed(2), transparent: !!rm.m.transparent, depthWrite: !!rm.m.depthWrite, base: rm.base, visible: rm.nodes ? rm.nodes.some((n) => n.visible) : null })); },
+  // v265 (tests) : état des étages du dessus quand le joueur est en dessous (tout doit être à opacité 0 et masqué).
+  get layerInfo() {
+    const alt = state === 'playing' && player ? player.alt : null;
+    const aboveTier = (tier) => alt != null && (tier === 2 ? alt <= 1 : tier === 1 ? alt === 0 : false);
+    const roof = roofFadeMats.map((rm) => ({ tier: rm.tier, hide: aboveTier(rm.tier), opacity: +rm.m.opacity.toFixed(3), visible: rm.nodes ? rm.nodes.some((n) => n.visible) : null }));
+    const up = upperFadeMats.map((um) => ({ tier: um.tier, hide: aboveTier(um.tier), opacity: +um.m.opacity.toFixed(3), visible: um.nodes ? um.nodes.some((n) => n.visible) : null }));
+    const pick = (arr) => { const a = arr.filter((x) => x.hide); return { total: a.length, maxOpacity: a.length ? Math.max(...a.map((x) => x.opacity)) : 0, stillVisible: a.filter((x) => x.visible !== false && x.opacity > 0.001).length }; };
+    const occ = [1, 2].map((tier) => { const b = alt == null ? [] : decorOccluders.filter((oc) => oc.tier === tier && oc.above); return { tier, above: b.length, hidden: b.filter((oc) => oc.fade > 0.97 && oc.mats.every((ms) => ms.m.opacity < 0.01) && (!oc.root || oc.root.visible === false)).length, maxOpacity: b.length ? +Math.max(...b.map((oc) => oc.mats.reduce((m, ms) => Math.max(m, ms.m.opacity), 0))).toFixed(3) : 0 }; });
+    const botsAbove = alt == null ? { total: 0, visible: 0 } : { total: bots.filter((b) => b.alive && b.alt > alt).length, visible: bots.filter((b) => b.alive && b.alt > alt && b.mesh && b.mesh.visible).length };
+    const crystalsAboveInstances = alt == null ? 0 : [1, 2].filter((a) => a > alt).reduce((s, a) => s + pickupInstances[a].count + haloInstances[a].count + ringInstances[a].count, 0);
+    return { state, playerAlt: alt, roof: pick(roof), upper: pick(up), occ, botsAbove, crystalsAboveInstances, crystalCounts: [0, 1, 2].map((a) => pickupInstances[a].count), trapsVisible: TRAP_MESHES.filter((tm) => tm.group && tm.group.visible).length };
+  },
   pickElement(elem) {
     if (state !== 'playing' || !currentOffer.length) return { ok: false, reason: 'no-offer' };
     const idx = currentOffer.findIndex((c) => c.cat === 'elem' && c.key === elem);
