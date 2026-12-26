@@ -31,7 +31,7 @@ README.md             ce fichier
 
 ## v267 — nettoyage et simplification
 
-- **Dossier nettoyé** : 2 806 fichiers / 1,9 Go → **360 fichiers / 111 Mo**. Supprimés : anciennes sauvegardes et zips (`sauvegarde-*`, `backups/`, `runefall-arena-3d-v*.zip`), captures et références, tests et rapports, archives, 276 images sources inutilisées (`assets/v258/skins`, `decor`, `maps`, `planches`, `zombies`), 40 images jamais chargées (10 décors Nexus, 18 décors Drive, 7 icônes UI, 5 vues zombies), 13 feuilles CSS.
+- **Dossier nettoyé** : 2 806 fichiers / 1,9 Go → **359 fichiers / 111 Mo**. Supprimés : anciennes sauvegardes et zips (`sauvegarde-*`, `backups/`, `runefall-arena-3d-v*.zip`), captures et références, tests et rapports, archives, 276 images sources inutilisées (`assets/v258/skins`, `decor`, `maps`, `planches`, `zombies`), 40 images jamais chargées (10 décors Nexus, 18 décors Drive, 7 icônes UI, 5 vues zombies), 13 feuilles CSS.
 - **CSS simplifié** : les 14 feuilles (`style.css`, `style-vue.css`, `style-v250.css` … `style-v265.css`) sont fusionnées en **une seule `style.css`** dans l'ordre de cascade d'origine. Vérifié : 0 différence de style calculé sur 7 écrans (menu, paramètres, niveaux, boutique, collection, missions, récompenses).
 - **JavaScript simplifié** : `script.js` passe de 12 326 à **11 344 lignes** (-982 lignes, -97 Ko).
   - suppression du crochet de test interne `window.__runefall` (360 lignes, sans effet sur le jeu) ;
