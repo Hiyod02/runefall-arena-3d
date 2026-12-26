@@ -1,6 +1,14 @@
-# Runefall Arena 3D — v262 (build de test ; version officielle inchangée : v256)
+# Runefall Arena 3D — v263 (build de test ; version officielle inchangée : v256)
 
-Battle royale magique en HTML5 / Three.js (PC et téléphone). **v262 = build de test sur la page itch.io protégée par mot de passe (`262-r1`, build `#2883874`) ; rien en public ; la version officielle reste la v256.** `index.html` pointe `style-v260.css?v=262&r=1`, `style-v262.css?v=262&r=1` et `script.js?v=262&r=1`. Détails complets : [RAPPORT-v262.md](RAPPORT-v262.md) ; preuves : `tests/v262/` (8 captures 844×390 + `verifs-v262.json`). Dépôt public : https://github.com/Hiyod02/runefall-arena-3d . Les sections v261 et antérieures ci-dessous restent valables (v261 = build de test précédent).
+Battle royale magique en HTML5 / Three.js (PC et téléphone). **v263 = build de test sur la page itch.io protégée par mot de passe (`263-r1`, build `#2893066`) ; rien en public ; la version officielle reste la v256.** `index.html` pointe `style-v260.css?v=262&r=1`, `style-v262.css?v=262&r=1` et `script.js?v=263&r=1`. Dépôt public : https://github.com/Hiyod02/runefall-arena-3d . Les sections v262 et antérieures ci-dessous restent valables.
+
+## v263 (build de test)
+
+- **Surcharge au niveau 10** : en atteignant le niveau 10, le joueur débloque la Surcharge élémentaire (même effet que la carte : `applyPowerCard('surcharge')`, toast et éclat doré) ; le bonus de niveau 10 reste proposé normalement. Rien ne change avant le niveau 10.
+- **Étiquette de build** : `GAME_BUILD = 'v263'`, `OFFICIAL_VERSION = 'v256'`.
+- **Harnais `tests/sim.js`** : simplifié (option `surcharge` = déblocage gratuit à un niveau, option `surchargeCard` = carte à la place d'un bonus, sorties dégâts) ; `levelTimes` va jusqu'au niveau 12.
+- **Aucune autre valeur de jeu modifiée** (raretés, probabilités, 25 héros, 15 niveaux, monnaie unique, personnage d'accueil fixe, version officielle v256).
+- **Preuves** : `tests/v263/` (captures 844×390 `01-deblocage-surcharge-niveau10.png`, `02-surcharge-active.png`, `verifs-v263.json`, simulation 600 parties `simulation-niveau10-v263.json`). Contrôlé en jeu : niveau 9 = bouton verrouillé « Bonus » et message « Surcharge : débloquée en atteignant le niveau 10. » ; niveau 10 = toast « Surcharge élémentaire débloquée : touche E ou bouton Surcharge ! » et bouton « Prêt · E » ; appui = « 3 tirs » et toast de lancement.
 
 ## v262 (build de test)
 

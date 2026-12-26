@@ -303,7 +303,7 @@ const POWER_DEFS = {
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
 /* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
-const GAME_BUILD = 'v262';
+const GAME_BUILD = 'v263';
 const OFFICIAL_VERSION = 'v256';
 
 const TIERS = {
@@ -4114,6 +4114,8 @@ function gainXp(e, amount, source = null, opts = {}) {
       pendingLevelUps += ups;
       // Progression exacte : choix d'élément aux niveaux 1, 4 et 7 uniquement ; petits bonus aux autres niveaux.
       for (let lv = oldLevel + 1; lv <= e.level; lv++) if (lv === 1 || lv === 4 || lv === 7) pendingElemChoices++;
+      // v263 : la Surcharge élémentaire se débloque en atteignant le niveau 10 (même effet que la carte ; le bonus de niveau reste dû).
+      if (e.level >= 10 && !e.ultUnlocked && applyPowerCard(e, 'surcharge')) { updateHud(true); showToast('Surcharge élémentaire débloquée : touche E ou bouton Surcharge !', 'gold'); flashScreen('gold'); }
       sfx('levelup');
       recalcMaxHp(e, 0.12);
       // Cartes de niveau sans pause : le combat continue (state reste 'playing' et les entrées ne sont pas vidées).
@@ -4257,7 +4259,7 @@ function applyPowerCard(p, key) {
   else if (key === 'regen') p.b.regen += rank === 1 ? 0.9 : 0.7;
   else if (key === 'vitesse') { p.b.speedPct = Math.min(SPEED_CAP, p.b.speedPct + (rank === 1 ? 0.10 : 0.08)); p.b.dashSpeedPct += 0.10; }
   else if (key === 'secondWind') p.secondWind = true;
-  else if (key === 'surcharge') { p.ultUnlocked = true; p.powerCd = 0; }
+  else if (key === 'surcharge') { p.ultUnlocked = true; p.powerCd = 0; p.powerCharges = 0; p.powerT = 0; }
   p.dashCdMax = getDashMax(p);
   return true;
 }
@@ -7083,7 +7085,7 @@ function etherExplode(owner, x, z, alt, radius, dmg, push) {
 function tryUsePower() {
   const p = player;
   if (state !== 'playing' || !p || !p.alive) return false;
-  if (!p.ultUnlocked) { showToast('Surcharge : débloquée par une carte de pouvoir majeur (vers le niveau 5).', 'info'); return false; }
+  if (!p.ultUnlocked) { showToast('Surcharge : débloquée en atteignant le niveau 10.', 'info'); return false; }
   if (p.powerCd > 0.05) return false;
   if (p.freeze > 0) return false;
   p.powerCd = POWER_CD; p.powerCharges = 3; p.powerT = 5;
