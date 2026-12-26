@@ -1,6 +1,18 @@
-# Runefall Arena 3D — v263 (build de test ; version officielle inchangée : v256)
+# Runefall Arena 3D — v264 (build de test ; version officielle inchangée : v256)
 
-Battle royale magique en HTML5 / Three.js (PC et téléphone). **v263 = build de test sur la page itch.io protégée par mot de passe (`263-r1`, build `#2893066`) ; rien en public ; la version officielle reste la v256.** `index.html` pointe `style-v260.css?v=262&r=1`, `style-v262.css?v=262&r=1` et `script.js?v=263&r=1`. Dépôt public : https://github.com/Hiyod02/runefall-arena-3d . Les sections v262 et antérieures ci-dessous restent valables.
+Battle royale magique en HTML5 / Three.js (PC et téléphone). **v264 = build de test sur la page itch.io protégée par mot de passe (`264-r1`, build `#2900927`) ; rien en public ; la version officielle reste la v256.** `index.html` pointe `style-v260.css?v=262&r=1`, `style-v262.css?v=262&r=1`, `style-v264.css?v=264&r=1` et `script.js?v=264&r=1`. Dépôt public : https://github.com/Hiyod02/runefall-arena-3d . Les sections v263 et antérieures ci-dessous restent valables.
+
+## v264 (build de test)
+
+- **Couches au-dessus de l'arène : toutes transparentes.** Toutes les couches affichées par-dessus la scène 3D pendant une partie ont un fond translucide (alpha ≤ 0,68) + flou ; l'arène reste visible à travers :
+  - **HUD** : panneaux Vivants/Temps/Niv./XP et PV (0,50), boutons pause et plein écran (0,50), nom du niveau (0,52), objectif, marqueurs et indicateurs de bord (0,55), barres (0,50) ;
+  - **messages** : toasts (0,58), toast de zone (0,58), alertes brume et pulse (0,58) ;
+  - **boutons** : Surcharge en verre 0,56/0,52 (actif 0,62), badge E (0,50), ATTAQUE et DASH translucides (0,62), boutons de pouvoir (0,62), joystick (0,66) ;
+  - **didacticiel** : boîte (0,58), bouton Passer (0,50), bouton J'ai compris (0,72) ;
+  - **cartes de niveau** (bonus et éléments) : cartes 0,60–0,64, panneau 0,50–0,58 ; **pause** : voile 0,60, panneau 0,66 ; **écran de fin** : voile 0,50, panneau 0,66–0,68.
+- **Vérifié en jeu (844×390)** : fond effectif mesuré de chaque élément visible au-dessus de la toile 3D (opacité cumulée × alpha du fond) : jeu 0,62 max, didacticiel 0,62, cartes de niveau 0,64, pause 0,62, fin de partie 0,62, tactile forcé (joystick + 2 boutons de pouvoir) 0,66 — **0 élément opaque (≥ 0,80)**. Surcharge au niveau 10 toujours fonctionnelle : bouton « Prêt · E », toast, « 3 tirs » à l'appui.
+- **Étiquette de build** : `GAME_BUILD = 'v264'`, `OFFICIAL_VERSION = 'v256'`. **Style** : `style-v264.css` (surcharges uniquement, chargée après `style-v262.css`). **Aucune valeur de jeu modifiée** (raretés, probabilités, 25 héros, 15 niveaux, monnaie unique, personnage d'accueil fixe). Les écrans de menu (accueil, boutique, collection, grimoire, réglages) gardent leur propre fond.
+- **Preuves** : `tests/v264/` (captures 844×390 `01-deblocage-surcharge-v264.png`, `01-hud-transparent-niveau10.png`, `02-cartes-niveau-transparentes.png`, `03-pause-transparente.png`, `04-resultat-transparent.png`, `verifs-v264.json`) ; itch.io `264-r1`, build `#2900927`.
 
 ## v263 (build de test)
 

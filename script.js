@@ -303,7 +303,7 @@ const POWER_DEFS = {
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
 /* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
-const GAME_BUILD = 'v263';
+const GAME_BUILD = 'v264';
 const OFFICIAL_VERSION = 'v256';
 
 const TIERS = {

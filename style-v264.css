@@ -1,0 +1,125 @@
+/* =====================================================================
+   RUNEFALL ARENA 3D — v264
+   COUCHES AU-DESSUS DE L'ARÈNE : TOUTES TRANSPARENTES
+   Toutes les couches affichées par-dessus la scène 3D en partie (HUD,
+   pastilles, toasts, alertes, marqueurs, boutons ATTAQUE / DASH /
+   Surcharge / pouvoirs, joystick, cartes de niveau, pause, écran de fin)
+   ont un fond translucide (alpha <= 0,68) + flou : l'arène reste visible
+   à travers. Aucune valeur de jeu modifiée.
+   Chargée après style-v262.css (surcharges uniquement).
+   ===================================================================== */
+
+/* =====================================================================
+   1. HUD : panneaux, boutons d'icônes, nom du niveau, objectif, barres
+   ===================================================================== */
+#hud .glass { background: linear-gradient(160deg, rgba(11, 31, 45, 0.56), rgba(5, 16, 26, 0.52)); }
+#hud .hud-top.hud-mini,
+#hud .hud-vitals-mini { background: rgba(4, 16, 26, 0.5); }
+#hud #hud-topleft .icon-btn { background: rgba(6, 22, 34, 0.5); }
+#hud #hud-topleft .map-name-hud { background: rgba(4, 14, 24, 0.52); }
+#hud .bar { background: rgba(2, 10, 16, 0.5); }
+#tuto-box.glass { background: linear-gradient(160deg, rgba(11, 31, 45, 0.58), rgba(5, 16, 26, 0.54)); }
+#hud .tuto-skip { background: rgba(14, 38, 52, 0.5); }
+#hud .tuto-next { background: linear-gradient(180deg, rgba(255, 214, 125, 0.72), rgba(240, 169, 62, 0.68)); }
+
+/* =====================================================================
+   2. Pastilles, toasts, alertes, marqueurs
+   ===================================================================== */
+#objective-marker#objective-marker { background: rgba(5, 17, 27, 0.55) !important; }
+#objective-marker#objective-marker.danger { background: rgba(48, 12, 20, 0.55) !important; }
+#hud .hud-marker,
+#hud .edge-ind { background: rgba(5, 17, 27, 0.55) !important; }
+#hud .hud-marker.danger,
+#hud .hud-marker.safe-marker.danger,
+#hud .edge-ind.danger { background: rgba(48, 12, 20, 0.55) !important; }
+#toasts#toasts#toasts .toast { background: rgba(6, 20, 32, 0.58) !important; }
+#zone-toast#zone-toast { background: rgba(6, 20, 32, 0.58) !important; }
+#mist-alert#mist-alert span { background: rgba(28, 14, 52, 0.58) !important; }
+#mist-alert#mist-alert.danger span { background: rgba(48, 12, 20, 0.58) !important; }
+#pulse-alert#pulse-alert span { background: rgba(42, 19, 8, 0.58) !important; }
+
+/* =====================================================================
+   3. Bouton Surcharge : verre translucide dans tous ses états
+   ===================================================================== */
+#hud #btn-power.glass {
+  background: linear-gradient(160deg, rgba(11, 31, 45, 0.56), rgba(5, 16, 26, 0.52));
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+#hud #btn-power.active {
+  background: linear-gradient(160deg, rgba(72, 44, 14, 0.62), rgba(24, 16, 8, 0.56));
+}
+#hud #btn-power kbd { background: rgba(4, 13, 21, 0.5); }
+#hud #btn-power #power-glyph::after {
+  background: conic-gradient(from 0deg, transparent 0deg var(--col, 0deg), rgba(74, 82, 94, 0.55) var(--col, 0deg) 360deg);
+}
+
+/* =====================================================================
+   4. Boutons ATTAQUE / DASH / pouvoirs et joystick : disques translucides
+   ===================================================================== */
+body #hud #touch-actions#touch-actions #btn-fire {
+  background: radial-gradient(circle at 36% 24%, rgba(255, 248, 228, 0.62), rgba(246, 177, 79, 0.56) 56%, rgba(42, 21, 8, 0.62) 128%) !important;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+body #hud #touch-actions#touch-actions #btn-dash {
+  background: radial-gradient(circle at 36% 26%, rgba(216, 251, 255, 0.62), rgba(93, 189, 205, 0.56) 55%, rgba(25, 90, 112, 0.62) 100%) !important;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+body #hud #touch-actions#touch-actions .cpower-btn {
+  background: radial-gradient(circle at 36% 24%, rgba(255, 246, 220, 0.62), color-mix(in srgb, var(--pc, #ffd166) 58%, transparent) 58%, rgba(36, 21, 10, 0.62) 125%) !important;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+body #hud #touch-actions#touch-actions #btn-fire::after,
+body #hud #touch-actions#touch-actions .cpower-btn::after {
+  background: conic-gradient(from 0deg, transparent 0deg var(--col, 0deg), rgba(74, 82, 94, 0.55) var(--col, 0deg) 360deg);
+}
+#hud #touch-actions #touch-dash-cd { background: conic-gradient(rgba(3, 12, 20, 0.5) var(--cd, 0deg), transparent var(--cd, 0deg)); }
+.cpower-btn .cpower-key { background: rgba(4, 13, 21, 0.5); }
+#hud .joystick-knob {
+  background: radial-gradient(circle at 36% 28%, rgba(200, 247, 251, 0.66), rgba(82, 182, 198, 0.6) 42%, rgba(29, 93, 114, 0.66) 100%);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+
+/* =====================================================================
+   5. Cartes de niveau (le combat continue) : verre translucide
+   ===================================================================== */
+#level-cards#level-cards {
+  background: linear-gradient(180deg, rgba(5, 17, 28, 0.5), rgba(4, 13, 22, 0.58));
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+#level-cards#level-cards .talent-card {
+  background: radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--rc) 24%, transparent), transparent 60%), linear-gradient(165deg, rgba(13, 34, 48, 0.6), rgba(5, 15, 24, 0.64));
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+#level-cards#level-cards .talent-card.rarity-legendary {
+  background: radial-gradient(ellipse at 20% 0%, rgba(255, 159, 63, 0.26), transparent 62%), linear-gradient(165deg, rgba(45, 28, 14, 0.6), rgba(12, 12, 20, 0.64));
+}
+#level-cards#level-cards .talent-card .tc-key { background: rgba(4, 13, 21, 0.5); }
+#level-cards#level-cards .talent-card.v250-bonus-card {
+  background: linear-gradient(165deg, rgba(14, 38, 54, 0.6), rgba(5, 16, 26, 0.64)) !important;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+#level-cards#level-cards .talent-card.v250-elem-card {
+  background: radial-gradient(circle at 50% 34%, rgba(58, 92, 116, 0.58), rgba(5, 17, 28, 0.64) 72%) !important;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+#level-cards .v250-bonus-ico img { background: transparent !important; }
+
+/* =====================================================================
+   6. Pause et écran de fin : voile et panneaux translucides
+   ===================================================================== */
+#pause.pause-overlay {
+  background: radial-gradient(ellipse at 50% 40%, rgba(8, 28, 42, 0.5), rgba(2, 8, 14, 0.6));
+  backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+}
+#pause .tree-panel {
+  background: radial-gradient(ellipse at 18% 0%, rgba(111, 227, 161, 0.1), transparent 55%), linear-gradient(160deg, rgba(14, 37, 52, 0.64), rgba(5, 15, 25, 0.66));
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+#result.compact-overlay { background: rgba(3, 10, 18, 0.5); }
+#result .result-modal {
+  background: radial-gradient(ellipse at 50% 0%, rgba(111, 227, 161, 0.12), transparent 55%), linear-gradient(160deg, rgba(14, 37, 52, 0.66), rgba(5, 15, 25, 0.68));
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+#result .result-modal.defeat {
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 100, 125, 0.12), transparent 55%), linear-gradient(160deg, rgba(24, 25, 40, 0.66), rgba(8, 12, 22, 0.68));
+}
