@@ -303,7 +303,7 @@ const POWER_DEFS = {
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
 /* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
-const GAME_BUILD = 'v265';
+const GAME_BUILD = 'v266';
 const OFFICIAL_VERSION = 'v256';
 
 const TIERS = {
@@ -1722,6 +1722,7 @@ const roofFadeMats = [];
 const UNDER_LIGHTS = [];
 let underLight = null;
 const underState = { blend: 0, roofOpacity: 0, lightScale: 1, active: false, upperOpacity: 1, upperFaded: 0, chestFade: 0 };
+const tuftMeshes = []; // v266 : herbes par étage (0, 1, 2), masquées avec leur sol quand le joueur est en dessous.
 const pickupsGroup = new THREE.Group();
 const actorsGroup = new THREE.Group();
 const projectilesGroup = new THREE.Group();
@@ -2017,7 +2018,7 @@ function buildIslandTiers() {
 
   /* ---- Niveau 1 : anneau r 25..42, dalle texturée terrain-terrasses à relief, falaises épaisses (1,38 m) ---- */
   const roof1Mat = new THREE.MeshStandardMaterial({ map: V251_TEX.terrasses, roughness: 0.93, metalness: 0.02 });
-  roofFadeMats.push({ m: roof1Mat, base: 1, tier: 1, basic: false, faded: false });
+  roofFadeMats.push({ m: roof1Mat, base: 1, tier: 1, baseTransparent: false, baseDepthWrite: true, faded: false });
   const ring1 = addMesh(roofGroup, makeReliefRingGeometry(25, 42, 6, 144, RELIEF_BASE_Y[1], 1, RELIEF_TILE[1]), roof1Mat, 0, 0, 0);
   ring1.castShadow = false; ring1.receiveShadow = true;
   // v257 : bords de plateforme (falaises de rive) et plafonds effaçables par occlusion, matériaux clonés par objet.
@@ -2026,11 +2027,11 @@ function buildIslandTiers() {
   registerDecorOccluderObject(rimCliff1o, { kind: 'bord-plateforme', name: 'bord:terrasses-ext', tier: 1 });
   registerDecorOccluderObject(rimCliff1i, { kind: 'bord-plateforme', name: 'bord:terrasses-int', tier: 1 });
   const under1Mat = new THREE.MeshLambertMaterial({ map: falaise, color: 0xaaa2e8, side: THREE.DoubleSide });
-  roofFadeMats.push({ m: under1Mat, base: 1, tier: 1, basic: false, faded: false, under: true });
+  roofFadeMats.push({ m: under1Mat, base: 1, tier: 1, baseTransparent: false, baseDepthWrite: true, faded: false, under: true });
   const under1 = addMesh(roofGroup, makeReliefRingGeometry(25.02, 42, 3, 96, 6.88, 1, 18, 0), under1Mat, 0, 0, 0); under1.castShadow = false; under1.receiveShadow = false;
   // Liseré lumineux à plat sur le bord extérieur.
   const rim1Mat = basic(0xa88fe8, { transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
-  roofFadeMats.push({ m: rim1Mat, base: 0.55, tier: 1, basic: true });
+  roofFadeMats.push({ m: rim1Mat, base: 0.55, tier: 1, baseTransparent: true, baseDepthWrite: false });
   const rim1 = addMesh(roofGroup, new THREE.RingGeometry(41.25, 41.75, 72, 1), rim1Mat, 0, RELIEF_BASE_Y[1] + 0.095, 0); rim1.rotation.x = -Math.PI / 2; rim1.castShadow = false; rim1.receiveShadow = false;
   // Garde-corps du bord intérieur.
   const railM = mat(0x8b7bd0);
@@ -2044,16 +2045,16 @@ function buildIslandTiers() {
 
   /* ---- Niveau 2 : sommet r 25, dalle terrain-sommet à relief, falaise épaisse (1,55 m) ---- */
   const roof2Mat = new THREE.MeshStandardMaterial({ map: V251_TEX.sommet, roughness: 0.9, metalness: 0.04 });
-  roofFadeMats.push({ m: roof2Mat, base: 1, tier: 2, basic: false, faded: false });
+  roofFadeMats.push({ m: roof2Mat, base: 1, tier: 2, baseTransparent: false, baseDepthWrite: true, faded: false });
   const top2 = addMesh(roofGroup, makeReliefRingGeometry(0.02, 25, 10, 144, RELIEF_BASE_Y[2], 2, RELIEF_TILE[2]), roof2Mat, 0, 0, 0);
   top2.castShadow = false; top2.receiveShadow = true;
   const rimCliff2 = addMesh(decorTmpGroup, texturedCliffGeometry(new THREE.CylinderGeometry(25.0, 25.2, 1.55, 96, 2, true), 8), cliffMat, 0, 14.765, 0); rimCliff2.castShadow = false;
   registerDecorOccluderObject(rimCliff2, { kind: 'bord-plateforme', name: 'bord:sommet', tier: 2 });
   const under2Mat = new THREE.MeshLambertMaterial({ map: falaise, color: 0xbba3d8, side: THREE.DoubleSide });
-  roofFadeMats.push({ m: under2Mat, base: 1, tier: 2, basic: false, faded: false, under: true });
+  roofFadeMats.push({ m: under2Mat, base: 1, tier: 2, baseTransparent: false, baseDepthWrite: true, faded: false, under: true });
   const under2 = addMesh(roofGroup, makeReliefRingGeometry(0.02, 25.02, 4, 72, 14.68, 2, 16, 0), under2Mat, 0, 0, 0); under2.castShadow = false; under2.receiveShadow = false;
   const rim2Mat = basic(0xffc66b, { transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
-  roofFadeMats.push({ m: rim2Mat, base: 0.6, tier: 2, basic: true });
+  roofFadeMats.push({ m: rim2Mat, base: 0.6, tier: 2, baseTransparent: true, baseDepthWrite: false });
   const rim2 = addMesh(roofGroup, new THREE.RingGeometry(24.3, 24.78, 64, 1), rim2Mat, 0, RELIEF_BASE_Y[2] + 0.085, 0); rim2.rotation.x = -Math.PI / 2; rim2.castShadow = false; rim2.receiveShadow = false;
 
   // Anneaux runiques lumineux au sol (au-dessus du relief)
@@ -2061,7 +2062,7 @@ function buildIslandTiers() {
   const runeMatU = basic(0x86f2ff, { transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
   const runeMat1 = basic(0xd6bdff, { transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide });
   const runeMat2 = basic(0xfff0c4, { transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
-  roofFadeMats.push({ m: runeMat1, base: 0.26, tier: 1, basic: true }, { m: runeMat2, base: 0.42, tier: 2, basic: true });
+  roofFadeMats.push({ m: runeMat1, base: 0.26, tier: 1, baseTransparent: true, baseDepthWrite: false }, { m: runeMat2, base: 0.42, tier: 2, baseTransparent: true, baseDepthWrite: false });
   const rr = (inner, outer, y, m, parent = staticEnvGroup) => { const r = addMesh(parent, new THREE.RingGeometry(inner, outer, 64, 1), m, 0, y, 0); r.rotation.x = -Math.PI / 2; r.castShadow = false; r.receiveShadow = false; return r; };
   rr(64.5, 64.75, 0.16, runeMat0); rr(58.5, 58.66, 0.16, runeMat0); rr(52.8, 52.96, 0.16, runeMat0);
   rr(37.2, 37.52, 0.14, runeMatU); rr(30.0, 30.2, 0.14, runeMatU);
@@ -2150,7 +2151,8 @@ function buildRampMesh(r) {
     }
   }
   // v256 : le tablier de la rampe (dallage de pierre, garde-corps, marches) est un décor effaçable par occlusion.
-  registerDecorOccluderGroup(g, { kind: 'ramp', name: 'ramp:' + r.id, tier: r.from >= 1 ? 2 : 0, castShadow: false });
+  // v266 : la rampe appartient à son étage de départ (r.from) : visible sur place, cachée seulement si le joueur est plus bas.
+  registerDecorOccluderGroup(g, { kind: 'ramp', name: 'ramp:' + r.id, tier: r.from, castShadow: false });
   // v256 : piliers de soutien et poteaux lumineux de la rampe : mêmes coordonnées monde, groupe d'effacement dédié.
   const extraG = new THREE.Group();
   // Piliers de soutien 3D sous la rampe (posés sur le sol de l'étage de départ).
@@ -2176,9 +2178,9 @@ function buildRampMesh(r) {
     const bx = px - r.hz * (r.w / 2 + 1.0), bz = pz + r.hx * (r.w / 2 + 1.0);
     const beam = addMesh(envGroup, new THREE.CylinderGeometry(0.2, 0.46, 19, 8, 1, true), basic(bCol, { transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), bx, py + 9.5, bz);
     beam.castShadow = false; beam.receiveShadow = false;
-    beaconMeshes.push({ mesh: beam, phase: bx * 0.7 + bz * 0.3, base: 0.09, amp: 0.05, speed: 2.0 });
+    beaconMeshes.push({ mesh: beam, phase: bx * 0.7 + bz * 0.3, base: 0.09, amp: 0.05, speed: 2.0, tier: r.from });
   }
-  if (extraG.children.length) registerDecorOccluderGroup(extraG, { kind: 'ramp-structure', name: 'ramp-structure:' + r.id, tier: r.from >= 1 ? 2 : 0, castShadow: false });
+  if (extraG.children.length) registerDecorOccluderGroup(extraG, { kind: 'ramp-structure', name: 'ramp-structure:' + r.id, tier: r.from, castShadow: false });
 }
 
 function buildPortalMesh(p) {
@@ -2298,7 +2300,7 @@ function buildChest() {
   // v254 : le coffre du sommet, son halo et ses faisceaux (blanc/jaune) sont fondus quand le joueur est sous l'arène
   // ou sous le sommet depuis les terrasses : sans cela, le faisceau et le coffre cachaient le joueur sous l'arène.
   registerUpperFadeRoot(chestGroup, 2, 0, new THREE.Box3(new THREE.Vector3(CHEST.x - 1.7, LEVEL_Y[2], CHEST.z - 1.7), new THREE.Vector3(CHEST.x + 1.7, LEVEL_Y[2] + 3.4, CHEST.z + 1.7)));
-  registerUpperFadeRoot(chestRingGroup, 2, 0);
+  registerUpperFadeRoot(chestRingGroup, 2);
 }
 
 function buildFog() {
@@ -2502,7 +2504,8 @@ function addDecorShadow(x, z, rx, rz, alt, baseY) {
   const y = baseY != null ? baseY + 0.06 : terrainSurfaceY(alt, x, z) + 0.06;
   m.position.set(x, y, z); m.scale.set(rx * 2, 1, rz * 2);
   m.castShadow = false; m.receiveShadow = false;
-  staticEnvGroup.add(m);
+  // v266 : l'ombre d'un décor d'étage (ou du coffre) disparaît avec lui quand le joueur est en dessous.
+  if (alt >= 1) addUpper(m, alt); else staticEnvGroup.add(m);
   return m;
 }
 function addDecorGlow(x, y, z, color, op, size, parent, tier) {
@@ -2739,23 +2742,26 @@ function buildEnvironment() {
   }
 
   // Touffes d'herbe et cristaux décoratifs (InstancedMesh, sans collision)
+  // v266 : une InstancedMesh par étage (85 / 33 / 12) pour masquer les herbes des étages du dessus avec leur sol.
   const drng = mulberry32(2027);
   const tuftGeo = new THREE.ConeGeometry(0.16, 0.62, 4);
-  const tufts = new THREE.InstancedMesh(tuftGeo, mat(0x57c08d), 130);
   const dummy = new THREE.Object3D();
   const tcol = new THREE.Color();
-  for (let i = 0; i < 130; i++) {
-    let x, z, alt = i < 85 ? 0 : i < 118 ? 1 : 2, r;
-    if (alt === 0) r = randSeeded(drng, 44.5, 70.5); else if (alt === 1) r = randSeeded(drng, 27, 40.5); else r = randSeeded(drng, 5, 23.5);
-    const a = drng() * TAU; x = Math.cos(a) * r; z = Math.sin(a) * r;
-    dummy.position.set(x, LEVEL_Y[alt] + 0.3, z);
-    dummy.rotation.set(0, drng() * TAU, (drng() - 0.5) * 0.3);
-    const s = 0.7 + drng() * 0.9; dummy.scale.set(s, s, s); dummy.updateMatrix();
-    tufts.setMatrixAt(i, dummy.matrix);
-    tcol.setHSL(lerp(0.38, 0.46, drng()), lerp(0.35, 0.62, drng()), lerp(0.42, 0.62, drng()));
-    tufts.setColorAt(i, tcol);
+  for (const [alt, n] of [[0, 85], [1, 33], [2, 12]]) {
+    const tufts = new THREE.InstancedMesh(tuftGeo, mat(0x57c08d), n);
+    for (let i = 0; i < n; i++) {
+      const r = alt === 0 ? randSeeded(drng, 44.5, 70.5) : alt === 1 ? randSeeded(drng, 27, 40.5) : randSeeded(drng, 5, 23.5);
+      const a = drng() * TAU; const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      dummy.position.set(x, LEVEL_Y[alt] + 0.3, z);
+      dummy.rotation.set(0, drng() * TAU, (drng() - 0.5) * 0.3);
+      const s = 0.7 + drng() * 0.9; dummy.scale.set(s, s, s); dummy.updateMatrix();
+      tufts.setMatrixAt(i, dummy.matrix);
+      tcol.setHSL(lerp(0.38, 0.46, drng()), lerp(0.35, 0.62, drng()), lerp(0.42, 0.62, drng()));
+      tufts.setColorAt(i, tcol);
+    }
+    tufts.castShadow = false; tufts.receiveShadow = false; envGroup.add(tufts);
+    tuftMeshes.push(tufts);
   }
-  tufts.castShadow = false; tufts.receiveShadow = false; envGroup.add(tufts);
   // Petits cristaux décoratifs
   const cGeo = new THREE.OctahedronGeometry(0.32, 0);
   for (let i = 0; i < 26; i++) {
@@ -3175,9 +3181,9 @@ const ringInstances = CRYSTAL_COLORS.map((c, alt) => {
 const _pkM = new THREE.Matrix4(), _pkQ = new THREE.Quaternion(), _pkE = new THREE.Euler(), _pkP = new THREE.Vector3(), _pkS = new THREE.Vector3();
 function syncPickupInstances() {
   const counts = [0, 0, 0];
-  const maxAlt = player ? player.alt : 2; // v265 : les cristaux des étages cachés (au-dessus du joueur) ne sont pas dessinés
   for (const p of pickups) {
-    const alt = p.alt; if (alt < 0 || alt > 2 || alt > maxAlt) continue;
+    // v266 : les cristaux des étages cachés (au-dessus du joueur) ne sont pas dessinés.
+    const alt = p.alt; if (alt < 0 || alt > 2 || altAbovePlayer(alt)) continue;
     const idx = counts[alt]; if (idx >= PICKUP_CAP) continue; counts[alt]++;
     const bob = Math.sin(p.phase) * 0.07;
     _pkE.set(0, p.rot || 0, 0); _pkQ.setFromEuler(_pkE);
@@ -3657,6 +3663,7 @@ function updateNebuleuseZombies(dt) {
   if (player.zombieActive) player.zombieT = (player.zombieT || 0) + dt;
   for (let i = zombieMinions.length - 1; i >= 0; i--) {
     const z = zombieMinions[i];
+    z.mesh.visible = !altAbovePlayer(z.alt); // v266 : zombie d'un étage caché masqué
     z.life -= dt; z.atk -= dt; z.spawnT += dt; z.hitT = Math.max(0, z.hitT - dt);
     if (z.life <= 0) { if (z.mesh.parent) z.mesh.parent.remove(z.mesh); if (z.mesh.material) z.mesh.material.dispose(); zombieMinions.splice(i, 1); continue; }
     let best = null, bd = 1e9;
@@ -6258,7 +6265,7 @@ function killEntity(target, source, opts = {}) {
     spawnRing(target.x, gy + 0.15, target.z, 0x8ff5ff, 0.5, 3.6, 0.65, { opacity: 0.8, additive: true });
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.4, 14, 14, 1, true), basic(0xffe2a1, { transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
     beam.position.set(target.x, gy + 7, target.z); fxGroup.add(beam);
-    beams.push({ mesh: beam, life: 1.1, maxLife: 1.1, core: beam, outer: null, tip: null });
+    beams.push({ mesh: beam, life: 1.1, maxLife: 1.1, core: beam, outer: null, tip: null, alt: target.alt });
     const burst = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe6b0, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
     burst.position.set(target.x, gy + 1.4, target.z); burst.scale.set(3, 3, 1); fxGroup.add(burst);
     effects.push({ mesh: burst, life: 0.85, dur: 0.85, fromR: 3, toR: 9, opacity: 0.95, rise: 0.6 });
@@ -7441,6 +7448,7 @@ function closestOnSegment2d(ax, az, bx, bz, cx, cz) {
 function updateProjectiles(dt) {
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const pr = projectiles[i];
+    if (pr.mesh) pr.mesh.visible = !altAbovePlayer(pr.alt); // v266 : projectile d'un étage caché masqué
     if (!pr.owner) { removeProjectileAt(i); continue; }
     if (pr.kind === 'bomb') {
       // Bombe incendiaire : arc visuel puis télégraphe 0,8 s au sol avant l'explosion.
@@ -7690,6 +7698,7 @@ function tickCloudDamage(c, dt) {
 function updateClouds(dt) {
   for (let i = clouds.length - 1; i >= 0; i--) {
     const c = clouds[i];
+    c.mesh.visible = !altAbovePlayer(c.alt); // v266 : brume d'un étage caché masquée
     c.timeLeft -= dt;
     const elapsed = c.maxTime - c.timeLeft;
     const fade = clamp(Math.min(elapsed * 4.5, c.timeLeft * 2.2 + 0.1), 0.05, 1);
@@ -7759,6 +7768,7 @@ function spawnMushroom(cloud) {
 function updateMushrooms(dt) {
   for (let i = mushrooms.length - 1; i >= 0; i--) {
     const m = mushrooms[i];
+    m.mesh.visible = !altAbovePlayer(m.alt); // v266 : champignon d'un étage caché masqué
     if (m.growT > 0) {
       m.growT = Math.max(0, m.growT - dt);
       const t = clamp(1 - m.growT / m.maxGrow, 0, 1);
@@ -7861,6 +7871,7 @@ function implodeOrb(i) {
 function updateOrbs(dt) {
   for (let i = orbs.length - 1; i >= 0; i--) {
     const o = orbs[i];
+    o.mesh.visible = !altAbovePlayer(o.alt); // v266 : orbe d'un étage caché masqué
     o.timeLeft -= dt;
     o.core.rotation.x += dt * 3.2; o.core.rotation.z += dt * 2.1; o.shell.rotation.y -= dt * 1.6; o.shell.rotation.x += dt * 0.9;
     o.ring.scale.setScalar(o.radius * (1 + 0.07 * Math.sin(gameTime * 7 + o.phase)));
@@ -7894,7 +7905,7 @@ function updateSatellites(dt) {
     const baseA = gameTime * 2.15 + e.id * 0.7;
     for (const s of meshes) {
       const g = s.group;
-      g.visible = e.alive;
+      g.visible = e.alive && !altAbovePlayer(e.alt); // v266 : satellites d'un personnage caché masqués
       if (!e.alive) continue;
       const a = baseA + (s.idx / count) * TAU;
       const x = e.x + Math.cos(a) * 2.35, z = e.z + Math.sin(a) * 2.35, y = e.y + 1.25 + Math.sin(gameTime * 3 + s.idx * 1.7) * 0.24;
@@ -7935,6 +7946,7 @@ function updateUltTimers(dt) {
 function updateBeams(dt) {
   for (let i = beams.length - 1; i >= 0; i--) {
     const b = beams[i];
+    b.mesh.visible = !altAbovePlayer(b.alt); // v266 : rayon d'un étage caché masqué
     b.life -= dt;
     const k = clamp(b.life / b.maxLife, 0, 1);
     if (b.core) b.core.material.opacity = (b.outer ? 0.95 : 0.62) * k;
@@ -7991,6 +8003,7 @@ function spawnTelegraph(x, z, alt, radius, dur, color, owner = null, onDone = nu
 function updateTelegraphs(dt) {
   for (let i = telegraphs.length - 1; i >= 0; i--) {
     const tg = telegraphs[i]; tg.t += dt;
+    tg.mesh.visible = !altAbovePlayer(tg.alt); // v266 : télégraphe d'un étage caché masqué
     const u = clamp(tg.t / tg.dur, 0, 1);
     tg.inner.scale.setScalar(tg.radius * (0.2 + 0.8 * u + 0.03 * Math.sin(gameTime * 16 + tg.phase)));
     tg.disc.material.opacity = 0.18 + 0.22 * u + 0.03 * Math.sin(gameTime * 18 + tg.phase);
@@ -8156,6 +8169,7 @@ function createTornado(owner, x, z, alt, ux, uz, radius, power, echo, opts = {})
 function updateZones(dt) {
   for (let i = zones.length - 1; i >= 0; i--) {
     const z = zones[i];
+    if (z.mesh && z.alt != null) z.mesh.visible = !altAbovePlayer(z.alt); // v266 : zone d'un étage caché masquée
     // v253 : traînée de trajectoire d'un sort (flèches animées du lanceur vers la cible).
     if (z.kind === 'lane') {
       z.t += dt; const u = clamp(z.t / z.dur, 0, 1), fade = Math.min(1, (1 - u) * 1.8);
@@ -8545,6 +8559,7 @@ function spawnFallingLance(owner, x, z, alt, dmgBase, radius, color, castId) {
 function updateFallingLances(dt) {
   for (let i = fallingLances.length - 1; i >= 0; i--) {
     const fl = fallingLances[i];
+    fl.mesh.visible = !altAbovePlayer(fl.alt); // v266 : lance d'un étage caché masquée
     fl.t += dt;
     const k = clamp(fl.t / fl.dur, 0, 1);
     fl.mesh.position.y = lerp(fl.y0, fl.gy + 0.4, k * k);
@@ -8594,7 +8609,7 @@ function fireVoidBeam(e, ux, uz) {
   g.add(core, outer, tip);
   g.position.set(e.x, e.y + 1.25, e.z); g.rotation.y = Math.atan2(ux, uz);
   fxGroup.add(g);
-  beams.push({ mesh: g, life: 0.32, maxLife: 0.32, core, outer, tip });
+  beams.push({ mesh: g, life: 0.32, maxLife: 0.32, core, outer, tip, alt: e.alt });
   if (e.isPlayer) { cameraShake = Math.min(1, cameraShake + 0.24); flashScreen('violet'); }
 }
 
@@ -9102,7 +9117,9 @@ function updateChest(dt) {
     }
   }
   const u = clamp(CHEST.prog / CHEST.holdT, 0, 1);
-  chestRingGroup.visible = true;
+  // v266 : le cercle du coffre est masqué quand le joueur est sous le sommet.
+  chestRingGroup.visible = !tierAbovePlayer(2);
+  if (!chestRingGroup.visible) return;
   chestCircleRing.material.color.setHex(CHEST.paused ? 0xff8a5a : 0xffd67d);
   chestCircleRing.material.opacity = 0.5 + 0.32 * Math.abs(Math.sin(gameTime * 3));
   chestFillDisc.material.opacity = 0.06 + 0.22 * u;
@@ -9235,8 +9252,8 @@ function updateShrines(dt) {
       if (s.cd <= 0) { s.cd = 0; if (!mapActive) { s.active = true; if (player && player.alive) showToast(`${s.name} réapparaît.`, 'good'); } }
     }
     if (v) {
-      v.group.visible = s.active;
-      if (s.active) {
+      v.group.visible = s.active && !tierAbovePlayer(s.alt); // v266 : autel d'un étage caché masqué
+      if (v.group.visible) {
         const t = gameTime * 2.1 + i * 1.7;
         v.gem.rotation.y += dt * 1.7; v.gem.position.y = 1.95 + Math.sin(t) * 0.14;
         v.ring.material.opacity = 0.62 + 0.18 * Math.sin(t * 1.3);
@@ -9313,7 +9330,7 @@ function updateObjectives(dt) {
   buildRelicSite();
   if (!RELIC.active) { RELIC.cooldown -= dt; if (RELIC.cooldown <= 0) { RELIC.active = true; if (relicGroup) relicGroup.visible = true; if (player && player.alive) showToast('La relique des terrasses est de retour.', 'good'); } }
   if (relicGroup) {
-    relicGroup.visible = RELIC.active;
+    relicGroup.visible = RELIC.active && !tierAbovePlayer(RELIC.alt); // v266 : relique des terrasses masquée depuis le dessous
     const gem = relicGroup.userData.gem; if (gem) { gem.rotation.y += dt * 1.8; gem.position.y = 1.65 + Math.sin(gameTime * 2.4) * 0.16; }
     if (relicBeam) relicBeam.material.opacity = 0.11 + 0.05 * Math.sin(gameTime * 2.6);
   }
@@ -9343,6 +9360,7 @@ function updateObjectives(dt) {
     if (player && player.alive) showToast(`Pluie de cristaux sur ${RAIN_ALT_NAMES[CRYSTAL_RAIN.alt]} ! Suivez le faisceau violet.`, 'gold');
   }
   if (CRYSTAL_RAIN.active) {
+    if (rainBeamGroup) rainBeamGroup.visible = !tierAbovePlayer(CRYSTAL_RAIN.alt); // v266 : faisceau masqué depuis le dessous
     CRYSTAL_RAIN.t += dt; CRYSTAL_RAIN.spawnT -= dt;
     if (rainBeam) { rainBeam.rotation.y += dt * 0.7; rainBeam.material.opacity = 0.11 + 0.06 * Math.sin(gameTime * 3.1); }
     if (rainBeamCore) rainBeamCore.material.opacity = 0.24 + 0.1 * Math.sin(gameTime * 4.3);
@@ -10345,17 +10363,34 @@ const camTarget = new THREE.Vector3();
 const MINI_PX = 328;
 let mapCtx = null;
 
+/* v266 : règle unique des étages du dessus. Tout élément (décor, personnage, effet) plus haut que le joueur est caché. */
+function altAbovePlayer(alt) { return state === 'playing' && !!player && alt > player.alt; }
+function tierAbovePlayer(tier) { return tier > 0 && altAbovePlayer(tier); }
+/* v266 : masquage commun à tous les matériaux d'étage (toits, sols, décors, coffre).
+   hideT = étage au-dessus du joueur ; hideOcc = occlusion du coffre. Opacité 0 puis maillages masqués. */
+function applyUpperFade(um, hideT, hideOcc, kf) {
+  const hide = hideT || hideOcc;
+  if (um.baseTransparent) {
+    const target = hideT ? 0 : hideOcc ? (um.fadeTo ?? um.base * 0.06) : um.base;
+    um.m.opacity += (target - um.m.opacity) * kf;
+  } else if (um.faded !== hide) {
+    um.faded = hide;
+    um.m.transparent = hide ? true : um.baseTransparent;
+    um.m.depthWrite = hide ? false : um.baseDepthWrite;
+    um.m.opacity = hide ? (hideT ? 0 : (um.fadeTo ?? 0.07)) : um.base;
+    um.m.needsUpdate = true;
+  }
+  const vis = !(hide && um.m.opacity < 0.01);
+  if (um.nodes) for (const n of um.nodes) if (n.visible !== vis) n.visible = vis;
+  return hide;
+}
+
 function updateEnvironmentAnimations(dt) {
   const t = gameTime;
-  // Toits en fondu : terrasses (niveau 1) quand le joueur est dans les jardins dessous ; sommet (niveau 2) quand il est en dessous.
-  // v259 : dès qu'on est en bas (altitude 0), les DEUX étages du dessus deviennent transparents ; à l'étage 1, seul le sommet.
-  let hideT1 = false, hideT2 = false;
-  if (state === 'playing' && player) {
-    hideT1 = player.alt === 0;
-    hideT2 = player.alt <= 1;
-  }
+  // v266 : un seul calcul par image. hideU1 = terrasses cachées (joueur en bas), hideU2 = sommet caché (joueur en bas ou aux terrasses).
+  const hideU1 = tierAbovePlayer(1), hideU2 = tierAbovePlayer(2);
   const kf = dt > 0 ? 1 - Math.exp(-dt * 9) : 1;
-  // v259 : sous les étages, on éclaircit le dessous et on rend les étages du dessus presque transparents.
+  // v259 : sous les étages, on éclaircit le dessous.
   const underNow = state === 'playing' && !!player && player.alt <= 1;
   underState.active = underNow;
   underState.blend += ((underNow ? 1 : 0) - underState.blend) * kf;
@@ -10363,52 +10398,27 @@ function updateEnvironmentAnimations(dt) {
   for (const ul of UNDER_LIGHTS) ul.pl.intensity = ul.base * (1 + 1.55 * ub);
   underState.lightScale = 1 + 1.02 * ub;
   if (underLight && player) { underLight.intensity = 88 * ub; underLight.position.set(player.x, player.y + 3.4, player.z); }
+  // Toits, falaises et runes des étages du dessus : opacité 0 puis maillages masqués.
   let roofOp = 1;
   for (const rm of roofFadeMats) {
-    const hide = rm.tier === 1 ? hideT1 : hideT2;
-    if (rm.basic) {
-      const target = hide ? 0 : rm.base;
-      rm.m.opacity += (target - rm.m.opacity) * kf;
-    } else {
-      // v265 : toit / falaise du dessus totalement invisibles quand on est en dessous (opacité 0 + maillages masqués).
-      if (rm.faded !== hide) { rm.faded = hide; rm.m.transparent = hide; rm.m.depthWrite = !hide; rm.m.opacity = hide ? 0 : 1; rm.m.needsUpdate = true; }
-    }
-    const vis = !(hide && rm.m.opacity < 0.01);
-    if (rm.nodes) for (const n of rm.nodes) if (n.visible !== vis) n.visible = vis;
+    applyUpperFade(rm, tierAbovePlayer(rm.tier), false, kf);
     if (rm.tier === 1 && !rm.under) roofOp = rm.m.opacity;
   }
   underState.roofOpacity = roofOp;
-  // v253 : décor et sols spéciaux des étages au-dessus transparents sous l'arène (tier 1) et sous le sommet (tier 2).
-  // v253 : fondu ciblé uniquement quand le joueur est SOUS l'étage concerné (pas de fondu global des terrasses).
-  let hideU1 = false, hideU2 = false;
-  if (state === 'playing' && player) {
-    hideU1 = player.alt === 0;   // en bas : l'étage 1 (terrasses / 1er étage) devient transparent
-    hideU2 = player.alt <= 1;    // en bas ou au 1er étage : l'étage 2 (sommet) devient transparent
-  }
+  // Sols, rampes, portails, décors et coffre des étages du dessus : mêmes règles.
   underState.chestFade += ((hideU2 ? 1 : 0) - underState.chestFade) * kf;
   underState.hideU1 = hideU1; underState.hideU2 = hideU2;
   let upperFadedN = 0, upperSum = 0, upperCnt = 0, upperHiddenN = 0;
   for (const um of upperFadeMats) {
-    const hideT = um.tier === 2 ? hideU2 : hideU1;
+    const hideT = tierAbovePlayer(um.tier);
     const hideOcc = !hideT && um.occBox ? segmentHitsWorldBox(um.occBox) : false;
-    const hide = hideT || hideOcc;
-    const low = um.fadeTo != null ? um.fadeTo : null;
-    if (um.baseTransparent) {
-      // v265 : sous l'étage, l'opacité tend vers 0 (totalement invisible) ; occlusion du coffre : fondu habituel.
-      const target = hideT ? 0 : hideOcc ? (low != null ? low : um.base * 0.06) : um.base;
-      um.m.opacity += (target - um.m.opacity) * kf;
-    } else {
-      const to = hideT ? 0 : (low != null ? low : 0.07);
-      if (um.faded !== hide) { um.faded = hide; um.m.transparent = hide ? true : um.baseTransparent; um.m.depthWrite = hide ? false : um.baseDepthWrite; um.m.opacity = hide ? to : um.base; um.m.needsUpdate = true; }
-      if (hide && hideOcc && !hideT) um.m.opacity += (to - um.m.opacity) * kf;
-    }
-    const vis = !(hide && um.m.opacity < 0.01);
-    if (um.nodes) for (const n of um.nodes) if (n.visible !== vis) n.visible = vis;
-    if (hide) { upperFadedN++; upperSum += um.m.opacity; upperCnt++; }
+    if (applyUpperFade(um, hideT, hideOcc, kf)) { upperFadedN++; upperSum += um.m.opacity; upperCnt++; }
     if (hideT) upperHiddenN++;
   }
   underState.upperFaded = upperFadedN; underState.upperHidden = upperHiddenN;
   underState.upperOpacity = upperCnt ? +(upperSum / upperCnt).toFixed(3) : 1;
+  // Herbes des étages du dessus masquées avec leur sol.
+  for (let a = 0; a < tuftMeshes.length; a++) { const v = !tierAbovePlayer(a); if (tuftMeshes[a].visible !== v) tuftMeshes[a].visible = v; }
   for (const pm of portalMeshes) {
     pm.ring.rotation.y = t * 1.25 + pm.phase;
     pm.ring2.rotation.y = -t * 2.0 + pm.phase;
@@ -10423,11 +10433,16 @@ function updateEnvironmentAnimations(dt) {
       if (pm.upArrow) { pm.upArrow.position.y = 3.65 + Math.sin(t * 2.4 + pm.phase) * 0.18; pm.upArrow.rotation.y = t * 1.6; const s = 1 + 0.08 * Math.sin(t * 4 + pm.phase); pm.upArrow.scale.set(s, s, s); }
     }
   }
-  for (const bm of beaconMeshes) bm.mesh.material.opacity = bm.base + bm.amp * Math.sin(t * bm.speed + bm.phase);
+  for (const bm of beaconMeshes) {
+    const vis = !tierAbovePlayer(bm.tier); // v266 : faisceaux des rampes du dessus masqués
+    bm.mesh.visible = vis;
+    if (vis) bm.mesh.material.opacity = bm.base + bm.amp * Math.sin(t * bm.speed + bm.phase);
+  }
+  const trapHide = tierAbovePlayer(1); // v266 : pièges des terrasses cachés sous les terrasses, visibles sur place
   for (const tm of TRAP_MESHES) {
     tm.ring.rotation.z += dt * 0.5; tm.cross.rotation.z -= dt * 0.85;
     const pulseA = 0.5 + 0.5 * Math.sin(t * 3.4 + tm.phase);
-    const trapFade = hideU1 ? (1 - ub) : (1 - 0.9 * ub); // v253/v265 : pièges du dessus totalement invisibles quand le joueur est sous les terrasses
+    const trapFade = trapHide ? (1 - ub) : 1;
     tm.group.visible = trapFade > 0.01;
     tm.ring.material.opacity = (0.62 + 0.25 * pulseA) * trapFade;
     tm.core.material.opacity = (0.1 + 0.08 * pulseA) * trapFade;
@@ -10444,7 +10459,7 @@ function updateEnvironmentAnimations(dt) {
   if (chestGlow && !CHEST.opened) chestGlow.material.opacity = (0.46 + 0.15 * Math.sin(t * 2.8)) * (1 - underState.chestFade);
   for (const f of floaters) { f.position.y = f.userData.baseY + Math.sin(t * 0.42 + f.userData.phase) * 0.8; f.rotation.y += dt * 0.09; }
   // v251 delta : décor animé (plateformes flottantes, cascade d'énergie, nuages de brume) et halos des lanternes/braseros.
-  // v255 : sous l'arène (hideU1) ou sous le sommet (hideU2), TOUS les décors decor-map / Nexus deviennent transparents (fx animés, halos, plans croisés déjà fondus par upperFadeMats).
+  // v266 : les décors animés (fx, halos) d'un étage au-dessus du joueur sont masqués (règle unique tierAbovePlayer).
   let decorHiddenN = 0;
   const occPlay = state === 'playing' && !!player && player.alive;
   for (const dd of decorDyn) {
@@ -10454,7 +10469,7 @@ function updateEnvironmentAnimations(dt) {
       if (!bx && dd.half) { const c = dd.mesh.position; _occBoxTmp.min.set(c.x - dd.half.x, c.y, c.z - dd.half.z); _occBoxTmp.max.set(c.x + dd.half.x, c.y + dd.half.y * 2, c.z + dd.half.z); bx = _occBoxTmp; }
       if (bx && segmentHitsWorldBox(bx)) ddOcc = true;
     }
-    const ddHide = hideU1 || (hideU2 && dd.tier >= 2) || ddOcc;
+    const ddHide = tierAbovePlayer(dd.tier) || ddOcc;
     dd.fade += ((ddHide ? 0 : 1) - dd.fade) * kf;
     const fd = dd.fade;
     if (dd.kind === 'float') {
@@ -10474,7 +10489,7 @@ function updateEnvironmentAnimations(dt) {
   }
   for (const hl of decorHalos) {
     const hlOcc = occPlay && hl.box && segmentHitsWorldBox(hl.box);
-    const hlHide = hideU1 || (hideU2 && hl.tier >= 2) || hlOcc;
+    const hlHide = tierAbovePlayer(hl.tier) || hlOcc;
     hl.fade += ((hlHide ? 0 : 1) - hl.fade) * kf;
     hl.sp.material.opacity = hl.base * (0.82 + 0.18 * Math.sin(t * 2.9 + hl.phase)) * hl.fade;
     hl.sp.visible = hl.fade > 0.01;
@@ -10484,8 +10499,8 @@ function updateEnvironmentAnimations(dt) {
   // v256 : effacement par OCCLUSION caméra→joueur de tous les décors enregistrés (matériaux propres à chaque décor).
   let occFadedN = 0, occHiddenN = 0;
   for (const oc of decorOccluders) {
-    let occ = false; const above = state === 'playing' && player && (oc.tier === 2 ? hideU2 : oc.tier === 1 ? hideU1 : false);
-    if (state === 'playing' && player && !above && occPlay && decorOccludesPlayer(oc)) occ = true;
+    const above = tierAbovePlayer(oc.tier);
+    const occ = !above && occPlay && decorOccludesPlayer(oc);
     const hide = above || occ;
     oc.hide = hide; oc.above = !!above;
     oc.fade += ((hide ? 1 : 0) - oc.fade) * kf;
@@ -10507,10 +10522,9 @@ function updateEnvironmentAnimations(dt) {
 
 function updateActorVisuals(dt) {
   const t = gameTime;
-  const belowAlt = state === 'playing' && player ? player.alt : -1; // v265 : aucun personnage visible sur un étage caché (au-dessus du joueur)
   for (const e of combatants) {
     if (!e.alive || !e.mesh) continue;
-    const visAct = belowAlt < 0 || e.alt <= belowAlt;
+    const visAct = !altAbovePlayer(e.alt); // v266 : aucun personnage visible sur un étage caché (au-dessus du joueur)
     if (e.mesh.visible !== visAct) e.mesh.visible = visAct;
     if (e.blobShadow && e.blobShadow.visible !== visAct) e.blobShadow.visible = visAct;
     const v = e.visual;
@@ -11755,14 +11769,25 @@ window.__runefall = {
   // v265 (tests) : état des étages du dessus quand le joueur est en dessous (tout doit être à opacité 0 et masqué).
   get layerInfo() {
     const alt = state === 'playing' && player ? player.alt : null;
-    const aboveTier = (tier) => alt != null && (tier === 2 ? alt <= 1 : tier === 1 ? alt === 0 : false);
-    const roof = roofFadeMats.map((rm) => ({ tier: rm.tier, hide: aboveTier(rm.tier), opacity: +rm.m.opacity.toFixed(3), visible: rm.nodes ? rm.nodes.some((n) => n.visible) : null }));
-    const up = upperFadeMats.map((um) => ({ tier: um.tier, hide: aboveTier(um.tier), opacity: +um.m.opacity.toFixed(3), visible: um.nodes ? um.nodes.some((n) => n.visible) : null }));
+    const roof = roofFadeMats.map((rm) => ({ tier: rm.tier, hide: tierAbovePlayer(rm.tier), opacity: +rm.m.opacity.toFixed(3), visible: rm.nodes ? rm.nodes.some((n) => n.visible) : null }));
+    const up = upperFadeMats.map((um) => ({ tier: um.tier, hide: tierAbovePlayer(um.tier), opacity: +um.m.opacity.toFixed(3), visible: um.nodes ? um.nodes.some((n) => n.visible) : null }));
     const pick = (arr) => { const a = arr.filter((x) => x.hide); return { total: a.length, maxOpacity: a.length ? Math.max(...a.map((x) => x.opacity)) : 0, stillVisible: a.filter((x) => x.visible !== false && x.opacity > 0.001).length }; };
     const occ = [1, 2].map((tier) => { const b = alt == null ? [] : decorOccluders.filter((oc) => oc.tier === tier && oc.above); return { tier, above: b.length, hidden: b.filter((oc) => oc.fade > 0.97 && oc.mats.every((ms) => ms.m.opacity < 0.01) && (!oc.root || oc.root.visible === false)).length, maxOpacity: b.length ? +Math.max(...b.map((oc) => oc.mats.reduce((m, ms) => Math.max(m, ms.m.opacity), 0))).toFixed(3) : 0 }; });
-    const botsAbove = alt == null ? { total: 0, visible: 0 } : { total: bots.filter((b) => b.alive && b.alt > alt).length, visible: bots.filter((b) => b.alive && b.alt > alt && b.mesh && b.mesh.visible).length };
+    const botsAbove = alt == null ? { total: 0, visible: 0, minions: 0 } : { total: bots.filter((b) => b.alive && b.alt > alt).length, visible: bots.filter((b) => b.alive && b.alt > alt && b.mesh && b.mesh.visible).length, minions: zombieMinions.filter((z) => altAbovePlayer(z.alt) && z.mesh.visible).length };
     const crystalsAboveInstances = alt == null ? 0 : [1, 2].filter((a) => a > alt).reduce((s, a) => s + pickupInstances[a].count + haloInstances[a].count + ringInstances[a].count, 0);
-    return { state, playerAlt: alt, roof: pick(roof), upper: pick(up), occ, botsAbove, crystalsAboveInstances, crystalCounts: [0, 1, 2].map((a) => pickupInstances[a].count), trapsVisible: TRAP_MESHES.filter((tm) => tm.group && tm.group.visible).length };
+    // v266 : tout ce qui reste visible au-dessus du joueur (doit rester à 0).
+    const visAbove = (list, isVis) => list.filter((x) => altAbovePlayer(x.alt) && isVis(x)).length;
+    const fxAbove = visAbove(projectiles, (x) => !!x.mesh && x.mesh.visible) + visAbove(telegraphs, (x) => !!x.mesh && x.mesh.visible)
+      + visAbove(zones.filter((z) => z.alt != null), (x) => !!x.mesh && x.mesh.visible) + visAbove(clouds, (x) => x.mesh.visible) + visAbove(orbs, (x) => x.mesh.visible)
+      + visAbove(mushrooms, (x) => x.mesh.visible) + visAbove(fallingLances, (x) => x.mesh.visible) + visAbove(beams, (x) => x.mesh.visible)
+      + bots.filter((b) => altAbovePlayer(b.alt)).reduce((s, b) => s + (b.satMeshes || []).filter((m) => m.group.visible).length, 0);
+    const decorAbove = decorDyn.filter((d) => tierAbovePlayer(d.tier) && (d.mesh.visible || (d.halo && d.halo.visible))).length + decorHalos.filter((h) => tierAbovePlayer(h.tier) && h.sp.visible).length;
+    const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+    const envAbove = tuftMeshes.filter((m, a) => tierAbovePlayer(a) && shown(m)).length + beaconMeshes.filter((b) => tierAbovePlayer(b.tier) && shown(b.mesh)).length
+      + (rainBeamGroup && tierAbovePlayer(CRYSTAL_RAIN.alt) && shown(rainBeamGroup) ? 1 : 0) + (relicGroup && tierAbovePlayer(RELIC.alt) && shown(relicGroup) ? 1 : 0)
+      + shrineVisuals.filter((v, i) => SHRINES[i] && tierAbovePlayer(SHRINES[i].alt) && shown(v.group)).length
+      + (chestRingGroup && tierAbovePlayer(2) && shown(chestRingGroup) && chestRingGroup.children.some((c) => shown(c)) ? 1 : 0);
+    return { state, playerAlt: alt, roof: pick(roof), upper: pick(up), occ, botsAbove, crystalsAboveInstances, crystalCounts: [0, 1, 2].map((a) => pickupInstances[a].count), trapsVisible: TRAP_MESHES.filter((tm) => tm.group && tm.group.visible).length, fxAbove, decorAbove, envAbove };
   },
   pickElement(elem) {
     if (state !== 'playing' || !currentOffer.length) return { ok: false, reason: 'no-offer' };
@@ -12127,7 +12152,7 @@ function buildMapWorld(def) {
       mesh.rotation.x = -Math.PI / 2; mesh.position.y = LEVEL_Y[alt] - thick[alt];
       mesh.castShadow = false; mesh.receiveShadow = false; grp.add(mesh);
     }
-    if (alt > 0) registerUpperFadeRoot(grp, alt, 0.085); // v259 : étage du dessus transparent (fantôme lisible à ~8,5 %) quand on est en dessous
+    if (alt > 0) registerUpperFadeRoot(grp, alt); // v266 : étage du dessus caché (opacité 0 + maillages masqués) quand le joueur est en dessous
     mapGroup.add(grp);
   }
   // Rampes texturées (une rampe monte vers l'étage r.to : elle s'efface quand on est en dessous)
@@ -12141,7 +12166,7 @@ function buildMapWorld(def) {
     const deck = new THREE.Mesh(new THREE.BoxGeometry(r.w, 0.36, slope + 0.4), rampMat);
     deck.rotation.x = -ang; deck.position.y = 0.18; grp.add(deck);
     mapGroup.add(grp);
-    registerUpperFadeRoot(grp, r.to, 0.06);
+    registerUpperFadeRoot(grp, r.from); // v266 : la rampe appartient à son étage de départ (visible sur place)
   }
   // Téléporteurs (ceux des étages du dessus s'effacent quand on est en dessous)
   for (const p of mapActive.portals) {
@@ -12154,7 +12179,7 @@ function buildMapWorld(def) {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.15, 5.5, 16, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     beam.position.set(p.x, y + 2.7, p.z); pg.add(beam);
     mapGroup.add(pg);
-    if (p.alt > 0) registerUpperFadeRoot(pg, p.alt, 0.05);
+    if (p.alt > 0) registerUpperFadeRoot(pg, p.alt);
   }
   // Décors du Drive : 4 images decor-<theme>-*.png posées en plans croisés avec ombre au sol
   const decorAlt = [0, 1, 1, 2];
@@ -12169,7 +12194,7 @@ function buildMapWorld(def) {
     if (!pos) { const w = mapSample(0, 2) || { x: 0, z: 0 }; pos = w; alt; }
     const h = (alt === 2 ? 3.0 : 3.2) + (i % 2) * 0.4;
     const pl = mapDecorPlane(file, h); pl.position.set(pos.x, LEVEL_Y[alt], pos.z); mapGroup.add(pl);
-    if (alt > 0) registerUpperFadeRoot(pl, alt, 0.05);
+    if (alt > 0) registerUpperFadeRoot(pl, alt);
   }
   // Coffre (contesté) à l'emplacement du design — étage 2 : transparent quand on est en dessous
   const cy = LEVEL_Y[2];
@@ -12180,7 +12205,7 @@ function buildMapWorld(def) {
   beam.position.set(CHEST.x, cy + 15, CHEST.z); chestGrp.add(beam); mapActive.beam = beam;
   const beamCore = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.42, 30, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   beamCore.position.copy(beam.position); chestGrp.add(beamCore);
-  registerUpperFadeRoot(chestGrp, 2, 0);
+  registerUpperFadeRoot(chestGrp, 2);
   mapGroup.add(chestGrp);
   scene.add(mapGroup);
 }
@@ -12258,7 +12283,7 @@ function applyMapDef(def) {
     if (!o.mapObs || !mapGroup) continue;
     const file = `assets/v258/decor-cut/decor-${def.theme}-${def.decors[alt % def.decors.length]}.png`;
     const pl = mapDecorPlane(file, 2.4); pl.position.set(o.x, LEVEL_Y[alt], o.z); mapGroup.add(pl);
-    if (alt > 0) registerUpperFadeRoot(pl, alt, 0.05);
+    if (alt > 0) registerUpperFadeRoot(pl, alt);
   }
 }
 let matchLevel = 1;
