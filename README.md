@@ -3,7 +3,7 @@
 Battle royale magique en 3D (HTML5 / Three.js), jouable sur PC et sur téléphone : 25 héros, 15 niveaux à 3 étages, 5 raretés (Commun, Rare, Épique, Légendaire, Mythique), monnaie unique.
 
 - **Build actuel** : `v269` (`GAME_BUILD = 'v269'`), `OFFICIAL_VERSION = 'v256'`.
-- **Déjà publié** : `v269` (itch.io `269-r1`, build `#2918054` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v269`, commit `076016f`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
+- **Déjà publié** : `v269` (itch.io `269-r2`, build `#2919295` ; même contenu de jeu que `269-r1`, build `#2918054` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
 - **Code du mode développeur** : `12345` (inchangé).
 
 ## Lancer le jeu
@@ -25,7 +25,7 @@ style.css             feuille de style unique (toutes les surcharges réunies)
 chargement.webp       image de chargement
 vendor/               three.module.min.js
 assets/               353 images utilisées par le jeu
-tests/v269/           captures 844×390, simulation 10 000 coffres, vérifications JSON
+tests/v269/           captures 844×390, simulation 10 000 coffres, vérifications (15 niveaux, héros, pouvoirs, Surcharge)
 RAPPORT-v269.md       rapport complet de la session v269
 README.md             ce fichier
 ```
@@ -52,6 +52,7 @@ README.md             ce fichier
 - **Pause** : affiche le niveau de la map comme le HUD (plus « Niveau 0 » au niveau 1) ; vérifié aussi au niveau 5.
 - **Simulation** (`tests/v269/simulation-coffres.json`, graine 2703) : 10 000 ouvertures indépendantes par coffre avec la vraie fonction de tirage — écarts maximaux 0,13 / 0,26 / 0,34 point ; Faucheur tiré 13 / 49 / 202 fois (0,1 / 0,5 / 2 %) ; 0 doublon sur 30 000 tirages et sur les séries jusqu'à 25/25 (simple 24, royal 24, légendaire 49 ouvertures avec remboursements puis remboursement final).
 - **Preuves** : `tests/v269/` — captures 844×390 (boutique, partie avec indicateur, pause, ouverture, paramètres, multi-touch, victoire, didacticiel), `simulation-coffres.json`, `verifications-v269.json` ; rapport détaillé `RAPPORT-v269.md`.
+- **Vérification complémentaire (post-publication)** : 15/15 niveaux joués avec 15 héros (11 avec 16 pouvoirs actifs, 4 passifs rares) et Surcharge au niveau 10 (verrouillée avant, débloquée au niveau 10, 3 tirs chargés) — 0 erreur console/JS, 0 requête en erreur, 0 image cassée, 136/136 assets. Preuves : `tests/v269/verifications-niveaux-heros-v269.json`, captures `09` à `12`, rapport section 12 (tactile simulé, pas un vrai téléphone).
 - **Non-régression vérifiée** : 15 niveaux, didacticiel sur sa map, missions « Tout récupérer », étages cachés seulement si dessous, victoire après 3 s, multi-touch joystick + ATTAQUE (CDP), 25 héros 7/7/6/4/1, 5 raretés exactes, monnaie unique, version officielle `v256` + build `v269` — **0 erreur console, 0 requête en erreur, 0 image cassée** (tactile simulé, pas un vrai téléphone).
 
 ## v268 — corrections demandées

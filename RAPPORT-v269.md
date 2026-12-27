@@ -152,11 +152,12 @@ Dossier `tests/v269/` :
 
 - **GitHub** : branche `v269` poussée sur https://github.com/Hiyod02/runefall-arena-3d — commit `076016f` (code + preuves + rapport), puis commit docs (README et ce rapport avec le numéro de build).
 - **itch.io** : version `269-r1` publiée sur `hiyod02/runefall-arena-3d:html5` — build `#2918054` (upload `#21757520`, 358 fichiers, 109,30 Mio, 327,97 Kio ajoutés, 137,90 Kio de patch). Même page protégée par mot de passe, inchangée. Contenu envoyé : `index.html`, `style.css`, `script.js`, `chargement.webp`, `assets/`, `vendor/` (sans les preuves ni le crochet de test).
+- **Vérification complémentaire (27 décembre 2026)** : preuves de la section 12 poussées sur la branche `v269` (commit `eba7c66`, GitHub) ; itch.io : build `#2919295`, version `269-r2` (même contenu de jeu que `269-r1`, 358 fichiers, 100 % réutilisé, 0 octet de données neuves ; upload `#21757520`), puis commit docs (README et ce rapport avec le numéro du build `269-r2`).
 - **État final** : dépôt git propre (seuls les fichiers du build et les preuves v269 suivis).
 
 ## 12. Vérification complémentaire — 15 niveaux, héros, pouvoirs et Surcharge
 
-Vérification demandée après publication, sur le code v269 inchangé (`script.js`, `index.html`, `style.css` non modifiés ; build publié itch.io `269-r1` / `#2918054` inchangé). Détail complet : `tests/v269/verifications-niveaux-heros-v269.json`.
+Vérification demandée après publication, sur le code v269 inchangé (`script.js`, `index.html`, `style.css` non modifiés ; builds itch.io `269-r1` / `#2918054` et `269-r2` / `#2919295` : mêmes fichiers de jeu). Détail complet : `tests/v269/verifications-niveaux-heros-v269.json`.
 
 - **Mode** : navigateur cloud 844×390, tactile simulé (`?touch=1`, événements tactiles CDP `Input.dispatchTouchEvent`), pas un vrai téléphone.
 - **Méthode** : page de test temporaire `_p.html` / `_p.js` (copie de `index.html` + `script.js` concaténé avec un crochet de lecture/état, supprimée après le test, aucun crochet dans le build). Chaque niveau est lancé par un clic réel sur JOUER puis sur sa carte ; le héros est choisi en mode développeur (`selectCharacter`). Chaque pouvoir est déclenché par un appui tactile réel sur son bouton ; une cible est placée devant le joueur (3 à 13 m selon la portée) pour mesurer dégâts et effets. Pour `Onde royale` et `Faux céleste`, les PV max de la cible sont portés à 400 pour qu'elle survive et que le ralentissement soit observable.
