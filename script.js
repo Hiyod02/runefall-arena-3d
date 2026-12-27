@@ -300,7 +300,7 @@ const POWER_DEFS = {
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
 /* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
-const GAME_BUILD = 'v267';
+const GAME_BUILD = 'v268';
 const OFFICIAL_VERSION = 'v256';
 
 const TIERS = {
@@ -934,8 +934,8 @@ const dom = {
   objectiveMarker: $('objective-marker'), objectiveArrow: $('objective-arrow'), objectiveText: $('objective-text'), objectiveAlt: $('objective-alt'), steamOverlay: $('steam-overlay'),
   ultLine: $('ult-line'), ultIco: $('ult-ico'), ultName: $('ult-name'), ultStatus: $('ult-status'), screenFlash: $('screen-flash'),
   treePanel: document.querySelector('.tree-panel'), treeSpellName: $('tree-spell-name'), treeLevel: $('tree-level'), treeBranches: $('tree-branches'), treeUltimates: $('tree-ultimates'), treeBonuses: $('tree-bonuses'),
-  resultKicker: $('result-kicker'), resultTitle: $('result-title'), resultSubtitle: $('result-subtitle'), resultRank: $('result-rank'), resultKills: $('result-kills'), resultLevel: $('result-level'), resultTime: $('result-time'), resultBuild: $('result-build'), resultCrest: $('result-crest'), resultModal: document.querySelector('.result-modal'),
-  resultShards: $('result-shards'), resultLoot: $('result-loot'),
+  resultKicker: $('result-kicker'), resultTitle: $('result-title'), resultSubtitle: $('result-subtitle'), resultRank: $('result-rank'), resultKills: $('result-kills'), resultLevel: $('result-level'), resultTime: $('result-time'), resultCrest: $('result-crest'), resultModal: document.querySelector('.result-modal'),
+  resultShards: $('result-shards'),
   compass: $('compass'), hitmarker: $('hitmarker'), dmgArcs: $('dmg-arcs'), killfeed: $('killfeed'), lockHint: $('lock-hint'), rotateDevice: $('rotate-device'),
   zoneToast: $('zone-toast'), btnFullscreen: $('btn-fullscreen'), btnMenuFullscreen: $('btn-menu-fullscreen'), menuFullscreenLabel: $('menu-fullscreen-label'),
   crystalMarker: $('crystal-marker'), crystalMarkerArrow: $('crystal-marker-arrow'), crystalMarkerText: $('crystal-marker-text'), crystalMarkerAlt: $('crystal-marker-alt'),
@@ -945,7 +945,7 @@ const dom = {
   chestReveal: $('chest-reveal'), crChestImg: $('cr-chest-img'), crResult: $('cr-result'), crArt: $('cr-art'), crName: $('cr-name'), crRarity: $('cr-rarity'), crBadge: $('cr-rarity-badge'), crOk: $('cr-ok'), crKicker: $('cr-kicker'), crChestWrap: $('cr-anim'),
   tutoBox: $('tuto-box'), tutoTitle: $('tuto-title'), tutoText: $('tuto-text'), tutoStep: $('tuto-step'), tutoDots: $('tuto-dots'), btnTutoSkip: $('btn-tuto-skip'),
   tutoGuide: $('tuto-guide'), tutoGuideArrow: $('tuto-guide-arrow'), tutoGuideText: $('tuto-guide-text'), btnTutoNext: $('btn-tuto-next'),
-  setVolume: $('set-volume'), setMute: $('set-mute'), valVolume: $('val-volume'), setMusic: $('set-music'), valMusic: $('val-music'), resultShardsDetail: $('result-shards-detail'), invSetBanner: $('inv-set-banner'),
+  setVolume: $('set-volume'), setMute: $('set-mute'), valVolume: $('val-volume'), setMusic: $('set-music'), valMusic: $('val-music'), invSetBanner: $('inv-set-banner'),
   btnCollectionClose: $('btn-collection-close'), btnInventoryClose: $('btn-inventory-close'), btnSettingsClose: $('btn-settings-close'),
   menuHeroStage: $('menu-hero-stage'), menuCharName: $('menu-char-name'), menuCharPassive: $('menu-char-passive'), menuRecord: $('menu-record'), menuGearSummary: $('menu-gear-summary'), menuCollectionCount: $('menu-collection-count'), menuInventoryCount: $('menu-inventory-count'),
   collection: $('collection'), collectionBody: $('collection-body'), shopBody: $('shop-body'), shopSide: $('shop-side'), shopMain: $('shop-main'), collectionBuy: $('collection-buy'), collectionShardPill: $('collection-shard-pill'), collectionCoinPill: $('collection-coin-pill'), collectionCoins: $('collection-coins'), collectionStage: $('collection-stage'), collectionCharName: $('collection-char-name'), collectionCharRarity: $('collection-char-rarity'), collectionCharPassive: $('collection-char-passive'), collectionCharGear: $('collection-char-gear'), collectionGrid: $('collection-grid'), collectionShards: $('collection-shards'),
@@ -958,7 +958,7 @@ const dom = {
   levels: $('levels'), levelsGrid: $('levels-grid'), levelsCoins: $('levels-coins'), btnLevels: $('btn-levels'), btnLevelsClose: $('btn-levels-close'),
   btnDev: $('btn-dev'), devCodeBox: $('dev-code-box'), devCodeInput: $('dev-code-input'), devCodeOk: $('dev-code-ok'), devActiveBox: $('dev-active-box'), btnDevOff: $('btn-dev-off'),
   menuHeroCanvas: $('menu-hero-canvas'), menuHeroStage: $('menu-hero-stage'), menuHeroFallback: $('menu-hero-fallback'), menuCharName: $('menu-char-name'), menuCharPassive: $('menu-char-passive'), menuGearSlots: $('menu-gear-slots'),
-  btnRewards: $('btn-rewards'), btnMissions: $('btn-missions'), btnShop: $('btn-shop'),
+  btnRewards: $('btn-rewards'), btnMissions: $('btn-missions'), btnMissionsClaim: $('btn-missions-claim'), btnShop: $('btn-shop'),
   grimoire: $('grimoire'), grimoireCircle: $('grimoire-circle'), grimoireCircleArt: $('grimoire-circle-art'), grimoireNodes: $('grimoire-nodes'), grimoireSpecial: $('grimoire-special'),
   grimoireSheetBody: $('grimoire-sheet-body'), grimoireProgress: $('grimoire-progress'), grimoireBanner: $('grimoire-banner'),
   btnGrimoireClose: $('btn-grimoire-close'),
@@ -2952,7 +2952,7 @@ let offerMode = 'normal', offerGuardUntil = 0, armTimer = 0, flashTimer = 0;
 let pendingLevelUps = 0, pendingElemChoices = 0, currentOffer = [], killCount = 0, aliveCount = 20, playerRank = 20;
 let zombieMinions = [], zombieSummonCount = 0; // pouvoir du skin Nébuleuse mythique (3 petits zombies faibles toutes les 30 s)
 let nextEntityId = 1, nextPickupId = 1, crystalSpawnTimer = 0, gameSpeed = 1;
-let endStats = null, lastFrame = performance.now(), uiAccum = 0, minimapAccum = 0, lastHudSeconds = -1;
+let lastFrame = performance.now(), uiAccum = 0, minimapAccum = 0, lastHudSeconds = -1;
 /* Mesure de performance (dev / rapport) : temps par section de frame et i/s réels (rAF). */
 const perf = { frames: 0, acc: {}, max: {}, frameMs: 0, fpsFrames: 0, last: 0 };
 function perfAdd(k, ms) { perf.acc[k] = (perf.acc[k] || 0) + ms; if (perf.max[k] === undefined || ms > perf.max[k]) perf.max[k] = ms; }
@@ -3666,7 +3666,7 @@ function resetSession() {
   xpStats = { crystals: 0, crystalXp: 0, kills: 0, killXp: 0, chests: 0, chestXp: 0, otherXp: 0 };
   combatants = []; bots = []; player = null;
   gameTime = 0; killCount = 0; aliveCount = 20; playerRank = 20; pendingLevelUps = 0; pendingElemChoices = 0; currentOffer = [];
-  nextEntityId = 1; nextPickupId = 1; botSpawnCounter = 0; crystalSpawnTimer = 0; endStats = null;
+  nextEntityId = 1; nextPickupId = 1; botSpawnCounter = 0; crystalSpawnTimer = 0;
   if (dom.levelCards) dom.levelCards.classList.add('hidden');
   if (dom.talentCards) { dom.talentCards.innerHTML = ''; dom.talentCards.classList.remove('arming'); }
   if (dom.steamOverlay) dom.steamOverlay.classList.remove('show');
@@ -3751,6 +3751,9 @@ function setupTutorialScene() {
 
 function startGame(spellKey) {
   resetSession();
+  cancelResultReveal();
+  // v268 : le didacticiel se joue sur sa map dédiée (Arène des Trois Cimes), quel que soit le niveau sélectionné.
+  if (tut.force || !profile.tutorialDone) forcedMapKey = 'arene';
   applyMapForMatch();
   grimoireMatchPicks.length = 0; // nouveau match : les éléments choisis en partie repartent de zéro (le Grimoire garde ceux du dernier match au menu).
   playerSpawn = pickPlayerSpawn(); // Vague 245 : départ différent à chaque partie
@@ -3796,6 +3799,7 @@ function startGame(spellKey) {
 
 function showMenu() {
   if (state === 'playing' || state === 'paused' || state === 'levelup') { /* abandon propre */ }
+  cancelResultReveal();
   exitPointerLock();
   clearInput();
   resetSession();
@@ -4156,7 +4160,7 @@ function renderTalentOffer() {
       const pips = card.pips ? `<span>Rang ${card.pips.n}/${card.pips.max}</span><span class="tc-pips">${Array.from({ length: card.pips.max }, (_, k) => `<i class="${k < card.pips.n ? 'on' : ''}"></i>`).join('')}</span>` : '<span>Soin immédiat</span>';
       btn.innerHTML = `<span class="tc-key">${i + 1}</span><span class="tc-rarity">${R.label}</span><span class="tc-glyph">${card.asset ? imgTag(card.asset, 'tc-ico-img', card.name) : talentIcon(card.icon)}</span><div class="tc-name">${card.name}</div><div class="tc-cat">${card.catLabel}</div><p class="tc-desc">${card.desc}</p><div class="tc-foot">${pips}</div>`;
     }
-    btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); chooseTalent(i); });
+    onPress(btn, () => chooseTalent(i));
     dom.talentCards.appendChild(btn);
   });
 }
@@ -4240,15 +4244,6 @@ function resolveTalentChoice(index, force = false) {
 }
 function chooseTalent(index) { return resolveTalentChoice(index, false); }
 
-function getBuildTags(e) {
-  const tags = [];
-  const combo = comboOf(e);
-  const cEls = combo.triple || combo.pair || [combo.key];
-  tags.push(`${cEls.map((k) => (ELEMENTS[k] ? ELEMENTS[k].name : 'Neutre')).join(' + ')} · ${combo.name}`);
-  for (const key of Object.keys(POWER_DEFS)) if ((e.pw[key] || 0) > 0) tags.push(`${POWER_DEFS[key].name}${POWER_DEFS[key].max > 1 ? ' ×' + e.pw[key] : ''}`);
-  return tags;
-}
-
 /* ---------- Écran de pause : combinaison et pouvoirs de la partie ---------- */
 function renderTreeScreen() {
   if (!player || !dom.treeBonuses) return;
@@ -4307,13 +4302,6 @@ function charPowerListHtml(ch) {
   if (!items.length) items.push(`<span class="pw-item active" data-kind="base"><img class="pw-ico" src="${POWER_ICON.dmg}" alt="" draggable="false"/><span class="pw-copy"><b>Attaque élémentaire</b><small>Tir de base</small></span></span><span class="pw-item passive" data-kind="dash"><img class="pw-ico" src="${POWER_ICON.speed}" alt="" draggable="false"/><span class="pw-copy"><b>Dash</b><small>Esquive rapide</small></span></span>`);
   return items.join('');
 }
-function refreshLevelChip() {
-  const n = currentLevel(), def = MAP_DEFS[n - 1] || MAP_DEFS[0];
-  const chip = $('menu-level-chip'); if (!chip) return;
-  chip.dataset.level = String(n);
-  const num = $('menu-level-num'); if (num) num.textContent = 'N' + n;
-  const nm = $('menu-level-name'); if (nm) nm.textContent = def ? def.name : '';
-}
 function renderMenuHero() {
   const ch = charById(playerCharacterKey());
   const img = $('menu-hero-img');
@@ -4323,7 +4311,6 @@ function renderMenuHero() {
   if (dom.menuCharPassive) { dom.menuCharPassive.textContent = ''; dom.menuCharPassive.classList.add('hidden'); }
   const pw = $('menu-char-powers'); if (pw) pw.innerHTML = charPowerListHtml(ch);
   if (dom.menuCollectionCount) dom.menuCollectionCount.textContent = `${profile.characters.length} / ${CHARACTERS.length}`;
-  refreshLevelChip();
 }
 
 let confirmAction = null;
@@ -4832,11 +4819,7 @@ function accountProgression(prof = profile) {
   return { ...info, picks, chosen, nextLevel, pending, missing, tier };
 }
 function awardAccountProgress(victory, kills, level) {
-  const xpGain = 25 + kills * 5 + level * 8 + (victory ? 50 : 0);
-  const before = accountLevelInfo(profile.accountXp).level;
-  profile.accountXp += xpGain;
-  const after = accountLevelInfo(profile.accountXp).level;
-  return { xpGain, levelBefore: before, levelAfter: after };
+  profile.accountXp += 25 + kills * 5 + level * 8 + (victory ? 50 : 0);
 }
 function refreshAccountUI() {
   const prog = accountProgression();
@@ -4845,7 +4828,6 @@ function refreshAccountUI() {
   if (dom.menuXpText) dom.menuXpText.textContent = prog.max ? `${prog.xp} XP · niveau max` : `${prog.xp} / ${prog.next} XP`;
   if (dom.menuPseudo && document.activeElement !== dom.menuPseudo) dom.menuPseudo.value = profile.pseudo || 'Apprenti';
   if (dom.menuCoins) dom.menuCoins.textContent = String(profile.coins || 0);
-  refreshLevelChip();
   // Vague 245 : le menu ne montre plus « 0 / 16 connus » ni un « prochain choix d'école » qui contredit les niveaux 1/4/7 du match.
   if (dom.menuCombosCount) dom.menuCombosCount.textContent = '20 emplacements · cercle runique';
   const tEl = $('menu-next-choice-title'), dEl = $('menu-next-choice-desc'), cEl = $('menu-next-choice');
@@ -4856,7 +4838,7 @@ function refreshAccountUI() {
   if (cEl) cEl.classList.remove('pending');
   const rwEl = $('menu-rewards-count'), msEl = $('menu-missions-count');
   if (rwEl) { const n = REWARD_TIERS.filter((t) => rewardTierInfo(t).claimable).length; rwEl.textContent = n ? `${n} à récupérer` : `Niveau ${prog.level}`; }
-  if (msEl) { const n = MISSIONS.filter((m) => { const s = missionState(m); return s.done && !s.claimed; }).length; msEl.textContent = n ? `${n} à récupérer` : 'Objectifs de l\'arène'; }
+  if (msEl) { const n = missionsReady().length; msEl.textContent = n ? `${n} à récupérer` : 'Objectifs de l\'arène'; }
 }
 
 /* ---------- Menu principal : personnage FIXE de face (image du skin), capacités en dessous, gros JOUER ---------- */
@@ -5001,8 +4983,6 @@ function renderCollection() {
 /* v260 : aperçu réel de la map (map-<theme>-vue du Drive, versions légères 480x480), étoiles de difficulté, rareté des bots. */
 function levelPreviewPath(def) { return `assets/v260/maps/map-${def.theme || 'arene'}-vue.webp`; }
 function levelStars(n) { return Math.max(1, Math.min(5, Math.ceil((Number(n) || 1) / 3))); }
-const LEVEL_BOT_LABELS = ['Bots : communs', 'Bots : rares', 'Bots : épiques', 'Bots : légendaires'];
-function levelBotRarity(n) { const c = DIFFICULTY_LEVELS[clamp(Number(n) || 1, 1, 15)]; return clamp(c && c.maxSkinRarity != null ? c.maxSkinRarity : 0, 0, 3); }
 function renderLevels() {
   if (!dom.levelsGrid) return;
   if (dom.levelsCoins) dom.levelsCoins.textContent = String(profile.coins || 0);
@@ -5010,13 +4990,12 @@ function renderLevels() {
   const sel = currentLevel();
   dom.levelsGrid.innerHTML = MAP_DEFS.map((def, i) => {
     const n = i + 1, unlocked = levelUnlocked(n), cleared = n < maxUnlockedLevel(), isSel = n === sel;
-    const stars = levelStars(n), botRar = levelBotRarity(n), botTxt = LEVEL_BOT_LABELS[botRar];
+    const stars = levelStars(n);
     const starHtml = Array.from({ length: 5 }, (_, k) => `<i class="lv-star${k < stars ? ' on' : ''}"></i>`).join('');
-    return `<button type="button" class="level-card${unlocked ? ' unlocked' : ' locked'}${cleared ? ' cleared' : ''}${isSel ? ' selected' : ''}" data-level="${n}" data-stars="${stars}" data-bots="${botRar}" title="${def.name} — difficulté ${stars}/5 — ${botTxt}${unlocked ? '' : ' (verrouillé)'}" ${unlocked ? '' : 'aria-disabled="true"'}>
+    return `<button type="button" class="level-card${unlocked ? ' unlocked' : ' locked'}${cleared ? ' cleared' : ''}${isSel ? ' selected' : ''}" data-level="${n}" data-stars="${stars}" title="${def.name} — difficulté ${stars}/5${unlocked ? '' : ' (verrouillé)'}" ${unlocked ? '' : 'aria-disabled="true"'}>
       <span class="lv-thumb"><img class="lv-img" src="${levelPreviewPath(def)}" alt="Aperçu : ${def.name}" draggable="false" loading="lazy" decoding="async" /><span class="lv-lock" aria-hidden="true">${SVG_LOCK}</span></span>
       <span class="lv-top"><b class="lv-num">${n}</b><span class="lv-stars" role="img" aria-label="Difficulté ${stars} sur 5">${starHtml}</span>${unlocked && cleared ? `<span class="lv-done" aria-label="Terminé">${SVG_CHECK}</span>` : ''}</span>
       <span class="lv-name">${def.name}</span>
-      <span class="lv-meta"><img class="lv-bot-ico" src="${rarityAsset(botRar)}" alt="" draggable="false" loading="lazy" /><span>${botTxt}</span></span>
     </button>`;
   }).join('');
   for (const btn of dom.levelsGrid.querySelectorAll('.level-card')) {
@@ -5027,7 +5006,6 @@ function renderLevels() {
       startGame(); // v265 : choisir un niveau lance directement la partie
     });
   }
-  refreshLevelChip();
 }
 /* ---------- Paramètres ---------- */
 function syncSettingsUI() {
@@ -5054,9 +5032,14 @@ function refreshDevSettings() {
 }
 
 /* ---------- Fin de partie ---------- */
+let resultRevealTimer = 0, resultRevealSeq = 0;
+const RESULT_VICTORY_DELAY_MS = 3000; // v268 : attendre 3 s avant l'écran de victoire
+function cancelResultReveal() { clearTimeout(resultRevealTimer); resultRevealSeq++; }
 function ordinal(n) { return n === 1 ? '1er' : `${n}e`; }
 function endGame(victory, cause) {
   if (state === 'victory' || state === 'defeat') return;
+  cancelResultReveal();
+  const revealSeq = resultRevealSeq;
   state = victory ? 'victory' : 'defeat';
   sfx(victory ? 'victory' : 'defeat');
   if (tut.active) { tut.active = false; updateTutorialUI(); }
@@ -5071,13 +5054,11 @@ function endGame(victory, cause) {
   if (mistRing.core) { mistRing.core.visible = false; mistRing.glow.visible = false; }
   const time = gameTime, level = player.level, kills = killCount, rank = victory ? 1 : playerRank;
   // v259 : une seule monnaie — pièces gagnées uniquement en jouant.
-  const shBase = 14, shRank = Math.round((20 - rank) * 2.2), shKills = kills * 5, shLevel = level * 3, shWin = victory ? 40 : 0;
-  const shardGain = Math.max(5, shBase + shRank + shKills + shLevel + shWin);
+  const shardGain = Math.max(5, 14 + Math.round((20 - rank) * 2.2) + kills * 5 + level * 3 + (victory ? 40 : 0));
   profile.coins += shardGain;
-  const accGain = awardAccountProgress(victory, kills, level); // XP de compte (les pièces sont comptées ci-dessus)
+  awardAccountProgress(victory, kills, level); // XP de compte (les pièces sont comptées ci-dessus)
   // v259 : gagner la partie débloque le niveau suivant.
   const unlockedNext = victory ? completeLevel(typeof matchLevel === 'number' ? matchLevel : currentLevel()) : null;
-  endStats = { victory, time, level, kills, rank, cause, tags: getBuildTags(player), spell: player.spell, coins: shardGain, shards: shardGain, unlockedLevel: unlockedNext, loot: [] };
   profile.records.games++; if (victory) profile.records.wins++; profile.records.kills += kills;
   profile.records.bestLevel = Math.max(profile.records.bestLevel || 1, level);
   profile.records.bestTime = Math.max(profile.records.bestTime || 0, time);
@@ -5092,17 +5073,21 @@ function endGame(victory, cause) {
   dom.resultLevel.textContent = String(level);
   dom.resultTime.textContent = fmtTime(time);
   if (dom.resultShards) dom.resultShards.textContent = `+${shardGain}`;
-  if (dom.resultShardsDetail) dom.resultShardsDetail.textContent = `Base ${shBase} + classement ${shRank} + élims ${shKills} + niveau ${shLevel}${shWin ? ` + victoire ${shWin}` : ''} = ${shardGain} pièces · +${accGain.xpGain} XP de compte${accGain.levelAfter > accGain.levelBefore ? ` · Niveau de compte ${accGain.levelAfter} !` : ''}`;
-  if (dom.resultLoot) { dom.resultLoot.textContent = 'Aucun objet — les personnages s’obtiennent à la boutique'; dom.resultLoot.style.color = ''; }
-  dom.resultBuild.innerHTML = '';
-  if (endStats.tags.length) { for (const t of endStats.tags.slice(0, 10)) { const s = document.createElement('span'); s.textContent = t; dom.resultBuild.appendChild(s); } }
-  else { const s = document.createElement('span'); s.textContent = comboOf(player).name; dom.resultBuild.appendChild(s); }
   if (dom.levelup) dom.levelup.classList.add('hidden');
   dom.pause.classList.add('hidden');
-  dom.result.classList.remove('hidden');
-  if (unlockedNext) showToast(`Niveau ${unlockedNext} débloqué !`, 'gold');
   dom.reticle.classList.remove('active', 'enemy', 'aiming', 'locked');
   if (dom.aimMarker) dom.aimMarker.classList.remove('show');
+  // v268 : victoire — attendre 3 s avant d'afficher l'écran de fin (la défaite reste immédiate).
+  const showResult = () => {
+    if (revealSeq !== resultRevealSeq || state !== (victory ? 'victory' : 'defeat')) return;
+    dom.result.classList.remove('hidden');
+    if (unlockedNext) showToast(`Niveau ${unlockedNext} débloqué !`, 'gold');
+  };
+  dom.result.classList.add('hidden');
+  if (victory) {
+    resultRevealTimer = setTimeout(showResult, RESULT_VICTORY_DELAY_MS);
+    showToast('Victoire !', 'gold');
+  } else showResult();
 }
 
 /* =====================================================================
@@ -5123,6 +5108,20 @@ function claimMission(id) {
   const m = MISSIONS.find((x) => x.id === id); if (!m) return 0;
   const st = missionState(m); if (!st.done || st.claimed) return 0;
   profile.claimedMissions.push(id); profile.coins += m.reward; saveProfile(); return m.reward;
+}
+/* v268 : récompenses de mission prêtes à récupérer, et bouton « Tout récupérer ». */
+function missionsReady() { return MISSIONS.filter((m) => { const s = missionState(m); return s.done && !s.claimed; }); }
+function claimAllMissions() {
+  let n = 0, total = 0;
+  for (const m of missionsReady()) {
+    const v = claimMission(m.id);
+    if (v > 0) { n++; total += v; }
+  }
+  if (n > 0) {
+    showToast(n > 1 ? `${n} missions récupérées : +${total} pièces.` : `Mission accomplie : +${total} pièces.`, 'gold');
+    renderMissions(); refreshMenuUI();
+  }
+  return total;
 }
 const REWARD_TIERS = (() => {
   const out = [];
@@ -5180,6 +5179,12 @@ function renderMissions() {
   for (const b of dom.missionsList.querySelectorAll('[data-mission]')) b.addEventListener('click', () => {
     const v = claimMission(b.dataset.mission); if (v > 0) { showToast(`Mission accomplie : +${v} pièces.`, 'gold'); renderMissions(); refreshMenuUI(); }
   });
+  const claimBtn = $('btn-missions-claim');
+  if (claimBtn) {
+    const ready = missionsReady().length;
+    claimBtn.disabled = ready === 0;
+    claimBtn.textContent = ready ? `Tout récupérer (${ready})` : 'Tout récupérer';
+  }
 }
 
 /* ---------- HUD ---------- */
@@ -9898,8 +9903,32 @@ let photoFaceAngle = null, photoYaw = Math.PI, photoPitch = null; // captures fa
 const camLook = new THREE.Vector3(0, 7.5, 0);
 const camDesired = new THREE.Vector3();
 const camTarget = new THREE.Vector3();
-/* v266 : règle unique des étages du dessus. Tout élément (décor, personnage, effet) plus haut que le joueur est caché. */
-function altAbovePlayer(alt) { return state === 'playing' && !!player && alt > player.alt; }
+/* v268 : un étage du dessus n'est caché que si le joueur est vraiment EN DESSOUS (dans son empreinte au sol).
+   S'il est à côté (bord de terrasse, jardin central, extérieur de l'arène), l'étage reste visible. */
+const TIER_UNDER_PAD = 1.2;
+const _tierUnderCache = { x: NaN, z: NaN, map: null, t1: false, t2: false };
+function computePlayerUnderTier(tier, x, z) {
+  if (mapActive && mapActive.def && mapActive.def.alts && mapActive.def.alts[tier]) {
+    const g = mapW2G(x, z), pad = TIER_UNDER_PAD / MS;
+    for (const sh of mapActive.def.alts[tier]) if (mapInShape(sh, g.gx, g.gy, -pad)) return true;
+    return false;
+  }
+  const r = Math.hypot(x, z);
+  if (tier === 1) return r >= LEVEL_INNER[1] - TIER_UNDER_PAD && r <= LEVEL_R[1] + TIER_UNDER_PAD;
+  if (tier === 2) return r <= LEVEL_R[2] + TIER_UNDER_PAD;
+  return false;
+}
+function playerUnderTier(tier) {
+  if (!player || tier <= 0 || tier > 2) return false;
+  const c = _tierUnderCache;
+  if (c.map !== mapActive || c.x !== player.x || c.z !== player.z) {
+    c.map = mapActive; c.x = player.x; c.z = player.z;
+    c.t1 = computePlayerUnderTier(1, player.x, player.z);
+    c.t2 = computePlayerUnderTier(2, player.x, player.z);
+  }
+  return tier === 1 ? c.t1 : c.t2;
+}
+function altAbovePlayer(alt) { return state === 'playing' && !!player && alt > player.alt && playerUnderTier(alt); }
 function tierAbovePlayer(tier) { return tier > 0 && altAbovePlayer(tier); }
 /* v266 : masquage commun à tous les matériaux d'étage (toits, sols, décors, coffre).
    hideT = étage au-dessus du joueur ; hideOcc = occlusion du coffre. Opacité 0 puis maillages masqués. */
@@ -10618,6 +10647,23 @@ function pressFire() {
   if (state !== 'playing') return;
   input.fire = true; input.firePending = true;
 }
+/* v268 : appui immédiat (pointerdown) pour jouer PLUSIEURS boutons en même temps au doigt.
+   Le clic qui suit un appui tactile/souris est ignoré (pas de double déclenchement). */
+function onPress(el, fn) {
+  if (!el) return;
+  let lastPress = 0;
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    lastPress = performance.now();
+    e.preventDefault(); e.stopPropagation();
+    fn(e);
+  });
+  el.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (performance.now() - lastPress < 700) return; // clic qui suit un appui : déjà traité
+    fn(e);
+  });
+}
 
 function bindJoystick() {
   const joy = dom.joystick;
@@ -10844,8 +10890,8 @@ function bindEvents() {
   if (dom.slotElem2) dom.slotElem2.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); cycleElement(1); });
   if (dom.slotElem3) dom.slotElem3.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); cycleElement(2); });
   if (dom.objectiveMarker) dom.objectiveMarker.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleObjectiveChest(); });
-  if (dom.btnPower) dom.btnPower.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); tryUsePower(); });
-  for (const i of [0, 1]) { const bp = $('btn-cpower-' + (i + 1)); if (bp) bp.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); triggerCharPower(i); }); }
+  if (dom.btnPower) onPress(dom.btnPower, () => tryUsePower());
+  for (const i of [0, 1]) { const bp = $('btn-cpower-' + (i + 1)); if (bp) onPress(bp, () => triggerCharPower(i)); }
   if (dom.crOk) dom.crOk.addEventListener('click', hideChestReveal);
   if (dom.chestReveal) dom.chestReveal.addEventListener('click', (e) => { if (e.target === dom.chestReveal) hideChestReveal(); });
   if (dom.btnFullscreen) dom.btnFullscreen.addEventListener('click', () => toggleFullscreen());
@@ -10871,7 +10917,6 @@ function bindEvents() {
   // v259 : panneau des niveaux (15 niveaux progressifs)
   if (dom.btnLevels) dom.btnLevels.addEventListener('click', () => { if (state === 'menu') openPanel('levels'); });
   if (dom.btnLevelsClose) dom.btnLevelsClose.addEventListener('click', closePanel);
-  const levelChip = $('menu-level-chip'); if (levelChip) levelChip.addEventListener('click', () => { if (state === 'menu') openPanel('levels'); });
   // v259 : mode développeur (code 12345) + bouton de désactivation (progression réelle conservée)
   if (dom.btnDev) dom.btnDev.addEventListener('click', () => {
     if (!dom.devCodeBox) return;
@@ -10894,6 +10939,7 @@ function bindEvents() {
   if (dom.btnGrimoireClose) dom.btnGrimoireClose.addEventListener('click', closePanel);
   if (dom.btnRewardsClose) dom.btnRewardsClose.addEventListener('click', closePanel);
   if (dom.btnMissionsClose) dom.btnMissionsClose.addEventListener('click', closePanel);
+  if (dom.btnMissionsClaim) dom.btnMissionsClaim.addEventListener('click', claimAllMissions);
   if (dom.menuPseudo) {
     const commitPseudo = () => { const v = sanitizePseudo(dom.menuPseudo.value); profile.pseudo = v; dom.menuPseudo.value = v; saveProfile(); };
     dom.menuPseudo.addEventListener('change', commitPseudo);

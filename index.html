@@ -7,7 +7,7 @@
   <title>Runefall Arena 3D</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
-  <link rel="stylesheet" href="style.css?v=267&r=1" />
+  <link rel="stylesheet" href="style.css?v=268&r=1" />
 </head>
 <body class="menu-open">
   <!-- Écran de chargement -->
@@ -131,7 +131,6 @@
     <div class="m3-menu" id="menu-inner">
       <div class="m3-left">
         <div class="m3-id">
-          <button id="menu-level-chip" class="m3-level-chip" type="button" title="Choisir un niveau"><b id="menu-level-num">N1</b><span id="menu-level-name">Arène des Trois Cimes</span></button>
           <label class="m3-pseudo-wrap" title="Modifier mon pseudo">
             <input id="menu-pseudo" class="m3-pseudo" type="text" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Mon pseudo" value="Apprenti" />
             <span class="m3-pencil" aria-hidden="true"><svg class="ico ico-pencil" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.2L16.6 4.2a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L8.2 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14.8 6l3.2 3.2" stroke="currentColor" stroke-width="2"/></svg></span>
@@ -321,7 +320,7 @@
     <div class="panel-shell glass rm-shell">
       <header class="panel-head">
         <div><div class="modal-kicker">MISSIONS</div><h2>Objectifs de l'arène</h2></div>
-        <div class="panel-head-right"><span class="shards-pill coin-pill"><img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="Pièces" /> <strong id="missions-coins">0</strong> pièces</span><button id="btn-missions-close" class="btn-ghost small" type="button">Retour</button></div>
+        <div class="panel-head-right"><span class="shards-pill coin-pill"><img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="Pièces" /> <strong id="missions-coins">0</strong> pièces</span><button id="btn-missions-claim" class="btn-primary small" type="button" disabled>Tout récupérer</button><button id="btn-missions-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
       <div id="missions-list" class="rm-list"></div>
     </div>
@@ -369,7 +368,7 @@
         <div class="set-build" id="set-build">
           <span class="set-build-official">Version officielle <b id="set-build-official">v256</b></span>
           <span class="set-build-sep" aria-hidden="true">·</span>
-          <span class="set-build-now">Build <b id="set-build-num">v267</b></span>
+          <span class="set-build-now">Build <b id="set-build-num">v268</b></span>
         </div>
       </div>
     </div>
@@ -399,14 +398,11 @@
         <div class="result-rank"><span>Classement</span><strong id="result-rank">1er / 20</strong></div>
         <div class="result-reward"><span>Pièces gagnées</span><strong id="result-shards">+0</strong></div>
       </div>
-      <div class="result-shards-detail" id="result-shards-detail"></div>
       <div class="result-stats">
         <div><span>Éliminations</span><strong id="result-kills">0</strong></div>
         <div><span>Niveau atteint</span><strong id="result-level">1</strong></div>
         <div><span>Temps survécu</span><strong id="result-time">00:00</strong></div>
       </div>
-      <div class="result-loot-line"><span>Butin</span><strong id="result-loot">Aucun</strong></div>
-      <div class="result-build" id="result-build"></div>
       <div class="modal-actions">
         <button id="btn-replay" class="btn-primary" type="button">Rejouer</button>
         <button id="btn-menu" class="btn-ghost" type="button">Menu</button>
@@ -431,6 +427,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=267&r=1"></script>
+  <script type="module" src="script.js?v=268&r=1"></script>
 </body>
 </html>
