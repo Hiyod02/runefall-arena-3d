@@ -4,7 +4,7 @@
 - **Build** : `v272` (`GAME_BUILD = 'v272'`, liens `style.css?v=272&r=1` / `script.js?v=272&r=1`, affichage `Build v272`)
 - **Version officielle** : `v256` (inchangée)
 - **Base** : v271 (branche `v271`, itch.io `271-r1`, build `#2922004`)
-- **État** : correctif et nettoyage terminés, publié (GitHub branche `v272`, itch.io `272-r1`) — voir section 8.
+- **État** : correctif et nettoyage terminés, publié (GitHub branche `v272`, itch.io `272-r1`) — voir section 8 ; vérification complémentaire 15 niveaux / héros / pouvoirs / Surcharge : OK — voir section 9.
 
 ## 1. Correction : couverts dégagés devant le pied des rampes
 
@@ -76,7 +76,7 @@ Détail par map (vérifications = parties × rampes × 2 sens) :
 - Départ 2 m avant le pied de `ville-r3` (altitude 1, grille 36,54 ; 55,5), point libre (poussée 0, aucun couvert à moins de 43,3 m de ce point) ; 6 couverts présents (4 alt. 0, 2 alt. 1), distances minimales : 3,688 m au pied, 8,921 m au haut.
 - Approche puis montée en temps réel : sommet altitude 2 atteint à `gameTime` 2,37 s (grille 25,23 ; 55,5 ; Y 15,5 m ; 114 / 114 PV ; `fallDrop` 0 ; `walkable`). Après arrêt (`gameTime` 2,82 s) : toujours altitude 2, Y 15,5 m, 114 / 114 PV, état `playing`. Aucune chute.
 - Captures : `02` (approche au pied de la rampe avec les couverts) et `03` (sommet altitude 2).
-- Jeu réel `index.html?v=272` (sans crochet de test) : Paramètres « Version officielle v256 · Build v272 », 0 erreur console, `window.__rf` absent (capture `01`).
+- Jeu réel `index.html?v=272` (sans crochet de test) : Paramètres « Version officielle v256 · Build v272 », 0 exception JS, `window.__rf` absent (capture `01`) ; les 3 messages `console.error` THREE du chargement du menu, préexistants et identiques en v271, sont détaillés en section 9.
 
 ## 5. Build et fichiers modifiés
 
@@ -98,7 +98,7 @@ Détail par map (vérifications = parties × rampes × 2 sens) :
 - **Vérifications après nettoyage** (tactile simulé, 844×390) :
   - rampes avec les 6 couverts conservés : **428 / 428 OK** (428 montées, 428 descentes ; 912 couverts présents sur 152 parties ; 0 violation de placement, 0 contact, 0 rejet, 0 chute) ;
   - placement des couverts sur 8 400 parties (14 maps × 600 graines) : **0 violation** au pied comme au haut (minimum 2,503 m / 2,506 m), 6 couverts par partie (0 écart) ;
-  - parcours du jeu réel : 15 niveaux (aperçu de la map), 3 coffres, 25 héros, 12 récompenses, 4 missions, 20 nœuds du Grimoire, Paramètres « Version officielle v256 · Build v272 », didacticiel passé, partie (114 / 114 PV, 20 vivants, déplacement, attaque, pause, paramètres en pause, reprise, retour au menu), achat et ouverture d'un coffre simple (Gardien de la forêt, Épique) — **0 erreur console, 0 requête en erreur** ;
+  - parcours du jeu réel : 15 niveaux (aperçu de la map), 3 coffres, 25 héros, 12 récompenses, 4 missions, 20 nœuds du Grimoire, Paramètres « Version officielle v256 · Build v272 », didacticiel passé, partie (114 / 114 PV, 20 vivants, déplacement, attaque, pause, paramètres en pause, reprise, retour au menu), achat et ouverture d'un coffre simple (Gardien de la forêt, Épique) — **0 exception JS, 0 requête en erreur** (3 messages `console.error` THREE au chargement du menu, préexistants et identiques en v271 : voir section 9) ;
   - jeu réel sans crochet : `window.__rf` absent, `window.__rfMusic` absent.
 
 ## 7. Preuves fournies
@@ -117,7 +117,81 @@ Dossier `tests/v272/` :
 
 ## 8. Publication et vérification en ligne
 
-- **GitHub** : branche `v272` poussée (https://github.com/Hiyod02/runefall-arena-3d/tree/v272) ; commit de code, de preuves et de rapport `cc0b9bf`, puis commit de documentation. Arbre Git complet comparé par l'API GitHub (`git/ref/heads/v272` + `git/trees?recursive=1`) : 407 / 407 fichiers identiques au dépôt local (mêmes chemins, mêmes SHA-1 Git).
+- **GitHub** : branche `v272` poussée (https://github.com/Hiyod02/runefall-arena-3d/tree/v272) ; commit de code, de preuves et de rapport `cc0b9bf`, puis commit de documentation `b9e1fe4` : arbre Git complet comparé par l'API GitHub (`git/ref/heads/v272` + `git/trees?recursive=1`) : 407 / 407 fichiers identiques au dépôt local (mêmes chemins, mêmes SHA-1 Git). Après le commit des preuves de la vérification complémentaire (section 9), nouvel contrôle de l'API : **412 / 412 fichiers identiques** au dépôt local.
 - **itch.io** : `butler push` des 356 fichiers (109,21 Mio) sur `hiyod02/runefall-arena-3d:html5`, version `272-r1`, build `#2924508` (précédent : `#2922004` / `271-r1`), statut ✓ traité.
 - **Vérification itch.io** : `butler fetch` de la version `272-r1` dans un dossier vide → 356 / 356 fichiers reçus, 356 / 356 SHA-256 identiques aux fichiers locaux, 0 différence ; les 2 images supprimées (`menu-parametres.webp`, `cristal-xp.webp`) ne sont pas en ligne.
-- **Fichiers de jeu en ligne** : `script.js` `f8d571cbfc9ada43fc57afeea4419bbcbe334fb5f64f9e74a408fdb353782268`, `index.html` `b777a9ca7ef0631deda9a4d1579c7bc1c7809d84aee428356c15ccfb4504eea5`, `style.css` `76e0f7a2340ff8639347e9ea2aa05e912d99745745166f088b80711c6d657607`, `chargement.webp` `0134d5b15fdc8d3c92b913e1cc7080a9a22beabd07df115a2245cc006949b6ad` — identiques aux fichiers locaux testés en v272 après nettoyage.
+- **Fichiers de jeu en ligne** : `script.js` `f8d571cbfc9ada43fc57afeea4419bbcbe334fb5f64f9e74a408fdb353782268`, `index.html` `b777a9ca7ef0631deda9a4d1579c7bc1c7809d84aee428356c15ccfb4504eea5`, `style.css` `76e0f7a2340ff8639347e9ea2aa05e912d99745745166f088b80711c6d657607`, `chargement.webp` `0134d5b15fdc8d3c92b913e1cc7080a9a22beabd07df115a2245cc006949b6ad` — identiques aux fichiers locaux testés en v272 après nettoyage. La vérification complémentaire (section 9) n'a modifié aucun fichier de jeu : le build itch.io `272-r1` reste identique (356 / 356).
+
+## 9. Vérification complémentaire — 15 niveaux, héros, pouvoirs et Surcharge (après nettoyage)
+
+Vérification demandée après la publication et le nettoyage, sur le code v272 inchangé (`script.js`, `index.html`, `style.css` non modifiés : mêmes empreintes SHA-256 qu'à la publication ; build itch.io `272-r1` / `#2924508`). Détail complet : `tests/v272/verifications-niveaux-heros-v272.json`.
+
+- **Mode** : navigateur cloud 844×390, tactile simulé (`?touch=1`, événements tactiles CDP `Input.dispatchTouchEvent`), pas sur un vrai téléphone.
+- **Méthode** : page de test temporaire `_p.html` / `_p.js` (copie de `index.html` + `script.js` concaténé avec un crochet de lecture/état, supprimée après le test, aucun crochet dans le build). Chaque niveau est lancé par un appui réel sur JOUER, sur sa carte, puis sur « Jouer ce niveau » ; le héros est choisi en mode développeur (`selectCharacter`). Chaque pouvoir est déclenché par un appui tactile réel sur son bouton ; une cible (bot vivant) est placée devant le joueur (3 à 13 m selon la portée) pour mesurer dégâts et effets. Les PV max de la cible sont portés à 400 pour `Onde royale` et `Faux céleste` ; le joueur est descendu à 50 % de ses PV avant chaque pouvoir pour observer soin et bouclier.
+
+### Résultat d'ensemble
+
+| Contrôle | Résultat |
+|---|---:|
+| Niveaux lancés et joués | 15 / 15 |
+| Héros testés | 15 (dont 11 avec pouvoirs et 4 passifs rares) |
+| Pouvoirs actifs testés | 16 / 16 |
+| Surcharge au niveau 10 (map 10, joueur niveau 10) | OK |
+| Erreurs JavaScript (exceptions) | 0 |
+| Erreurs console / avertissements pendant les niveaux, pouvoirs et Surcharge | 0 / 0 |
+| Requêtes HTTP en erreur / requêtes échouées | 0 / 0 |
+| Images cassées visibles / fonds CSS manquants | 0 / 0 |
+| Images auditées (URLs) chargées | 352 / 352 |
+| Images manquantes | 0 |
+| Messages `console.error` THREE au chargement du menu (préexistants, identiques en v271) | 3 |
+
+### Niveaux, héros et pouvoirs
+
+| Niveau | Map | Héros (rareté) | Pouvoirs testés | Vérifications |
+|---:|---|---|---|---|
+| 1 | Arène des Trois Cimes | Faucheur (Mythique) | Invocation de zombies, Faux céleste | OK : Invocation de zombies (+3 zombies, recharge, toast) ; Faux céleste (dégâts 400 → 220, ralentissement 1,55 s, recharge, toast) |
+| 2 | Désert des dunes | Mage de glace (Épique) | Blizzard | OK : Blizzard (dégâts 94 → 32,5, gel 1,52 s, recharge, toast) |
+| 3 | Volcan de lave | Seigneur de la lave (Épique) | Éruption | OK : Éruption (dégâts 105 → 29,3, brûlure, recharge, toast) |
+| 4 | Glacier | Gardien de la forêt (Épique) | Ronces | OK : Ronces (dégâts 116 → 70, soin 57 → 86,8 PV, ralentissement, recharge, toast) |
+| 5 | Forêt ancienne | Sorcière (Épique) | Malédiction | OK : Malédiction (dégâts 126 → 88,5, brûlure, recharge, toast) |
+| 6 | Îles flottantes | Robot (Épique) | Rayon laser | OK : Rayon laser (dégâts 137 → 49, recharge, toast) |
+| 7 | Marais brumeux | Vampire (Épique) | Drain | OK : Drain (dégâts 148 → 88, soin 57 → 91,2 PV, recharge, toast) |
+| 8 | Caverne de cristal | Roi (Légendaire) | Onde royale, Bouclier royal | OK : Onde royale (dégâts 400 → 308, ralentissement 0,95 s, recharge, toast) ; Bouclier royal (soin 63 → 100,8 PV, bouclier 120, recharge, toast) |
+| 9 | Observatoire de nuit étoilée | Ange (Légendaire) | Jugement, Sanctuaire | OK : Jugement (dégâts 169 → 51, recharge, toast) ; Sanctuaire (soin 57 → 109,4 PV, bouclier 90, recharge, toast) |
+| 10 | Verger d’automne | Démon (Légendaire) | Pluie de feu, Pacte de sang + Surcharge au niveau 10 | OK : Pluie de feu (dégâts 180 → 106,9, brûlure, recharge, toast) ; Pacte de sang (dégâts 180 → 63,5, soin 57 → 85,5 PV, recharge, toast) + Surcharge au niveau 10 (voir ci-dessous) |
+| 11 | Lagon | Dragon céleste (Légendaire) | Souffle céleste, Colère du dragon | OK : Souffle céleste (dégâts 190 → 76,4, brûlure, recharge, toast) ; Colère du dragon (dégâts 190 → 42,8, gel 0,7 s, recharge, toast) |
+| 12 | Ruines antiques | Samouraï (Rare) | — | OK : passif dmgPct=8, aucun bouton de pouvoir |
+| 13 | Champignons géants | Valkyrie (Rare) | — | OK : passif hpPct=10 (126 PV max), aucun bouton de pouvoir |
+| 14 | Ciel d’orage | Ninja (Rare) | — | OK : passif speedPct=8, aucun bouton de pouvoir |
+| 15 | Ville runique | Chevalier (Rare) | — | OK : passif armorPct=8, aucun bouton de pouvoir |
+
+Chaque pouvoir a aussi déclenché sa recharge et son toast (`Nom du pouvoir !`). Les 15 niveaux ont la bonne map, le bon héros, le bon numéro de niveau, le bon didacticiel inactif et les bons boutons de pouvoir (icônes chargées, 256×256, dans l'écran). Les 4 héros passifs (Samouraï +8 % dégâts, Valkyrie +10 % PV max, Ninja +8 % vitesse, Chevalier −8 % dégâts subis) n'affichent aucun bouton de pouvoir et appliquent bien leur bonus.
+
+### Surcharge au niveau 10
+
+Testée sur la map du niveau 10 (`Verger d’automne`) avec le Démon, en atteignant le niveau 10 du joueur par la vraie fonction d'XP (`gainXp`, 10 montées : 190, 230, 290, 340, 240, 260, 290, 420, 480, 540 XP) :
+
+- **Avant le niveau 10** : bouton verrouillé (`power-btn glass locked`, texte « Bonus ») ; appui → toast « Surcharge : débloquée en atteignant le niveau 10. », 0 charge, aucun déblocage.
+- **Montée au niveau 10** : `ult=false` du niveau 1 au niveau 9, `ult=true` au niveau 10 ; 10 montées en attente et 3 choix d'éléments ; toast « Surcharge élémentaire débloquée : touche E ou bouton Surcharge ! » ; bouton prêt (« Prêt · E », classes `ready` et `cd-ready`).
+- **Cartes** : les 10 choix résolus par la vraie fonction `resolveTalentChoice` (3 choix Feu + 7 bonus) → combo Feu+Feu+Feu (`fff`), bouton « Prêt · E », aucune carte restante.
+- **Activation par appui réel sur le bouton Surcharge** : 3 charges, recharge 18 s (17,53 s restantes après 210 ms), toast « Surcharge élémentaire ! Vos 3 prochains tirs sont dévastateurs. », bouton « 3 tirs » (classe `active`).
+- **3 tirs chargés par appuis réels sur ATTAQUE** (combo Feu+Feu+Feu, recharge du combo 5,0 s respectée entre les tirs) : charges 3 → 2 → 1 → 0 ; chaque tir crée exactement 1 projectile chargé `heavyshot` avec `power=true` (combo `fff`) ; le bouton affiche « 2 tirs », « 1 tir », puis passe en recharge (« 3,9 s », classe `cool`).
+- **Tir suivant sans charge** (après la recharge du combo) : projectile `heavyshot` normal `power=false`, 0 charge consommée, charges restantes 0.
+- Capture : `tests/v272/09-niveau-10-surcharge-active-844x390.png`.
+
+### Images, console et réseau
+
+- **Audit des URLs (352)** : 351 images de `assets/` (dont `drive` 53, `v258` 247, `icons` 19, `v260` 18, `ui` 9, `rarity` 5) + `chargement.webp` → **352 / 352 chargées, 0 manquante**, dimensions toutes valides.
+- **Audit DOM** après lancement et après pouvoirs sur les 15 niveaux : **0 image cassée visible, 0 fond CSS manquant** ; aucune image incomplète masquée. Les seuls `<img>` sans image chargée sont des emplacements masqués à `src` vide (icônes des boutons de pouvoir inutilisés, badge de rareté du panneau de coffre caché) : ce ne sont pas des images manquantes.
+- **Console** : **0 exception JavaScript, 0 erreur console et 0 avertissement pendant les 15 niveaux, les 16 pouvoirs et la Surcharge**. Au chargement du menu (avant toute partie), 3 messages `console.error` THREE apparaissent : `THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN...`. Contrôle : ces 3 mêmes messages apparaissent avec le script v271 (commit `8c95fba`) et avec la page v272 sans crochet → **préexistants**, sans exception JS, sans effet sur les niveaux ni sur les images ; ils ne réapparaissent pas pendant les tests.
+- **Réseau** : **0 réponse HTTP ≥ 400, 0 requête échouée** sur les 6 séries de tests (niveaux 1 à 4, 5 à 8, 9 à 11, 12 à 15, Surcharge, audit des images).
+
+### Preuves ajoutées
+
+| Fichier | Contenu |
+|---|---|
+| `tests/v272/verifications-niveaux-heros-v272.json` | Résultats détaillés des 15 niveaux, 16 pouvoirs, 4 passifs, Surcharge, images, console et réseau |
+| `tests/v272/07-niveau-1-faucheur-pouvoirs-844x390.png` | Niveau 1 · Arène des Trois Cimes avec le Faucheur (2 boutons de pouvoirs, zombies invoqués) |
+| `tests/v272/08-niveau-8-roi-pouvoirs-844x390.png` | Niveau 8 · Caverne de cristal avec le Roi (Bouclier royal actif : 101 / 126 PV + 120 de bouclier) |
+| `tests/v272/09-niveau-10-surcharge-active-844x390.png` | Niveau 10 · Verger d’automne : Surcharge active « 3 tirs » (Démon, combo Feu+Feu+Feu) |
+| `tests/v272/10-niveau-15-ville-runique-844x390.png` | Niveau 15 · Ville runique avec le Chevalier (héros passif, aucun bouton de pouvoir) |
