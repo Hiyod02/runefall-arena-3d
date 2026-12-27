@@ -300,7 +300,7 @@ const POWER_DEFS = {
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
 /* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
-const GAME_BUILD = 'v270';
+const GAME_BUILD = 'v271';
 const OFFICIAL_VERSION = 'v256';
 
 const TIERS = {
@@ -9024,7 +9024,7 @@ function updatePlayer(dt) {
   p.facing = Math.atan2(p.aimX - p.x, p.aimZ - p.z);
   // v147 : déblocage si le joueur est coincé dans une falaise ou un obstacle (téléportation, dash, chute).
   if (!p.onRamp) {
-    if (p.alt < 2) { const rr0 = Math.hypot(p.x, p.z); if (rr0 < CLIFF_RMIN[p.alt]) { const k = CLIFF_RMIN[p.alt] / Math.max(rr0, 0.001); p.x *= k; p.z *= k; } }
+    if (p.alt < 2 && !mapActive) { const rr0 = Math.hypot(p.x, p.z); if (rr0 < CLIFF_RMIN[p.alt]) { const k = CLIFF_RMIN[p.alt] / Math.max(rr0, 0.001); p.x *= k; p.z *= k; } }
     const pushed = pushOutObstacles(p.alt, p.x, p.z, p.radius);
     if (Math.hypot(pushed.x - p.x, pushed.z - p.z) > 0.001) { p.x = pushed.x; p.z = pushed.z; }
   }
@@ -11039,7 +11039,7 @@ const MAP_DEFS = [
     ramps: [[0, 20, 25, 35.5, 25], [0, 22, 50, 35.5, 50], [0, 20, 75, 35.5, 75], [1, 55, 25, 70.5, 25], [1, 55, 50, 70.5, 50], [1, 55, 75, 70.5, 75]], portals: [[0, 17, 50, 1, 45, 50]] },
   { key: 'foret', name: 'Forêt ancienne', theme: 'foret', sky: 0x0e1c14, fogCol: 0x24402c, decors: ['arbre-ancien', 'souche', 'lanterne', 'pont'],
     alts: [[MR(2, 2, 98, 98)], [MR(44, 14, 56, 86), MR(12, 44, 88, 56)], [MD(80, 20, 12)]], chest: [80, 20],
-    ramps: [[0, 29, 20, 44.5, 20], [0, 71, 70, 55.5, 70], [1, 53, 20, 68.5, 20]], portals: [[0, 50, 38, 1, 50, 44], [0, 40, 64, 1, 44, 60]] },
+    ramps: [[0, 29, 20, 44.5, 20], [0, 71, 70, 55.5, 70], [1, 53, 20, 68.5, 20]], portals: [[0, 50, 38, 1, 50, 44], [0, 40, 64, 1, 45.5, 60]] },
   { key: 'iles', name: 'Îles flottantes', theme: 'iles', sky: 0x1c1330, fogCol: 0x4a3270, decors: ['arbre-flottant', 'cascade', 'ilot', 'teleporteur'],
     alts: [[MD(17, 17, 12), MD(83, 17, 12), MD(17, 83, 12), MD(83, 83, 12)], [MD(20, 50, 9), MD(50, 50, 10), MD(82, 36, 9)], [MD(50, 86, 14)]], chest: [50, 88],
     ramps: [[0, 20, 25, 20, 41.5], [0, 75.5, 19, 79, 28]], portals: [[0, 12, 26, 1, 50, 44], [0, 88, 26, 1, 82, 30], [0, 17, 83, 1, 20, 46], [0, 83, 83, 1, 78, 40], [1, 20, 46, 1, 44, 50], [1, 78, 40, 1, 56, 50], [1, 50, 56, 2, 50, 74]] },

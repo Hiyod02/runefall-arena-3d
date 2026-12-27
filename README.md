@@ -1,9 +1,9 @@
-# Runefall Arena 3D — v270 (build de test ; version officielle inchangée : v256)
+# Runefall Arena 3D — v271 (build de test ; version officielle inchangée : v256)
 
 Battle royale magique en 3D (HTML5 / Three.js), jouable sur PC et sur téléphone : 25 héros, 15 niveaux à 3 étages, 5 raretés (Commun, Rare, Épique, Légendaire, Mythique), monnaie unique.
 
-- **Build actuel** : `v270` (`GAME_BUILD = 'v270'`), `OFFICIAL_VERSION = 'v256'`.
-- **Déjà publié** : `v270` (itch.io `270-r1`, build `#2921158` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v270`, commit `f0f5d01` — fichiers en ligne identiques aux fichiers locaux : 358 / 358 sur itch.io, 388 / 388 sur GitHub). Build précédent : `v269` (itch.io `269-r2`, build `#2919295` ; même contenu de jeu que `269-r1`, build `#2918054` ; branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
+- **Build actuel** : `v271` (`GAME_BUILD = 'v271'`), `OFFICIAL_VERSION = 'v256'`.
+- **Déjà publié** : `v271` (branche GitHub `v271` et itch.io `271-r1` ; détails et vérification en ligne dans `RAPPORT-v271.md`, section 7). Build précédent : `v270` (itch.io `270-r1`, build `#2921158` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v270`, commit `f0f5d01` — 358 / 358 fichiers identiques sur itch.io). Build précédent : `v269` (itch.io `269-r2`, build `#2919295` ; branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
 - **Code du mode développeur** : `12345` (inchangé).
 
 ## Lancer le jeu
@@ -25,10 +25,17 @@ style.css             feuille de style unique (toutes les surcharges réunies)
 chargement.webp       image de chargement
 vendor/               three.module.min.js
 assets/               353 images utilisées par le jeu
-tests/v270/           captures 844×390 et vérifications (escaliers, zombies, mini-carte, aperçu des niveaux, objectifs journaliers, rampes et fin de partie en jeu)
-RAPPORT-v270.md       rapport complet de la session v270
+tests/v271/           captures 844×390 et vérifications (38 rampes, 35 portails vers l'altitude 1, build v271)
+RAPPORT-v271.md       rapport complet de la session v271
 README.md             ce fichier
 ```
+
+## v271 — correction des rampes et des portails vers l'altitude 1
+
+- **Rampes (ligne 9027)** : la garde radiale anti-blocage de l'arène (`CLIFF_RMIN[1] = 26,2 m`) ne s'applique plus sur les 14 maps (`if (p.alt < 2 && !mapActive)`). En v270, 11 rampes sur 38 déportaient le joueur à 26,2 m du centre puis le faisaient tomber à l'altitude 0.
+- **Portails vers l'altitude 1** : 35 portails testés (31 sur les 14 maps + 4 dans l'arène). En v270 : 17 / 35 OK (déport radial après l'arrivée ou avant d'atteindre le portail). En plus de la ligne 9027, la destination du portail `foret-p1` (niveau 5, grille 44 ; 60) était pile sur le bord de la terrasse (chute au premier pas) : déplacée à 45,5 ; 60 (1,95 m à l'intérieur). En v271 : **35 / 35 OK**.
+- **Rampes après correction** : **38 / 38 OK** (38 montées, 38 descentes) contre 27 / 38 en v270.
+- **Vérifié (844×390, tactile simulé)** : tests en jeu des 38 rampes et des 35 portails, contrôles en temps réel (`desert-r0`, `desert-p0`, `foret-p1`), paramètres « Version officielle v256 · Build v271 », 0 erreur console. Testé en tactile simulé, pas sur un vrai téléphone. Preuves : `tests/v271/`, rapport : `RAPPORT-v271.md`.
 
 ## v270 — escaliers, zombies, mini-carte, aperçu des niveaux, objectifs journaliers
 
