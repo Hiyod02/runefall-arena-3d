@@ -150,5 +150,6 @@ Dossier `tests/v269/` :
 
 ## 11. Publication
 
-- **GitHub** : branche `v269` poussée sur https://github.com/Hiyod02/runefall-arena-3d (commit code + preuves + rapport, puis commit docs avec numéro de build).
-- **itch.io** : version `269-r1` poussée sur `hiyod02/runefall-arena-3d:html5` (même page protégée par mot de passe, inchangée).
+- **GitHub** : branche `v269` poussée sur https://github.com/Hiyod02/runefall-arena-3d — commit `076016f` (code + preuves + rapport), puis commit docs (README et ce rapport avec le numéro de build).
+- **itch.io** : version `269-r1` publiée sur `hiyod02/runefall-arena-3d:html5` — build `#2918054` (upload `#21757520`, 358 fichiers, 109,30 Mio, 327,97 Kio ajoutés, 137,90 Kio de patch). Même page protégée par mot de passe, inchangée. Contenu envoyé : `index.html`, `style.css`, `script.js`, `chargement.webp`, `assets/`, `vendor/` (sans les preuves ni le crochet de test).
+- **État final** : dépôt git propre (seuls les fichiers du build et les preuves v269 suivis).

@@ -3,7 +3,7 @@
 Battle royale magique en 3D (HTML5 / Three.js), jouable sur PC et sur téléphone : 25 héros, 15 niveaux à 3 étages, 5 raretés (Commun, Rare, Épique, Légendaire, Mythique), monnaie unique.
 
 - **Build actuel** : `v269` (`GAME_BUILD = 'v269'`), `OFFICIAL_VERSION = 'v256'`.
-- **Déjà publié** : `v268` (itch.io `268-r1`, build `#2917201` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`). `v269` : publication en cours (branche `v269`, version itch `269-r1`).
+- **Déjà publié** : `v269` (itch.io `269-r1`, build `#2918054` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v269`, commit `076016f`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
 - **Code du mode développeur** : `12345` (inchangé).
 
 ## Lancer le jeu
