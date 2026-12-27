@@ -300,7 +300,7 @@ const POWER_DEFS = {
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
 /* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
-const GAME_BUILD = 'v268';
+const GAME_BUILD = 'v269';
 const OFFICIAL_VERSION = 'v256';
 
 const TIERS = {
@@ -745,10 +745,11 @@ for (const c of CHARACTERS) {
 const CHAR_MAP = Object.fromEntries(CHARACTERS.map((c) => [c.key, c]));
 function charById(key) { return CHAR_MAP[key] || CHARACTERS[0]; }
 /* ---- Coffres de la boutique : skins uniquement, probabilités par rareté (%), sans doublon, remboursement si tout est possédé. ---- */
+/* v269 : prix et probabilités exacts (identiques dans la boutique, l'ouverture et le tirage). */
 const SHOP_CHESTS = [
-  { id: 'simple', name: 'Coffre simple', price: 120, asset: 'assets/v260/chests/coffre-simple.png', css: '#e0aa70', desc: 'Commun 70 %, rare 25 %, épique 4 %, légendaire 0,9 %, mythique 0,1 %.', odds: [70, 25, 4, 0.9, 0.1] },
-  { id: 'royal', name: 'Coffre royal', price: 300, asset: 'assets/v260/chests/coffre-royal.png', css: '#bfe4ff', desc: 'Commun 35 %, rare 40 %, épique 20 %, légendaire 4,5 %, mythique 0,5 %.', odds: [35, 40, 20, 4.5, 0.5] },
-  { id: 'legendaire', name: 'Coffre légendaire', price: 600, asset: 'assets/v260/chests/coffre-legendaire.png', css: '#ffd166', desc: 'Commun 10 %, rare 30 %, épique 40 %, légendaire 18 %, mythique 2 %.', odds: [10, 30, 40, 18, 2] }
+  { id: 'simple', name: 'Coffre simple', price: 120, asset: 'assets/v260/chests/coffre-simple.png', css: '#e0aa70', desc: 'Commun 70 %, Rare 25 %, Épique 4 %, Légendaire 0,9 %, Mythique 0,1 %.', odds: [70, 25, 4, 0.9, 0.1] },
+  { id: 'royal', name: 'Coffre royal', price: 300, asset: 'assets/v260/chests/coffre-royal.png', css: '#bfe4ff', desc: 'Commun 35 %, Rare 40 %, Épique 20 %, Légendaire 4,5 %, Mythique 0,5 %.', odds: [35, 40, 20, 4.5, 0.5] },
+  { id: 'legendaire', name: 'Coffre légendaire', price: 600, asset: 'assets/v260/chests/coffre-legendaire.png', css: '#ffd166', desc: 'Commun 10 %, Rare 30 %, Épique 40 %, Légendaire 18 %, Mythique 2 %.', odds: [10, 30, 40, 18, 2] }
 ];
 const CHEST_ALIASES = { bois: 'simple', argent: 'royal', or: 'legendaire' };
 function chestById(id) { const k = CHEST_ALIASES[id] || id; return SHOP_CHESTS.find((c) => c.id === k) || null; }
@@ -4248,7 +4249,9 @@ function chooseTalent(index) { return resolveTalentChoice(index, false); }
 function renderTreeScreen() {
   if (!player || !dom.treeBonuses) return;
   const p = player, combo = comboOf(p);
-  dom.treeLevel.textContent = `Niveau ${p.level}`;
+  // v269 : la Pause affiche le niveau de la map, comme le HUD (plus le niveau du joueur, « Niveau 0 » au départ).
+  const hudName = $('map-name-hud'), hudTxt = hudName ? hudName.textContent.trim() : '';
+  dom.treeLevel.textContent = hudTxt || `Niveau ${matchLevel} · ${mapActive && mapActive.def ? mapActive.def.name : 'Arène des Trois Cimes'}`;
   const cEls = combo.triple || combo.pair || [combo.key];
   let html = `<span class="tree-bonus" style="border-color:${combo.css};color:${combo.css}">${talentIcon(combo.icon)}${cEls.map((k) => (ELEMENTS[k] ? ELEMENTS[k].name : 'Neutre')).join(' + ')} · ${combo.name}</span>`;
   for (const key of Object.keys(POWER_DEFS)) {
@@ -4848,9 +4851,10 @@ function ownedCharSet() { return new Set(Array.isArray(profile.characters) ? pro
 /* Tirage d'un coffre : rareté selon les probabilités ; si tous les skins de cette rareté sont possédés, glisse sur la rareté au-dessus.
    Si tout est possédé à partir de cette rareté, remboursement en pièces. Aucun doublon possible. */
 function rollChestReward(chest, owned = ownedCharSet()) {
-  let r = grandom() * 100, rolled = 4;
-  for (let i = 0; i < 5; i++) { if (r < chest.odds[i]) { rolled = i; break; } r -= chest.odds[i]; }
-  for (let rar = rolled; rar < 5; rar++) {
+  const odds = chest.odds, total = odds.reduce((a, w) => a + w, 0);
+  let r = grandom() * total, rolled = odds.length - 1;
+  for (let i = 0; i < odds.length; i++) { if (r < odds[i]) { rolled = i; break; } r -= odds[i]; }
+  for (let rar = rolled; rar < CHAR_RARITIES.length; rar++) {
     const cands = CHARACTERS.filter((c) => c.rarity === rar && !owned.has(c.key));
     if (cands.length) { const c = cands[Math.floor(grandom() * cands.length) % cands.length]; return { ok: true, key: c.key, rarity: rar, rolledRarity: rolled, slid: rar > rolled }; }
   }
@@ -4911,7 +4915,7 @@ function renderShop() {
   dom.shopMain.innerHTML = `<div class="shop-top"><span class="shop-balance" id="shop-balance">${COIN_ICO}<b id="shop-coins">${coins}</b><small>pièces</small></span><span class="shop-owned">${profile.characters.length} / ${CHARACTERS.length}</span><span class="shop-nodup">Sans doublon</span></div>` +
     `<div class="shop-chests">${SHOP_CHESTS.map((chest) => {
     const poor = coins < chest.price;
-    const oddsHtml = chest.odds.map((w, i) => `<span class="odds-row" style="--oc:${CHAR_RARITIES[i].css}"><img class="odds-ico" src="${rarityAsset(i)}" alt="" draggable="false"/><em>${CHAR_RARITIES[i].label}</em><b>${pctTxt(w)} %</b></span>`).join('');
+    const oddsHtml = chest.odds.map((w, i) => { const rar = CHAR_RARITIES[i], myth = i === 4 ? ' · Faucheur' : ''; return `<span class="odds-row" style="--oc:${rar.css}" title="${rar.label}${myth}" aria-label="${rar.label}${myth.replace(' · ', ' — ')}"><img class="odds-ico" src="${rarityAsset(i)}" alt="" draggable="false"/><em>${rar.label}</em><b>${pctTxt(w)} %</b></span>`; }).join('');
     return `<button type="button" class="chest-card chest-buy chest-${chest.id}${poor ? ' poor' : ''}" data-chest="${chest.id}" style="--rc:${chest.css}" ${poor ? 'aria-disabled="true"' : ''} aria-label="${chest.name} — ${chest.price} pièces${poor ? ' (solde insuffisant)' : ''}">
       <span class="chest-art"><img src="${chest.asset}" alt="${chest.name}" draggable="false" width="256" height="256" decoding="async" /></span>
       <span class="chest-name">${chest.name}</span>
@@ -5439,26 +5443,49 @@ function updateHudMarkers() {
   }
   // --- Indicateurs en bord d'écran : coffre du sommet (toujours visible tant qu'il est fermé) et direction sûre (brume) ---
   if (dom.edgeChest || dom.edgeSafe) {
+    // v269 : l'indicateur de coffre reste dans une zone dégagée, toujours au-dessus des commandes tactiles
+    // (DASH, ATTAQUE, pouvoirs, Surcharge, joystick), sous le HUD et dans l'écran.
+    let touchBand = null;
+    const getTouchBand = () => {
+      if (touchBand) return touchBand;
+      let controlsTop = innerHeight, topBottom = 0;
+      for (const sel of ['#touch-actions', '#btn-power', '#joystick']) {
+        const c = document.querySelector(sel); if (!c) continue;
+        const r = c.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) controlsTop = Math.min(controlsTop, r.top);
+      }
+      for (const sel of ['#hud-topleft', '.hud-player', '#objective-marker']) {
+        const c = document.querySelector(sel); if (!c) continue;
+        const r = c.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) topBottom = Math.max(topBottom, r.bottom);
+      }
+      touchBand = { topBottom, controlsTop };
+      return touchBand;
+    };
     const place = (el, arrowEl, deg, vis) => {
       if (!el) return;
       el.classList.toggle('hidden', !vis);
       if (!vis) return;
-      const rad = deg * Math.PI / 180, cx = innerWidth * 0.5;
-      const smallH = innerHeight < 480;
+      const vw = innerWidth, vh = innerHeight, rad = deg * Math.PI / 180, cx = vw * 0.5;
+      const halfW = (el.offsetWidth || 110) * 0.5, halfH = (el.offsetHeight || 28) * 0.5;
       let x, y;
       if (isTouchUi()) {
-        // Vague 245 (revue visuelle) : sur tactile, l'indicateur reste dans une bande centrale dégagée (sous le HUD haut, au-dessus des sorts et boutons).
-        const rx = Math.max(70, innerWidth * 0.5 - 150);
-        const ry = smallH ? 40 : 58;
-        const yMid = smallH ? 126 : innerHeight * 0.26;
-        x = cx + Math.sin(rad) * rx; y = yMid - Math.cos(rad) * ry;
+        const band = getTouchBand();
+        const yMin = Math.min(band.topBottom + halfH + 8, Math.max(8 + halfH, band.controlsTop - halfH - 10));
+        const yMax = Math.max(yMin, band.controlsTop - halfH - 10);
+        const rx = Math.max(52, cx - halfW - 14);
+        const ry = Math.max(18, Math.min(vh < 480 ? 40 : 58, (yMax - yMin) * 0.5));
+        x = cx + Math.sin(rad) * rx;
+        y = clamp((yMin + yMax) * 0.5 - Math.cos(rad) * ry, yMin, yMax);
       } else {
-        const rx = innerWidth * 0.5 - (smallH ? 62 : 70);
-        // Marge haute plus grande pour ne jamais recouvrir le bandeau HUD ni l'objectif.
-        const topPad = smallH ? 96 : 124, botPad = smallH ? 64 : 74;
-        const ry = (innerHeight - topPad - botPad) * 0.5, yMid = (innerHeight + topPad - botPad) * 0.5;
-        x = cx + Math.sin(rad) * rx; y = yMid - Math.cos(rad) * ry;
+        const smallH = vh < 480;
+        const topPad = Math.max(smallH ? 96 : 124, halfH + 12), botPad = Math.max(smallH ? 64 : 74, halfH + 12);
+        const rx = Math.max(40, cx - halfW - 14);
+        const ry = Math.max(18, (vh - topPad - botPad) * 0.5), yMid = (vh + topPad - botPad) * 0.5;
+        x = cx + Math.sin(rad) * rx;
+        y = clamp(yMid - Math.cos(rad) * ry, topPad, Math.max(topPad, vh - botPad));
       }
+      x = clamp(x, 8 + halfW, Math.max(8 + halfW, vw - 8 - halfW));
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
       if (arrowEl) arrowEl.style.transform = `rotate(${deg.toFixed(0)}deg)`;
     };

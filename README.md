@@ -1,9 +1,9 @@
-# Runefall Arena 3D — v268 (build de test ; version officielle inchangée : v256)
+# Runefall Arena 3D — v269 (build de test ; version officielle inchangée : v256)
 
 Battle royale magique en 3D (HTML5 / Three.js), jouable sur PC et sur téléphone : 25 héros, 15 niveaux à 3 étages, 5 raretés (Commun, Rare, Épique, Légendaire, Mythique), monnaie unique.
 
-- **Build actuel** : `v268` (`GAME_BUILD = 'v268'`), `OFFICIAL_VERSION = 'v256'`.
-- **Déjà publié** : `v268` (itch.io `268-r1`, build `#2917201` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
+- **Build actuel** : `v269` (`GAME_BUILD = 'v269'`), `OFFICIAL_VERSION = 'v256'`.
+- **Déjà publié** : `v268` (itch.io `268-r1`, build `#2917201` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`). `v269` : publication en cours (branche `v269`, version itch `269-r1`).
 - **Code du mode développeur** : `12345` (inchangé).
 
 ## Lancer le jeu
@@ -20,11 +20,13 @@ Puis ouvrir http://localhost:3000/ . Sur téléphone, le mode tactile s'active t
 
 ```
 index.html            page unique du jeu (HUD, menus, overlays)
-script.js             tout le code du jeu (Three.js), 11 383 lignes
+script.js             tout le code du jeu (Three.js), 11 410 lignes
 style.css             feuille de style unique (toutes les surcharges réunies)
 chargement.webp       image de chargement
 vendor/               three.module.min.js
 assets/               353 images utilisées par le jeu
+tests/v269/           captures 844×390, simulation 10 000 coffres, vérifications JSON
+RAPPORT-v269.md       rapport complet de la session v269
 README.md             ce fichier
 ```
 
@@ -38,6 +40,19 @@ README.md             ce fichier
   - suppression des groupes de décors Drive/Nexus jamais créés.
 - **Aucune valeur de jeu modifiée** : raretés, probabilités, 25 héros, 15 niveaux, monnaie unique, personnage d'accueil fixe, masquage des étages du dessus (v266) inchangés pour la v267.
 - **Vérifié dans le navigateur (844×390, tactile simulé)** : menu, collection (25 héros), boutique, niveaux, niveau 1 (Arène des Trois Cimes) et niveau 2 (Désert des dunes) — partie lancée, déplacement et tirs : **0 erreur console, 0 ressource manquante**, build `v267` / version officielle `v256` affichés. Testé en tactile simulé, pas sur un vrai téléphone.
+
+## v269 — correctif coffres, indicateur et pause
+
+- **Coffres remis exactement** (boutique, ouverture, tirage) :
+  - simple, 120 pièces : Commun 70 %, Rare 25 %, Épique 4 %, Légendaire 0,9 %, Mythique 0,1 % ;
+  - royal, 300 pièces : Commun 35 %, Rare 40 %, Épique 20 %, Légendaire 4,5 %, Mythique 0,5 % ;
+  - légendaire, 600 pièces : Commun 10 %, Rare 30 %, Épique 40 %, Légendaire 18 %, Mythique 2 %.
+  - Mention « Sans doublon » en tête et sur chaque carte ; glissement vers la rareté au-dessus si une rareté est complète ; tout possédé = remboursement en pièces ; aucun achat direct de skin ; Faucheur mythique présent dans les 3 coffres (seul héros Mythique) ; `rollChestReward` normalise sur la somme réelle des taux.
+- **Indicateur « Coffre · distance »** : placé dans une zone dégagée calculée depuis les rectangles réels du HUD et des commandes tactiles visibles (DASH, ATTAQUE, pouvoirs, Surcharge, joystick), puis borné dans l'écran. Balayage 72 directions : 0 chevauchement, 0 hors écran en 844×390 (écart minimal 17 px), 667×375 et 568×320 (10 px).
+- **Pause** : affiche le niveau de la map comme le HUD (plus « Niveau 0 » au niveau 1) ; vérifié aussi au niveau 5.
+- **Simulation** (`tests/v269/simulation-coffres.json`, graine 2703) : 10 000 ouvertures indépendantes par coffre avec la vraie fonction de tirage — écarts maximaux 0,13 / 0,26 / 0,34 point ; Faucheur tiré 13 / 49 / 202 fois (0,1 / 0,5 / 2 %) ; 0 doublon sur 30 000 tirages et sur les séries jusqu'à 25/25 (simple 24, royal 24, légendaire 49 ouvertures avec remboursements puis remboursement final).
+- **Preuves** : `tests/v269/` — captures 844×390 (boutique, partie avec indicateur, pause, ouverture, paramètres, multi-touch, victoire, didacticiel), `simulation-coffres.json`, `verifications-v269.json` ; rapport détaillé `RAPPORT-v269.md`.
+- **Non-régression vérifiée** : 15 niveaux, didacticiel sur sa map, missions « Tout récupérer », étages cachés seulement si dessous, victoire après 3 s, multi-touch joystick + ATTAQUE (CDP), 25 héros 7/7/6/4/1, 5 raretés exactes, monnaie unique, version officielle `v256` + build `v269` — **0 erreur console, 0 requête en erreur, 0 image cassée** (tactile simulé, pas un vrai téléphone).
 
 ## v268 — corrections demandées
 

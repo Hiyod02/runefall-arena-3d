@@ -1,0 +1,434 @@
+{
+  "build": "v269",
+  "version_officielle": "v256",
+  "date": "2026-12-27",
+  "viewport_principal": "844x390",
+  "mode_tactile": "touch-ui (tactile simulé, pas un vrai téléphone)",
+  "console_navigateur": {
+    "erreurs_js": 0,
+    "erreurs_console": 0,
+    "requetes_http_en_erreur": 0,
+    "images_cassees": 0,
+    "avertissements": "seuls les avertissements WebGL GPU stall (ReadPixels) du navigateur cloud, sans effet sur le jeu"
+  },
+  "coffres_code": {
+    "simple": {
+      "prix": 120,
+      "odds": [
+        70,
+        25,
+        4,
+        0.9,
+        0.1
+      ]
+    },
+    "royal": {
+      "prix": 300,
+      "odds": [
+        35,
+        40,
+        20,
+        4.5,
+        0.5
+      ]
+    },
+    "legendaire": {
+      "prix": 600,
+      "odds": [
+        10,
+        30,
+        40,
+        18,
+        2
+      ]
+    },
+    "raretes": [
+      "Commun",
+      "Rare",
+      "Épique",
+      "Légendaire",
+      "Mythique"
+    ],
+    "faucheur": {
+      "key": "faucheur",
+      "nom": "Faucheur",
+      "rarete": "Mythique (seul mythique, présent dans les 3 coffres)"
+    },
+    "heros": {
+      "total": 25,
+      "repartition": [
+        7,
+        7,
+        6,
+        4,
+        1
+      ],
+      "starter": "paysan",
+      "monnaie_unique": "pièces"
+    },
+    "niveaux": 15,
+    "version_officielle_affichee": "v256",
+    "build_affiche": "v269"
+  },
+  "boutique_844x390": {
+    "capture": "01-boutique-3-coffres-844x390.png",
+    "solde_test": 5000,
+    "cartes": 3,
+    "sans_doublon_visible": true,
+    "textes_verifies": {
+      "simple": {
+        "prix": "120 pièces",
+        "lignes": [
+          "Commun 70 %",
+          "Rare 25 %",
+          "Épique 4 %",
+          "Légendaire 0,9 %",
+          "Mythique 0,1 %"
+        ]
+      },
+      "royal": {
+        "prix": "300 pièces",
+        "lignes": [
+          "Commun 35 %",
+          "Rare 40 %",
+          "Épique 20 %",
+          "Légendaire 4,5 %",
+          "Mythique 0,5 %"
+        ]
+      },
+      "legendaire": {
+        "prix": "600 pièces",
+        "lignes": [
+          "Commun 10 %",
+          "Rare 30 %",
+          "Épique 40 %",
+          "Légendaire 18 %",
+          "Mythique 2 %"
+        ]
+      }
+    },
+    "ligne_mythique": "title / aria-label « Mythique · Faucheur » / « Mythique — Faucheur » sur les 3 cartes",
+    "derniere_ligne_et_regle_visibles": true,
+    "images_coffres_chargees": true
+  },
+  "ouverture_reelle_844x390": {
+    "capture": "04-ouverture-coffre-royal-844x390.png",
+    "coffre": "royal",
+    "prix": 300,
+    "pieces_avant": 5000,
+    "pieces_apres": 4700,
+    "heros_obtenu": "Cuisinier",
+    "rarete": "Commun",
+    "possedes_avant": 1,
+    "possedes_apres": 2,
+    "reveal_affiche": true,
+    "doublon": false
+  },
+  "remboursement_tout_possede": {
+    "clic_reel": true,
+    "heros_possedes": 25,
+    "pieces_avant": 5000,
+    "pieces_apres": 5000,
+    "reveal_ouvert": false,
+    "toast": "Coffre simple : collection complète, coffre remboursé (120 pièces rendues)."
+  },
+  "pause": {
+    "niveau_1": {
+      "hud": "Niveau 1 · Arène des Trois Cimes",
+      "pause": "Niveau 1 · Arène des Trois Cimes",
+      "identique": true,
+      "capture": "03-pause-niveau-844x390.png"
+    },
+    "niveau_5": {
+      "hud": "Niveau 5 · Forêt ancienne",
+      "pause": "Niveau 5 · Forêt ancienne",
+      "identique": true
+    },
+    "niveau_0_affiche": false
+  },
+  "indicateur_coffre": {
+    "principe": "Zone dégagée calculée depuis les rectangles réels des commandes visibles et du HUD ; clamp dans l'écran.",
+    "capture": "02-partie-indicateur-coffre-844x390.png",
+    "844x390_paysan": {
+      "angles": 72,
+      "visibles": 72,
+      "hors_ecran": 0,
+      "chevauchements": 0,
+      "ecart_min_boutons_px": 17,
+      "y_min_max": [
+        98,
+        206
+      ],
+      "rect_boutons": {
+        "dash": [
+          620,
+          299,
+          670,
+          349
+        ],
+        "fire": [
+          729,
+          274,
+          829,
+          374
+        ],
+        "power": [
+          705,
+          223,
+          836,
+          260
+        ],
+        "joystick": [
+          14,
+          270,
+          122,
+          378
+        ]
+      }
+    },
+    "844x390_faucheur_2_pouvoirs": {
+      "angles": 72,
+      "visibles": 72,
+      "hors_ecran": 0,
+      "chevauchements": 0,
+      "ecart_min_boutons_px": 17,
+      "y_min_max": [
+        98,
+        206
+      ],
+      "rect_boutons": {
+        "dash": [
+          620,
+          299,
+          670,
+          349
+        ],
+        "fire": [
+          729,
+          274,
+          829,
+          374
+        ],
+        "cp1": [
+          672,
+          272,
+          722,
+          322
+        ],
+        "cp2": [
+          672,
+          326,
+          722,
+          376
+        ],
+        "power": [
+          705,
+          223,
+          836,
+          260
+        ],
+        "joystick": [
+          14,
+          270,
+          122,
+          378
+        ]
+      }
+    },
+    "667x375": {
+      "angles": 72,
+      "visibles": 72,
+      "hors_ecran": 0,
+      "chevauchements": 0,
+      "ecart_min_boutons_px": 10,
+      "y_min_max": [
+        90,
+        198
+      ]
+    },
+    "568x320": {
+      "angles": 72,
+      "visibles": 72,
+      "hors_ecran": 0,
+      "chevauchements": 0,
+      "ecart_min_boutons_px": 10,
+      "y_min_max": [
+        90,
+        143
+      ]
+    },
+    "page_reelle_844x390": {
+      "coffre_texte": "Coffre 49 m",
+      "rect": [
+        305,
+        98,
+        418,
+        126
+      ],
+      "dans_ecran": true,
+      "chevauchements": 0,
+      "ecart_avec_surcharge_px": 97
+    }
+  },
+  "parametres": {
+    "capture": "05-parametres-build-v269-844x390.png",
+    "texte": "Version officielle v256 · Build v269"
+  },
+  "non_regression": {
+    "15_niveaux": [
+      {
+        "n": 1,
+        "map": "Arène des Trois Cimes"
+      },
+      {
+        "n": 2,
+        "map": "Désert des dunes"
+      },
+      {
+        "n": 3,
+        "map": "Volcan de lave"
+      },
+      {
+        "n": 4,
+        "map": "Glacier"
+      },
+      {
+        "n": 5,
+        "map": "Forêt ancienne"
+      },
+      {
+        "n": 6,
+        "map": "Îles flottantes"
+      },
+      {
+        "n": 7,
+        "map": "Marais brumeux"
+      },
+      {
+        "n": 8,
+        "map": "Caverne de cristal"
+      },
+      {
+        "n": 9,
+        "map": "Observatoire de nuit étoilée"
+      },
+      {
+        "n": 10,
+        "map": "Verger d’automne"
+      },
+      {
+        "n": 11,
+        "map": "Lagon"
+      },
+      {
+        "n": 12,
+        "map": "Ruines antiques"
+      },
+      {
+        "n": 13,
+        "map": "Champignons géants"
+      },
+      {
+        "n": 14,
+        "map": "Ciel d’orage"
+      },
+      {
+        "n": 15,
+        "map": "Ville runique"
+      }
+    ],
+    "tous_lances_sans_erreur": true,
+    "didacticiel": {
+      "depuis_parametres": true,
+      "map": "arene",
+      "niveau": 1,
+      "hud": "Niveau 1 · Arène des Trois Cimes",
+      "etape": "Étape 1 / 8",
+      "capture": "08-didacticiel.png"
+    },
+    "missions_tout_recuperer": {
+      "avant": {
+        "bouton": "Tout récupérer (4)",
+        "desactive": false,
+        "pieces": 1000,
+        "pretes": 4
+      },
+      "apres": {
+        "bouton": "Tout récupérer",
+        "desactive": true,
+        "pieces": 1150,
+        "pretes": 0
+      },
+      "toast": "4 missions récupérées : +150 pièces."
+    },
+    "etages_caches": {
+      "arene_r12_8": [
+        false,
+        true
+      ],
+      "arene_r30_3": [
+        true,
+        false
+      ],
+      "arene_r50_4": [
+        false,
+        false
+      ],
+      "desert_sommet": [
+        true,
+        false
+      ],
+      "desert_exterieur": [
+        false,
+        false
+      ],
+      "desert_tour": [
+        false,
+        true
+      ],
+      "commentaire": "niveau caché seulement si le joueur est dans son empreinte au sol"
+    },
+    "victoire_3s": {
+      "a_350ms": {
+        "ecran_cache": true,
+        "etat": "victory"
+      },
+      "a_2700ms": {
+        "ecran_cache": true,
+        "etat": "victory"
+      },
+      "a_3350ms": {
+        "ecran_cache": false,
+        "titre": "Victoire !"
+      },
+      "capture": "07-victoire-ecran.png"
+    },
+    "multi_touch": {
+      "test": "CDP Input.dispatchTouchEvent, joystick + ATTAQUE maintenus en même temps",
+      "joystick_x": 1,
+      "attaque_active": true,
+      "bouton_attaque_presse": true,
+      "deplacement_px_monde": 1.78,
+      "projectile_cree": true,
+      "relachement_propre": {
+        "joyX": 0,
+        "fire": false,
+        "pressedFire": false
+      },
+      "capture": "06-multitouch-joystick-attaque.png"
+    },
+    "menu_jouer_ouvre_niveaux": {
+      "cartes": 15
+    }
+  },
+  "page_reelle_index_html": {
+    "build": "v269",
+    "version_officielle": "v256",
+    "pause_niveau_1": "Niveau 1 · Arène des Trois Cimes",
+    "indicateur_dans_ecran": true,
+    "chevauchements": 0,
+    "erreurs_js": 0,
+    "requetes_http_erreur": 0,
+    "images_cassees": 0
+  }
+}
