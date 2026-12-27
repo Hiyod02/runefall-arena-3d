@@ -117,4 +117,7 @@ Dossier `tests/v272/` :
 
 ## 8. Publication et vérification en ligne
 
-À compléter après la publication (itch.io et GitHub).
+- **GitHub** : branche `v272` poussée (https://github.com/Hiyod02/runefall-arena-3d/tree/v272) ; commit de code, de preuves et de rapport `cc0b9bf`, puis commit de documentation. Arbre Git complet comparé par l'API GitHub (`git/ref/heads/v272` + `git/trees?recursive=1`) : 407 / 407 fichiers identiques au dépôt local (mêmes chemins, mêmes SHA-1 Git).
+- **itch.io** : `butler push` des 356 fichiers (109,21 Mio) sur `hiyod02/runefall-arena-3d:html5`, version `272-r1`, build `#2924508` (précédent : `#2922004` / `271-r1`), statut ✓ traité.
+- **Vérification itch.io** : `butler fetch` de la version `272-r1` dans un dossier vide → 356 / 356 fichiers reçus, 356 / 356 SHA-256 identiques aux fichiers locaux, 0 différence ; les 2 images supprimées (`menu-parametres.webp`, `cristal-xp.webp`) ne sont pas en ligne.
+- **Fichiers de jeu en ligne** : `script.js` `f8d571cbfc9ada43fc57afeea4419bbcbe334fb5f64f9e74a408fdb353782268`, `index.html` `b777a9ca7ef0631deda9a4d1579c7bc1c7809d84aee428356c15ccfb4504eea5`, `style.css` `76e0f7a2340ff8639347e9ea2aa05e912d99745745166f088b80711c6d657607`, `chargement.webp` `0134d5b15fdc8d3c92b913e1cc7080a9a22beabd07df115a2245cc006949b6ad` — identiques aux fichiers locaux testés en v272 après nettoyage.
