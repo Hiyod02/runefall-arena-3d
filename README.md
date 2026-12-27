@@ -25,7 +25,7 @@ style.css             feuille de style unique (toutes les surcharges réunies)
 chargement.webp       image de chargement
 vendor/               three.module.min.js
 assets/               353 images utilisées par le jeu
-tests/v270/           captures 844×390 et vérifications (escaliers, zombies, mini-carte, aperçu des niveaux, objectifs journaliers)
+tests/v270/           captures 844×390 et vérifications (escaliers, zombies, mini-carte, aperçu des niveaux, objectifs journaliers, rampes et fin de partie en jeu)
 RAPPORT-v270.md       rapport complet de la session v270
 README.md             ce fichier
 ```
@@ -41,6 +41,7 @@ README.md             ce fichier
 - **Objectifs journaliers** : remis à zéro automatiquement à chaque changement de date locale (au chargement, à l'ouverture, au menu et toutes les 60 s) ; compteurs du jour dans `profile.daily`, panneau « Objectifs du jour ».
 - **Vérifié (844×390, tactile simulé)** : reset d'un profil de la veille, récupération d'un objectif (+20 pièces), aperçu des 15 maps, partie niveaux 3 et 7, pouvoir manuel (3 zombies, recharge 30 s), mini-carte, pause — **0 erreur console, 0 requête en erreur**. Build `v270`, version officielle `v256`. Testé en tactile simulé, pas sur un vrai téléphone. Preuves : `tests/v270/`, rapport : `RAPPORT-v270.md`.
 - **Publication et vérification en ligne** : itch.io `270-r1` (build `#2921158`, 358 fichiers) et branche GitHub `v270` (commit `f0f5d01`, 388 fichiers) ; fichiers en ligne téléchargés et comparés aux fichiers locaux par SHA-256 : 358 / 358 identiques sur itch.io, 388 / 388 sur GitHub, 0 différence — détail dans `RAPPORT-v270.md`, sections 11 et 12 et `tests/v270/verifications-v270.json`.
+- **Vérification en jeu après publication (rampes et fin de partie)** : objectifs journaliers OK — victoire (niveau 2, 19 éliminations) : `games 1, wins 1, kills 19, bestLevel 12` ; défaite (3 éliminations puis mort) : `games 2, wins 1, kills 22, bestLevel 12` ; « Tout récupérer (4) » : +150 pièces (569 → 719), conservé après rechargement. Rampes : **27 / 38 OK** en v270 publiée ; les **11 rampes cassées** ont une extrémité à l'altitude 1 à moins de 26,2 m du centre, où la garde radiale de l'arène (`script.js` ligne 9027) déporte le joueur hors plateforme (chute). Correction candidate testée dans une copie temporaire (`if (p.alt < 2 && !mapActive)`) : **38 / 38**. Non appliquée : v270 reste figée, itch.io non repoussé. Détail : `RAPPORT-v270.md` section 13, `tests/v270/verifications-rampes-et-objectifs-v270.json`, captures `13` à `17`.
 
 ## v267 — nettoyage et simplification
 

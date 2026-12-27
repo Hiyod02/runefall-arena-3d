@@ -100,7 +100,7 @@ Les rampes sont aussi dessinées sur le plan de chaque map (mini-carte et aperç
 
 - 0 erreur JavaScript, 0 erreur console, 0 requête HTTP en erreur sur les parcours testés (menu, missions, niveaux, aperçu des 15 maps, partie niveau 3 et niveau 7, pause, paramètres).
 - Mode : Chromium du navigateur cloud, viewport 844×390, `touch-ui` (tactile simulé, pas un vrai téléphone).
-- Limites : la vitesse des zombies (constante 5,2 m/s) et la mise à jour des compteurs en fin de partie réelle sont vérifiées par le code, pas mesurées en jeu ; les tests sont en tactile simulé, pas sur un vrai téléphone.
+- Limites : la vitesse des zombies (constante 5,2 m/s) est vérifiée par le code, pas mesurée en jeu ; les tests sont en tactile simulé, pas sur un vrai téléphone. La mise à jour des compteurs en fin de partie et les 38 rampes ont été vérifiées en jeu ensuite (section 13).
 
 ## 10. Preuves fournies
 
@@ -120,7 +120,13 @@ Dossier `tests/v270/` :
 | `10-apercu-marais-844x390.png` | Aperçu Marais brumeux |
 | `11-partie-marais-minimap-844x390.png` | Partie niveau 7 (Marais) : mini-carte avec les rampes, indicateur « Coffre 6 m » |
 | `12-partie-zombies-manuels-844x390.png` | Faucheur : 3 zombies après appui manuel, recharge 29, mini-carte Marais |
+| `13-victoire-resultat-844x390.png` | Écran de fin : « Victoire ! », 1er / 20, 19 éliminations, niveau 12, +227 pièces (section 13) |
+| `14-objectifs-apres-victoire-844x390.png` | Objectifs du jour après la victoire : 4 lignes réclamables, 527 pièces |
+| `15-defaite-resultat-844x390.png` | Écran de fin : « Défaite », 17e / 20, 3 éliminations, niveau 2, +42 pièces |
+| `16-objectifs-apres-victoire-et-defaite-844x390.png` | Objectifs du jour après la défaite : 4 lignes réclamables, 569 pièces |
+| `17-objectifs-reclames-844x390.png` | Objectifs réclamés : 4 lignes « Récupéré », 719 pièces, bouton global désactivé |
 | `verifications-v270.json` | Résultats détaillés des contrôles (rampes, zombies, mini-carte, aperçu, objectifs, build, publication et comparaison en ligne) |
+| `verifications-rampes-et-objectifs-v270.json` | Vérification en jeu des 38 rampes (v270 publiée et correction candidate) et des compteurs des objectifs après victoire et défaite (section 13) |
 
 ## 11. Publication
 
@@ -160,3 +166,32 @@ Comparaison après publication, par empreinte SHA-256, entre les fichiers récup
 | GitHub branche `v270` (commit code + preuves) | 388 fichiers | 388 fichiers | 388 / 388 (0 différence) |
 
 Résultat : **les fichiers en ligne sur itch.io et sur GitHub sont identiques aux fichiers locaux**.
+
+## 13. Vérification en jeu des 38 rampes et de la fin de partie (après publication)
+
+Vérification demandée après la publication de `270-r1` ; fichiers de jeu inchangés (`script.js`, `index.html`, `style.css` : mêmes empreintes SHA-256 qu'en section 12). Page de test temporaire (`_p.html`/`_p.js`, crochet `window.__rf`), supprimée après les tests ; aucun crochet dans les fichiers publiés. Mode 844×390, tactile simulé ; déplacement par `input.simX/simZ` (même champ que le joystick tactile), boucle `updateGame(1/60 s)` du jeu, plus un contrôle en temps réel (`requestAnimationFrame`) sur `desert-r0`. 0 erreur console. Détail : `tests/v270/verifications-rampes-et-objectifs-v270.json`.
+
+### Fin de partie — objectifs journaliers : OK
+
+Parties lancées par l'interface réelle (Niveaux → niveau 2 → Jouer ce niveau) ; éliminations des bots et mort du joueur par `applyDamage` (mêmes fonctions `killEntity` / `endGame` que les combats).
+
+| Étape | `daily` (jour 2026-12-27) | Pièces | Écran de fin |
+|---|---|---|---|
+| Départ (profil neuf) | `games 0, wins 0, kills 0, bestLevel 0` | 300 | — |
+| Victoire (niveau 2 ; 19 bots éliminés ; joueur niveau 12) | `games 1, wins 1, kills 19, bestLevel 12` | 527 (+227) | « Victoire ! », 1er / 20, 19 éliminations, niveau 12, +227, affiché ~3 s après (capture 13) |
+| Défaite (nouvelle partie niveau 2 ; 3 bots éliminés puis joueur tué par Lila Petiteflamme à 16 s) | `games 2, wins 1, kills 22, bestLevel 12` | 569 (+42) | « Défaite », 17e / 20, 3 éliminations, niveau 2, +42, immédiat (capture 15) |
+| « Tout récupérer (4) » | `claimed = play1, kills10, level5, win1` | 719 (+150) | — (capture 17) |
+
+- `wins` n'augmente qu'à la victoire ; `kills` additionne les éliminations des deux parties (19 + 3 = 22) ; `bestLevel` garde le maximum (12).
+- Écriture immédiate dans `profile.daily` et `localStorage['runefall.profile.v1']` dans `endGame`, avant l'affichage différé de l'écran de victoire (écran encore masqué juste après la 19e élimination).
+- Panneau « Objectifs du jour » après la victoire (capture 14) puis après la défaite (capture 16) : 4 lignes réclamables (1/1, 10/10, 5/5, 1/1), « Tout récupérer (4) ». Après réclamation et rechargement de la page : 719 pièces, 4 lignes « Récupéré », `daily` conservé.
+
+### Rampes des 14 maps — 27 / 38 en v270 publiée, bug réel trouvé
+
+Méthode par rampe : approche à pied depuis le bas (`from`), montée jusqu'à `to`, 10 images d'appui maintenu puis 30 images à l'arrêt ; même chose à la descente depuis le haut (`to`). Enregistré : altitude, Y au milieu de la rampe (attendu 3,75 / 7,5 / 11,5 m selon l'étage), position de sortie, chutes et sauts anormaux.
+
+- **v270 publiée : 27 / 38 OK (27 montées, 27 descentes), 11 rampes cassées** : `desert-r0`, `desert-r1` (niveau 2), `glacier-r1`, `glacier-r4` (niveau 4), `marais-r2` (niveau 7), `observatoire-r1` (niveau 9), `automne-r2` (niveau 10), `lagon-r0` (niveau 11), `champignons-r0` (niveau 13), `orage-r0` (niveau 14), `ville-r3` (niveau 15).
+- **Cause unique** : `script.js` ligne 9027, dans `updatePlayer` : `if (p.alt < 2) { const rr0 = Math.hypot(p.x, p.z); if (rr0 < CLIFF_RMIN[p.alt]) { ... } }` avec `CLIFF_RMIN = [0, 26.2, 0]`. Cette garde radiale anti-blocage de l'arène s'applique aussi sur les maps, hors rampe, à l'altitude 1. Or l'étage 1 d'une map peut se trouver à moins de 26,2 m du centre (grille 50,50) : les 11 rampes ci-dessus ont une extrémité à l'altitude 1 dans ce rayon. En sortant du haut d'une rampe 0→1 (ou au pied d'une rampe 1→2), le joueur est déporté radialement à 26,2 m du centre, souvent hors de la plateforme, puis tombe à l'altitude 0 (« Chute », −10 PV). Exemples mesurés : `desert-r0` sortie décalée de 7,35 m puis chute ; `glacier-r4` pied déporté de 20,6 m en une image puis chute ; `observatoire-r1` pied déporté de 22,7 m ; `lagon-r0` sortie décalée de 3,03 m.
+- **Contrôle en temps réel** (niveau 2, `desert-r0`, appui maintenu) : en v270 publiée, le joueur monte la rampe puis retombe à l'altitude 0 (PV 114 → 104) et poursuit sous la rampe ; avec la correction candidate, il sort en haut à l'altitude 1 (Y 7,5 m, PV 114) et reste sur l'étage 1.
+- **Correction candidate testée dans une copie temporaire** (jamais publiée) : ligne 9027 `if (p.alt < 2 && !mapActive)` → **38 / 38 rampes OK (38 montées, 38 descentes), 0 échec**. Non appliquée : `v270` reste figée et `270-r1` n'est pas repoussé sur itch.io.
+- **Preuves ajoutées** : captures `13` à `17`, `tests/v270/verifications-rampes-et-objectifs-v270.json` (38 rampes en v270 publiée et avec la correction candidate, compteurs avant/après victoire et défaite). Commit docs sur la branche GitHub `v270` par-dessus `591536b` (fichiers de jeu inchangés).
