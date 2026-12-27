@@ -3,7 +3,7 @@
 Battle royale magique en 3D (HTML5 / Three.js), jouable sur PC et sur téléphone : 25 héros, 15 niveaux à 3 étages, 5 raretés (Commun, Rare, Épique, Légendaire, Mythique), monnaie unique.
 
 - **Build actuel** : `v271` (`GAME_BUILD = 'v271'`), `OFFICIAL_VERSION = 'v256'`.
-- **Déjà publié** : `v271` (branche GitHub `v271` et itch.io `271-r1` ; détails et vérification en ligne dans `RAPPORT-v271.md`, section 7). Build précédent : `v270` (itch.io `270-r1`, build `#2921158` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v270`, commit `f0f5d01` — 358 / 358 fichiers identiques sur itch.io). Build précédent : `v269` (itch.io `269-r2`, build `#2919295` ; branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
+- **Déjà publié** : `v271` (itch.io `271-r1`, build `#2922004` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v271`, commit `eaeb783` — fichiers en ligne identiques aux fichiers locaux : 358 / 358 sur itch.io, 401 / 401 sur GitHub). Build précédent : `v270` (itch.io `270-r1`, build `#2921158` ; branche `v270`, commit `f0f5d01`). Build précédent : `v269` (itch.io `269-r2`, build `#2919295` ; branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
 - **Code du mode développeur** : `12345` (inchangé).
 
 ## Lancer le jeu

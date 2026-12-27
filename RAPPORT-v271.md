@@ -62,4 +62,7 @@ Dossier `tests/v271/` :
 
 ## 7. Publication et vérification en ligne
 
-À compléter après la publication (itch.io et GitHub).
+- **GitHub** : branche `v271` poussée (https://github.com/Hiyod02/runefall-arena-3d/tree/v271) ; commit de code, de preuves et de rapport `eaeb783`, puis commit de documentation. Arbre Git complet comparé par l'API GitHub (`git/ref/heads/v271` + `git/trees?recursive=1`) : 401 / 401 fichiers identiques au dépôt local (mêmes chemins, mêmes SHA-1 Git).
+- **itch.io** : `butler push` des 358 fichiers (109,31 Mio) sur `hiyod02/runefall-arena-3d:html5`, version `271-r1`, build `#2922004` (précédent : `#2921158` / `270-r1`), statut ✓ traité.
+- **Vérification itch.io** : `butler fetch` de la version `271-r1` dans un dossier vide → 358 / 358 fichiers reçus, 358 / 358 SHA-256 identiques aux fichiers locaux (dont `script.js`, `index.html`, `style.css`), 0 différence.
+- **Fichiers de jeu en ligne** : `script.js` `e82780e4facb5ca463cac025ad4780276f93bc798bee779525cdaae08becb7a2`, `index.html` `890a6ff2288a36eeea742d4263b2ea0d84e94f4362314bf5a9eb95e4a472779d`, `style.css` `3db0c6be3639619fe8d95b77000076e0258cdd54c7aa6fbdb3d5fae7370dea19` — identiques à ceux testés en v271.
