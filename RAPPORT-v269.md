@@ -153,3 +153,72 @@ Dossier `tests/v269/` :
 - **GitHub** : branche `v269` poussée sur https://github.com/Hiyod02/runefall-arena-3d — commit `076016f` (code + preuves + rapport), puis commit docs (README et ce rapport avec le numéro de build).
 - **itch.io** : version `269-r1` publiée sur `hiyod02/runefall-arena-3d:html5` — build `#2918054` (upload `#21757520`, 358 fichiers, 109,30 Mio, 327,97 Kio ajoutés, 137,90 Kio de patch). Même page protégée par mot de passe, inchangée. Contenu envoyé : `index.html`, `style.css`, `script.js`, `chargement.webp`, `assets/`, `vendor/` (sans les preuves ni le crochet de test).
 - **État final** : dépôt git propre (seuls les fichiers du build et les preuves v269 suivis).
+
+## 12. Vérification complémentaire — 15 niveaux, héros, pouvoirs et Surcharge
+
+Vérification demandée après publication, sur le code v269 inchangé (`script.js`, `index.html`, `style.css` non modifiés ; build publié itch.io `269-r1` / `#2918054` inchangé). Détail complet : `tests/v269/verifications-niveaux-heros-v269.json`.
+
+- **Mode** : navigateur cloud 844×390, tactile simulé (`?touch=1`, événements tactiles CDP `Input.dispatchTouchEvent`), pas un vrai téléphone.
+- **Méthode** : page de test temporaire `_p.html` / `_p.js` (copie de `index.html` + `script.js` concaténé avec un crochet de lecture/état, supprimée après le test, aucun crochet dans le build). Chaque niveau est lancé par un clic réel sur JOUER puis sur sa carte ; le héros est choisi en mode développeur (`selectCharacter`). Chaque pouvoir est déclenché par un appui tactile réel sur son bouton ; une cible est placée devant le joueur (3 à 13 m selon la portée) pour mesurer dégâts et effets. Pour `Onde royale` et `Faux céleste`, les PV max de la cible sont portés à 400 pour qu'elle survive et que le ralentissement soit observable.
+
+### Résultat d'ensemble
+
+| Contrôle | Résultat |
+|---|---:|
+| Niveaux lancés et joués | 15 / 15 |
+| Héros testés | 15 (dont 11 avec pouvoirs et 4 passifs rares) |
+| Pouvoirs actifs testés | 16 / 16 |
+| Surcharge au niveau 10 (map 10, joueur niveau 10) | OK |
+| Erreurs JavaScript / erreurs console | 0 / 0 |
+| Requêtes HTTP en erreur / requêtes échouées | 0 / 0 |
+| Images cassées visibles / fonds CSS manquants | 0 / 0 |
+| Images auditées (URLs) chargées | 136 / 136 |
+| Images manquantes | 0 |
+
+### Niveaux, héros et pouvoirs
+
+| Niveau | Map | Héros (rareté) | Pouvoirs testés | Vérifications |
+|---:|---|---|---|---|
+| 1 | Arène des Trois Cimes | Faucheur (Mythique) | Invocation de zombies, Faux céleste | OK : Invocation de zombies (+3 zombies, recharge, toast) ; Faux céleste (dégâts, ralentissement, recharge, toast) |
+| 2 | Désert des dunes | Mage de glace (Épique) | Blizzard | OK : Blizzard (dégâts, gel, recharge, toast) |
+| 3 | Volcan de lave | Seigneur de la lave (Épique) | Éruption | OK : Éruption (dégâts, brûlure, recharge, toast) |
+| 4 | Glacier | Gardien de la forêt (Épique) | Ronces | OK : Ronces (dégâts, soin, ralentissement, recharge, toast) |
+| 5 | Forêt ancienne | Sorcière (Épique) | Malédiction | OK : Malédiction (dégâts, brûlure, recharge, toast) |
+| 6 | Îles flottantes | Robot (Épique) | Rayon laser | OK : Rayon laser (dégâts, recharge, toast) |
+| 7 | Marais brumeux | Vampire (Épique) | Drain | OK : Drain (dégâts, soin, recharge, toast) |
+| 8 | Caverne de cristal | Roi (Légendaire) | Onde royale, Bouclier royal | OK : Onde royale (dégâts, ralentissement, recharge, toast) ; Bouclier royal (soin, bouclier, recharge, toast) |
+| 9 | Observatoire de nuit étoilée | Ange (Légendaire) | Jugement, Sanctuaire | OK : Jugement (dégâts, recharge, toast) ; Sanctuaire (soin, bouclier, recharge, toast) |
+| 10 | Verger d’automne | Démon (Légendaire) | Pluie de feu, Pacte de sang + Surcharge au niveau 10 | OK : Pluie de feu (dégâts, brûlure, recharge, toast) ; Pacte de sang (dégâts, soin, recharge, toast) + Surcharge au niveau 10 (voir ci-dessous) |
+| 11 | Lagon | Dragon céleste (Légendaire) | Souffle céleste, Colère du dragon | OK : Souffle céleste (dégâts, brûlure, recharge, toast) ; Colère du dragon (dégâts, gel, recharge, toast) |
+| 12 | Ruines antiques | Samouraï (Rare) | — | OK : passif dmgPct=8, aucun bouton de pouvoir |
+| 13 | Champignons géants | Valkyrie (Rare) | — | OK : passif hpPct=10, aucun bouton de pouvoir |
+| 14 | Ciel d’orage | Ninja (Rare) | — | OK : passif speedPct=8, aucun bouton de pouvoir |
+| 15 | Ville runique | Chevalier (Rare) | — | OK : passif armorPct=8, aucun bouton de pouvoir |
+
+Chaque pouvoir a aussi déclenché sa recharge et son toast (`Nom du pouvoir !`). Les 15 niveaux ont le bon HUD (`Niveau N · Nom`), l'état `playing`, le bon héros et les bons boutons de pouvoir (icônes chargées, 256×256). Les 4 héros passifs (Samouraï +8 % dégâts, Valkyrie +10 % PV max, Ninja +8 % vitesse, Chevalier −8 % dégâts subis) n'affichent aucun bouton de pouvoir et appliquent bien leur bonus.
+
+### Surcharge au niveau 10
+
+Testée sur la map du niveau 10 (`Verger d’automne`) avec le Démon, en atteignant le niveau 10 du joueur par la vraie fonction d'XP (`gainXp`, 10 montées de niveau, 3 choix d'éléments et 10 cartes résolues par `resolveTalentChoice`) :
+
+- **Avant le niveau 10** : bouton verrouillé (`power-btn glass locked`, texte « Bonus ») ; appui → toast « Surcharge : débloquée en atteignant le niveau 10. », 0 charge, aucun déblocage.
+- **Montée au niveau 10** : `ult=false` du niveau 1 au niveau 9, `ult=true` au niveau 10 ; toast « Surcharge élémentaire débloquée : touche E ou bouton Surcharge ! » ; bouton prêt (`Prêt · E`, classe `ready`).
+- **Activation par appui réel sur le bouton Surcharge** : 3 charges, recharge 18 s (17.6 s restantes après 200 ms), toast « Surcharge élémentaire ! Vos 3 prochains tirs sont dévastateurs. », bouton « 3 tirs » (classe `active`).
+- **3 tirs chargés par appuis réels sur ATTAQUE** (combo Feu+Feu+Feu, recharge 4,6 s respectée entre les tirs, direction libre) : charges 2 → 1 → 0 ; chaque tir lance un projectile chargé `heavyshot` avec le drapeau `power=true` observé sur les 3 tirs ; le bouton passe ensuite en recharge (« 6.2 s » puis « 5.8 s », classe `cool`).
+- Capture : `tests/v269/11-niveau-10-surcharge-active-844x390.png`.
+
+### Images et console
+
+- **Audit des URLs (136)** : 25 héros × 4 vues = 100, 16 icônes de pouvoirs, 15 aperçus de maps, 14 textures de terrain, 1 sprite de zombie Faucheur → **136 chargées, 0 manquante**.
+- **Audit DOM** après lancement et après pouvoirs sur les 15 niveaux : **0 image cassée visible, 0 fond CSS manquant** ; **0 requête HTTP ≥ 400, 0 requête échouée** ; **0 erreur JavaScript / console** (aucun avertissement sur ces séries).
+- **Note niveau 10** : en tactile, le panneau `#elements-hud` (version bureau) est masqué (`display:none`). Son icône de combo paresseuse `img.combo-ico-img` (`loading="lazy"`, `assets/icons/feu-feu-feu.webp`) reste donc `complete=false` dans ce panneau caché. Le même fichier est chargé et affiché sur le bouton ATTAQUE (`#fire-ico` : `complete=true`, 256×256) et l'audit URL le charge. Ce n'est pas une image manquante.
+
+### Preuves ajoutées
+
+| Fichier | Contenu |
+|---|---|
+| `tests/v269/verifications-niveaux-heros-v269.json` | Résultats détaillés des 15 niveaux, 16 pouvoirs, 4 passifs, Surcharge, images et journaux |
+| `tests/v269/09-niveau-1-faucheur-pouvoirs-844x390.png` | Niveau 1 · Arène des Trois Cimes avec le Faucheur (2 boutons de pouvoirs) |
+| `tests/v269/10-niveau-8-roi-pouvoirs-844x390.png` | Niveau 8 · Caverne de cristal avec le Roi (2 boutons de pouvoirs) |
+| `tests/v269/11-niveau-10-surcharge-active-844x390.png` | Niveau 10 · Verger d’automne : Surcharge active « 3 tirs » (Démon, combo Feu+Feu+Feu) |
+| `tests/v269/12-niveau-15-ville-runique-844x390.png` | Niveau 15 · Ville runique avec le Chevalier |

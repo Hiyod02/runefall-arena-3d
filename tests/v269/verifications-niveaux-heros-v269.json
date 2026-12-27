@@ -1,0 +1,3185 @@
+{
+  "build": "v269",
+  "version_officielle": "v256",
+  "date": "2026-12-27",
+  "viewport": "844x390",
+  "mode": "tactile simulé (touch-ui, CDP Input.dispatchTouchEvent), pas un vrai téléphone",
+  "cible": "15 niveaux avec 15 héros (11 avec pouvoirs = 16 pouvoirs actifs ; 4 passifs rares) + Surcharge au niveau 10",
+  "code_inchange": "script.js, index.html et style.css identiques au build v269 publié (itch.io 269-r1, build #2918054)",
+  "methode": {
+    "page": "page de test temporaire _p.html/_p.js = index.html + script.js concaténé avec un crochet de lecture/état, supprimée après le test ; aucun crochet dans le build",
+    "lancement": "clic réel sur JOUER (#btn-combat) puis sur la carte du niveau ; mode développeur pour choisir le héros via selectCharacter()",
+    "pouvoirs": "appui tactile réel (CDP) sur les boutons #btn-cpower-1/2 ; une cible est placée devant le joueur (3 à 13 m selon la portée) pour mesurer dégâts et effets ; pour Onde royale et Faux céleste, les PV max de la cible sont portés à 400 pour qu'elle survive et que le ralentissement soit observable",
+    "surcharge": "niveau 10 (map Verger d'automne, héros Démon) : appui sur #btn-power avant et après la montée au niveau 10 par XP réelle (gainXp), puis 3 appuis réels sur #btn-fire en attendant la recharge du combo Feu+Feu+Feu (4,6 s)",
+    "images": "audit des URLs (136) + audit du DOM (img et fonds CSS) après lancement et après pouvoirs, et suivi des réponses HTTP et requêtes échouées via Playwright"
+  },
+  "resume": {
+    "niveaux_testes": 15,
+    "niveaux_reussis": 15,
+    "heros_testes": 15,
+    "heros_avec_pouvoirs": 11,
+    "heros_passifs_testes": 4,
+    "pouvoirs_actifs_testes": 16,
+    "pouvoirs_reussis": 16,
+    "surcharge_niveau_10": true,
+    "erreurs_js": 0,
+    "erreurs_console": 0,
+    "requetes_http_erreur": 0,
+    "requetes_echouees": 0,
+    "images_cassees_visibles": 0,
+    "fond_css_manquant": 0,
+    "images_auditees": 136,
+    "images_manquantes": 0,
+    "image_masquee_paresseuse_non_chargee": 1
+  },
+  "audit_images_urls": {
+    "total": 136,
+    "manquantes": [],
+    "detail": "25 héros × 4 vues (avant, droite, arriere, gauche) = 100 ; 16 icônes de pouvoirs ; 15 aperçus de maps ; 14 textures de terrain ; 1 sprite de zombie Faucheur = 136"
+  },
+  "niveau_10_note_image": "En tactile, le panneau #elements-hud (desktop) est masqué (display:none). Son icône de combo paresseuse img.combo-ico-img (loading=lazy, assets/icons/feu-feu-feu.webp) reste donc complete=false dans ce panneau caché. Le même fichier est chargé et affiché sur le bouton ATTAQUE (#fire-ico : complete=true, 256x256) et l'audit URL le charge (136/136). Ce n'est pas une image manquante.",
+  "surcharge": {
+    "clearedBefore": {
+      "cleared": 0,
+      "loadout": [],
+      "comboKey": "base"
+    },
+    "before": {
+      "level": 0,
+      "ultUnlocked": false,
+      "powerBtnCls": "power-btn glass locked",
+      "powerBtnText": "Bonus",
+      "charges": 0,
+      "cd": 0
+    },
+    "lockedTap": {
+      "ultUnlocked": false,
+      "charges": 0,
+      "cd": 0,
+      "toasts": [
+        "Pacte de sang !",
+        "Surcharge : débloquée en atteignant le niveau 10."
+      ],
+      "toastOk": true
+    },
+    "level10": {
+      "before": 0,
+      "after": 10,
+      "ultUnlocked": true,
+      "pendingLevelUps": 10,
+      "pendingElemChoices": 3,
+      "levelLog": [
+        {
+          "level": 1,
+          "ult": false
+        },
+        {
+          "level": 2,
+          "ult": false
+        },
+        {
+          "level": 3,
+          "ult": false
+        },
+        {
+          "level": 4,
+          "ult": false
+        },
+        {
+          "level": 5,
+          "ult": false
+        },
+        {
+          "level": 6,
+          "ult": false
+        },
+        {
+          "level": 7,
+          "ult": false
+        },
+        {
+          "level": 8,
+          "ult": false
+        },
+        {
+          "level": 9,
+          "ult": false
+        },
+        {
+          "level": 10,
+          "ult": true
+        }
+      ],
+      "toasts": [
+        "Pacte de sang !",
+        "Surcharge : débloquée en atteignant le niveau 10.",
+        "Surcharge élémentaire débloquée : touche E ou bouton Surcharge !"
+      ],
+      "toastUnlockOk": true,
+      "state": {
+        "level": 10,
+        "ultUnlocked": true,
+        "powerCharges": 0,
+        "powerCd": 0,
+        "powerBtnCls": "power-btn glass cd-ready ready",
+        "powerBtnText": "Prêt · E",
+        "readyClass": true,
+        "textOk": true
+      }
+    },
+    "clearedAfter": {
+      "cleared": 10,
+      "loadout": [
+        "feu",
+        "feu",
+        "feu"
+      ],
+      "comboKey": "fff"
+    },
+    "readyAfterClear": {
+      "loadout": [
+        "feu",
+        "feu",
+        "feu"
+      ],
+      "level": 10,
+      "ultUnlocked": true,
+      "powerBtnCls": "power-btn glass cd-ready ready",
+      "powerBtnText": "Prêt · E"
+    },
+    "activation": {
+      "ultUnlocked": true,
+      "charges": 3,
+      "cd": 17.6,
+      "powerT": 4.7,
+      "powerBtnCls": "power-btn glass cd-ready active cd-wait",
+      "powerBtnText": "3 tirs",
+      "toasts": [
+        "+PV max : +12 %",
+        "Corps à corps : +15 %",
+        "Recharge réduite : −8 %",
+        "Surcharge élémentaire ! Vos 3 prochains tirs sont dévastateurs."
+      ],
+      "toastOk": true
+    },
+    "screenshot": "/tmp/v269lv/10-surcharge-active.png",
+    "shots": [
+      {
+        "n": 1,
+        "prep": {
+          "charges": 3,
+          "comboKey": "fff",
+          "loadout": [
+            "feu",
+            "feu",
+            "feu"
+          ],
+          "fireTimer": -6.165
+        },
+        "chargesAfter": 2,
+        "minCharges": 2,
+        "maxPowered": 1,
+        "poweredKinds": [
+          "heavyshot"
+        ],
+        "maxProj": 3,
+        "zonesAdded": 11,
+        "fireTimerAfter": 3.786,
+        "boardPowerText": "2 tirs",
+        "boardPowerCls": "power-btn glass cd-ready active cd-wait"
+      },
+      {
+        "n": 2,
+        "prep": {
+          "charges": 2,
+          "comboKey": "fff",
+          "loadout": [
+            "feu",
+            "feu",
+            "feu"
+          ],
+          "fireTimer": -0.147
+        },
+        "chargesAfter": 1,
+        "minCharges": 1,
+        "maxPowered": 1,
+        "poweredKinds": [
+          "heavyshot"
+        ],
+        "maxProj": 3,
+        "zonesAdded": 13,
+        "fireTimerAfter": 3.786,
+        "boardPowerText": "1 tir",
+        "boardPowerCls": "power-btn glass cd-ready active cd-wait"
+      },
+      {
+        "n": 3,
+        "prep": {
+          "charges": 1,
+          "comboKey": "fff",
+          "loadout": [
+            "feu",
+            "feu",
+            "feu"
+          ],
+          "fireTimer": -0.147
+        },
+        "chargesAfter": 0,
+        "minCharges": 0,
+        "maxPowered": 1,
+        "poweredKinds": [
+          "heavyshot"
+        ],
+        "maxProj": 4,
+        "zonesAdded": 12,
+        "fireTimerAfter": 3.836,
+        "boardPowerText": "6.2 s",
+        "boardPowerCls": "power-btn glass cd-ready cd-wait cool"
+      }
+    ],
+    "final": {
+      "charges": 0,
+      "cd": 5.8,
+      "ultUnlocked": true,
+      "powerBtnCls": "power-btn glass cd-ready cd-wait cool",
+      "powerBtnText": "5.8 s",
+      "coolClass": true,
+      "fireProbeCharges": 0,
+      "projectilesTotal": 2,
+      "fireTimer": 3.386
+    },
+    "pass": true,
+    "verification_propre_sans_cible": {
+      "toast_deblocage": true,
+      "niveau_joueur": 10,
+      "ult_debloquee": true,
+      "charges_apres_appui": 3,
+      "bouton": "3 tirs",
+      "classe_bouton": "power-btn glass cd-ready active cd-wait",
+      "erreurs": 0,
+      "capture": "11-niveau-10-surcharge-active-844x390.png"
+    },
+    "verdict": true,
+    "resume": "Avant le niveau 10 : bouton verrouillé « Bonus », appui → toast « Surcharge : débloquée en atteignant le niveau 10. », 0 charge. Montée au niveau 10 (XP réelle) : déblocage au niveau 10 (ult=false au niveau 9, true au niveau 10), toast « Surcharge élémentaire débloquée : touche E ou bouton Surcharge ! », bouton « Prêt · E ». Appui : 3 charges, recharge 18 s, toast « Surcharge élémentaire ! Vos 3 prochains tirs sont dévastateurs. », bouton « 3 tirs ». 3 appuis réels sur ATTAQUE (combo Feu+Feu+Feu, recharge 4,6 s entre tirs) : 3→2→1→0 charges, un projectile chargé heavyshot (power=true) observé à chaque tir, puis bouton en recharge (« 6.2 s » puis « 5.8 s », classe cool)."
+  },
+  "niveaux": [
+    {
+      "n": 1,
+      "mapExpected": "Arène des Trois Cimes",
+      "mapExpectedKey": "arene",
+      "mapActual": "Arène des Trois Cimes",
+      "mapActualKey": "arene",
+      "hudName": "Niveau 1 · Arène des Trois Cimes",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "faucheur",
+        "key": "faucheur",
+        "name": "Faucheur",
+        "rarity": "Mythique",
+        "powersOk": true,
+        "passiveText": "+20 % de dégâts et +15 % PV max.",
+        "charPassive": {
+          "dmgPct": 20,
+          "hpPct": 15
+        },
+        "charDef": {
+          "dmgAllPct": 0.2,
+          "hpPct": 0.15,
+          "armorPct": 0,
+          "speedPct": 0,
+          "critPct": 0,
+          "regen": 0,
+          "xpPct": 0,
+          "focusPct": 0,
+          "lifestealPct": 0
+        },
+        "hp": 132,
+        "maxHp": 132
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Invocation de zombies",
+            "iconSrc": "assets/v258/icons/skin-pouvoir-zombies.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              272,
+              722,
+              322
+            ]
+          },
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Faux céleste",
+            "iconSrc": "assets/drive/bonus/bonus-corps-a-corps.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              326,
+              722,
+              376
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 38,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 41,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [
+        {
+          "idx": 0,
+          "key": "zombies",
+          "name": "Invocation de zombies",
+          "kind": "zombies",
+          "cd": 30,
+          "begin": {
+            "target": null,
+            "playerHp": 66,
+            "maxHp": 132,
+            "tempShield": 0,
+            "zombies": 3,
+            "zsum": 1,
+            "cooldownReset": true
+          },
+          "after": {
+            "cooldownLeft": 29.55,
+            "target": null,
+            "playerHp": 66,
+            "maxHp": 132,
+            "tempShield": 0,
+            "zombies": 6,
+            "zsum": 2,
+            "zones": 0,
+            "projectiles": 3,
+            "toastList": [
+              "Le coffre d’Aether est apparu au sommet : montez par les rampes ou les portails pour tenter de l’ouvrir !",
+              "Faucheur : 3 zombies rapides invoqués !",
+              "Invocation de zombies !"
+            ]
+          },
+          "obs": {
+            "heal": false,
+            "shield": false,
+            "zombiesAdded": true,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "zombiesAdded"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "+3 zombies",
+            "recharge",
+            "toast"
+          ]
+        },
+        {
+          "idx": 1,
+          "key": "faux-celeste",
+          "name": "Faux céleste",
+          "kind": "faux-celeste",
+          "cd": 16,
+          "begin": {
+            "target": {
+              "name": "Milo Brindepousse",
+              "hp": 400,
+              "maxHp": 400,
+              "dist": 10.5
+            },
+            "playerHp": 66,
+            "maxHp": 132,
+            "tempShield": 0,
+            "zombies": 6,
+            "zsum": 2,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 15.6,
+            "target": {
+              "hp": 205,
+              "maxHp": 400,
+              "alive": true,
+              "freeze": 0,
+              "slowTime": 1.6,
+              "dot": null
+            },
+            "playerHp": 102,
+            "maxHp": 150,
+            "tempShield": 0,
+            "zombies": 6,
+            "zsum": 2,
+            "zones": 2,
+            "projectiles": 2,
+            "toastList": [
+              "Yuna Poussière-d’Étoile éliminé ! +190 XP",
+              "Faux céleste !"
+            ]
+          },
+          "obs": {
+            "damage": true,
+            "freeze": false,
+            "burn": false,
+            "slow": true,
+            "heal": true,
+            "shield": false,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "damage",
+            "slow"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "dégâts",
+            "ralentissement",
+            "recharge",
+            "toast"
+          ]
+        }
+      ],
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": true,
+      "images_visibles_ok": true,
+      "pouvoirs_resume": [
+        {
+          "nom": "Invocation de zombies",
+          "cle": "zombies",
+          "type": "zombies",
+          "ok": true,
+          "effets_verifies": [
+            "+3 zombies",
+            "recharge",
+            "toast"
+          ]
+        },
+        {
+          "nom": "Faux céleste",
+          "cle": "faux-celeste",
+          "type": "faux-celeste",
+          "ok": true,
+          "effets_verifies": [
+            "dégâts",
+            "ralentissement",
+            "recharge",
+            "toast"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "mapExpected": "Désert des dunes",
+      "mapExpectedKey": "desert",
+      "mapActual": "Désert des dunes",
+      "mapActualKey": "desert",
+      "hudName": "Niveau 2 · Désert des dunes",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "mage-glace",
+        "key": "mage-glace",
+        "name": "Mage de glace",
+        "rarity": "Épique",
+        "powersOk": true,
+        "passiveText": "+6 % de dégâts.",
+        "charPassive": {
+          "dmgPct": 6
+        },
+        "charDef": {
+          "dmgAllPct": 0.06,
+          "hpPct": 0,
+          "armorPct": 0,
+          "speedPct": 0,
+          "critPct": 0,
+          "regen": 0,
+          "xpPct": 0,
+          "focusPct": 0,
+          "lifestealPct": 0
+        },
+        "hp": 114,
+        "maxHp": 114
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Blizzard",
+            "iconSrc": "assets/drive/bonus/bonus-projectiles-rapides.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              272,
+              722,
+              322
+            ]
+          },
+          {
+            "hidden": true,
+            "display": "none",
+            "name": "Faux céleste",
+            "iconSrc": "assets/drive/bonus/bonus-corps-a-corps.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 37,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 37,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [
+        {
+          "idx": 0,
+          "key": "blizzard",
+          "name": "Blizzard",
+          "kind": "blizzard",
+          "cd": 12,
+          "begin": {
+            "target": {
+              "name": "Nina Clairvent",
+              "hp": 94,
+              "maxHp": 94,
+              "dist": 13
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 11.35,
+            "target": {
+              "hp": 32.519999999999996,
+              "maxHp": 94,
+              "alive": true,
+              "freeze": 1.55,
+              "slowTime": 0,
+              "dot": null
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "zones": 1,
+            "projectiles": 1,
+            "toastList": [
+              "Blizzard !"
+            ]
+          },
+          "obs": {
+            "damage": true,
+            "freeze": true,
+            "burn": false,
+            "slow": false,
+            "heal": false,
+            "shield": false,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "damage",
+            "freeze"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "dégâts",
+            "gel",
+            "recharge",
+            "toast"
+          ]
+        }
+      ],
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": true,
+      "images_visibles_ok": true,
+      "pouvoirs_resume": [
+        {
+          "nom": "Blizzard",
+          "cle": "blizzard",
+          "type": "blizzard",
+          "ok": true,
+          "effets_verifies": [
+            "dégâts",
+            "gel",
+            "recharge",
+            "toast"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "mapExpected": "Volcan de lave",
+      "mapExpectedKey": "volcan",
+      "mapActual": "Volcan de lave",
+      "mapActualKey": "volcan",
+      "hudName": "Niveau 3 · Volcan de lave",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "seigneur-lave",
+        "key": "seigneur-lave",
+        "name": "Seigneur de la lave",
+        "rarity": "Épique",
+        "powersOk": true,
+        "passiveText": "+10 % PV max.",
+        "charPassive": {
+          "hpPct": 10
+        },
+        "charDef": {
+          "dmgAllPct": 0,
+          "hpPct": 0.1,
+          "armorPct": 0,
+          "speedPct": 0,
+          "critPct": 0,
+          "regen": 0,
+          "xpPct": 0,
+          "focusPct": 0,
+          "lifestealPct": 0
+        },
+        "hp": 126,
+        "maxHp": 126
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Éruption",
+            "iconSrc": "assets/drive/bonus/bonus-poison.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              272,
+              722,
+              322
+            ]
+          },
+          {
+            "hidden": true,
+            "display": "none",
+            "name": "Faux céleste",
+            "iconSrc": "assets/drive/bonus/bonus-corps-a-corps.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 37,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 37,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [
+        {
+          "idx": 0,
+          "key": "eruption",
+          "name": "Éruption",
+          "kind": "eruption",
+          "cd": 14,
+          "begin": {
+            "target": {
+              "name": "Tao Mousseleine",
+              "hp": 105,
+              "maxHp": 105,
+              "dist": 11.5
+            },
+            "playerHp": 63,
+            "maxHp": 126,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 13.27,
+            "target": {
+              "hp": 29.267685714285715,
+              "maxHp": 105,
+              "alive": true,
+              "freeze": 0,
+              "slowTime": 0,
+              "dot": {
+                "kind": "burn",
+                "time": 2.07,
+                "dps": 8
+              }
+            },
+            "playerHp": 63,
+            "maxHp": 126,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "zones": 1,
+            "projectiles": 1,
+            "toastList": [
+              "Éruption !"
+            ]
+          },
+          "obs": {
+            "damage": true,
+            "freeze": false,
+            "burn": true,
+            "slow": false,
+            "heal": false,
+            "shield": false,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "damage",
+            "burn"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "dégâts",
+            "brûlure",
+            "recharge",
+            "toast"
+          ]
+        }
+      ],
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": true,
+      "images_visibles_ok": true,
+      "pouvoirs_resume": [
+        {
+          "nom": "Éruption",
+          "cle": "eruption",
+          "type": "eruption",
+          "ok": true,
+          "effets_verifies": [
+            "dégâts",
+            "brûlure",
+            "recharge",
+            "toast"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "mapExpected": "Glacier",
+      "mapExpectedKey": "glacier",
+      "mapActual": "Glacier",
+      "mapActualKey": "glacier",
+      "hudName": "Niveau 4 · Glacier",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "gardien-foret",
+        "key": "gardien-foret",
+        "name": "Gardien de la forêt",
+        "rarity": "Épique",
+        "powersOk": true,
+        "passiveText": "+1,0 PV/s (soins plafonnés).",
+        "charPassive": {
+          "regen": 1
+        },
+        "charDef": {
+          "dmgAllPct": 0,
+          "hpPct": 0,
+          "armorPct": 0,
+          "speedPct": 0,
+          "critPct": 0,
+          "regen": 1,
+          "xpPct": 0,
+          "focusPct": 0,
+          "lifestealPct": 0
+        },
+        "hp": 114,
+        "maxHp": 114
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Ronces",
+            "iconSrc": "assets/drive/bonus/bonus-pv.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              272,
+              722,
+              322
+            ]
+          },
+          {
+            "hidden": true,
+            "display": "none",
+            "name": "Faux céleste",
+            "iconSrc": "assets/drive/bonus/bonus-corps-a-corps.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 37,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 37,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [
+        {
+          "idx": 0,
+          "key": "ronces",
+          "name": "Ronces",
+          "kind": "ronces",
+          "cd": 14,
+          "begin": {
+            "target": {
+              "name": "Lila Petiteflamme",
+              "hp": 116,
+              "maxHp": 116,
+              "dist": 1.5
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 13.32,
+            "target": {
+              "hp": 70,
+              "maxHp": 116,
+              "alive": true,
+              "freeze": 0,
+              "slowTime": 1.82,
+              "dot": null
+            },
+            "playerHp": 86.28329999999997,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "zones": 0,
+            "projectiles": 0,
+            "toastList": [
+              "Ronces !"
+            ]
+          },
+          "obs": {
+            "damage": true,
+            "freeze": false,
+            "burn": false,
+            "slow": true,
+            "heal": true,
+            "shield": false,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "damage",
+            "heal",
+            "slow"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "dégâts",
+            "soin",
+            "ralentissement",
+            "recharge",
+            "toast"
+          ]
+        }
+      ],
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": true,
+      "images_visibles_ok": true,
+      "pouvoirs_resume": [
+        {
+          "nom": "Ronces",
+          "cle": "ronces",
+          "type": "ronces",
+          "ok": true,
+          "effets_verifies": [
+            "dégâts",
+            "soin",
+            "ralentissement",
+            "recharge",
+            "toast"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "mapExpected": "Forêt ancienne",
+      "mapExpectedKey": "foret",
+      "mapActual": "Forêt ancienne",
+      "mapActualKey": "foret",
+      "hudName": "Niveau 5 · Forêt ancienne",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "sorciere",
+        "key": "sorciere",
+        "name": "Sorcière",
+        "rarity": "Épique",
+        "powersOk": true,
+        "passiveText": "+8 % de dégâts.",
+        "charPassive": {
+          "dmgPct": 8
+        },
+        "charDef": {
+          "dmgAllPct": 0.08,
+          "hpPct": 0,
+          "armorPct": 0,
+          "speedPct": 0,
+          "critPct": 0,
+          "regen": 0,
+          "xpPct": 0,
+          "focusPct": 0,
+          "lifestealPct": 0
+        },
+        "hp": 114,
+        "maxHp": 114
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Malédiction",
+            "iconSrc": "assets/drive/bonus/bonus-poison.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              272,
+              722,
+              322
+            ]
+          },
+          {
+            "hidden": true,
+            "display": "none",
+            "name": "Faux céleste",
+            "iconSrc": "assets/drive/bonus/bonus-corps-a-corps.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 37,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 37,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [
+        {
+          "idx": 0,
+          "key": "malediction",
+          "name": "Malédiction",
+          "kind": "malediction",
+          "cd": 13,
+          "begin": {
+            "target": {
+              "name": "Gaspard Rosée-d’Aube",
+              "hp": 126,
+              "maxHp": 126,
+              "dist": 13
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 12.33,
+            "target": {
+              "hp": 88.50635028,
+              "maxHp": 126,
+              "alive": true,
+              "freeze": 0,
+              "slowTime": 0,
+              "dot": {
+                "kind": "burn",
+                "time": 1.83,
+                "dps": 3
+              }
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "zones": 1,
+            "projectiles": 0,
+            "toastList": [
+              "Malédiction !"
+            ]
+          },
+          "obs": {
+            "damage": true,
+            "freeze": false,
+            "burn": true,
+            "slow": false,
+            "heal": false,
+            "shield": false,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "damage",
+            "burn"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "dégâts",
+            "brûlure",
+            "recharge",
+            "toast"
+          ]
+        }
+      ],
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": true,
+      "images_visibles_ok": true,
+      "pouvoirs_resume": [
+        {
+          "nom": "Malédiction",
+          "cle": "malediction",
+          "type": "malediction",
+          "ok": true,
+          "effets_verifies": [
+            "dégâts",
+            "brûlure",
+            "recharge",
+            "toast"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "mapExpected": "Îles flottantes",
+      "mapExpectedKey": "iles",
+      "mapActual": "Îles flottantes",
+      "mapActualKey": "iles",
+      "hudName": "Niveau 6 · Îles flottantes",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "robot",
+        "key": "robot",
+        "name": "Robot",
+        "rarity": "Épique",
+        "powersOk": true,
+        "passiveText": "−10 % de recharge des sorts et du dash.",
+        "charPassive": {
+          "focusPct": 10
+        },
+        "charDef": {
+          "dmgAllPct": 0,
+          "hpPct": 0,
+          "armorPct": 0,
+          "speedPct": 0,
+          "critPct": 0,
+          "regen": 0,
+          "xpPct": 0,
+          "focusPct": 0.1,
+          "lifestealPct": 0
+        },
+        "hp": 114,
+        "maxHp": 114
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Rayon laser",
+            "iconSrc": "assets/drive/bonus/bonus-projectiles-rapides.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              272,
+              722,
+              322
+            ]
+          },
+          {
+            "hidden": true,
+            "display": "none",
+            "name": "",
+            "iconSrc": "",
+            "iconComplete": true,
+            "iconW": 0,
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 36,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 36,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [
+        {
+          "idx": 0,
+          "key": "laser",
+          "name": "Rayon laser",
+          "kind": "laser",
+          "cd": 12,
+          "begin": {
+            "target": {
+              "name": "Milo Brindepousse",
+              "hp": 137,
+              "maxHp": 137,
+              "dist": 10
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 11.35,
+            "target": {
+              "hp": 49,
+              "maxHp": 137,
+              "alive": true,
+              "freeze": 0,
+              "slowTime": 0,
+              "dot": null
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "zones": 0,
+            "projectiles": 3,
+            "toastList": [
+              "Rayon laser : 1 ennemi touché.",
+              "Rayon laser !"
+            ]
+          },
+          "obs": {
+            "damage": true,
+            "freeze": false,
+            "burn": false,
+            "slow": false,
+            "heal": false,
+            "shield": false,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "damage"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "dégâts",
+            "recharge",
+            "toast"
+          ]
+        }
+      ],
+      "surcharge": null,
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": true,
+      "images_visibles_ok": true,
+      "pouvoirs_resume": [
+        {
+          "nom": "Rayon laser",
+          "cle": "laser",
+          "type": "laser",
+          "ok": true,
+          "effets_verifies": [
+            "dégâts",
+            "recharge",
+            "toast"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 7,
+      "mapExpected": "Marais brumeux",
+      "mapExpectedKey": "marais",
+      "mapActual": "Marais brumeux",
+      "mapActualKey": "marais",
+      "hudName": "Niveau 7 · Marais brumeux",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "vampire",
+        "key": "vampire",
+        "name": "Vampire",
+        "rarity": "Épique",
+        "powersOk": true,
+        "passiveText": "+10 % de vol de vie.",
+        "charPassive": {
+          "lifestealPct": 10
+        },
+        "charDef": {
+          "dmgAllPct": 0,
+          "hpPct": 0,
+          "armorPct": 0,
+          "speedPct": 0,
+          "critPct": 0,
+          "regen": 0,
+          "xpPct": 0,
+          "focusPct": 0,
+          "lifestealPct": 0.1
+        },
+        "hp": 114,
+        "maxHp": 114
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Drain",
+            "iconSrc": "assets/drive/bonus/bonus-corps-a-corps.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              272,
+              722,
+              322
+            ]
+          },
+          {
+            "hidden": true,
+            "display": "none",
+            "name": "",
+            "iconSrc": "",
+            "iconComplete": true,
+            "iconW": 0,
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 36,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 36,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [
+        {
+          "idx": 0,
+          "key": "drain",
+          "name": "Drain",
+          "kind": "drain",
+          "cd": 12,
+          "begin": {
+            "target": {
+              "name": "Nina Clairvent",
+              "hp": 148,
+              "maxHp": 148,
+              "dist": 3
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 11.32,
+            "target": {
+              "hp": 88,
+              "maxHp": 148,
+              "alive": true,
+              "freeze": 0,
+              "slowTime": 0,
+              "dot": null
+            },
+            "playerHp": 91.19999999999999,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "zones": 0,
+            "projectiles": 1,
+            "toastList": [
+              "Drain !"
+            ]
+          },
+          "obs": {
+            "damage": true,
+            "freeze": false,
+            "burn": false,
+            "slow": false,
+            "heal": true,
+            "shield": false,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "damage",
+            "heal"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "dégâts",
+            "soin",
+            "recharge",
+            "toast"
+          ]
+        }
+      ],
+      "surcharge": null,
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": true,
+      "images_visibles_ok": true,
+      "pouvoirs_resume": [
+        {
+          "nom": "Drain",
+          "cle": "drain",
+          "type": "drain",
+          "ok": true,
+          "effets_verifies": [
+            "dégâts",
+            "soin",
+            "recharge",
+            "toast"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "mapExpected": "Caverne de cristal",
+      "mapExpectedKey": "cristal",
+      "mapActual": "Caverne de cristal",
+      "mapActualKey": "cristal",
+      "hudName": "Niveau 8 · Caverne de cristal",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "roi",
+        "key": "roi",
+        "name": "Roi",
+        "rarity": "Légendaire",
+        "powersOk": true,
+        "passiveText": "+10 % PV max.",
+        "charPassive": {
+          "hpPct": 10
+        },
+        "charDef": {
+          "dmgAllPct": 0,
+          "hpPct": 0.1,
+          "armorPct": 0,
+          "speedPct": 0,
+          "critPct": 0,
+          "regen": 0,
+          "xpPct": 0,
+          "focusPct": 0,
+          "lifestealPct": 0
+        },
+        "hp": 126,
+        "maxHp": 126
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Onde royale",
+            "iconSrc": "assets/drive/bonus/bonus-corps-a-corps.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              272,
+              722,
+              322
+            ]
+          },
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Bouclier royal",
+            "iconSrc": "assets/drive/bonus/bonus-pv.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              326,
+              722,
+              376
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 38,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 38,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [
+        {
+          "idx": 0,
+          "key": "onde-royale",
+          "name": "Onde royale",
+          "kind": "onde-royale",
+          "cd": 16,
+          "begin": {
+            "target": {
+              "name": "Tao Mousseleine",
+              "hp": 400,
+              "maxHp": 400,
+              "dist": 11.5
+            },
+            "playerHp": 63,
+            "maxHp": 126,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 15.3,
+            "target": {
+              "hp": 308,
+              "maxHp": 400,
+              "alive": true,
+              "freeze": 0,
+              "slowTime": 0.9,
+              "dot": null
+            },
+            "playerHp": 63,
+            "maxHp": 126,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "zones": 2,
+            "projectiles": 0,
+            "toastList": [
+              "Onde royale !"
+            ]
+          },
+          "obs": {
+            "damage": true,
+            "freeze": false,
+            "burn": false,
+            "slow": true,
+            "heal": false,
+            "shield": false,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "damage",
+            "slow"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "dégâts",
+            "ralentissement",
+            "recharge",
+            "toast"
+          ]
+        },
+        {
+          "idx": 1,
+          "key": "bouclier-royal",
+          "name": "Bouclier royal",
+          "kind": "bouclier-royal",
+          "cd": 24,
+          "begin": {
+            "target": null,
+            "playerHp": 63,
+            "maxHp": 126,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 23.37,
+            "target": null,
+            "playerHp": 100.8,
+            "maxHp": 126,
+            "tempShield": 120,
+            "zombies": 0,
+            "zsum": 0,
+            "zones": 1,
+            "projectiles": 2,
+            "toastList": [
+              "Onde royale !",
+              "Bouclier royal !"
+            ]
+          },
+          "obs": {
+            "heal": true,
+            "shield": true,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "heal",
+            "shield"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "soin",
+            "bouclier",
+            "recharge",
+            "toast"
+          ]
+        }
+      ],
+      "surcharge": null,
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": true,
+      "images_visibles_ok": true,
+      "pouvoirs_resume": [
+        {
+          "nom": "Onde royale",
+          "cle": "onde-royale",
+          "type": "onde-royale",
+          "ok": true,
+          "effets_verifies": [
+            "dégâts",
+            "ralentissement",
+            "recharge",
+            "toast"
+          ]
+        },
+        {
+          "nom": "Bouclier royal",
+          "cle": "bouclier-royal",
+          "type": "bouclier-royal",
+          "ok": true,
+          "effets_verifies": [
+            "soin",
+            "bouclier",
+            "recharge",
+            "toast"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 9,
+      "mapExpected": "Observatoire de nuit étoilée",
+      "mapExpectedKey": "observatoire",
+      "mapActual": "Observatoire de nuit étoilée",
+      "mapActualKey": "observatoire",
+      "hudName": "Niveau 9 · Observatoire de nuit étoilée",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "ange",
+        "key": "ange",
+        "name": "Ange",
+        "rarity": "Légendaire",
+        "powersOk": true,
+        "passiveText": "+1,0 PV/s et −5 % de dégâts subis.",
+        "charPassive": {
+          "regen": 1,
+          "armorPct": 5
+        },
+        "charDef": {
+          "dmgAllPct": 0,
+          "hpPct": 0,
+          "armorPct": 0.05,
+          "speedPct": 0,
+          "critPct": 0,
+          "regen": 1,
+          "xpPct": 0,
+          "focusPct": 0,
+          "lifestealPct": 0
+        },
+        "hp": 114,
+        "maxHp": 114
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Jugement",
+            "iconSrc": "assets/drive/bonus/bonus-degats.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              272,
+              722,
+              322
+            ]
+          },
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Sanctuaire",
+            "iconSrc": "assets/drive/bonus/bonus-pv.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              326,
+              722,
+              376
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 38,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 38,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [
+        {
+          "idx": 0,
+          "key": "jugement",
+          "name": "Jugement",
+          "kind": "jugement",
+          "cd": 14,
+          "begin": {
+            "target": {
+              "name": "Lila Petiteflamme",
+              "hp": 192,
+              "maxHp": 192,
+              "dist": 13
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 13.3,
+            "target": {
+              "hp": 74,
+              "maxHp": 192,
+              "alive": true,
+              "freeze": 0,
+              "slowTime": 0,
+              "dot": null
+            },
+            "playerHp": 57.84979999999996,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "zones": 1,
+            "projectiles": 2,
+            "toastList": [
+              "Jugement !"
+            ]
+          },
+          "obs": {
+            "damage": true,
+            "freeze": false,
+            "burn": false,
+            "slow": false,
+            "heal": true,
+            "shield": false,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "damage"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "dégâts",
+            "recharge",
+            "toast"
+          ]
+        },
+        {
+          "idx": 1,
+          "key": "sanctuaire",
+          "name": "Sanctuaire",
+          "kind": "sanctuaire",
+          "cd": 26,
+          "begin": {
+            "target": null,
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 25.3,
+            "target": null,
+            "playerHp": 109.13329999999996,
+            "maxHp": 114,
+            "tempShield": 90,
+            "zombies": 0,
+            "zsum": 0,
+            "zones": 0,
+            "projectiles": 1,
+            "toastList": [
+              "Jugement !",
+              "Sanctuaire !"
+            ]
+          },
+          "obs": {
+            "heal": true,
+            "shield": true,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "heal",
+            "shield"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "soin",
+            "bouclier",
+            "recharge",
+            "toast"
+          ]
+        }
+      ],
+      "surcharge": null,
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": true,
+      "images_visibles_ok": true,
+      "pouvoirs_resume": [
+        {
+          "nom": "Jugement",
+          "cle": "jugement",
+          "type": "jugement",
+          "ok": true,
+          "effets_verifies": [
+            "dégâts",
+            "recharge",
+            "toast"
+          ]
+        },
+        {
+          "nom": "Sanctuaire",
+          "cle": "sanctuaire",
+          "type": "sanctuaire",
+          "ok": true,
+          "effets_verifies": [
+            "soin",
+            "bouclier",
+            "recharge",
+            "toast"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 10,
+      "mapExpected": "Verger d’automne",
+      "mapExpectedKey": "automne",
+      "mapActual": "Verger d’automne",
+      "mapActualKey": "automne",
+      "hudName": "Niveau 10 · Verger d’automne",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "demon",
+        "key": "demon",
+        "name": "Démon",
+        "rarity": "Légendaire",
+        "powersOk": true,
+        "passiveText": "+12 % de dégâts.",
+        "charPassive": {
+          "dmgPct": 12
+        },
+        "charDef": {
+          "dmgAllPct": 0.12,
+          "hpPct": 0,
+          "armorPct": 0,
+          "speedPct": 0,
+          "critPct": 0,
+          "regen": 0,
+          "xpPct": 0,
+          "focusPct": 0,
+          "lifestealPct": 0
+        },
+        "hp": 114,
+        "maxHp": 114
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Pluie de feu",
+            "iconSrc": "assets/drive/bonus/bonus-degats.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              272,
+              722,
+              322
+            ]
+          },
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Pacte de sang",
+            "iconSrc": "assets/drive/bonus/bonus-corps-a-corps.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              326,
+              722,
+              376
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 38,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 44,
+        "brokenImgs": [
+          {
+            "id": "",
+            "cls": "combo-ico-img",
+            "src": "assets/icons/feu-feu-feu.webp",
+            "complete": false,
+            "w": 256,
+            "h": 256
+          }
+        ],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [
+        {
+          "idx": 0,
+          "key": "pluie-feu",
+          "name": "Pluie de feu",
+          "kind": "pluie-feu",
+          "cd": 15,
+          "begin": {
+            "target": {
+              "name": "Gaspard Rosée-d’Aube",
+              "hp": 180,
+              "maxHp": 180,
+              "dist": 13
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 14.45,
+            "target": {
+              "hp": 106.92349999999999,
+              "maxHp": 180,
+              "alive": true,
+              "freeze": 0,
+              "slowTime": 0,
+              "dot": {
+                "kind": "burn",
+                "time": 2.25,
+                "dps": 7
+              }
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "zones": 3,
+            "projectiles": 0,
+            "toastList": [
+              "Pluie de feu !"
+            ]
+          },
+          "obs": {
+            "damage": true,
+            "freeze": false,
+            "burn": true,
+            "slow": false,
+            "heal": false,
+            "shield": false,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "damage",
+            "burn"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "dégâts",
+            "brûlure",
+            "recharge",
+            "toast"
+          ]
+        },
+        {
+          "idx": 1,
+          "key": "pacte-sang",
+          "name": "Pacte de sang",
+          "kind": "pacte-sang",
+          "cd": 22,
+          "begin": {
+            "target": {
+              "name": "Zélie Brins-de-Lune",
+              "hp": 148,
+              "maxHp": 148,
+              "dist": 3
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 21.35,
+            "target": {
+              "hp": 31.519999999999982,
+              "maxHp": 148,
+              "alive": true,
+              "freeze": 0,
+              "slowTime": 0,
+              "dot": null
+            },
+            "playerHp": 85.5,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "zones": 2,
+            "projectiles": 0,
+            "toastList": [
+              "Pluie de feu !",
+              "Pacte de sang !"
+            ]
+          },
+          "obs": {
+            "damage": true,
+            "freeze": false,
+            "burn": false,
+            "slow": false,
+            "heal": true,
+            "shield": false,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "damage",
+            "heal"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "dégâts",
+            "soin",
+            "recharge",
+            "toast"
+          ]
+        }
+      ],
+      "surcharge": {
+        "clearedBefore": {
+          "cleared": 0,
+          "loadout": [],
+          "comboKey": "base"
+        },
+        "before": {
+          "level": 0,
+          "ultUnlocked": false,
+          "powerBtnCls": "power-btn glass locked",
+          "powerBtnText": "Bonus",
+          "charges": 0,
+          "cd": 0
+        },
+        "lockedTap": {
+          "ultUnlocked": false,
+          "charges": 0,
+          "cd": 0,
+          "toasts": [
+            "Pacte de sang !",
+            "Surcharge : débloquée en atteignant le niveau 10."
+          ],
+          "toastOk": true
+        },
+        "level10": {
+          "before": 0,
+          "after": 10,
+          "ultUnlocked": true,
+          "pendingLevelUps": 10,
+          "pendingElemChoices": 3,
+          "levelLog": [
+            {
+              "level": 1,
+              "ult": false
+            },
+            {
+              "level": 2,
+              "ult": false
+            },
+            {
+              "level": 3,
+              "ult": false
+            },
+            {
+              "level": 4,
+              "ult": false
+            },
+            {
+              "level": 5,
+              "ult": false
+            },
+            {
+              "level": 6,
+              "ult": false
+            },
+            {
+              "level": 7,
+              "ult": false
+            },
+            {
+              "level": 8,
+              "ult": false
+            },
+            {
+              "level": 9,
+              "ult": false
+            },
+            {
+              "level": 10,
+              "ult": true
+            }
+          ],
+          "toasts": [
+            "Pacte de sang !",
+            "Surcharge : débloquée en atteignant le niveau 10.",
+            "Surcharge élémentaire débloquée : touche E ou bouton Surcharge !"
+          ],
+          "toastUnlockOk": true,
+          "state": {
+            "level": 10,
+            "ultUnlocked": true,
+            "powerCharges": 0,
+            "powerCd": 0,
+            "powerBtnCls": "power-btn glass cd-ready ready",
+            "powerBtnText": "Prêt · E",
+            "readyClass": true,
+            "textOk": true
+          }
+        },
+        "clearedAfter": {
+          "cleared": 10,
+          "loadout": [
+            "feu",
+            "feu",
+            "feu"
+          ],
+          "comboKey": "fff"
+        },
+        "readyAfterClear": {
+          "loadout": [
+            "feu",
+            "feu",
+            "feu"
+          ],
+          "level": 10,
+          "ultUnlocked": true,
+          "powerBtnCls": "power-btn glass cd-ready ready",
+          "powerBtnText": "Prêt · E"
+        },
+        "activation": {
+          "ultUnlocked": true,
+          "charges": 3,
+          "cd": 17.6,
+          "powerT": 4.7,
+          "powerBtnCls": "power-btn glass cd-ready active cd-wait",
+          "powerBtnText": "3 tirs",
+          "toasts": [
+            "+PV max : +12 %",
+            "Corps à corps : +15 %",
+            "Recharge réduite : −8 %",
+            "Surcharge élémentaire ! Vos 3 prochains tirs sont dévastateurs."
+          ],
+          "toastOk": true
+        },
+        "screenshot": "/tmp/v269lv/10-surcharge-active.png",
+        "shots": [
+          {
+            "n": 1,
+            "prep": {
+              "charges": 3,
+              "comboKey": "fff",
+              "loadout": [
+                "feu",
+                "feu",
+                "feu"
+              ],
+              "fireTimer": -6.165
+            },
+            "chargesAfter": 2,
+            "minCharges": 2,
+            "maxPowered": 1,
+            "poweredKinds": [
+              "heavyshot"
+            ],
+            "maxProj": 3,
+            "zonesAdded": 11,
+            "fireTimerAfter": 3.786,
+            "boardPowerText": "2 tirs",
+            "boardPowerCls": "power-btn glass cd-ready active cd-wait"
+          },
+          {
+            "n": 2,
+            "prep": {
+              "charges": 2,
+              "comboKey": "fff",
+              "loadout": [
+                "feu",
+                "feu",
+                "feu"
+              ],
+              "fireTimer": -0.147
+            },
+            "chargesAfter": 1,
+            "minCharges": 1,
+            "maxPowered": 1,
+            "poweredKinds": [
+              "heavyshot"
+            ],
+            "maxProj": 3,
+            "zonesAdded": 13,
+            "fireTimerAfter": 3.786,
+            "boardPowerText": "1 tir",
+            "boardPowerCls": "power-btn glass cd-ready active cd-wait"
+          },
+          {
+            "n": 3,
+            "prep": {
+              "charges": 1,
+              "comboKey": "fff",
+              "loadout": [
+                "feu",
+                "feu",
+                "feu"
+              ],
+              "fireTimer": -0.147
+            },
+            "chargesAfter": 0,
+            "minCharges": 0,
+            "maxPowered": 1,
+            "poweredKinds": [
+              "heavyshot"
+            ],
+            "maxProj": 4,
+            "zonesAdded": 12,
+            "fireTimerAfter": 3.836,
+            "boardPowerText": "6.2 s",
+            "boardPowerCls": "power-btn glass cd-ready cd-wait cool"
+          }
+        ],
+        "final": {
+          "charges": 0,
+          "cd": 5.8,
+          "ultUnlocked": true,
+          "powerBtnCls": "power-btn glass cd-ready cd-wait cool",
+          "powerBtnText": "5.8 s",
+          "coolClass": true,
+          "fireProbeCharges": 0,
+          "projectilesTotal": 2,
+          "fireTimer": 3.386
+        },
+        "pass": true
+      },
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": false,
+      "images_visibles_ok": true,
+      "audit_image_note": "En tactile, le panneau #elements-hud (desktop) est masqué (display:none). Son icône de combo paresseuse img.combo-ico-img (loading=lazy, assets/icons/feu-feu-feu.webp) reste donc complete=false dans ce panneau caché. Le même fichier est chargé et affiché sur le bouton ATTAQUE (#fire-ico : complete=true, 256x256) et l'audit URL le charge (136/136). Ce n'est pas une image manquante.",
+      "pouvoirs_resume": [
+        {
+          "nom": "Pluie de feu",
+          "cle": "pluie-feu",
+          "type": "pluie-feu",
+          "ok": true,
+          "effets_verifies": [
+            "dégâts",
+            "brûlure",
+            "recharge",
+            "toast"
+          ]
+        },
+        {
+          "nom": "Pacte de sang",
+          "cle": "pacte-sang",
+          "type": "pacte-sang",
+          "ok": true,
+          "effets_verifies": [
+            "dégâts",
+            "soin",
+            "recharge",
+            "toast"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 11,
+      "mapExpected": "Lagon",
+      "mapExpectedKey": "lagon",
+      "mapActual": "Lagon",
+      "mapActualKey": "lagon",
+      "hudName": "Niveau 11 · Lagon",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "dragon-celeste",
+        "key": "dragon-celeste",
+        "name": "Dragon céleste",
+        "rarity": "Légendaire",
+        "powersOk": true,
+        "passiveText": "+15 % de dégâts.",
+        "charPassive": {
+          "dmgPct": 15
+        },
+        "charDef": {
+          "dmgAllPct": 0.15,
+          "hpPct": 0,
+          "armorPct": 0,
+          "speedPct": 0,
+          "critPct": 0,
+          "regen": 0,
+          "xpPct": 0,
+          "focusPct": 0,
+          "lifestealPct": 0
+        },
+        "hp": 114,
+        "maxHp": 114,
+        "passiveMatch": true
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Souffle céleste",
+            "iconSrc": "assets/drive/bonus/bonus-projectiles-rapides.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              272,
+              722,
+              322
+            ]
+          },
+          {
+            "hidden": false,
+            "display": "flex",
+            "name": "Colère du dragon",
+            "iconSrc": "assets/drive/bonus/bonus-degats.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              672,
+              326,
+              722,
+              376
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 38,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 41,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [
+        {
+          "idx": 0,
+          "key": "souffle",
+          "name": "Souffle céleste",
+          "kind": "souffle",
+          "cd": 13,
+          "begin": {
+            "target": {
+              "name": "Milo Brindepousse",
+              "hp": 190,
+              "maxHp": 190,
+              "dist": 8
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 12.4,
+            "target": {
+              "hp": 76.42938790000001,
+              "maxHp": 190,
+              "alive": true,
+              "freeze": 0,
+              "slowTime": 0,
+              "dot": {
+                "kind": "burn",
+                "time": 1.9,
+                "dps": 6
+              }
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "zones": 1,
+            "projectiles": 3,
+            "toastList": [
+              "Souffle céleste !"
+            ]
+          },
+          "obs": {
+            "damage": true,
+            "freeze": false,
+            "burn": true,
+            "slow": false,
+            "heal": false,
+            "shield": false,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "damage",
+            "burn"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "dégâts",
+            "brûlure",
+            "recharge",
+            "toast"
+          ]
+        },
+        {
+          "idx": 1,
+          "key": "colere-dragon",
+          "name": "Colère du dragon",
+          "kind": "colere-dragon",
+          "cd": 20,
+          "begin": {
+            "target": {
+              "name": "Nina Clairvent",
+              "hp": 190,
+              "maxHp": 190,
+              "dist": 3
+            },
+            "playerHp": 57,
+            "maxHp": 114,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "cooldownReset": false
+          },
+          "after": {
+            "cooldownLeft": 19.45,
+            "target": {
+              "hp": 42.80000000000001,
+              "maxHp": 190,
+              "alive": true,
+              "freeze": 0.65,
+              "slowTime": 0,
+              "dot": null
+            },
+            "playerHp": 88.6,
+            "maxHp": 130,
+            "tempShield": 0,
+            "zombies": 0,
+            "zsum": 0,
+            "zones": 3,
+            "projectiles": 2,
+            "toastList": [
+              "Souffle céleste !",
+              "Milo Brindepousse éliminé ! +190 XP",
+              "Colère du dragon !"
+            ]
+          },
+          "obs": {
+            "damage": true,
+            "freeze": true,
+            "burn": false,
+            "slow": false,
+            "heal": true,
+            "shield": false,
+            "cooldown": true,
+            "toast": true
+          },
+          "expectedChecks": [
+            "damage",
+            "freeze"
+          ],
+          "failedChecks": [],
+          "pass": true,
+          "resume_effets": [
+            "dégâts",
+            "gel",
+            "recharge",
+            "toast"
+          ]
+        }
+      ],
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": true,
+      "images_visibles_ok": true,
+      "pouvoirs_resume": [
+        {
+          "nom": "Souffle céleste",
+          "cle": "souffle",
+          "type": "souffle",
+          "ok": true,
+          "effets_verifies": [
+            "dégâts",
+            "brûlure",
+            "recharge",
+            "toast"
+          ]
+        },
+        {
+          "nom": "Colère du dragon",
+          "cle": "colere-dragon",
+          "type": "colere-dragon",
+          "ok": true,
+          "effets_verifies": [
+            "dégâts",
+            "gel",
+            "recharge",
+            "toast"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 12,
+      "mapExpected": "Ruines antiques",
+      "mapExpectedKey": "ruines",
+      "mapActual": "Ruines antiques",
+      "mapActualKey": "ruines",
+      "hudName": "Niveau 12 · Ruines antiques",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "samourai",
+        "key": "samourai",
+        "name": "Samouraï",
+        "rarity": "Rare",
+        "powersOk": true,
+        "passiveText": "+8 % de dégâts.",
+        "charPassive": {
+          "dmgPct": 8
+        },
+        "charDef": {
+          "dmgAllPct": 0.08,
+          "hpPct": 0,
+          "armorPct": 0,
+          "speedPct": 0,
+          "critPct": 0,
+          "regen": 0,
+          "xpPct": 0,
+          "focusPct": 0,
+          "lifestealPct": 0
+        },
+        "hp": 114,
+        "maxHp": 114,
+        "passiveMatch": true
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": true,
+            "display": "none",
+            "name": "Souffle céleste",
+            "iconSrc": "assets/drive/bonus/bonus-projectiles-rapides.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "hidden": true,
+            "display": "none",
+            "name": "Colère du dragon",
+            "iconSrc": "assets/drive/bonus/bonus-degats.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 36,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 36,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [],
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": true,
+      "images_visibles_ok": true,
+      "pouvoirs_resume": []
+    },
+    {
+      "n": 13,
+      "mapExpected": "Champignons géants",
+      "mapExpectedKey": "champignons",
+      "mapActual": "Champignons géants",
+      "mapActualKey": "champignons",
+      "hudName": "Niveau 13 · Champignons géants",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "valkyrie",
+        "key": "valkyrie",
+        "name": "Valkyrie",
+        "rarity": "Rare",
+        "powersOk": true,
+        "passiveText": "+10 % PV max.",
+        "charPassive": {
+          "hpPct": 10
+        },
+        "charDef": {
+          "dmgAllPct": 0,
+          "hpPct": 0.1,
+          "armorPct": 0,
+          "speedPct": 0,
+          "critPct": 0,
+          "regen": 0,
+          "xpPct": 0,
+          "focusPct": 0,
+          "lifestealPct": 0
+        },
+        "hp": 126,
+        "maxHp": 126,
+        "passiveMatch": true
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": true,
+            "display": "none",
+            "name": "Souffle céleste",
+            "iconSrc": "assets/drive/bonus/bonus-projectiles-rapides.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "hidden": true,
+            "display": "none",
+            "name": "Colère du dragon",
+            "iconSrc": "assets/drive/bonus/bonus-degats.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 36,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 36,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [],
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": true,
+      "images_visibles_ok": true,
+      "pouvoirs_resume": []
+    },
+    {
+      "n": 14,
+      "mapExpected": "Ciel d’orage",
+      "mapExpectedKey": "orage",
+      "mapActual": "Ciel d’orage",
+      "mapActualKey": "orage",
+      "hudName": "Niveau 14 · Ciel d’orage",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "ninja",
+        "key": "ninja",
+        "name": "Ninja",
+        "rarity": "Rare",
+        "powersOk": true,
+        "passiveText": "+8 % de vitesse.",
+        "charPassive": {
+          "speedPct": 8
+        },
+        "charDef": {
+          "dmgAllPct": 0,
+          "hpPct": 0,
+          "armorPct": 0,
+          "speedPct": 0.08,
+          "critPct": 0,
+          "regen": 0,
+          "xpPct": 0,
+          "focusPct": 0,
+          "lifestealPct": 0
+        },
+        "hp": 114,
+        "maxHp": 114,
+        "passiveMatch": true
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": true,
+            "display": "none",
+            "name": "Souffle céleste",
+            "iconSrc": "assets/drive/bonus/bonus-projectiles-rapides.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "hidden": true,
+            "display": "none",
+            "name": "Colère du dragon",
+            "iconSrc": "assets/drive/bonus/bonus-degats.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 36,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 36,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [],
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": true,
+      "images_visibles_ok": true,
+      "pouvoirs_resume": []
+    },
+    {
+      "n": 15,
+      "mapExpected": "Ville runique",
+      "mapExpectedKey": "ville",
+      "mapActual": "Ville runique",
+      "mapActualKey": "ville",
+      "hudName": "Niveau 15 · Ville runique",
+      "hudOk": true,
+      "state": "playing",
+      "tutActive": false,
+      "cardsCount": 15,
+      "hero": {
+        "expected": "chevalier",
+        "key": "chevalier",
+        "name": "Chevalier",
+        "rarity": "Rare",
+        "powersOk": true,
+        "passiveText": "−8 % de dégâts subis.",
+        "charPassive": {
+          "armorPct": 8
+        },
+        "charDef": {
+          "dmgAllPct": 0,
+          "hpPct": 0,
+          "armorPct": 0.08,
+          "speedPct": 0,
+          "critPct": 0,
+          "regen": 0,
+          "xpPct": 0,
+          "focusPct": 0,
+          "lifestealPct": 0
+        },
+        "hp": 114,
+        "maxHp": 114,
+        "passiveMatch": true
+      },
+      "board0": {
+        "powerBtn": {
+          "cls": "power-btn glass locked",
+          "text": "Bonus"
+        },
+        "cp": [
+          {
+            "hidden": true,
+            "display": "none",
+            "name": "Souffle céleste",
+            "iconSrc": "assets/drive/bonus/bonus-projectiles-rapides.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "hidden": true,
+            "display": "none",
+            "name": "Colère du dragon",
+            "iconSrc": "assets/drive/bonus/bonus-degats.png",
+            "iconComplete": true,
+            "iconW": 256,
+            "rect": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "dom0": {
+        "imgCount": 36,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "dom1": {
+        "imgCount": 36,
+        "brokenImgs": [],
+        "bgCount": 0,
+        "bgBroken": []
+      },
+      "powers": [],
+      "passiveOk": true,
+      "logs": {
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "badResponses": 0,
+        "failedRequests": 0
+      },
+      "ok": true,
+      "ok_audit_brut": true,
+      "images_visibles_ok": true,
+      "pouvoirs_resume": []
+    }
+  ],
+  "journal_console_et_reseau": {
+    "A": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "bad": [],
+      "failed": [],
+      "warningsSample": []
+    },
+    "B": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "bad": [],
+      "failed": [],
+      "warningsSample": []
+    },
+    "C": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "bad": [],
+      "failed": [],
+      "warningsSample": []
+    }
+  },
+  "captures": {
+    "09-niveau-1-faucheur-pouvoirs-844x390.png": "Niveau 1 · Arène des Trois Cimes avec le Faucheur (2 boutons de pouvoirs)",
+    "10-niveau-8-roi-pouvoirs-844x390.png": "Niveau 8 · Caverne de cristal avec le Roi (2 boutons de pouvoirs)",
+    "11-niveau-10-surcharge-active-844x390.png": "Niveau 10 · Verger d'automne : Surcharge active « 3 tirs » (héros Démon, combo Feu+Feu+Feu)",
+    "12-niveau-15-ville-runique-844x390.png": "Niveau 15 · Ville runique avec le Chevalier"
+  },
+  "limites": [
+    "Tests en tactile simulé (Chromium, 844×390, événements tactiles CDP), pas sur un vrai téléphone.",
+    "Les cibles des pouvoirs sont placées par le crochet de test devant le joueur pour mesurer les effets ; les PV max de la cible sont renforcés à 400 pour Onde royale et Faux céleste afin d'observer le ralentissement.",
+    "La montée au niveau 10 utilise la vraie fonction d'XP (gainXp), avec les 10 choix de cartes résolus par la vraie fonction resolveTalentChoice."
+  ],
+  "verdict": "OK"
+}
