@@ -1,9 +1,9 @@
-# Runefall Arena 3D — v271 (build de test ; version officielle inchangée : v256)
+# Runefall Arena 3D — v272 (build de test ; version officielle inchangée : v256)
 
 Battle royale magique en 3D (HTML5 / Three.js), jouable sur PC et sur téléphone : 25 héros, 15 niveaux à 3 étages, 5 raretés (Commun, Rare, Épique, Légendaire, Mythique), monnaie unique.
 
-- **Build actuel** : `v271` (`GAME_BUILD = 'v271'`), `OFFICIAL_VERSION = 'v256'`.
-- **Déjà publié** : `v271` (itch.io `271-r1`, build `#2922004` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v271`, commit `eaeb783` — fichiers en ligne identiques aux fichiers locaux : 358 / 358 sur itch.io, 401 / 401 sur GitHub). Build précédent : `v270` (itch.io `270-r1`, build `#2921158` ; branche `v270`, commit `f0f5d01`). Build précédent : `v269` (itch.io `269-r2`, build `#2919295` ; branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
+- **Build actuel** : `v272` (`GAME_BUILD = 'v272'`), `OFFICIAL_VERSION = 'v256'`.
+- **Déjà publié** : `v272` (branche GitHub `v272` et itch.io `272-r1` ; détails et vérification en ligne dans `RAPPORT-v272.md`, section 8). Build précédent : `v271` (itch.io `271-r1`, build `#2922004` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v271`, commit `eaeb783` ; vérifié à la publication : 358 / 358 fichiers identiques sur itch.io, 401 / 401 sur GitHub). Build précédent : `v270` (itch.io `270-r1`, build `#2921158` ; branche `v270`, commit `f0f5d01`). Build précédent : `v269` (itch.io `269-r2`, build `#2919295` ; branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
 - **Code du mode développeur** : `12345` (inchangé).
 
 ## Lancer le jeu
@@ -20,15 +20,24 @@ Puis ouvrir http://localhost:3000/ . Sur téléphone, le mode tactile s'active t
 
 ```
 index.html            page unique du jeu (HUD, menus, overlays)
-script.js             tout le code du jeu (Three.js), 11 417 lignes
-style.css             feuille de style unique (toutes les surcharges réunies)
+script.js             tout le code du jeu (Three.js), 11 430 lignes
+style.css             feuille de style unique simplifiée (4 047 lignes)
 chargement.webp       image de chargement
 vendor/               three.module.min.js
-assets/               353 images utilisées par le jeu
-tests/v271/           captures 844×390 et vérifications (38 rampes, 35 portails vers l'altitude 1, build v271)
-RAPPORT-v271.md       rapport complet de la session v271
+assets/               351 images utilisées par le jeu (+ chargement.webp : 352 images, toutes référencées et présentes)
+tests/v272/           captures 844×390 et vérifications (couverts dégagés devant les rampes, 38 rampes avec couverts conservés, nettoyage et vérifications après nettoyage)
+RAPPORT-v272.md       rapport complet de la session v272
 README.md             ce fichier
 ```
+
+## v272 — couverts aléatoires dégagés devant le pied des rampes
+
+- **Correction (`mapPointFree`)** : devant le pied (et derrière le haut) de chaque rampe, une zone d'approche de 2,5 m de long est protégée avec un rayon libre de 2,5 m (rayon d'un couvert 1,25 m + rayon du joueur 0,8 m + marge 0,45 m). Les couverts aléatoires ne peuvent plus se placer juste devant l'entrée d'une rampe. Toujours **6 couverts par partie** (4 à l'altitude 0, 2 à l'altitude 1).
+- **Placement contrôlé sur 8400 parties** (14 maps × 600 graines) : en v271, 257 graines avaient un couvert dans la zone du pied et 211 près du haut ; en v272, **0 violation** (minimum 2,503 m au pied, 2,506 m au haut).
+- **38 rampes avec les couverts conservés** : 428 vérifications (38 rampes × 10 graines + 12 graines de ville déjà problématiques). En v271 : 422 / 428 OK (6 échecs : `glacier-r3` graine 7, `lagon-r0` graine 2, `orage-r1` graine 3, `ville-r2` graine 5, `ville-r3` graines 418 et 510). En v272 : **428 / 428 OK**, 0 contact, 0 rejet, 0 chute.
+- **Vérifié (844×390, tactile simulé)** : contrôle en temps réel sur `ville-r3` (graine 510, couverts conservés, sommet altitude 2 atteint, 114 / 114 PV), Paramètres « Version officielle v256 · Build v272 », 0 erreur console. Testé en tactile simulé, pas sur un vrai téléphone. Preuves : `tests/v272/`, rapport : `RAPPORT-v272.md`.
+- **Nettoyage et simplification (même build v272)** : `style.css` 4 674 → 4 047 lignes (750 règles mortes supprimées, -77,4 Ko ; 441 sélecteurs supprimés contrôlés : 0 correspondance dans le DOM) ; suppression de `window.__rfMusic` ; suppression des images inutilisées `assets/ui/menu-parametres.webp` et `assets/ui/cristal-xp.webp` (353 → 351 images dans `assets/`). Les 352 images du jeu (avec `chargement.webp`) sont toutes référencées, présentes et chargées (352 / 352). Aucun fichier de jeu inutilisé restant ; rapports et preuves des versions publiées conservés.
+- **Vérifications après nettoyage** : 428 / 428 vérifications de rampes avec couverts conservés, 8 400 parties sans violation de placement, parcours complet du jeu réel (15 niveaux, boutique, 25 héros, récompenses, missions, grimoire, paramètres, didacticiel, partie, pause, coffre ouvert) — 0 erreur console, 0 requête en erreur. Testé en tactile simulé (844×390), pas sur un vrai téléphone. Preuves : `tests/v272/` (captures `04` à `06` et JSON), rapport : `RAPPORT-v272.md` sections 6 et 8.
 
 ## v271 — correction des rampes et des portails vers l'altitude 1
 

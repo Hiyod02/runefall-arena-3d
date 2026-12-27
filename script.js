@@ -300,7 +300,7 @@ const POWER_DEFS = {
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
 /* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
-const GAME_BUILD = 'v271';
+const GAME_BUILD = 'v272';
 const OFFICIAL_VERSION = 'v256';
 
 const TIERS = {
@@ -1149,7 +1149,6 @@ const Music = (() => {
   }
   return { unlock, isRunning: () => !!timer && !!ctx, isUnlocked: () => unlocked, tickOnce: tick, get step() { return step; } };
 })();
-window.__rfMusic = Music;
 // Son d'un bot/allié proche : volume selon la distance, panoramique simple gauche/droite (indication de direction).
 function sfxAt(name, x, z, alt, baseVol = 0.6) {
   if (!player || !player.alive || player.alt !== alt) return;
@@ -5562,6 +5561,11 @@ function rampCoords(r, x, z) {
 const RAMP_ATTACH_BOTTOM = 0.08;
 const RAMP_ATTACH_TOP = 0.94;
 const RAMP_PAD = 0.25;
+/* v272 : approche protégée devant le pied (et derrière le haut) d'une rampe : les couverts aléatoires
+   ne peuvent plus se poser juste devant l'entrée. 2,5 m de long, rayon libre 2,5 m autour de l'axe
+   (couvert 1,25 m + joueur 0,8 m + marge 0,45 m). */
+const RAMP_END_CLEAR = 2.5;
+const RAMP_END_PAD = 2.5;
 const RAMP_UNDER_CLEAR = 3.3; // hauteur de dalle (m) au-delà de laquelle on circule librement SOUS la rampe
 /* Emprise solide d'une rampe vue d'une altitude (côté bas : s > 0,08 ; côté haut : 0,001 < s < 0,94) :
    un seul calcul pour le blocage, la profondeur d'enfoncement et le pas de sortie toléré. */
@@ -11125,6 +11129,15 @@ function mapPointFree(alt, x, z, margin, opts = {}) {
     const s = ((x - rp.bx) * rp.hx + (z - rp.bz) * rp.hz) / rp.len;
     const lat = Math.abs((x - rp.bx) * rp.hz - (z - rp.bz) * rp.hx);
     if (s > -0.10 && s < 1.10 && lat < rp.w / 2 + 1.3) return false;
+    // v272 : aucun couvert (ni décor, ni spawn) juste devant le pied ou juste derrière le haut de la rampe.
+    if (rp.from === alt) {
+      const along = s * rp.len, t = clamp(along, -RAMP_END_CLEAR, 0);
+      if (Math.hypot(lat, along - t) < RAMP_END_PAD) return false;
+    }
+    if (rp.to === alt) {
+      const along = s * rp.len - rp.len, t = clamp(along, 0, RAMP_END_CLEAR);
+      if (Math.hypot(lat, along - t) < RAMP_END_PAD) return false;
+    }
   }
   return true;
 }
