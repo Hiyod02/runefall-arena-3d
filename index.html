@@ -7,7 +7,7 @@
   <title>Runefall Arena 3D</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
-  <link rel="stylesheet" href="style.css?v=269&r=1" />
+  <link rel="stylesheet" href="style.css?v=270&r=1" />
 </head>
 <body class="menu-open">
   <!-- Écran de chargement -->
@@ -40,13 +40,12 @@
   <div id="aim-marker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div id="lock-hint" class="hidden" aria-hidden="true"></div>
 
-  <!-- HUD de partie allégé (v150, v265 : plus de « Niv. X ») : vie, XP, vivants, temps, brume, altitude, dash, éléments + recharge, objectif + distance -->
+  <!-- HUD de partie allégé (v150, v265, v270) : vie, XP, vivants, temps, brume, altitude, dash, éléments + recharge, mini-carte -->
   <div id="hud" class="hidden" aria-label="Interface de combat">
-    <!-- v260 : tout en haut à gauche (pause, plein écran, nom du niveau, puis vivants/temps/niveau) — rien au centre -->
+    <!-- v260 : tout en haut à gauche (pause, plein écran, puis vivants/temps/XP) — rien au centre -->
     <div id="hud-topleft">
       <button id="btn-pause" class="icon-btn glass" type="button" aria-label="Pause"><svg class="ico ico-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor"/></svg></button>
       <button id="btn-fullscreen" class="icon-btn glass icon-btn-fs" type="button" aria-label="Passer en plein écran" title="Plein écran"><svg class="ico ico-fs" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4.5h5M20 9V4.5h-5M4 15v4.5h5M20 15v4.5h-5"/></svg></button>
-      <div id="map-name-hud" class="map-name-hud" aria-live="polite"></div>
       <section class="hud-top glass hud-mini" aria-label="Partie en cours">
         <div class="hud-mini-item"><span>Vivants</span><strong id="hud-alive">20</strong></div>
         <i class="hud-mini-sep"></i>
@@ -55,6 +54,8 @@
         <span id="hud-mist" class="hud-extra"></span><span id="hud-mist-radius" class="hud-extra"></span>
       </section>
     </div>
+    <!-- v270 : mini-carte en haut à droite (les 3 étages, les escaliers, le coffre et le joueur) -->
+    <div id="hud-minimap" class="hud-minimap glass" role="img" aria-label="Mini-carte"><canvas id="minimap" width="252" height="252"></canvas></div>
     <section class="hud-player glass hud-vitals-mini" aria-label="Points de vie">
       <div class="bar hp-bar"><i id="hud-hp-fill"></i><b id="hud-shield-fill"></b></div>
       <span id="hud-hp-text">130 / 130</span>
@@ -62,11 +63,6 @@
     <!-- Indicateurs en bord d'écran : coffre du sommet et direction sûre quand la brume arrive -->
     <div id="edge-chest" class="edge-ind edge-chest hidden" aria-hidden="true"><span class="edge-arrow" id="edge-chest-arrow"><svg class="ico ico-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l8 16.6-8-4.7L4 20.2z" fill="currentColor"/></svg></span><span class="edge-ico"><img src="assets/ui/coffre-sommet.webp" alt="" draggable="false" /></span><span class="edge-label" id="edge-chest-dist">Coffre</span></div>
     <div id="edge-safe" class="edge-ind edge-safe hidden" aria-hidden="true"><span class="edge-arrow" id="edge-safe-arrow"><svg class="ico ico-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l8 16.6-8-4.7L4 20.2z" fill="currentColor"/></svg></span><span class="edge-ico"><img src="assets/ui/brume-zone.webp" alt="" draggable="false" /></span><span class="edge-label">Zone sûre</span></div>
-
-    <!-- Objectif actuel avec distance (un seul marqueur) -->
-    <div id="objective-marker" class="hud-marker hidden" aria-hidden="true">
-      <span id="objective-arrow" class="marker-arrow"><svg class="ico ico-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l8 16.6-8-4.7L4 20.2z" fill="currentColor"/></svg></span><span id="objective-alt" class="marker-alt hidden"></span><span id="objective-text">Cristaux · 12 m</span>
-    </div>
 
     <!-- Bénédictions d'autel actives (Fureur / Célérité), avec compte à rebours -->
     <div id="blessing-hud" class="blessing-hud hidden" aria-live="polite"></div>
@@ -234,7 +230,7 @@
     <div class="tree-panel glass" data-spell="lance">
       <header class="tree-head">
         <div class="tree-head-copy">
-          <div class="modal-kicker">COMBAT EN SUSPENS · <span id="tree-level">Niveau 1</span></div>
+          <div class="modal-kicker">COMBAT EN SUSPENS</div>
           <h2>Pause</h2>
         </div>
         <div class="tree-actions">
@@ -319,7 +315,7 @@
   <div id="missions" class="overlay panel-overlay hidden" role="dialog" aria-label="Missions">
     <div class="panel-shell glass rm-shell">
       <header class="panel-head">
-        <div><div class="modal-kicker">MISSIONS</div><h2>Objectifs de l'arène</h2></div>
+        <div><div class="modal-kicker">OBJECTIFS JOURNALIERS · REMIS À ZÉRO CHAQUE JOUR</div><h2>Objectifs du jour</h2></div>
         <div class="panel-head-right"><span class="shards-pill coin-pill"><img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="Pièces" /> <strong id="missions-coins">0</strong> pièces</span><button id="btn-missions-claim" class="btn-primary small" type="button" disabled>Tout récupérer</button><button id="btn-missions-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
       <div id="missions-list" class="rm-list"></div>
@@ -333,7 +329,23 @@
         <div><h2>Niveaux</h2></div>
         <div class="panel-head-right"><span id="levels-dev-bar" class="dev-active-box hidden"><span class="dev-on-dot" aria-hidden="true"></span><span class="dev-on-txt">Mode dev actif</span><button id="btn-levels-dev-off" class="btn-danger small" type="button">Désactiver</button></span><span class="shards-pill coin-pill"><img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="Pièces" /> <strong id="levels-coins">0</strong> pièces</span><button id="btn-levels-close" class="btn-ghost small" type="button">Retour</button></div>
       </header>
-      <div id="levels-grid" class="levels-grid"></div>
+      <div class="levels-body">
+        <div id="levels-grid" class="levels-grid"></div>
+        <!-- v270 : plan de la map choisie (les 3 étages + le coffre) et bouton pour lancer la partie -->
+        <aside id="level-preview" class="level-preview" aria-live="polite">
+          <div class="lp-head"><strong id="lp-title">Niveau 1</strong><span id="lp-sub">Arène des Trois Cimes</span></div>
+          <div class="lp-canvas-wrap"><canvas id="lp-canvas" width="360" height="360" aria-label="Plan des 3 étages et du coffre"></canvas></div>
+          <div class="lp-legend">
+            <span><i class="lp-dot lp-alt0"></i>Étage 0</span>
+            <span><i class="lp-dot lp-alt1"></i>Étage 1</span>
+            <span><i class="lp-dot lp-alt2"></i>Étage 2</span>
+            <span><i class="lp-dot lp-ramp"></i>Escalier</span>
+            <span><i class="lp-dot lp-portal"></i>Portail</span>
+            <span><i class="lp-dot lp-chest"></i>Coffre</span>
+          </div>
+          <button id="lp-play" class="btn-primary lp-play" type="button">Jouer ce niveau</button>
+        </aside>
+      </div>
     </div>
   </div>
 
@@ -427,6 +439,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=269&r=1"></script>
+  <script type="module" src="script.js?v=270&r=1"></script>
 </body>
 </html>

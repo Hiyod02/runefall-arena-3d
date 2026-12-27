@@ -1,9 +1,9 @@
-# Runefall Arena 3D — v269 (build de test ; version officielle inchangée : v256)
+# Runefall Arena 3D — v270 (build de test ; version officielle inchangée : v256)
 
 Battle royale magique en 3D (HTML5 / Three.js), jouable sur PC et sur téléphone : 25 héros, 15 niveaux à 3 étages, 5 raretés (Commun, Rare, Épique, Légendaire, Mythique), monnaie unique.
 
-- **Build actuel** : `v269` (`GAME_BUILD = 'v269'`), `OFFICIAL_VERSION = 'v256'`.
-- **Déjà publié** : `v269` (itch.io `269-r2`, build `#2919295` ; même contenu de jeu que `269-r1`, build `#2918054` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
+- **Build actuel** : `v270` (`GAME_BUILD = 'v270'`), `OFFICIAL_VERSION = 'v256'`.
+- **Déjà publié** : `v270` (itch.io `270-r1`, build `#2921158` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v270`). Build précédent : `v269` (itch.io `269-r2`, build `#2919295` ; même contenu de jeu que `269-r1`, build `#2918054` ; branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
 - **Code du mode développeur** : `12345` (inchangé).
 
 ## Lancer le jeu
@@ -20,15 +20,27 @@ Puis ouvrir http://localhost:3000/ . Sur téléphone, le mode tactile s'active t
 
 ```
 index.html            page unique du jeu (HUD, menus, overlays)
-script.js             tout le code du jeu (Three.js), 11 410 lignes
+script.js             tout le code du jeu (Three.js), 11 417 lignes
 style.css             feuille de style unique (toutes les surcharges réunies)
 chargement.webp       image de chargement
 vendor/               three.module.min.js
 assets/               353 images utilisées par le jeu
-tests/v269/           captures 844×390, simulation 10 000 coffres, vérifications (15 niveaux, héros, pouvoirs, Surcharge)
-RAPPORT-v269.md       rapport complet de la session v269
+tests/v270/           captures 844×390 et vérifications (escaliers, zombies, mini-carte, aperçu des niveaux, objectifs journaliers)
+RAPPORT-v270.md       rapport complet de la session v270
 README.md             ce fichier
 ```
+
+## v270 — escaliers, zombies, mini-carte, aperçu des niveaux, objectifs journaliers
+
+- **Escaliers des 14 maps refaits** (38 rampes) : le bas est dans l'étage de départ (à au moins 2,6 m du bord de la plateforme et 10,4 m du bord de la carte), le haut arrive sur le côté de l'étage visé (0,65 à 1,04 m à l'intérieur). Aucune partie de rampe ne passe sous un étage supérieur, aucune n'est au bord de la carte ; 38 / 38 valides. L'arène (niveau 1) garde ses rampes d'origine.
+- **Faucheur** : le pouvoir de zombies n'est plus lancé automatiquement ; il part seulement avec le bouton (ou T). Vitesse des zombies 16 → **5,2 m/s** (joueur 7,14 m/s, bots 5,8–6,7 m/s).
+- **Mini-carte en haut à droite** en partie : les 3 étages, les escaliers, les portails, le coffre et le joueur ; dessinée 15 fois par seconde. En 844×390 : 106×106 px à 6 px du bord droit, sans chevauchement du HUD ni de l'indicateur de coffre.
+- **Choix du niveau** : un appui sur une carte la sélectionne et affiche un plan de la map (3 étages, escaliers, portails, coffre, légende) ; le bouton « Jouer ce niveau » lance la partie.
+- **Plus de niveau affiché en partie** : retiré du HUD et de la Pause (« COMBAT EN SUSPENS » seulement).
+- **Plus de pastille « objets proches signalés »** : `#objective-marker` retirée (calcul, clic et touche C). L'indicateur de coffre et l'indicateur de zone sûre restent.
+- **Objectifs journaliers** : remis à zéro automatiquement à chaque changement de date locale (au chargement, à l'ouverture, au menu et toutes les 60 s) ; compteurs du jour dans `profile.daily`, panneau « Objectifs du jour ».
+- **Vérifié (844×390, tactile simulé)** : reset d'un profil de la veille, récupération d'un objectif (+20 pièces), aperçu des 15 maps, partie niveaux 3 et 7, pouvoir manuel (3 zombies, recharge 30 s), mini-carte, pause — **0 erreur console, 0 requête en erreur**. Build `v270`, version officielle `v256`. Testé en tactile simulé, pas sur un vrai téléphone. Preuves : `tests/v270/`, rapport : `RAPPORT-v270.md`.
+- **Publication et vérification en ligne** : itch.io `270-r1` (build `#2921158`) et branche GitHub `v270` ; fichiers en ligne comparés aux fichiers locaux (SHA-256) — détail dans `RAPPORT-v270.md`, sections 11 et 12.
 
 ## v267 — nettoyage et simplification
 

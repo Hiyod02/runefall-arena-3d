@@ -300,7 +300,7 @@ const POWER_DEFS = {
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
 /* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
-const GAME_BUILD = 'v269';
+const GAME_BUILD = 'v270';
 const OFFICIAL_VERSION = 'v256';
 
 const TIERS = {
@@ -732,7 +732,7 @@ const CHARACTERS = [
     powers: [powerDef('souffle', 'Souffle céleste', 'Souffle en cône devant vous.', 'proj', 13, 'souffle'), powerDef('colere-dragon', 'Colère du dragon', 'Éclairs en cercle autour de vous.', 'dmg', 20, 'colere-dragon')] },
   // --- Mythique : 2 pouvoirs très forts ---
   { key: 'faucheur', name: 'Faucheur', rarity: 4, cost: 2500, passive: { dmgPct: 20, hpPct: 15 }, passiveText: '+20 % de dégâts et +15 % PV max.',
-    powers: [powerDef('zombies', 'Invocation de zombies', 'Invoque 3 zombies faibles très rapides toutes les 30 s : ils foncent sur la cible la plus proche.', 'zombies', 30, 'zombies'),
+    powers: [powerDef('zombies', 'Invocation de zombies', 'Invoque 3 zombies autour de vous : ils poursuivent la cible la plus proche et l’attaquent (recharge 30 s).', 'zombies', 30, 'zombies'),
       powerDef('faux-celeste', 'Faux céleste', 'Large fauchée qui blesse tous les ennemis devant vous.', 'melee', 16, 'faux-celeste')] }
 ];
 for (const c of CHARACTERS) {
@@ -758,10 +758,22 @@ function chestById(id) { const k = CHEST_ALIASES[id] || id; return SHOP_CHESTS.f
 const DEFAULT_SETTINGS = { sens: 1, invertY: false, fov: 78, shake: true, bob: true, aimAssistOn: true, aimAssistStrength: 'normal', quality: 'auto', volume: 0.6, music: 0.35, mute: false };
 const SAVE_KEY = 'runefall.profile.v1';
 const STARTER_CHARACTER = 'paysan';
+/* v270 : objectifs journaliers — remis à zéro à chaque changement de date locale. */
+function dayKeyNow(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function freshDaily() { return { day: dayKeyNow(), games: 0, wins: 0, kills: 0, bestLevel: 0, claimed: [] }; }
+function ensureDailyMissions(prof = profile) {
+  const today = dayKeyNow();
+  const d = prof && prof.daily && typeof prof.daily === 'object' ? prof.daily : null;
+  if (!d || d.day !== today) { prof.daily = freshDaily(); return true; }
+  d.games = Math.max(0, Math.floor(Number(d.games) || 0)); d.wins = Math.max(0, Math.floor(Number(d.wins) || 0));
+  d.kills = Math.max(0, Math.floor(Number(d.kills) || 0)); d.bestLevel = Math.max(0, Math.floor(Number(d.bestLevel) || 0));
+  d.claimed = Array.isArray(d.claimed) ? d.claimed.filter((k) => typeof k === 'string') : [];
+  return false;
+}
 const DEFAULT_PROFILE = {
   version: 6, tutorialDone: false, selectedSpell: 'lance', selectedCharacter: STARTER_CHARACTER, coins: 300, characters: [STARTER_CHARACTER],
   levelsUnlocked: 1, selectedLevel: 1, devMode: false,
-  pseudo: 'Apprenti', accountXp: 0, elementPicks: { 1: null, 4: null, 7: null }, claimedMissions: [], claimedRewards: [],
+  pseudo: 'Apprenti', accountXp: 0, elementPicks: { 1: null, 4: null, 7: null }, daily: freshDaily(), claimedRewards: [],
   shopChests: 0,
   records: { games: 0, wins: 0, kills: 0, bestLevel: 1, bestTime: 0, bestRank: 20, chests: 0 },
   combosFound: [], spellsUsed: [], settings: { ...DEFAULT_SETTINGS }
@@ -824,7 +836,8 @@ function loadProfile() {
     const epIn = parsed.elementPicks && typeof parsed.elementPicks === 'object' ? parsed.elementPicks : {};
     p.elementPicks = emptyElementPicks();
     for (const lvl of ELEMENT_CHOICE_LEVELS) p.elementPicks[lvl] = ELEMENTS[epIn[lvl]] ? epIn[lvl] : null;
-    p.claimedMissions = Array.isArray(parsed.claimedMissions) ? parsed.claimedMissions.filter((k) => typeof k === 'string') : [];
+    p.daily = parsed.daily && typeof parsed.daily === 'object' ? { ...freshDaily(), ...parsed.daily } : freshDaily();
+    ensureDailyMissions(p); // v270 : nouveau jour = objectifs remis à zéro
     p.claimedRewards = Array.isArray(parsed.claimedRewards) ? parsed.claimedRewards.filter((k) => typeof k === 'string') : [];
     p.combosFound = Array.isArray(parsed.combosFound) ? parsed.combosFound.filter((k) => typeof k === 'string' && COMBOS[k]) : [];
     // v258 : seuls les personnages du nouveau catalogue sont conservés (les anciens héros et tenues supprimés ne sont pas repris).
@@ -836,7 +849,7 @@ function loadProfile() {
     p.selectedLevel = p.devMode ? selLv : Math.min(selLv, p.levelsUnlocked);
     p.spellsUsed = Array.isArray(parsed.spellsUsed) ? parsed.spellsUsed.filter((k) => typeof k === 'string' && /^[a-z]{2,4}$/.test(k)) : [];
     // Champs supprimés (équipement, anciens éclats, ancien verrou dev) : jamais conservés.
-    delete p.inventory; delete p.equipped; delete p.collectedSkins; delete p.devUnlocked; delete p.shards;
+    delete p.inventory; delete p.equipped; delete p.collectedSkins; delete p.devUnlocked; delete p.shards; delete p.claimedMissions;
     return p;
   } catch { return defaultProfile(); }
 }
@@ -932,9 +945,9 @@ const dom = {
   elemGlyph1: $('elem-glyph-1'), elemGlyph2: $('elem-glyph-2'), elemGlyph3: $('elem-glyph-3'), elemName1: $('elem-name-1'), elemName2: $('elem-name-2'), elemName3: $('elem-name-3'), slotElem1: $('slot-elem-1'), slotElem2: $('slot-elem-2'), slotElem3: $('slot-elem-3'),
   talentKicker: $('talent-kicker'), menuCombosCount: $('menu-combos-count'), btnCombos: $('btn-combos'), combos: $('combos'), combosGrid: $('combos-grid'), combosCount: $('combos-count'), btnCombosClose: $('btn-combos-close'),
   comboGlyph: $('combo-glyph'), comboName: $('combo-name'), comboCdFill: $('combo-cd-fill'), btnPower: $('btn-power'), powerGlyph: $('power-glyph'), powerText: $('power-text'),
-  objectiveMarker: $('objective-marker'), objectiveArrow: $('objective-arrow'), objectiveText: $('objective-text'), objectiveAlt: $('objective-alt'), steamOverlay: $('steam-overlay'),
+  steamOverlay: $('steam-overlay'),
   ultLine: $('ult-line'), ultIco: $('ult-ico'), ultName: $('ult-name'), ultStatus: $('ult-status'), screenFlash: $('screen-flash'),
-  treePanel: document.querySelector('.tree-panel'), treeSpellName: $('tree-spell-name'), treeLevel: $('tree-level'), treeBranches: $('tree-branches'), treeUltimates: $('tree-ultimates'), treeBonuses: $('tree-bonuses'),
+  treePanel: document.querySelector('.tree-panel'), treeSpellName: $('tree-spell-name'), treeBranches: $('tree-branches'), treeUltimates: $('tree-ultimates'), treeBonuses: $('tree-bonuses'),
   resultKicker: $('result-kicker'), resultTitle: $('result-title'), resultSubtitle: $('result-subtitle'), resultRank: $('result-rank'), resultKills: $('result-kills'), resultLevel: $('result-level'), resultTime: $('result-time'), resultCrest: $('result-crest'), resultModal: document.querySelector('.result-modal'),
   resultShards: $('result-shards'),
   compass: $('compass'), hitmarker: $('hitmarker'), dmgArcs: $('dmg-arcs'), killfeed: $('killfeed'), lockHint: $('lock-hint'), rotateDevice: $('rotate-device'),
@@ -3338,7 +3351,7 @@ function createPlayerEntity(spellKey) {
   // Personnage choisi dans le menu : bonus passif + pouvoirs actifs (rareté = puissance). Aucun équipement.
   p.charKey = playerCharacterKey(); p.charDef = computeCharBonuses(p.charKey);
   p.charPowers = (CHAR_MAP[p.charKey].powers || []).map((pw) => ({ ...pw, left: 0, wasReady: true }));
-  p.zombieT = 0; p.zombieActive = p.charKey === 'faucheur'; p.zombieSummons = 0;
+  p.zombieT = 0; p.zombieActive = false; p.zombieSummons = 0; // v270 : pouvoir manuel uniquement (plus d'invocation automatique)
   refreshSpellDerived(p);
   p.dashCdMax = getDashMax(p); p.dashCharges = p.b.dashMaxCharges || 1;
   if (p.charDef.shieldCap > 0) { p.b.shieldCap += p.charDef.shieldCap; p.b.shieldRechargeTime = 8; p.shield = p.b.shieldCap; }
@@ -3413,9 +3426,9 @@ function createBotEntity(def) {
 }
 
 /* ---------- Pouvoir du skin le plus fort : Nébuleuse mythique (chapeau) ----------
-   Toutes les 30 s : 3 petits zombies faibles apparaissent autour du joueur, vont vers la cible la plus proche et l'attaquent.
+   v270 : pouvoir manuel (bouton ou touche T) : 3 petits zombies apparaissent autour du joueur, poursuivent la cible la plus proche et l'attaquent.
    Uniquement ce skin : ce n'est pas une carte bonus et aucun autre skin ne l'obtient. */
-const ZOMBIE_COUNT = 3, ZOMBIE_DMG = 5, ZOMBIE_SPEED = 16, ZOMBIE_LIFE = 22, ZOMBIE_ATK_CD = 0.8, ZOMBIE_RANGE = 1.7;
+const ZOMBIE_COUNT = 3, ZOMBIE_DMG = 5, ZOMBIE_SPEED = 5.2, ZOMBIE_LIFE = 22, ZOMBIE_ATK_CD = 0.8, ZOMBIE_RANGE = 1.7; // v270 : vitesse 16 -> 5,2 (moins rapides que le joueur et les bots)
 function summonNebuleuseZombies() {
   if (!player || !player.alive) return 0;
   const texPath = 'assets/v258/zombies-cut/zombie-nebuleuse-avant.png';
@@ -3435,12 +3448,11 @@ function summonNebuleuseZombies() {
   zombieSummonCount++;
   spawnRing(player.x, LEVEL_Y[player.alt] + 0.14, player.z, 0xd5a6ff, 0.5, 3.4, 0.5, { opacity: 0.85 });
   sfx('portal');
-  if (!mapActive) showToast('Faucheur : 3 zombies rapides invoqués !', 'violet');
+  if (!mapActive) showToast('Faucheur : 3 zombies invoqués !', 'violet');
   return n;
 }
 function updateNebuleuseZombies(dt) {
   if (!player || !player.alive) return;
-  if (player.zombieActive) player.zombieT = (player.zombieT || 0) + dt;
   for (let i = zombieMinions.length - 1; i >= 0; i--) {
     const z = zombieMinions[i];
     z.mesh.visible = !altAbovePlayer(z.alt); // v266 : zombie d'un étage caché masqué
@@ -3659,7 +3671,7 @@ function resetSession() {
   zombieMinions = []; zombieSummonCount = 0; // leurs sprites sont dans actorsGroup, vidé juste au-dessus
   dom.nameplates.innerHTML = '';
   dom.toasts.innerHTML = '';
-  discoveredCombos.clear(); objectiveChest = false;
+  discoveredCombos.clear();
   if (dom.killfeed) dom.killfeed.innerHTML = '';
   projectiles = []; zones = []; clouds = []; orbs = []; pickups = []; mushrooms = []; effects = []; fallingLances = []; beams = []; ultTimers = []; telegraphs = [];
   for (const k in dmgTotals) delete dmgTotals[k];
@@ -3678,7 +3690,6 @@ function resetSession() {
   hideZoneToast();
   if (dom.dmgNumbers) dom.dmgNumbers.innerHTML = '';
   if (dom.hudLastDmg) dom.hudLastDmg.classList.add('hidden');
-  if (dom.objectiveMarker) dom.objectiveMarker.classList.add('hidden');
   if (dom.crystalMarker) dom.crystalMarker.classList.add('hidden');
   if (dom.safeMarker) dom.safeMarker.classList.add('hidden');
   if (dom.mistAlert) dom.mistAlert.classList.remove('show', 'danger');
@@ -3784,6 +3795,7 @@ function startGame(spellKey) {
   attCam.ready = false;
   lastFrame = performance.now(); lastHudSeconds = -1; uiAccum = 0; minimapAccum = 0;
   updateHud(true);
+  drawMinimap();
   applyFov();
   const forceTut = tut.force; tut.force = false;
   startTutorial(forceTut);
@@ -3814,7 +3826,6 @@ function showMenu() {
   if (dom.aimMarker) dom.aimMarker.classList.remove('show');
   aimLockState = { active: false, targetId: null, targetName: '', angleDeg: 0, dist: 0, point: null, dir: null, strength: aimAssistSettings().strength, coneDeg: aimAssistSettings().deg, range: aimAssistSettings().range };
   hideZoneToast();
-  if (dom.objectiveMarker) dom.objectiveMarker.classList.add('hidden');
   if (dom.crystalMarker) dom.crystalMarker.classList.add('hidden');
   if (dom.safeMarker) dom.safeMarker.classList.add('hidden');
   if (dom.mistAlert) dom.mistAlert.classList.remove('show', 'danger');
@@ -4249,9 +4260,6 @@ function chooseTalent(index) { return resolveTalentChoice(index, false); }
 function renderTreeScreen() {
   if (!player || !dom.treeBonuses) return;
   const p = player, combo = comboOf(p);
-  // v269 : la Pause affiche le niveau de la map, comme le HUD (plus le niveau du joueur, « Niveau 0 » au départ).
-  const hudName = $('map-name-hud'), hudTxt = hudName ? hudName.textContent.trim() : '';
-  dom.treeLevel.textContent = hudTxt || `Niveau ${matchLevel} · ${mapActive && mapActive.def ? mapActive.def.name : 'Arène des Trois Cimes'}`;
   const cEls = combo.triple || combo.pair || [combo.key];
   let html = `<span class="tree-bonus" style="border-color:${combo.css};color:${combo.css}">${talentIcon(combo.icon)}${cEls.map((k) => (ELEMENTS[k] ? ELEMENTS[k].name : 'Neutre')).join(' + ')} · ${combo.name}</span>`;
   for (const key of Object.keys(POWER_DEFS)) {
@@ -4271,6 +4279,7 @@ function renderTreeScreen() {
 /* v255 : aperçu du héros dans « Héros & tenues » — UN SEUL personnage (le skin du héros sélectionné, en grand),
    gris s'il n'est pas possédé. Plus d'images empilées (skin + armure + arme). */
 function refreshMenuUI() {
+  ensureDailyMissions();
   refreshAccountUI();
   renderMenuHero();
   refreshDevSettings();
@@ -4841,7 +4850,7 @@ function refreshAccountUI() {
   if (cEl) cEl.classList.remove('pending');
   const rwEl = $('menu-rewards-count'), msEl = $('menu-missions-count');
   if (rwEl) { const n = REWARD_TIERS.filter((t) => rewardTierInfo(t).claimable).length; rwEl.textContent = n ? `${n} à récupérer` : `Niveau ${prog.level}`; }
-  if (msEl) { const n = missionsReady().length; msEl.textContent = n ? `${n} à récupérer` : 'Objectifs de l\'arène'; }
+  if (msEl) { const n = missionsReady().length; msEl.textContent = n ? `${n} à récupérer` : 'Objectifs du jour'; }
 }
 
 /* ---------- Menu principal : personnage FIXE de face (image du skin), capacités en dessous, gros JOUER ---------- */
@@ -4987,6 +4996,97 @@ function renderCollection() {
 /* v260 : aperçu réel de la map (map-<theme>-vue du Drive, versions légères 480x480), étoiles de difficulté, rareté des bots. */
 function levelPreviewPath(def) { return `assets/v260/maps/map-${def.theme || 'arene'}-vue.webp`; }
 function levelStars(n) { return Math.max(1, Math.min(5, Math.ceil((Number(n) || 1) / 3))); }
+/* v270 : plan schématique d'une map (3 étages + escaliers + portails + coffre), pour la mini-carte et l'aperçu de choix de niveau. */
+const SCHEMATIC_ALT_STYLE = [
+  { fill: 'rgba(86, 162, 208, 0.34)', stroke: 'rgba(150, 215, 240, 0.92)' },
+  { fill: 'rgba(80, 206, 168, 0.38)', stroke: 'rgba(140, 245, 205, 0.95)' },
+  { fill: 'rgba(255, 201, 104, 0.48)', stroke: 'rgba(255, 226, 156, 1)' }
+];
+function arenaSchematic() {
+  const g = (v) => v / MS + 50;
+  return {
+    arene: true,
+    alts: [[MD(50, 50, 55.38)], [MD(50, 50, 32.31)], [MD(50, 50, 19.23)]],
+    chest: [g(ARENA_SAVE.chest.x), g(ARENA_SAVE.chest.z)],
+    ramps: ARENA_SAVE.ramps.map((r) => [r.from, g(r.bx), g(r.bz), g(r.tx), g(r.tz)]),
+    portals: ARENA_SAVE.portals.map((p) => [p.alt, g(p.x), g(p.z), g(p.toAlt), g(p.tx), g(p.tz)])
+  };
+}
+function mapShapePath(ctx, sh, X, Y, sc) {
+  if (sh.t === 'r') { ctx.rect(X(sh.x0), Y(sh.y1), (sh.x1 - sh.x0) * sc, (sh.y1 - sh.y0) * sc); return; }
+  ctx.moveTo(X(sh.cx + sh.r), Y(sh.cy)); ctx.arc(X(sh.cx), Y(sh.cy), sh.r * sc, 0, TAU);
+  if (sh.t === 'a') { ctx.moveTo(X(sh.cx + sh.r0), Y(sh.cy)); ctx.arc(X(sh.cx), Y(sh.cy), Math.max(0.1, sh.r0) * sc, 0, TAU, true); }
+}
+function drawMapSchematic(canvas, def, opts = {}) {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d'); if (!ctx) return;
+  const W = canvas.width, H = canvas.height;
+  const sch = def && !def.arene ? def : arenaSchematic();
+  const pad = opts.pad != null ? opts.pad : W * 0.05;
+  const sc = (W - pad * 2) / 100;
+  const X = (gx) => pad + gx * sc, Y = (gy) => H - pad - gy * sc;
+  ctx.clearRect(0, 0, W, H);
+  // Les 3 étages, du bas (bleu) au sommet (or).
+  ctx.lineJoin = 'round';
+  for (let alt = 0; alt < Math.min(3, sch.alts.length); alt++) {
+    const st = SCHEMATIC_ALT_STYLE[alt];
+    ctx.beginPath();
+    for (const sh of sch.alts[alt]) mapShapePath(ctx, sh, X, Y, sc);
+    ctx.fillStyle = st.fill; ctx.fill();
+    ctx.lineWidth = Math.max(1.2, W * 0.008); ctx.strokeStyle = st.stroke; ctx.stroke();
+  }
+  // Escaliers : trait clair du bas vers le haut, pointe au sommet (étage visé).
+  const lwR = Math.max(2, W * 0.016), lwP = Math.max(1.4, W * 0.009);
+  ctx.lineCap = 'round';
+  for (const r of sch.ramps || []) {
+    const x1 = X(r[1]), y1 = Y(r[2]), x2 = X(r[3]), y2 = Y(r[4]);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)'; ctx.lineWidth = lwR;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    const a = Math.atan2(y2 - y1, x2 - x1), hl = Math.max(5, W * 0.034);
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - Math.cos(a - 0.55) * hl, y2 - Math.sin(a - 0.55) * hl);
+    ctx.lineTo(x2 - Math.cos(a + 0.55) * hl, y2 - Math.sin(a + 0.55) * hl); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)'; ctx.beginPath(); ctx.arc(x1, y1, Math.max(1.8, W * 0.011), 0, TAU); ctx.fill();
+  }
+  // Portails : pointillés cyan.
+  for (const p of sch.portals || []) {
+    ctx.save(); ctx.setLineDash([W * 0.022, W * 0.026]); ctx.strokeStyle = 'rgba(112, 232, 255, 0.8)'; ctx.lineWidth = lwP;
+    ctx.beginPath(); ctx.moveTo(X(p[1]), Y(p[2])); ctx.lineTo(X(p[4]), Y(p[5])); ctx.stroke(); ctx.restore();
+    for (const pt of [[p[1], p[2]], [p[4], p[5]]]) { ctx.fillStyle = 'rgba(112, 232, 255, 0.95)'; ctx.beginPath(); ctx.arc(X(pt[0]), Y(pt[1]), Math.max(2.2, W * 0.016), 0, TAU); ctx.fill(); }
+  }
+  // Coffre du sommet : pastille dorée avec un petit coffre.
+  if (sch.chest) {
+    const cx = X(sch.chest[0]), cy = Y(sch.chest[1]), rr = Math.max(7, W * 0.044);
+    ctx.save(); ctx.shadowColor = 'rgba(255, 196, 84, 0.95)'; ctx.shadowBlur = rr * 1.3;
+    ctx.fillStyle = '#ffcf6e'; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = '#fff3cf'; ctx.lineWidth = Math.max(1.2, W * 0.006); ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#5a3410'; ctx.fillRect(cx - rr * 0.56, cy - rr * 0.42, rr * 1.12, rr * 0.4); ctx.fillRect(cx - rr * 0.56, cy + rr * 0.04, rr * 1.12, rr * 0.44);
+    ctx.fillStyle = '#ffe9a8'; ctx.fillRect(cx - rr * 0.13, cy - rr * 0.08, rr * 0.26, rr * 0.3);
+  }
+  // Joueur (mini-carte en partie).
+  if (opts.player) {
+    const gx = clamp(opts.player.gx, 0, 100), gy = clamp(opts.player.gy, 0, 100);
+    const px = X(gx), py = Y(gy), pr = Math.max(6, W * 0.036);
+    ctx.save(); ctx.shadowColor = '#6fe9ff'; ctx.shadowBlur = pr * 1.5;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = '#12b8e6'; ctx.lineWidth = Math.max(2, W * 0.014); ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.stroke();
+  }
+}
+function drawMinimap() {
+  if (!dom.minimap || !player) return;
+  const def = mapActive ? mapActive.def : MAP_DEFS[0];
+  const g = mapW2G(player.x, player.z);
+  drawMapSchematic(dom.minimap, def, { pad: 11, player: g });
+}
+function renderLevelPreview(n) {
+  const def = MAP_DEFS[n - 1] || MAP_DEFS[0];
+  const cv = $('lp-canvas'); if (cv) drawMapSchematic(cv, def, { pad: Math.round(cv.width * 0.07) });
+  const t = $('lp-title'), sb = $('lp-sub');
+  if (t) t.textContent = `Niveau ${n}`;
+  if (sb) sb.textContent = `${def.name} · difficulté ${levelStars(n)}/5`;
+  const play = $('lp-play'), unlocked = levelUnlocked(n);
+  if (play) { play.disabled = !unlocked; play.textContent = unlocked ? 'Jouer ce niveau' : 'Niveau verrouillé'; }
+}
 function renderLevels() {
   if (!dom.levelsGrid) return;
   if (dom.levelsCoins) dom.levelsCoins.textContent = String(profile.coins || 0);
@@ -5006,10 +5106,11 @@ function renderLevels() {
     btn.addEventListener('click', () => {
       const n = Number(btn.dataset.level) || 0;
       if (!levelUnlocked(n)) { showToast('Niveau verrouillé — finis le niveau précédent.', 'info'); return; }
-      selectLevel(n); renderLevels(); refreshMenuUI();
-      startGame(); // v265 : choisir un niveau lance directement la partie
+      // v270 : un appui sur une carte la sélectionne et affiche le plan (3 étages + coffre) ; le bouton « Jouer ce niveau » lance la partie.
+      selectLevel(n); renderLevels(); renderLevelPreview(n); refreshMenuUI();
     });
   }
+  renderLevelPreview(sel);
 }
 /* ---------- Paramètres ---------- */
 function syncSettingsUI() {
@@ -5066,7 +5167,11 @@ function endGame(victory, cause) {
   profile.records.games++; if (victory) profile.records.wins++; profile.records.kills += kills;
   profile.records.bestLevel = Math.max(profile.records.bestLevel || 1, level);
   profile.records.bestTime = Math.max(profile.records.bestTime || 0, time);
-  profile.records.bestRank = Math.min(profile.records.bestRank || 20, rank); saveProfile();
+  profile.records.bestRank = Math.min(profile.records.bestRank || 20, rank);
+  // v270 : compteurs des objectifs journaliers.
+  ensureDailyMissions();
+  profile.daily.games++; if (victory) profile.daily.wins++; profile.daily.kills += kills; profile.daily.bestLevel = Math.max(profile.daily.bestLevel || 0, level);
+  saveProfile();
   dom.resultModal.classList.toggle('defeat', !victory);
   dom.resultCrest.innerHTML = victory ? SVG_CROWN : SVG_STAR;
   dom.resultKicker.textContent = victory ? 'DERNIER MAGE DEBOUT' : 'ÉLIMINÉ DANS L’ARÈNE';
@@ -5097,21 +5202,24 @@ function endGame(victory, cause) {
 /* =====================================================================
    v240 — RÉCOMPENSES & MISSIONS (gagnées uniquement en jouant)
    ===================================================================== */
+/* v270 : objectifs journaliers (compteurs du jour dans profile.daily, remis à zéro chaque jour). */
 const MISSIONS = [
-  { id: 'play1', name: 'Premier pas dans l’arène', desc: 'Jouer 1 partie', target: 1, reward: 20, value: (p) => p.records.games },
-  { id: 'kills10', name: 'Chasseur de mages', desc: 'Éliminer 10 mages', target: 10, reward: 30, value: (p) => p.records.kills },
-  { id: 'level5', name: 'Ascension', desc: 'Atteindre le niveau 5 en une partie', target: 5, reward: 40, value: (p) => p.records.bestLevel },
-  { id: 'win1', name: 'Maître de l’arène', desc: 'Gagner 1 partie', target: 1, reward: 60, value: (p) => p.records.wins }
+  { id: 'play1', name: 'Premier pas dans l’arène', desc: 'Jouer 1 partie aujourd’hui', target: 1, reward: 20, value: (p) => p.daily.games },
+  { id: 'kills10', name: 'Chasseur de mages', desc: 'Éliminer 10 mages aujourd’hui', target: 10, reward: 30, value: (p) => p.daily.kills },
+  { id: 'level5', name: 'Ascension', desc: 'Atteindre le niveau 5 en une partie aujourd’hui', target: 5, reward: 40, value: (p) => p.daily.bestLevel },
+  { id: 'win1', name: 'Maître de l’arène', desc: 'Gagner 1 partie aujourd’hui', target: 1, reward: 60, value: (p) => p.daily.wins }
 ];
 function missionState(m, prof = profile) {
   const v = Math.min(m.target, Math.max(0, Math.floor(Number(m.value(prof)) || 0)));
-  const claimed = (prof.claimedMissions || []).includes(m.id);
+  ensureDailyMissions(prof);
+  const claimed = (prof.daily.claimed || []).includes(m.id);
   return { id: m.id, name: m.name, desc: m.desc, target: m.target, reward: m.reward, value: v, done: v >= m.target, claimed };
 }
 function claimMission(id) {
   const m = MISSIONS.find((x) => x.id === id); if (!m) return 0;
+  ensureDailyMissions();
   const st = missionState(m); if (!st.done || st.claimed) return 0;
-  profile.claimedMissions.push(id); profile.coins += m.reward; saveProfile(); return m.reward;
+  profile.daily.claimed.push(id); profile.coins += m.reward; saveProfile(); return m.reward;
 }
 /* v268 : récompenses de mission prêtes à récupérer, et bouton « Tout récupérer ». */
 function missionsReady() { return MISSIONS.filter((m) => { const s = missionState(m); return s.done && !s.claimed; }); }
@@ -5170,6 +5278,7 @@ function renderRewards() {
 }
 function renderMissions() {
   if (!dom.missionsList) return;
+  ensureDailyMissions();
   if ($('missions-coins')) $('missions-coins').textContent = String(profile.coins || 0);
   dom.missionsList.innerHTML = MISSIONS.map((m) => {
     const st = missionState(m), pct = Math.round(st.value / st.target * 100);
@@ -5354,92 +5463,11 @@ function angleToward(dx, dz) {
 }
 function updateHudMarkers() {
   const active = state === 'playing' && !!player && player.alive && !tut.active && !rotatingNow();
-  if (!dom.objectiveMarker) return;
-  let show = false, txt = '', ang = 0, altTxt = '', danger = false;
+  if (!dom.edgeChest && !dom.edgeSafe) return;
+  let danger = false;
   if (active) {
     const _f = mapActive ? mapActive.fog : { x: 0, z: 0 };
-    const r = Math.hypot(player.x - _f.x, player.z - _f.z);
-    const left = Math.max(0, mist.nextShrinkAt - gameTime);
-    const _mseq2 = mistSeq();
-    const nextR = mist.phase < _mseq2.length - 1 ? _mseq2[mist.phase + 1] : mist.current;
-    const outside = r > mist.current;
-    const preWarn = mist.phase === 0 && left <= 10 && r > nextR - 1.5;
-    if (outside || preWarn || r > mist.current - 5) {
-      // Priorité : rejoindre la zone sûre.
-      show = true; danger = outside;
-      ang = angleToward(_f.x - player.x, _f.z - player.z);
-      txt = outside ? `Zone sûre · ${Math.round(r)} m` : `Zone sûre · centre à ${Math.round(r)} m`;
-    } else if (BOUNTY.active) {
-      const bt = bountyTarget();
-      if (bt) {
-        show = true;
-        const dB = Math.round(dist2d(player.x, player.z, bt.x, bt.z));
-        ang = angleToward(bt.x - player.x, bt.z - player.z);
-        txt = `Prime · ${bt.name.split(' ')[0]} · ${dB} m`;
-        if (bt.alt !== player.alt) altTxt = bt.alt > player.alt ? 'monter' : 'descendre';
-      }
-    } else if (objectiveChest && !CHEST.opened) {
-      // Objectif choisi par le joueur : le coffre du sommet, avec distance et indication pour monter (pas de flèche permanente).
-      show = true;
-      const dC = Math.round(dist2d(player.x, player.z, CHEST.x, CHEST.z));
-      if (player.alt === 2) { ang = angleToward(CHEST.x - player.x, CHEST.z - player.z); txt = `Coffre · ${dC} m · au sommet`; }
-      else {
-        let gx = 0, gz = 0, bd = Infinity;
-        for (const rp of RAMPS) { if (rp.from === player.alt) { const dd = dist2d(player.x, player.z, rp.bx, rp.bz); if (dd < bd) { bd = dd; gx = rp.bx; gz = rp.bz; } } }
-        for (const pt of PORTALS) { if (pt.alt === player.alt && pt.toAlt === player.alt + 1) { const dd = dist2d(player.x, player.z, pt.x, pt.z); if (dd < bd) { bd = dd; gx = pt.x; gz = pt.z; } } }
-        ang = angleToward(gx - player.x, gz - player.z);
-        altTxt = 'monter';
-        txt = `Coffre · ${dC} m · monter`;
-      }
-    } else if (player.alt === RELIC.alt && RELIC.active) {
-      // Terrasse : la relique temporaire est annoncée par l'objectif (priorité sur les cristaux).
-      show = true;
-      ang = angleToward(RELIC.x - player.x, RELIC.z - player.z);
-      txt = `Relique · ${Math.round(dist2d(player.x, player.z, RELIC.x, RELIC.z))} m`;
-    } else {
-      // Sinon : le groupe de cristaux le plus intéressant, toutes altitudes (flèche ▲ monter / ▼ descendre).
-      const bestByAlt = [null, null, null];
-      for (let alt = 0; alt < 3; alt++) {
-        let best = null, bestScore = -Infinity, bestCnt = 0, bestD = 0;
-        for (const p of pickups) {
-          if (p.alt !== alt) continue;
-          const d = dist2d(player.x, player.z, p.x, p.z);
-          if (d > 46) continue;
-          if (alt === player.alt && d < 3.6) continue;
-          let cnt = 0;
-          for (const q of pickups) { if (q.alt === alt && q !== p && dist2d(q.x, q.z, p.x, p.z) < 5.5) cnt++; }
-          const cluster = cnt + 1;
-          const score = cluster * 9 + (p.trailKey ? 14 : 0) + (p.temp ? -4 : 0) - d * 0.55 - (alt === player.alt ? 0 : 6);
-          if (score > bestScore) { bestScore = score; best = p; bestCnt = cluster; bestD = d; }
-        }
-        if (best) bestByAlt[alt] = { p: best, cnt: bestCnt, d: bestD, score: bestScore };
-      }
-      let chosenAlt = player.alt, chosen = bestByAlt[player.alt];
-      for (let alt = 0; alt < 3; alt++) {
-        if (alt === player.alt || !bestByAlt[alt]) continue;
-        if (!chosen || (bestByAlt[alt].score > chosen.score + 18 && bestByAlt[alt].d < 30)) { chosenAlt = alt; chosen = bestByAlt[alt]; }
-      }
-      if (chosen) {
-        show = true;
-        if (chosenAlt === player.alt) {
-          ang = angleToward(chosen.p.x - player.x, chosen.p.z - player.z);
-          txt = `Cristaux ×${chosen.cnt} · ${Math.round(chosen.d)} m`;
-        } else {
-          let gx = 0, gz = 0, bd = Infinity;
-          for (const rp of RAMPS) {
-            if (chosenAlt > player.alt && rp.from === player.alt && rp.to === chosenAlt) { const d = dist2d(player.x, player.z, rp.bx, rp.bz); if (d < bd) { bd = d; gx = rp.bx; gz = rp.bz; } }
-            if (chosenAlt < player.alt && rp.to === player.alt && rp.from === chosenAlt) { const d = dist2d(player.x, player.z, rp.tx, rp.tz); if (d < bd) { bd = d; gx = rp.tx; gz = rp.tz; } }
-          }
-          for (const pt of PORTALS) {
-            if (chosenAlt > player.alt && pt.alt === player.alt && pt.toAlt === chosenAlt) { const d = dist2d(player.x, player.z, pt.x, pt.z); if (d < bd) { bd = d; gx = pt.x; gz = pt.z; } }
-          }
-          if (bd === Infinity) { gx = chosen.p.x; gz = chosen.p.z; }
-          ang = angleToward(gx - player.x, gz - player.z);
-          altTxt = chosenAlt > player.alt ? 'monter' : 'descendre';
-          txt = `Cristaux ×${chosen.cnt} · ${chosenAlt > player.alt ? 'monter' : 'descendre'} · ${Math.round(chosen.d)} m`;
-        }
-      }
-    }
+    danger = Math.hypot(player.x - _f.x, player.z - _f.z) > mist.current;
   }
   // --- Indicateurs en bord d'écran : coffre du sommet (toujours visible tant qu'il est fermé) et direction sûre (brume) ---
   if (dom.edgeChest || dom.edgeSafe) {
@@ -5454,7 +5482,7 @@ function updateHudMarkers() {
         const r = c.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) controlsTop = Math.min(controlsTop, r.top);
       }
-      for (const sel of ['#hud-topleft', '.hud-player', '#objective-marker']) {
+      for (const sel of ['#hud-topleft', '.hud-player', '#hud-minimap']) {
         const c = document.querySelector(sel); if (!c) continue;
         const r = c.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) topBottom = Math.max(topBottom, r.bottom);
@@ -5479,7 +5507,7 @@ function updateHudMarkers() {
         y = clamp((yMin + yMax) * 0.5 - Math.cos(rad) * ry, yMin, yMax);
       } else {
         const smallH = vh < 480;
-        const topPad = Math.max(smallH ? 96 : 124, halfH + 12), botPad = Math.max(smallH ? 64 : 74, halfH + 12);
+        const topPad = Math.max(smallH ? 132 : 212, halfH + 12), botPad = Math.max(smallH ? 64 : 74, halfH + 12); // v270 : place pour la mini-carte en haut à droite
         const rx = Math.max(40, cx - halfW - 14);
         const ry = Math.max(18, (vh - topPad - botPad) * 0.5), yMid = (vh + topPad - botPad) * 0.5;
         x = cx + Math.sin(rad) * rx;
@@ -5520,16 +5548,6 @@ function updateHudMarkers() {
     if (showChestEdge && dom.edgeChestDist && dom.edgeChestDist.textContent !== chestTxt) dom.edgeChestDist.textContent = chestTxt;
     place(dom.edgeSafe, dom.edgeSafeArrow, safeAng, showSafeEdge);
     if (dom.edgeSafe) dom.edgeSafe.classList.toggle('danger', showSafeEdge && danger);
-  }
-  dom.objectiveMarker.classList.toggle('hidden', !show);
-  dom.objectiveMarker.classList.toggle('danger', danger);
-  if (show) {
-    if (dom.objectiveArrow) dom.objectiveArrow.style.transform = `rotate(${ang.toFixed(0)}deg)`;
-    if (dom.objectiveText.textContent !== txt) dom.objectiveText.textContent = txt;
-    if (dom.objectiveAlt) {
-      if (altTxt) dom.objectiveAlt.textContent = altTxt;
-      dom.objectiveAlt.classList.toggle('hidden', !altTxt);
-    }
   }
 }
 
@@ -6194,14 +6212,6 @@ function directShotVy(caster, info, speed) {
 // v240 : remplacé par l'accroche (computeAimLock), réservée aux sorts directs
 /* ---------- Éléments : choix de l'ordre (R / F au clavier, boutons tactiles) ---------- */
 const discoveredCombos = new Set();
-let objectiveChest = false; // objectif choisi par le joueur (touche C ou clic sur le marqueur d'objectif) : le coffre du sommet
-function toggleObjectiveChest() {
-  if (state !== 'playing' || !player || !player.alive) return;
-  if (CHEST.opened) { objectiveChest = false; showToast('Le coffre du sommet est déjà ouvert.', 'info'); updateHudMarkers(); return; }
-  objectiveChest = !objectiveChest;
-  showToast(objectiveChest ? 'Objectif : coffre du sommet (C ou clic sur l’objectif pour revenir aux cristaux).' : 'Objectif : cristaux et relique.', objectiveChest ? 'gold' : 'info');
-  updateHudMarkers();
-}
 function rememberCombo(combo) {
   if (!combo || !COMBOS[combo.key]) return;
   discoveredCombos.add(combo.key);
@@ -6953,9 +6963,7 @@ function updateCharPowers(dt) {
     const pw = p.charPowers[i];
     if (pw.left > 0) pw.left = Math.max(0, pw.left - dt);
   }
-  // Faucheur : invocation automatique toutes les 30 s (le bouton permet aussi de la lancer dès qu'elle est prête).
-  const z = p.charPowers[0];
-  if (p.zombieActive && z && z.kind === 'zombies' && z.left <= 0.01) castCharPower(p, 0, true);
+  // v270 : plus d'invocation automatique des zombies — le pouvoir se lance uniquement avec le bouton (ou T).
   updateCharPowerHud(false);
 }
 
@@ -10589,7 +10597,7 @@ function frame(now) {
     let a = performance.now(); updateActorVisuals(dt); perfAdd('actorVis', performance.now() - a);
     a = performance.now(); updateCamera(dt); perfAdd('camera', performance.now() - a);
     a = performance.now(); updateHud(); perfAdd('hud', performance.now() - a);
-    // Interface secondaire à 30 Hz (noms, réticule) et objectif à 15 Hz : moins de DOM par image (plus de minimap).
+    // Interface secondaire à 30 Hz (noms, réticule) ; mini-carte et indicateurs de bord à 15 Hz : moins de DOM/canvas par image.
     uiAccum += dt;
     if (uiAccum >= 1 / 30) {
       uiAccum = 0;
@@ -10599,7 +10607,7 @@ function frame(now) {
     minimapAccum += dt;
     if (minimapAccum >= 1 / 15) {
       minimapAccum = 0;
-      a = performance.now(); updateHudMarkers(); perfAdd('hudMarkers', performance.now() - a);
+      a = performance.now(); drawMinimap(); updateHudMarkers(); perfAdd('hudMarkers', performance.now() - a);
     }
   }
   { const a = performance.now(); updateReticle(); perfAdd('reticle', performance.now() - a); }
@@ -10836,7 +10844,6 @@ function bindEvents() {
     if (e.code === 'KeyR' && !e.repeat) { e.preventDefault(); cycleElement(0); return; }
     if (e.code === 'KeyF' && !e.repeat) { e.preventDefault(); cycleElement(1); return; }
     if (e.code === 'KeyG' && !e.repeat) { e.preventDefault(); cycleElement(2); return; }
-    if (e.code === 'KeyC' && !e.repeat) { e.preventDefault(); toggleObjectiveChest(); return; }
     if (e.code === 'KeyE' && !e.repeat) { e.preventDefault(); tryUsePower(); return; }
     if (e.code === 'KeyT' && !e.repeat) { e.preventDefault(); triggerCharPower(0); return; }
     if (e.code === 'KeyY' && !e.repeat) { e.preventDefault(); triggerCharPower(1); return; }
@@ -10916,7 +10923,7 @@ function bindEvents() {
   if (dom.slotElem1) dom.slotElem1.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); cycleElement(0); });
   if (dom.slotElem2) dom.slotElem2.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); cycleElement(1); });
   if (dom.slotElem3) dom.slotElem3.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); cycleElement(2); });
-  if (dom.objectiveMarker) dom.objectiveMarker.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleObjectiveChest(); });
+  { const lpPlayBtn = $('lp-play'); if (lpPlayBtn) lpPlayBtn.addEventListener('click', () => { if (state === 'menu' && levelUnlocked(currentLevel())) startGame(); }); }
   if (dom.btnPower) onPress(dom.btnPower, () => tryUsePower());
   for (const i of [0, 1]) { const bp = $('btn-cpower-' + (i + 1)); if (bp) onPress(bp, () => triggerCharPower(i)); }
   if (dom.crOk) dom.crOk.addEventListener('click', hideChestReveal);
@@ -11023,46 +11030,46 @@ const MAP_DEFS = [
   { key: 'arene', name: 'Arène des Trois Cimes', arene: true },
   { key: 'desert', name: 'Désert des dunes', theme: 'desert', sky: 0x2b1a2e, fogCol: 0x6b3a2a, decors: ['palmier', 'cactus', 'obelisque', 'rocher'],
     alts: [[MR(0, 0, 100, 100)], [MR(35, 22, 85, 70)], [MR(8, 72, 40, 98)]], chest: [24, 86],
-    ramps: [[0, 86, 16, 72, 34], [1, 44, 60, 28, 78]], portals: [[0, 12, 86, 1, 44, 50]] },
+    ramps: [[0, 20, 50, 35.5, 50], [1, 37.7, 63, 37.7, 72.5]], portals: [[0, 12, 86, 1, 44, 50]] },
   { key: 'volcan', name: 'Volcan de lave', theme: 'volcan', sky: 0x1a0d12, fogCol: 0x5a1e12, decors: ['rocher-lave', 'geyser', 'obsidienne', 'arche'],
     alts: [[MA(50, 50, 35, 50)], [MA(50, 50, 22, 35), MR(42, 8, 58, 22), MR(42, 78, 58, 92), MR(8, 42, 22, 58), MR(78, 42, 92, 58)], [MD(50, 76, 11)]], chest: [50, 78],
-    ramps: [[0, 50, 99, 50, 87], [0, 99, 50, 87, 50], [0, 50, 1, 50, 13], [0, 1, 50, 13, 50], [1, 50, 88, 50, 74]], portals: [[0, 50, 90, 1, 50, 82]] },
+    ramps: [[0, 27, 14, 42.5, 14], [0, 73, 88, 57.5, 88], [0, 14, 73, 14, 57.5], [0, 86, 27, 86, 42.5], [1, 72.1, 66.5, 59.6, 71.9]], portals: [[0, 50, 90, 1, 50, 82]] },
   { key: 'glacier', name: 'Glacier', theme: 'glacier', sky: 0x101d2e, fogCol: 0x6f8aa8, decors: ['pic', 'sapin-neige', 'arche-glace', 'cristal-glace'],
     alts: [[MR(0, 8, 35, 92)], [MR(35, 8, 70, 92)], [MR(70, 8, 100, 92)]], chest: [88, 50],
-    ramps: [[0, 31, 25, 39, 25], [0, 31, 50, 39, 50], [0, 31, 75, 39, 75], [1, 66, 25, 74, 25], [1, 66, 50, 74, 50], [1, 66, 75, 74, 75]], portals: [[0, 17, 50, 1, 45, 50]] },
+    ramps: [[0, 20, 25, 35.5, 25], [0, 22, 50, 35.5, 50], [0, 20, 75, 35.5, 75], [1, 55, 25, 70.5, 25], [1, 55, 50, 70.5, 50], [1, 55, 75, 70.5, 75]], portals: [[0, 17, 50, 1, 45, 50]] },
   { key: 'foret', name: 'Forêt ancienne', theme: 'foret', sky: 0x0e1c14, fogCol: 0x24402c, decors: ['arbre-ancien', 'souche', 'lanterne', 'pont'],
     alts: [[MR(2, 2, 98, 98)], [MR(44, 14, 56, 86), MR(12, 44, 88, 56)], [MD(80, 20, 12)]], chest: [80, 20],
-    ramps: [[0, 50, 6, 50, 15], [0, 6, 50, 15, 50], [1, 50, 22, 76, 20]], portals: [[0, 50, 38, 1, 50, 44], [0, 40, 64, 1, 44, 60]] },
+    ramps: [[0, 29, 20, 44.5, 20], [0, 71, 70, 55.5, 70], [1, 53, 20, 68.5, 20]], portals: [[0, 50, 38, 1, 50, 44], [0, 40, 64, 1, 44, 60]] },
   { key: 'iles', name: 'Îles flottantes', theme: 'iles', sky: 0x1c1330, fogCol: 0x4a3270, decors: ['arbre-flottant', 'cascade', 'ilot', 'teleporteur'],
     alts: [[MD(17, 17, 12), MD(83, 17, 12), MD(17, 83, 12), MD(83, 83, 12)], [MD(20, 50, 9), MD(50, 50, 10), MD(82, 36, 9)], [MD(50, 86, 14)]], chest: [50, 88],
-    ramps: [[0, 24, 24, 20, 42], [0, 77, 24, 80, 28]], portals: [[0, 12, 26, 1, 50, 44], [0, 88, 26, 1, 82, 30], [0, 17, 83, 1, 20, 46], [0, 83, 83, 1, 78, 40], [1, 20, 46, 1, 44, 50], [1, 78, 40, 1, 56, 50], [1, 50, 56, 2, 50, 74]] },
+    ramps: [[0, 20, 25, 20, 41.5], [0, 75.5, 19, 79, 28]], portals: [[0, 12, 26, 1, 50, 44], [0, 88, 26, 1, 82, 30], [0, 17, 83, 1, 20, 46], [0, 83, 83, 1, 78, 40], [1, 20, 46, 1, 44, 50], [1, 78, 40, 1, 56, 50], [1, 50, 56, 2, 50, 74]] },
   { key: 'marais', name: 'Marais brumeux', theme: 'marais', sky: 0x0f1a16, fogCol: 0x2d4438, decors: ['roseaux', 'saule', 'lanterne', 'passerelle'],
     alts: [[MR(0, 0, 100, 100)], [MR(46, 18, 54, 86), MR(16, 46, 86, 54), MD(50, 50, 12)], [MR(74, 40, 100, 60)]], chest: [88, 50],
-    ramps: [[0, 50, 8, 50, 20], [0, 8, 50, 18, 50], [1, 68, 50, 77, 50]], portals: [[0, 90, 50, 1, 82, 50]] },
+    ramps: [[0, 30, 66, 30, 53.5], [0, 50, 8, 50, 18.5], [1, 61, 50, 74.5, 50]], portals: [[0, 90, 50, 1, 82, 50]] },
   { key: 'cristal', name: 'Caverne de cristal', theme: 'cristal', sky: 0x0b0a1c, fogCol: 0x2a2450, decors: ['pilier', 'grappe', 'stalactite', 'arche'],
     alts: [[MR(4, 4, 96, 96)], [MR(5, 18, 20, 82), MR(80, 18, 95, 82)], [MR(30, 80, 70, 96)]], chest: [50, 90],
-    ramps: [[1, 86, 76, 64, 86], [1, 14, 76, 36, 86]], portals: [[0, 44, 50, 1, 13, 50], [0, 56, 50, 1, 87, 50]] },
+    ramps: [[1, 15.8, 77.8, 30.8, 82.5], [1, 84.2, 77.8, 69.2, 82.5]], portals: [[0, 44, 50, 1, 13, 50], [0, 56, 50, 1, 87, 50]] },
   { key: 'observatoire', name: 'Observatoire de nuit étoilée', theme: 'observatoire', sky: 0x070b1c, fogCol: 0x141d40, decors: ['telescope', 'globe', 'pilier-etoile', 'coupole'],
     alts: [[MR(6, 6, 94, 94)], [MD(30, 50, 14), MR(40, 46, 64, 54), MR(62, 40, 86, 60)], [MD(30, 50, 7)]], chest: [30, 50],
-    ramps: [[0, 56, 50, 41, 50], [1, 30, 39, 30, 45]], portals: [[0, 88, 50, 1, 76, 50]] },
+    ramps: [[0, 30, 21, 30, 36.5], [1, 52, 50, 36.45, 50]], portals: [[0, 88, 50, 1, 76, 50]] },
   { key: 'automne', name: 'Verger d’automne', theme: 'automne', sky: 0x2a1810, fogCol: 0x6a3c1e, decors: ['arbre-orange', 'meule', 'grange', 'cloture'],
     alts: [[MR(0, 0, 100, 100)], [MD(52, 50, 22)], [MD(15, 52, 14)]], chest: [15, 52],
-    ramps: [[0, 52, 18, 52, 31], [0, 82, 50, 68, 50], [1, 34, 50, 24, 52]], portals: [[0, 30, 54, 1, 36, 52]] },
+    ramps: [[0, 52, 13, 52, 28.5], [0, 89, 50, 73.5, 50], [1, 43.6, 47.5, 28.4, 49.9]], portals: [[0, 30, 54, 1, 36, 52]] },
   { key: 'lagon', name: 'Lagon', theme: 'lagon', sky: 0x0d2230, fogCol: 0x2b6a78, decors: ['palmier', 'corail', 'coquillage', 'phare'],
     alts: [[MD(48, 50, 42), MR(48, 28, 76, 72)], [MD(22, 50, 11)], [MD(50, 75, 13)]], chest: [50, 75],
-    ramps: [[0, 38, 46, 28, 49]], portals: [[1, 22, 50, 2, 42, 68], [0, 72, 34, 1, 26, 44]] },
+    ramps: [[0, 47.5, 55.2, 32.3, 52.1]], portals: [[1, 22, 50, 2, 42, 68], [0, 72, 34, 1, 26, 44]] },
   { key: 'ruines', name: 'Ruines antiques', theme: 'ruines', sky: 0x1a1712, fogCol: 0x4c4432, decors: ['colonne', 'statue', 'autel', 'arc'],
     alts: [[MR(0, 0, 100, 100)], [MR(4, 78, 96, 92), MR(4, 4, 16, 78)], [MR(0, 70, 30, 100)]], chest: [15, 85],
-    ramps: [[0, 88, 66, 88, 83], [1, 36, 86, 23, 86]], portals: [[0, 15, 78, 1, 10, 84]] },
+    ramps: [[0, 40, 63, 40, 78.5], [1, 45, 85, 29.6, 85]], portals: [[0, 15, 78, 1, 10, 84]] },
   { key: 'champignons', name: 'Champignons géants', theme: 'champignons', sky: 0x141026, fogCol: 0x3a2a58, decors: ['geant', 'maison', 'lanterne', 'grappe'],
     alts: [[MR(0, 0, 100, 100)], [MD(50, 42, 11), MD(22, 42, 10), MD(78, 42, 10), MD(34, 68, 10), MD(66, 68, 10)], [MD(50, 12, 16)]], chest: [50, 12],
-    ramps: [[1, 50, 35, 50, 25]], portals: [[0, 12, 84, 1, 22, 46], [0, 88, 84, 1, 78, 46], [0, 50, 90, 1, 42, 68], [1, 22, 44, 1, 42, 42], [1, 78, 44, 1, 58, 42], [1, 50, 46, 1, 60, 64], [1, 60, 64, 1, 42, 44], [1, 34, 66, 1, 42, 44]] },
+    ramps: [[1, 52, 43, 51.1, 27.5]], portals: [[0, 12, 84, 1, 22, 46], [0, 88, 84, 1, 78, 46], [0, 50, 90, 1, 42, 68], [1, 22, 44, 1, 42, 42], [1, 78, 44, 1, 58, 42], [1, 50, 46, 1, 60, 64], [1, 60, 64, 1, 42, 44], [1, 34, 66, 1, 42, 44]] },
   { key: 'orage', name: 'Ciel d’orage', theme: 'orage', sky: 0x0c1018, fogCol: 0x2c3a4e, decors: ['paratonnerre', 'bobine', 'antenne', 'caisse-metal'],
     alts: [[MR(6, 10, 46, 60), MR(38, 6, 90, 26)], [MR(36, 40, 64, 72), MR(56, 44, 78, 56), MR(70, 34, 94, 62)], [MR(72, 70, 96, 96)]], chest: [85, 85],
-    ramps: [[0, 40, 58, 48, 50], [1, 86, 58, 86, 75]], portals: [[0, 62, 16, 1, 84, 48]] },
+    ramps: [[0, 21, 50, 36.5, 50], [1, 78, 55, 78, 70.5]], portals: [[0, 62, 16, 1, 84, 48]] },
   { key: 'ville', name: 'Ville runique', theme: 'ville', sky: 0x1a1226, fogCol: 0x3c2c54, decors: ['maison', 'tour-horloge', 'lampadaire', 'enseigne-runique'],
     alts: [[MR(2, 2, 98, 98)], [MR(30, 52, 50, 72), MR(56, 52, 76, 72), MR(30, 24, 50, 44), MR(56, 24, 76, 44)], [MR(2, 42, 26, 58)]], chest: [12, 50],
-    ramps: [[0, 40, 79, 40, 65], [0, 66, 14, 66, 27], [0, 22, 38, 30, 40], [1, 36, 56, 23, 50]], portals: [[0, 50, 48, 1, 66, 60], [1, 42, 62, 1, 64, 62], [1, 42, 60, 1, 42, 36], [1, 40, 34, 1, 62, 34]] }
+    ramps: [[0, 40, 84, 40, 71.5], [0, 66, 12, 66, 24.5], [0, 18, 34, 30.5, 34], [1, 35, 55.5, 25.5, 55.5]], portals: [[0, 50, 48, 1, 66, 60], [1, 42, 62, 1, 64, 62], [1, 42, 60, 1, 42, 36], [1, 40, 34, 1, 62, 34]] }
 ];
 const MAP_BY_KEY = Object.fromEntries(MAP_DEFS.map((m, i) => [m.key, { ...m, index: i }]));
 let mapActive = null;       // null = arène d'origine (code radial inchangé)
@@ -11300,10 +11307,6 @@ function buildMapWorld(def) {
 function setArenaEnvVisible(v) {
   for (const g of [envGroup, staticEnvGroup, upperEnvGroup, roofGroup, decorFadeGroup]) if (g) g.visible = v;
 }
-function showMapNameHud(name) {
-  const el = $('map-name-hud'); if (!el) return;
-  el.textContent = name; el.classList.remove('hidden'); el.classList.add('show');
-}
 function restoreArenaMap() {
   if (arenaFadeCount >= 0) upperFadeMats.length = arenaFadeCount;
   mapMistSeq = null;
@@ -11384,7 +11387,6 @@ function applyMapForMatch() {
   matchLevel = lv;
   difficultyLevel = lv; // v259 : la difficulté suit le niveau joué
   applyMapDef(def);
-  showMapNameHud(`Niveau ${lv} · ${def.name}`);
 }
 function init() {
   buildEnvironment();
@@ -11395,6 +11397,11 @@ function init() {
   selectedSpell = 'lance';
   showMenu();
   lastFrame = performance.now();
+  // v270 : les objectifs journaliers se remettent à zéro au changement de date, même si le jeu reste ouvert.
+  setInterval(() => {
+    if (ensureDailyMissions()) { saveProfile(); if (state === 'menu') refreshMenuUI(); }
+    if (dom.missions && !dom.missions.classList.contains('hidden')) renderMissions();
+  }, 60000);
   requestAnimationFrame(frame);
 }
 init();
