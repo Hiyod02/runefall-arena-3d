@@ -125,10 +125,38 @@ Dossier `tests/v270/` :
 ## 11. Publication
 
 - **itch.io** : version `270-r1` publiée sur `hiyod02/runefall-arena-3d:html5` — build `#2921158` (upload `#21757520`, 358 fichiers, 109,31 Mio, 712,82 Kio ajoutés, 256,90 Kio de patch). Même page protégée par mot de passe, inchangée. Contenu envoyé : `index.html`, `style.css`, `script.js`, `chargement.webp`, `assets/`, `vendor/` (sans les preuves, docs ni rapports).
-- **GitHub** : branche `v270` poussée sur https://github.com/Hiyod02/runefall-arena-3d.
+- **GitHub** : branche `v270` poussée sur https://github.com/Hiyod02/runefall-arena-3d — commit `f0f5d01` (code, preuves, rapport v270), puis commit docs (README et ce rapport avec le numéro de build et la vérification en ligne).
 - **Comparaison en ligne** : section 12.
 
-## 12. Vérification des fichiers en ligne (à compléter)
+## 12. Vérification des fichiers en ligne
 
-- itch.io : build `270-r1` (`#2921158`) téléchargé avec `butler fetch`, 358 fichiers, liste identique, 358 / 358 empreintes SHA-256 identiques aux fichiers locaux, 0 différence.
-- GitHub : vérification après la poussée de la branche `v270`.
+Comparaison après publication, par empreinte SHA-256, entre les fichiers récupérés en ligne et les fichiers locaux.
+
+### itch.io — build `270-r1` (`#2921158`)
+
+- Téléchargement du build publié avec `butler fetch hiyod02/runefall-arena-3d:html5` dans un dossier vide.
+- **358 fichiers** téléchargés (18 dossiers, 0 lien), liste identique aux 358 fichiers envoyés (`index.html`, `style.css`, `script.js`, `chargement.webp`, `assets/` 353 fichiers, `vendor/three.module.min.js`).
+- **358 / 358 empreintes SHA-256 identiques** aux fichiers locaux du dossier du projet, **0 différence**.
+
+| Fichier | SHA-256 (local = en ligne) |
+|---|---|
+| `index.html` | `9a4c802c638fc7483e1c3e9c926de79a3b75e6fbbc8880b773b6d2aeca53fbd8` |
+| `style.css` | `3db0c6be3639619fe8d95b77000076e0258cdd54c7aa6fbdb3d5fae7370dea19` |
+| `script.js` | `4530067d539d812cd256cff17acad3a9f99f3cb6aea5ffe1de408244d982ff2e` |
+| `chargement.webp` | `0134d5b15fdc8d3c92b913e1cc7080a9a22beabd07df115a2245cc006949b6ad` |
+| `vendor/three.module.min.js` | `3e690ac7d180b0aadf0891bea39eec643e29e2d3e75c99b18689518665f69ba6` |
+
+### GitHub — branche `v270`
+
+- Archive de la branche `v270` téléchargée par l'API GitHub (`GET /repos/Hiyod02/runefall-arena-3d/tarball/v270`, HTTP 200, 118,6 Mio), extraite, puis comparée à tous les fichiers suivis du dépôt local.
+- Commit `f0f5d01cf45e5156c21336a0abfb8ec552d7ccce` (arbre `6c2f505d39d6ae04cef586c3fe91c67f38974d1f`) : **388 fichiers** en ligne, **388 fichiers** locaux, liste identique, **388 / 388 empreintes SHA-256 identiques, 0 différence** (fichiers de jeu, `assets/`, `vendor/`, `tests/v270/`, README et rapports).
+- Le commit docs suivant ne modifie que `README.md`, `RAPPORT-v270.md` et `tests/v270/verifications-v270.json` ; il est contrôlé de la même façon après la poussée (mêmes fichiers de jeu : `index.html`, `style.css`, `script.js` inchangés, empreintes ci-dessus).
+
+### Fichiers en ligne et locaux
+
+| Contenu | Envoyé | En ligne | Identiques |
+|---|---:|---:|---|
+| itch.io `html5` (build `270-r1`) | 358 fichiers | 358 fichiers | 358 / 358 (0 différence) |
+| GitHub branche `v270` (commit code + preuves) | 388 fichiers | 388 fichiers | 388 / 388 (0 différence) |
+
+Résultat : **les fichiers en ligne sur itch.io et sur GitHub sont identiques aux fichiers locaux**.

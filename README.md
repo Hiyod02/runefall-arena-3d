@@ -3,7 +3,7 @@
 Battle royale magique en 3D (HTML5 / Three.js), jouable sur PC et sur téléphone : 25 héros, 15 niveaux à 3 étages, 5 raretés (Commun, Rare, Épique, Légendaire, Mythique), monnaie unique.
 
 - **Build actuel** : `v270` (`GAME_BUILD = 'v270'`), `OFFICIAL_VERSION = 'v256'`.
-- **Déjà publié** : `v270` (itch.io `270-r1`, build `#2921158` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v270`). Build précédent : `v269` (itch.io `269-r2`, build `#2919295` ; même contenu de jeu que `269-r1`, build `#2918054` ; branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
+- **Déjà publié** : `v270` (itch.io `270-r1`, build `#2921158` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v270`, commit `f0f5d01` — fichiers en ligne identiques aux fichiers locaux : 358 / 358 sur itch.io, 388 / 388 sur GitHub). Build précédent : `v269` (itch.io `269-r2`, build `#2919295` ; même contenu de jeu que `269-r1`, build `#2918054` ; branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
 - **Code du mode développeur** : `12345` (inchangé).
 
 ## Lancer le jeu
@@ -40,7 +40,7 @@ README.md             ce fichier
 - **Plus de pastille « objets proches signalés »** : `#objective-marker` retirée (calcul, clic et touche C). L'indicateur de coffre et l'indicateur de zone sûre restent.
 - **Objectifs journaliers** : remis à zéro automatiquement à chaque changement de date locale (au chargement, à l'ouverture, au menu et toutes les 60 s) ; compteurs du jour dans `profile.daily`, panneau « Objectifs du jour ».
 - **Vérifié (844×390, tactile simulé)** : reset d'un profil de la veille, récupération d'un objectif (+20 pièces), aperçu des 15 maps, partie niveaux 3 et 7, pouvoir manuel (3 zombies, recharge 30 s), mini-carte, pause — **0 erreur console, 0 requête en erreur**. Build `v270`, version officielle `v256`. Testé en tactile simulé, pas sur un vrai téléphone. Preuves : `tests/v270/`, rapport : `RAPPORT-v270.md`.
-- **Publication et vérification en ligne** : itch.io `270-r1` (build `#2921158`) et branche GitHub `v270` ; fichiers en ligne comparés aux fichiers locaux (SHA-256) — détail dans `RAPPORT-v270.md`, sections 11 et 12.
+- **Publication et vérification en ligne** : itch.io `270-r1` (build `#2921158`, 358 fichiers) et branche GitHub `v270` (commit `f0f5d01`, 388 fichiers) ; fichiers en ligne téléchargés et comparés aux fichiers locaux par SHA-256 : 358 / 358 identiques sur itch.io, 388 / 388 sur GitHub, 0 différence — détail dans `RAPPORT-v270.md`, sections 11 et 12 et `tests/v270/verifications-v270.json`.
 
 ## v267 — nettoyage et simplification
 
