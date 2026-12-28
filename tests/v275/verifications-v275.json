@@ -11,20 +11,22 @@
   "vraiBuildR3": "index.html?touch=1&v=275r3 : style.css et script.js en r=3 chargés, boot 75 assets (missing []), mode tactile, menu personnage Faucheur, JOUER -> Niveaux -> carte 1 -> Jouer ce niveau -> chargement 58/58 taches, HUD 132 / 132, bouton Pause visible ; 0 console.error, 0 exception, 2 avertissements AudioContext (autoplay Chrome avant le premier geste).",
   "simulationR3": "copie temporaire (supprimée) de script.js r3 + tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé), aucune modification de la logique du jeu ; 60 graines 201-260 par niveau, une page neuve par niveau ; niveaux 8 et 14 remesurés, 13 autres repris de r2 (table inchangée, préfixes vérifiés identiques).",
   "vraiBuildR4": "index.html?touch=1&v=275r4 : style.css et script.js en r=4 chargés, boot 75 assets (missing []), mode tactile ; profil vierge puis code développeur 12345 (Paramètres) pour débloquer les 15 niveaux ; JOUER -> Niveaux -> carte 9 -> Jouer ce niveau -> didacticiel sur sa map (Arène des Trois Cimes, 58/58 tâches) -> Passer -> Passer et jouer -> partie réelle niveau 9 : « Niveau 9 / 15 — Observatoire de nuit étoilée », 27/27 tâches, HUD 114 / 114, capture niveau-9-observatoire-r4.png ; 0 console.error, 0 exception, 2 avertissements AudioContext (autoplay Chrome avant le premier geste).",
-  "simulationR4": "copie temporaire (supprimée) de script.js r4 + tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé), aucune modification de la logique du jeu ; 60 graines 201-260 par niveau, une page neuve par niveau ; niveaux 9 et 12 remesurés, 13 autres repris de r3 (table inchangée, préfixes vérifiés identiques : niveau 1 sur 6 graines, niveau 8 sur 14, niveau 14 sur 15, les deux profils)."
+  "simulationR4": "copie temporaire (supprimée) de script.js r4 + tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé), aucune modification de la logique du jeu ; 60 graines 201-260 par niveau, une page neuve par niveau ; niveaux 9 et 12 remesurés, 13 autres repris de r3 (table inchangée, préfixes vérifiés identiques : niveau 1 sur 6 graines, niveau 8 sur 14, niveau 14 sur 15, les deux profils).",
+  "vraiBuildR5": "index.html?touch=1&v=275r5 : style.css?v=275&r=5 et script.js?v=275&r=5 chargés, mode tactile, 844x390 ; profil vierge débloqué par code développeur 12345 (Paramètres), JOUER -> Niveaux -> carte 6 « Îles flottantes » (plan : Étage 0/1/2, Escalier, Portail ; aucun « Coffre » dans la légende, aria-label « Plan des 3 étages ») -> Jouer ce niveau -> didacticiel sur sa map (Arène des Trois Cimes, Étape 1 / 7, 7 points, guide masqué) -> Passer -> Passer et jouer -> niveau 6 (27/27 tâches) ; HUD sans aucun texte ni distance de coffre, mini-carte sans repère de coffre, 0 console.error, 0 exception ; captures plan-niveau-6-sans-coffre-r5.png, didacticiel-7-etapes-sans-coffre-r5.png, niveau-6-jeu-sans-indicateur-coffre-r5.png, mini-carte-sans-repere-coffre-r5.png.",
+  "simulationR5": "copie temporaire (supprimée) de script.js r5 + tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé), aucune modification de la logique du jeu ; 60 graines 201-260 par niveau, une page neuve par niveau et par profil ; niveaux 6 et 13 remesurés, 13 autres repris de r4 (table et carte inchangées, diff vérifié)."
  },
  "fichiers": {
   "index.html": {
-   "sha256": "cb5b160af02437d874d136bb2639acceb6182c56de23d104c7d992c633e21a4b",
-   "lignes": 459
+   "sha256": "5966c05041af2efa64c9e4e02ac77ca23c889fe6b51b3978edd6e2c2afb72700",
+   "lignes": 458
   },
   "script.js": {
-   "sha256": "983603b6acf78caec1cce49bf9421979c18aec386e70535171f2e9694e872f1b",
-   "lignes": 12440
+   "sha256": "5cc74e176ea805651c7465c140d84c291c6f961fb779dad5a35d5e72ca6a42c1",
+   "lignes": 12403
   },
   "style.css": {
-   "sha256": "4582ad2749c50c728bb17b84d403c336812b8c415192e1d85b0c9612ca573e07",
-   "lignes": 4189
+   "sha256": "6a3854f0b21313f2c37f1b9dd22b1449f51ab407c4d6e7901a31aadd4737f0bf",
+   "lignes": 4188
   },
   "chargement.webp": {
    "sha256": "0134d5b15fdc8d3c92b913e1cc7080a9a22beabd07df115a2245cc006949b6ad",
@@ -35,9 +37,9 @@
    "dont_nexus": 20
   },
   "tests": {
-   "fichiers": 20,
-   "captures_png": 14,
-   "json": 4,
+   "fichiers": 25,
+   "captures_png": 18,
+   "json": 5,
    "harnais_js": 2
   }
  },
@@ -69,7 +71,12 @@
   "coffre": {
    "edge_chest": false,
    "fleche": false,
-   "message": "simple message texte en haut a gauche (Le coffre d'Aether est apparu au sommet...)"
+   "pastille": false,
+   "message": "aucun message ni distance vers le coffre en partie (r5)",
+   "mini_carte": "aucun repere de coffre (r5)",
+   "plan_niveau": "aucune legende ni pastille de coffre (r5)",
+   "faisceaux": "aucun faisceau de coffre (arene et cartes), lueur locale et anneau d'ouverture conserves (r5)",
+   "capture_r5": "niveau-6-jeu-sans-indicateur-coffre-r5.png"
   },
   "centre": "libre (aucun indicateur de coffre, aucun guide)"
  },
@@ -595,7 +602,11 @@
    "menu-v275.png",
    "parametres-build-v275.png",
    "collection-25-heros.png",
-   "niveau-9-observatoire-r4.png"
+   "niveau-9-observatoire-r4.png",
+   "plan-niveau-6-sans-coffre-r5.png",
+   "didacticiel-7-etapes-sans-coffre-r5.png",
+   "niveau-6-jeu-sans-indicateur-coffre-r5.png",
+   "mini-carte-sans-repere-coffre-r5.png"
   ],
   "heros": 25,
   "rarete_peu_commun": false,
@@ -633,7 +644,10 @@
    "code_inchange": true,
    "note": "constantes relues dans script.js ; les 30 000 tirages par coffre de v274 n'ont pas ete rejoues en v275"
   },
-  "niveau9_r4": "vrai build ?touch=1&v=275r4 : « Niveau 9 / 15 — Observatoire de nuit étoilée », 27/27 tâches, HUD 114 / 114, didacticiel inactif, 0 erreur ; capture niveau-9-observatoire-r4.png"
+  "niveau9_r4": "vrai build ?touch=1&v=275r4 : « Niveau 9 / 15 — Observatoire de nuit étoilée », 27/27 tâches, HUD 114 / 114, didacticiel inactif, 0 erreur ; capture niveau-9-observatoire-r4.png",
+  "niveau6_r5": "vrai build ?touch=1&v=275r5 : « Niveau 6 / 15 — Îles flottantes », 27/27 tâches, HUD 114 / 114, aucun texte ni distance de coffre, mini-carte sans repère, 0 erreur ; capture niveau-6-jeu-sans-indicateur-coffre-r5.png",
+  "plan_niveau_r5": "plan du niveau 6 : Étage 0, Étage 1, Étage 2, Escalier, Portail ; aucun « Coffre » ; aria-label « Plan des 3 étages » ; capture plan-niveau-6-sans-coffre-r5.png",
+  "didacticiel_r5": "didacticiel : Étape 1 / 7, 7 points, guide masqué, aucune étape ni flèche vers le coffre ; capture didacticiel-7-etapes-sans-coffre-r5.png"
  },
  "console": {
   "console_error": 0,
@@ -656,18 +670,23 @@
    "exceptions": 0,
    "console_warn": 2,
    "note": "2 avertissements AudioContext (autoplay Chrome avant le premier geste), sans effet ; session : vrai build ?touch=1&v=275r4, niveau 9 (Observatoire) lancé après avoir passé le didacticiel"
+  },
+  "verification_r5": {
+   "console_error": 0,
+   "exceptions": 0,
+   "note": "vrai build ?touch=1&v=275r5 : menu, niveaux, plan niveau 6, didacticiel (1/7), niveau 6 en jeu ; 0 console.error, 0 exception (avertissements non comptés)"
   }
  },
  "publication": {
   "itch": {
-   "version": "275-r4",
-   "build": "#2939648",
-   "precedent": "#2938351",
+   "version": "275-r5",
+   "build": "#2941033",
+   "precedent": "#2939648",
    "canal": "html5",
    "fichiers": 376,
    "identiques_sha256": 376,
-   "butler_fetch": "/tmp/itch-v275-fetched-r4",
-   "log_push": "/tmp/butler-push-275-r4.log",
+   "butler_fetch": "/tmp/itch-v275-fetched-r5",
+   "log_push": "/tmp/butler-push-275-r5.log",
    "r1": {
     "version": "275-r1",
     "build": "#2936822",
@@ -687,14 +706,25 @@
     "build": "#2938351",
     "fichiers": 376,
     "identiques_sha256": 376
-   }
+   },
+   "r4": {
+    "version": "275-r4",
+    "build": "#2939648",
+    "precedent": "#2938351",
+    "canal": "html5",
+    "fichiers": 376,
+    "identiques_sha256": 376,
+    "butler_fetch": "/tmp/itch-v275-fetched-r4",
+    "log_push": "/tmp/butler-push-275-r4.log"
+   },
+   "log_fetch": "/tmp/butler-fetch-275-r5.log"
   },
   "github": {
    "branche": "v275",
-   "commit_code_et_preuves": "c520f9aba1acc500d23c3cdb347f4c03a151ae83",
-   "blobs": 504,
-   "identiques": 504,
-   "preuve": "API git/ref/heads/v275 -> git/trees/<sha>?recursive=1 (truncated=false, 534 entrées) comparé à git ls-tree -r HEAD : 504 / 504 blobs identiques, 0 différence ; après le commit de documentation : 504 / 504",
+   "commit_code_et_preuves": "955fa3ccf642ea92b9d99e6f56c1c7e935c0ea65",
+   "blobs": 509,
+   "identiques": 509,
+   "preuve": "API git/ref/heads/v275 -> commit 955fa3ccf642ea92b9d99e6f56c1c7e935c0ea65 -> arbre 5cc82a582fe42a201a226de67cc70ba84945212a (récursif, truncated=false, 539 entrées) comparé à git ls-tree -r HEAD : 509 / 509 blobs identiques, 0 différence",
    "r1": {
     "commit_code_et_preuves": "1c32d723af32207e28ed5566127f8528070a9a8e",
     "blobs": 497,
@@ -716,10 +746,16 @@
     "blobs": 502,
     "commit_documentation": "e536aaf (empreinte dans l’historique de la branche v275)",
     "blobs_documentation": 502
+   },
+   "r4": {
+    "commit_code_et_preuves": "c520f9aba1acc500d23c3cdb347f4c03a151ae83",
+    "blobs": 504,
+    "identiques": 504,
+    "preuve": "API git/ref/heads/v275 -> git/trees/<sha>?recursive=1 (truncated=false, 534 entrées) comparé à git ls-tree -r HEAD : 504 / 504 blobs identiques, 0 différence ; après le commit de documentation : 504 / 504"
    }
   }
  },
- "revision": "275-r4",
+ "revision": "275-r5",
  "confirmation_r2": {
   "objet": "Confirmation de la courbe : 60 nouvelles graines par niveau (201-260), deux profils de pilote.",
   "fichier_resultats": "tests/v275/mesure-etendue-v275-r2.json",
@@ -1204,5 +1240,298 @@
   },
   "reproductibilite": "même table + mêmes graines + page neuve = mêmes issues : niveaux 9 et 12 mesurés deux fois chacun (essai de sélection puis mesure officielle), issues identiques graine par graine ; préfixes r3 retrouvés à l'identique pour les niveaux non touchés : niveau 1 (6 graines), niveau 8 (14 graines), niveau 14 (15 graines), les deux profils",
   "constat": "Les deux creux du Faucheur sont résorbés : 48,3 % → 71,7 % au niveau 9 (il rejoint le niveau 8 à 70,0 %) et 70,0 % → 86,7 % au niveau 12. Le débutant ne bouge pas de façon significative : +2 victoires au niveau 9 et +1 au niveau 12 sur 60, soit +3 sur 900 (22,3 % → 22,7 %, dans le bruit de ±6 points). La fin 13-15 reste très dure pour le Faucheur (3,3 %, 15,0 %, 1,7 %)."
+ },
+ "retrait_guides_coffre_r5": {
+  "objet": "Retrait de tous les guides vers le coffre en partie : pastille « COFFRE x M » et flèche, message de distance (« le coffre au sommet, à N m de vous, montez ! »), repère doré sur la mini-carte et le plan de niveau, faisceaux au-dessus et sous le coffre (arène et cartes), étape et guide « Repérer le coffre du sommet » du didacticiel (8 → 7 étapes). Le coffre reste au 2e étage, contesté, trouvé en explorant ; lueur locale et anneau d'ouverture conservés.",
+  "changements": [
+   "didacticiel : étape « beam » supprimée (8 → 7 étapes), branche de guide « Faisceau du coffre · N m » et validation associée retirées ; index.html « Étape 1 / 7 »",
+   "messages : annonce de départ « Le coffre d'Aether est apparu au sommet : montez par les rampes ou les portails… » supprimée ; « X ouvre le coffre au sommet — à N m de vous (montez !) » → « X ouvre le coffre ! » ; « Le coffre du sommet a été ouvert par X — montez vite ! » → « Le coffre a été ouvert par X. »",
+   "mini-carte et plan de niveau : bloc de pastille dorée du coffre supprimé dans drawMapSchematic, champ chest retiré de arenaSchematic, légende « Coffre » et aria-label « … et du coffre » retirés, règle CSS .lp-dot.lp-chest supprimée",
+   "3D : faisceaux du coffre de l'arène (chestBeam, chestBeamCore, chestBeamDown, chestBeamDownCore) et des cartes (mapActive.beam) supprimés ; lueur locale chestGlow et anneau d'ouverture conservés",
+   "divers : libellé de chargement « Coffre du niveau » → « Détails du niveau » ; commentaires de mini-carte, plan et bord d'écran nettoyés"
+  ],
+  "code_recherche": {
+   "fichiers": [
+    "script.js",
+    "index.html",
+    "style.css"
+   ],
+   "motifs": [
+    "coffre[^\\n]{0,60}(\\b\\d+\\s*m\\b|mètres?|au sommet|montez) | montez[^\\n]{0,60}coffre | faisceau du coffre | repérer le coffre | faisceau doré | m de vous | COFFRE\\s+\\d+\\s*M (insensible à la casse)",
+    "edge-chest | lp-chest | chestBeam | mapActive\\.beam | sch\\.chest"
+   ],
+   "resultats": {
+    "messages_distance_reperage": 0,
+    "anciens_identifiants_coffre": 0,
+    "litteraux_coffre_avec_lieu_ou_distance": 0
+   },
+   "note": "0 résultat sur script.js, index.html et style.css ; restent seulement les textes de boutique, de récompense et d'ouverture du coffre (aucun lieu, aucune distance, aucune flèche)"
+  },
+  "captures": [
+   "plan-niveau-6-sans-coffre-r5.png",
+   "didacticiel-7-etapes-sans-coffre-r5.png",
+   "niveau-6-jeu-sans-indicateur-coffre-r5.png",
+   "mini-carte-sans-repere-coffre-r5.png"
+  ],
+  "ecrans_verifies": [
+   "menu",
+   "choix du niveau 6 et plan",
+   "didacticiel (Étape 1 / 7)",
+   "partie niveau 6 Îles flottantes",
+   "mini-carte",
+   "HUD en jeu",
+   "bord d'écran (seul edge-safe reste)"
+  ],
+  "console": "0 console.error, 0 exception sur le vrai build ?touch=1&v=275r5 (menu, niveaux, plan, didacticiel, niveau 6 en jeu)",
+  "coffre": "reste au 2e étage, contesté (ouverture 5 s dans le cercle), lueur locale et anneau conservés"
+ },
+ "rebalancement_r5": {
+  "objet": "Suppression des creux du Faucheur aux niveaux 6 (60,0 %) et 13 (3,3 %) : carte Îles flottantes corrigée (portails 0→1 vers l'île centrale, rampes redondantes retirées) + table 1,48 / 0,98 / 1,08 / 1,08 ; carte Champignons géants corrigée (portails 0→1 vers l'île centrale) + table 1,85 / 1,10 / 0,96 / 1,22. Retrait de tous les guides vers le coffre en partie (pastille, flèche, message de distance, repère sur la mini-carte et le plan, faisceaux). Nouvelle mesure à 60 graines (201-260) avec les deux profils de pilote.",
+  "fichier_resultats": "tests/v275/mesure-rebalancee-v275-r5.json",
+  "harnais": "tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé)",
+  "graines": "201 à 260",
+  "parties_par_profil": 900,
+  "parties_totales": 1800,
+  "erreurs": 0,
+  "changements": [
+   {
+    "niveau": 6,
+    "carte": "iles",
+    "type": "carte + table",
+    "avant": "carte : rampes 0→1 [[0, 20, 25, 20, 41.5], [0, 75.5, 19, 79, 28]] et portails [[0, 12, 26, 1, 50, 44], [0, 88, 26, 1, 82, 30], [0, 17, 83, 1, 20, 46], [0, 83, 83, 1, 78, 40], [1, 20, 46, 1, 44, 50], [1, 78, 40, 1, 56, 50], [1, 50, 56, 2, 50, 74]] ; table 1,30 / 0,90 / 1,08 / 1,06",
+    "apres": "carte : rampes [] et portails [[0, 12, 26, 1, 50, 44], [0, 88, 26, 1, 56, 50], [0, 17, 83, 1, 44, 50], [0, 83, 83, 1, 50, 42], [1, 20, 46, 1, 44, 50], [1, 78, 40, 1, 56, 50], [1, 50, 56, 2, 50, 74]] (les 4 portails 0→1 arrivent sur l'île centrale MD(50, 50, 10), celle du portail 1→2) ; table 1,48 / 0,98 / 1,08 / 1,08",
+    "reste": "étages, coffre (50, 88), portails 1→1 (p4, p5) et 1→2 (p6) inchangés",
+    "cause": "en r4, 24 défaites du confirmé sur 60, presque toutes avec des chutes répétées alt 1 → alt 0 (altChanges 010101…, 1 à 6 chutes) : les portails 0→1 déposaient sur les îles latérales (ou l'île latérale était rejointe par une rampe) loin de l'unique sortie 1→2 de l'île centrale ; la table n'était pas la cause (table plus facile 1,05 / 0,80 / 0,95 / 0,95 : 39/60 seulement ; sans dash : 37/60) et un anneau de ponts alt 0 (c6a) ne faisait pas mieux (39/60, débutant 17/60)",
+    "effet": {
+     "debutant": "14/60 → 12/60 (23,3 % → 20,0 %, -2)",
+     "confirme": "36/60 → 52/60 (60,0 % → 86,7 %, +16)"
+    }
+   },
+   {
+    "niveau": 13,
+    "carte": "champignons",
+    "type": "carte + table",
+    "avant": "carte : portails 0→1 [[0, 12, 84, 1, 22, 46], [0, 88, 84, 1, 78, 46], [0, 50, 90, 1, 42, 68]] (îles périphériques) ; table 1,64 / 1,06 / 0,94 / 1,18",
+    "apres": "carte : portails 0→1 [[0, 12, 84, 1, 42, 42], [0, 88, 84, 1, 58, 42], [0, 50, 90, 1, 42, 44]] (île centrale MD(50, 42, 11), celle de la rampe 1→2) ; table 1,85 / 1,10 / 0,96 / 1,22",
+    "reste": "étages, coffre (50, 12), rampe 1→2 (source 52, 43) et portails 1→1 (p3 à p7) inchangés",
+    "cause": "en r4, 58 défaites du confirmé sur 60, 49 finissent à l'altitude 0 et 0 atteint l'altitude 2 (durée moyenne 249 s, niveau moyen 4,7) : les portails 0→1 déposaient sur les îles latérales loin de la rampe 1→2 du centre ; la correction de carte seule (table r4 inchangée) fait passer le confirmé de 3,3 % à 68,3 % (41/60)",
+    "effet": {
+     "debutant": "1/60 → 1/60 (1,7 % → 1,7 %, 0)",
+     "confirme": "2/60 → 39/60 (3,3 % → 65,0 %, +37)"
+    }
+   }
+  ],
+  "essais_lv6": [
+   {
+    "essai": "r4 référence (table 1,30 / 0,90 / 1,08 / 1,06, carte d’origine)",
+    "protocole": "60 graines, page neuve",
+    "debutant": "14/60 (23,3 %)",
+    "confirme": "36/60 (60,0 %)",
+    "decision": "référence r4"
+   },
+   {
+    "essai": "table plus facile 1,05 / 0,80 / 0,95 / 0,95",
+    "protocole": "60 graines, page neuve",
+    "confirme": "39/60 (65,0 %)",
+    "decision": "rejeté : la table n’est pas la cause"
+   },
+   {
+    "essai": "sans dash (harnais copié, requestDash neutralisé)",
+    "protocole": "60 graines, page neuve",
+    "confirme": "37/60 (61,7 %)",
+    "decision": "rejeté : le dash n’est pas la cause"
+   },
+   {
+    "essai": "carte c6a : anneau de ponts à l’alt 0",
+    "protocole": "60 graines, page neuve",
+    "debutant": "17/60 (28,3 %)",
+    "confirme": "39/60 (65,0 %)",
+    "decision": "rejeté (débutant gonflé, confirmé bas)"
+   },
+   {
+    "essai": "carte c6b : anneau alt 0 + ponts alt 1",
+    "protocole": "60 graines, page neuve",
+    "confirme": "28/60 (46,7 %)",
+    "decision": "rejeté"
+   },
+   {
+    "essai": "carte c6d : portails 0→1 vers l’île centrale, rampes retirées, table r4",
+    "protocole": "60 graines, page neuve",
+    "debutant": "21/60 (35,0 %)",
+    "confirme": "54/60 (90,0 %)",
+    "decision": "rejeté tel quel : débutant gonflé (+7)"
+   },
+   {
+    "essai": "c6d + table 1,55 / 1,00 / 1,08 / 1,10",
+    "protocole": "60 graines, page neuve",
+    "debutant": "13/60 (21,7 %)",
+    "confirme": "46/60 (76,7 %)",
+    "decision": "acceptable, moins bon que T2"
+   },
+   {
+    "essai": "c6d + table 1,48 / 0,98 / 1,08 / 1,08",
+    "protocole": "60 graines, page neuve",
+    "debutant": "12/60 (20,0 %)",
+    "confirme": "52/60 (86,7 %)",
+    "decision": "retenu — mesure officielle identique"
+   }
+  ],
+  "essais_lv13": [
+   {
+    "essai": "r4 référence (table 1,64 / 1,06 / 0,94 / 1,18, carte d’origine)",
+    "protocole": "60 graines, page neuve",
+    "debutant": "1/60 (1,7 %)",
+    "confirme": "2/60 (3,3 %)",
+    "decision": "référence r4"
+   },
+   {
+    "essai": "carte c13a : portails 0→1 vers l’île centrale, table r4",
+    "protocole": "60 graines, page neuve",
+    "debutant": "6/60 (10,0 %)",
+    "confirme": "41/60 (68,3 %)",
+    "decision": "rejeté tel quel : débutant gonflé (+5)"
+   },
+   {
+    "essai": "c13a + table 1,85 / 1,10 / 0,96 / 1,22",
+    "protocole": "60 graines, page neuve",
+    "debutant": "1/60 (1,7 %)",
+    "confirme": "39/60 (65,0 %)",
+    "decision": "retenu — mesure officielle identique"
+   }
+  ],
+  "diagnostic": {
+   "lv6": "Carte Îles flottantes : les portails 0→1 déposaient sur les îles latérales (p1 → (82, 30), p2 → (20, 46), p3 → (78, 40)), loin de l'île centrale qui porte l'unique portail 1→2 (p6, source (50, 56)) ; les rampes 0→1 de l'ouest et de l'est y menaient aussi. Le pilote (et un joueur sans repère) tombait de ces îles vers l'alt 0 en boucle (altChanges 010101…). C'est une carte, pas une table : table adoucie 39/60, sans dash 37/60 ; portails vers le centre : 54/60 (table r4), 52/60 avec la table r5.",
+   "lv13": "Carte Champignons géants : les portails 0→1 déposaient sur les îles latérales (22, 46), (78, 46), (42, 68), tandis que la rampe 1→2 (source (52, 43)) est sur l'île centrale. En r4, 49 des 58 défaites du confirmé finissent à l'alt 0 et aucune n'atteint l'alt 2. En redirigeant les trois portails vers l'île centrale, le confirmé passe de 3,3 % à 68,3 % (41/60) à table inchangée, puis 65,0 % (39/60) avec la table r5, débutant inchangé à 1/60."
+  },
+  "debutant": {
+   "victoires": 202,
+   "parties": 900,
+   "taux_pct": 22.4,
+   "survie_120s": 722,
+   "victoires_par_niveau": [
+    36,
+    25,
+    23,
+    26,
+    26,
+    12,
+    7,
+    10,
+    9,
+    8,
+    12,
+    7,
+    1,
+    0,
+    0
+   ],
+   "taux_par_niveau_pct": [
+    60.0,
+    41.7,
+    38.3,
+    43.3,
+    43.3,
+    20.0,
+    11.7,
+    16.7,
+    15.0,
+    13.3,
+    20.0,
+    11.7,
+    1.7,
+    0.0,
+    0.0
+   ],
+   "survie_120s_par_niveau": [
+    59,
+    59,
+    54,
+    48,
+    55,
+    55,
+    55,
+    58,
+    55,
+    56,
+    51,
+    53,
+    44,
+    0,
+    20
+   ]
+  },
+  "confirme": {
+   "victoires": 680,
+   "parties": 900,
+   "taux_pct": 75.6,
+   "survie_120s": 835,
+   "victoires_par_niveau": [
+    60,
+    57,
+    49,
+    58,
+    56,
+    52,
+    52,
+    42,
+    43,
+    55,
+    55,
+    52,
+    39,
+    9,
+    1
+   ],
+   "taux_par_niveau_pct": [
+    100.0,
+    95.0,
+    81.7,
+    96.7,
+    93.3,
+    86.7,
+    86.7,
+    70.0,
+    71.7,
+    91.7,
+    91.7,
+    86.7,
+    65.0,
+    15.0,
+    1.7
+   ],
+   "survie_120s_par_niveau": [
+    59,
+    60,
+    60,
+    60,
+    58,
+    60,
+    60,
+    60,
+    59,
+    59,
+    59,
+    58,
+    55,
+    22,
+    46
+   ]
+  },
+  "comparaison_r4_r5": {
+   "niveau_6": {
+    "debutant": "14/60 → 12/60 (-2 ; 23,3 % → 20,0 %)",
+    "confirme": "36/60 → 52/60 (+16 ; 60,0 % → 86,7 %)",
+    "voisins_confirme": "niveau 5 : 93,3 % ; niveau 7 : 86,7 %"
+   },
+   "niveau_13": {
+    "debutant": "1/60 → 1/60 (0 ; 1,7 % → 1,7 %)",
+    "confirme": "2/60 → 39/60 (+37 ; 3,3 % → 65,0 %)",
+    "voisins_confirme": "niveau 12 : 86,7 % ; niveau 14 : 15,0 %"
+   },
+   "totaux": {
+    "debutant": "204/900 → 202/900 (-2 ; 22,7 % → 22,4 %)",
+    "confirme": "627/900 → 680/900 (+53 ; 69,7 % → 75,6 %)"
+   }
+  }
  }
 }
