@@ -141,3 +141,33 @@ Dossier `tests/v273/` :
 - **GitHub** : branche `v273`, commit de code + preuves + rapport `c3e20cb` (« v273 : corrige les 3 erreurs THREE du menu et vérifie niveaux, pouvoirs et Surcharge »), puis commit de documentation (ce fichier + `README.md`, aucun changement de code). Vérification par l'API GitHub (`git/ref/heads/v273` → `git/commits/<sha>` → `git/trees/<tree>?recursive=1`) comparée à `git ls-tree -r HEAD` : **420 / 420 blobs identiques, 0 différence**. Après le commit de documentation : **420 / 420 blobs identiques, 0 différence** (même nombre de fichiers, seuls `README.md` et `RAPPORT-v273.md` changent).
 - **itch.io** : version `273-r1`, build `#2926090` (build précédent `#2924508` / `272-r1`), canal `html5`, 356 fichiers (109,21 Mio ; 18 dossiers, 0 lien symbolique ; 99,76 % réemployé, 115,12 Kio de patch). Build en ligne téléchargé par `butler fetch` dans `/tmp/itch-v273-fetched` et comparé au dossier de staging par SHA-256 : **356 / 356 fichiers identiques, 0 différence** (`index.html`, `script.js`, `style.css`, `chargement.webp` compris).
 - `tests/v273/verifications-v273.json` a été produit avant la publication ; les empreintes des fichiers publiés sont identiques.
+
+## 10. Vérification des autres écrans et d'une partie complète (28 décembre 2026, build v273 inchangé)
+
+**Demande** : vérifier qu'aucun message `console.error` ni `console.warn` n'apparaît dans boutique, récompenses, missions, grimoire, paramètres, pause et pendant une partie complète, en tactile simulé 844×390. Aucun code du jeu n'a changé (build v273 déjà publié, `index.html` et `script.js` inchangés).
+
+**Méthode** : vrai `index.html?touch=1` en 844×390, appuis tactiles réels (CDP `Input.dispatchTouchEvent`), crochet console temporaire dans le navigateur de test (`window.__errs`, `window.__warns`, `pageerror`, réponses HTTP ≥ 400, requêtes échouées). Le réglage « Qualité graphique : Basse » a été appliqué une fois dans Paramètres pour accélérer le rendu logiciel (profil du navigateur uniquement, pas dans le dépôt). Résultats détaillés : `tests/v273/verifications-ecrans-partie-v273.json`.
+
+### 10.1 Écrans du menu et pause (tactile réel)
+
+| Écran | Ouvert par | Vérifié | `console.error` | `console.warn` |
+|---|---|---|---:|---:|
+| Boutique | `#btn-shop` | Panneau « Boutique », 3 coffres (simple 120, royal 300, légendaire 600), achat du coffre simple : Marin (Commun), solde 300 → 180 pièces, retour | 0 | 0 |
+| Récompenses | `#btn-rewards` | Panneau « Paliers & écoles », 12 paliers affichés, aucun bouton actif (compte niveau 0), retour | 0 | 0 |
+| Missions | `#btn-missions` | Panneau « Objectifs du jour », 4 objectifs, « Tout récupérer » désactivé avant la partie, retour | 0 | 0 |
+| Grimoire | `#btn-combos` | Cercle runique, 20 nœuds, appui sur un nœud : fiche « Éclat d’apprenti » affichée, retour | 0 | 0 |
+| Paramètres | `#btn-settings` | Réglages, case Muet cochée puis remise, « Version officielle v256 · Build v273 », retour | 0 | 0 |
+| Pause | `#btn-pause` en partie | Pause « COMBAT EN SUSPENS », Paramètres depuis la pause puis retour, Reprendre, Pause, Quitter → menu | 0 | 0 |
+
+Sur chaque écran : 0 exception JS, 0 promesse rejetée, 0 réponse HTTP ≥ 400, 0 requête échouée, 0 image cassée visible.
+
+### 10.2 Partie complète (niveau 1, tactile réel)
+
+Niveau 1 · Arène des Trois Cimes, héros par défaut Paysan (Commun, 114 PV), partie lancée par appuis tactiles (JOUER, carte 1, « Jouer ce niveau »), didacticiel déjà passé. Commandes tactiles réelles : bouton ATTAQUE maintenu (`#btn-fire`) et stick (`#joystick`) piloté (balayage sur place, déplacement vers la zone sûre indiquée par la flèche de bord d'écran).
+
+- **Déroulement** : 20 mages au départ ; 1er mage tombé à 02:39 (19 vivants) ; 17 à 03:29 ; 13 à 04:09 ; 10 à 04:56 ; 8 à 05:24. Contrôlée en 10 segments (≈ 13 min de temps réel cumulé ; rendu logiciel : le temps de jeu avance à environ 0,45×, la partie continue entre les appels).
+- **Écran de fin atteint naturellement à 05:27 de jeu** : **Défaite** (« ÉLIMINÉ DANS L’ARÈNE — La brume extérieure vous a consumé. »), **8e / 20**, 0 élimination, niveau 0, **+40 pièces** (solde 180 → 220).
+- **0 `console.error`, 0 `console.warn`, 0 exception JS, 0 promesse rejetée, 0 réponse HTTP ≥ 400, 0 requête échouée, 0 image cassée visible** du chargement jusqu'à l'écran de fin.
+- **Après la partie** (retour par Menu) : Missions « Tout récupérer (1) » → +20 pièces (solde 240), message « Mission accomplie : +20 pièces. », « Premier pas dans l’arène » 1 / 1 récupéré ; Récompenses s'ouvre (0 bouton actif) ; Boutique : coffre simple acheté 120 pièces → Gladiateur (Rare), solde 120, retour au menu — **0 message**.
+- **Limites** : un seul écran de fin a été atteint (Défaite au niveau 1 ; la victoire n'a pas été testée dans cette session, les niveaux 1 à 15, les 16 pouvoirs et la Surcharge restent couverts par la section 4 et la section 5). Un essai de partie en 1024×768 a été interrompu après 19 s de jeu lors du changement de qualité (0 message). Tests en tactile simulé, pas sur un vrai téléphone.
+- **Preuves** : captures `07` à `16` dans `tests/v273/` et `tests/v273/verifications-ecrans-partie-v273.json`.

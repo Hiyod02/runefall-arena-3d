@@ -1,0 +1,825 @@
+{
+ "build": "v273",
+ "version_officielle": "v256",
+ "date": "2026-12-28",
+ "viewport": "844×390",
+ "mode": "tactile simulé (Chromium cloud, CDP Input.dispatchTouchEvent) ; pas un vrai téléphone",
+ "cible": "vérifier qu'aucun message console.error ni console.warn n'apparaît dans les autres écrans du jeu (boutique, récompenses, missions, grimoire, paramètres, pause) et pendant une partie complète, en tactile simulé 844×390",
+ "methode": {
+  "url": "vrai index.html?touch=1 du build v273 (aucune page de test, aucun crochet dans le code ; seul un crochet console temporaire window.__errs / window.__warns installé par le navigateur de test)",
+  "ecrans": "appuis tactiles réels sur les boutons du menu : #btn-shop, #btn-rewards, #btn-missions, #btn-combos, #btn-settings ; puis partie niveau 1, #btn-pause, #btn-pause-settings, #btn-settings-close, #btn-resume, #btn-pause, #btn-quit. Interactions réelles : achat du coffre simple, clic sur un nœud du grimoire, case Muet cochée puis remise, fermeture de chaque panneau.",
+  "partie": "niveau 1 (Arène des Trois Cimes) avec le héros par défaut (Paysan, Commun, 114 PV), partie commencée par appuis tactiles (#btn-combat, carte 1, #lp-play), didacticiel déjà passé ; commandes tactiles réelles : bouton ATTAQUE maintenu (#btn-fire) et stick (#joystick) piloté ; écran de fin atteint naturellement (Défaite par la brume extérieure) puis retour au menu (#btn-menu) et écrans après la partie (missions, récompenses, boutique)",
+  "qualite": "réglage « Qualité graphique : Basse » appliqué une fois dans Paramètres (réglage réel du jeu, sauvegardé dans le profil du navigateur, pas dans le dépôt) pour accélérer le rendu logiciel ; le temps de jeu avance à environ 0,45× le temps réel. Aucun changement de code.",
+  "pause_et_qualite": "la partie se poursuit entre deux appels de contrôle (le navigateur reste ouvert) ; les segments listés ci-dessous couvrent 00:00 à 05:27"
+ },
+ "resume": {
+  "ecrans_testes": 6,
+  "ecrans_sans_console_error_ni_warn": 6,
+  "partie_complete": true,
+  "niveau": 1,
+  "carte": "Arène des Trois Cimes",
+  "heros": "Paysan (Commun)",
+  "pv_max": 114,
+  "resultat": "Défaite",
+  "cause": "La brume extérieure vous a consumé.",
+  "rang": "8e / 20",
+  "temps_survecu": "05:27",
+  "eliminations": 0,
+  "pieces_gagnees": "+40",
+  "duree_temps_de_jeu": "05:27",
+  "secondes_reelles_boucles_cumulees": 779.4,
+  "messages_console_error": 0,
+  "messages_console_warn": 0,
+  "exceptions_js": 0,
+  "promesses_rejetees": 0,
+  "requetes_http_erreur": 0,
+  "requetes_echouees": 0,
+  "images_cassees_visibles": 0,
+  "apres_partie_sans_message": true,
+  "recompenses_post_partie": {
+   "missions": "« Tout récupérer (1) » activé après la partie : +20 pièces, mission « Premier pas dans l’arène » 1 / 1 récupérée, solde 240",
+   "boutique": "Coffre simple acheté 120 pièces : Gladiateur (Rare), solde 120"
+  }
+ },
+ "ecrans": [
+  {
+   "ecran": "boutique",
+   "erreur": null,
+   "images_cassees": [],
+   "details": {
+    "tap": {
+     "tapped": true,
+     "rect": {
+      "x": 88,
+      "y": 358,
+      "w": 49,
+      "h": 53,
+      "visible": true
+     }
+    },
+    "visible": true,
+    "shopVisible": true,
+    "titre": "Boutique",
+    "solde": "300",
+    "coffres": [
+     {
+      "id": "simple",
+      "poor": false,
+      "nom": "Coffre simple"
+     },
+     {
+      "id": "royal",
+      "poor": false,
+      "nom": "Coffre royal"
+     },
+     {
+      "id": "legendaire",
+      "poor": true,
+      "nom": "Coffre légendaire"
+     }
+    ],
+    "achat_possible": true,
+    "achat": {
+     "coffre": "simple",
+     "reveal_visible": true,
+     "nom": "Marin",
+     "rarete": "Commun",
+     "reveal_apres_ok": false,
+     "solde_apres": "180"
+    },
+    "fermeture": {
+     "tapped": true,
+     "rect": {
+      "x": 788,
+      "y": 27,
+      "w": 60,
+      "h": 24,
+      "visible": true
+     }
+    },
+    "panneau_ferme": true
+   }
+  },
+  {
+   "ecran": "recompenses",
+   "erreur": null,
+   "images_cassees": [],
+   "details": {
+    "tap": {
+     "tapped": true,
+     "rect": {
+      "x": 194,
+      "y": 358,
+      "w": 49,
+      "h": 53,
+      "visible": true
+     }
+    },
+    "visible": true,
+    "html_len": 5335,
+    "boutons": [
+     {
+      "txt": "Niveau 1",
+      "disabled": true,
+      "cls": "rm-btn"
+     },
+     {
+      "txt": "Niveau 2",
+      "disabled": true,
+      "cls": "rm-btn"
+     },
+     {
+      "txt": "Niveau 3",
+      "disabled": true,
+      "cls": "rm-btn"
+     },
+     {
+      "txt": "Niveau 4",
+      "disabled": true,
+      "cls": "rm-btn"
+     },
+     {
+      "txt": "Niveau 5",
+      "disabled": true,
+      "cls": "rm-btn"
+     },
+     {
+      "txt": "Niveau 6",
+      "disabled": true,
+      "cls": "rm-btn"
+     },
+     {
+      "txt": "Niveau 7",
+      "disabled": true,
+      "cls": "rm-btn"
+     },
+     {
+      "txt": "Niveau 8",
+      "disabled": true,
+      "cls": "rm-btn"
+     },
+     {
+      "txt": "Niveau 9",
+      "disabled": true,
+      "cls": "rm-btn"
+     },
+     {
+      "txt": "Niveau 10",
+      "disabled": true,
+      "cls": "rm-btn"
+     },
+     {
+      "txt": "Niveau 11",
+      "disabled": true,
+      "cls": "rm-btn"
+     },
+     {
+      "txt": "Niveau 12",
+      "disabled": true,
+      "cls": "rm-btn"
+     }
+    ],
+    "recompense_prise": false,
+    "fermeture": {
+     "tapped": true,
+     "rect": {
+      "x": 789,
+      "y": 34,
+      "w": 64,
+      "h": 26,
+      "visible": true
+     }
+    },
+    "panneau_ferme": true
+   }
+  },
+  {
+   "ecran": "missions",
+   "erreur": null,
+   "images_cassees": [],
+   "details": {
+    "tap": {
+     "tapped": true,
+     "rect": {
+      "x": 89,
+      "y": 201,
+      "w": 49,
+      "h": 53,
+      "visible": true
+     }
+    },
+    "visible": true,
+    "html_len": 1923,
+    "claim_disabled": true,
+    "boutons": [
+     {
+      "txt": "En cours",
+      "disabled": true,
+      "cls": "rm-btn"
+     },
+     {
+      "txt": "En cours",
+      "disabled": true,
+      "cls": "rm-btn"
+     },
+     {
+      "txt": "En cours",
+      "disabled": true,
+      "cls": "rm-btn"
+     },
+     {
+      "txt": "En cours",
+      "disabled": true,
+      "cls": "rm-btn"
+     }
+    ],
+    "recuperation": false,
+    "fermeture": {
+     "tapped": true,
+     "rect": {
+      "x": 789,
+      "y": 81,
+      "w": 64,
+      "h": 26,
+      "visible": true
+     }
+    },
+    "panneau_ferme": true
+   }
+  },
+  {
+   "ecran": "grimoire",
+   "erreur": null,
+   "images_cassees": [],
+   "details": {
+    "tap": {
+     "tapped": true,
+     "rect": {
+      "x": 35,
+      "y": 201,
+      "w": 49,
+      "h": 53,
+      "visible": true
+     }
+    },
+    "visible": true,
+    "noeuds": 20,
+    "fiche_vide": false,
+    "noeud_clique": "Aucun élément (Éclat d’apprenti) — niveau 0 en partie — en gris",
+    "fiche_texte": "Niveau 0 en partie · Attaque de base · aucun élément\n        Éclat d’apprenti\n        Aucun élément\n      \n      Jamais ",
+    "fiche_visible": true,
+    "fermeture": {
+     "tapped": true,
+     "rect": {
+      "x": 801,
+      "y": 19,
+      "w": 52,
+      "h": 24,
+      "visible": true
+     }
+    },
+    "panneau_ferme": true
+   }
+  },
+  {
+   "ecran": "parametres",
+   "erreur": null,
+   "images_cassees": [],
+   "details": {
+    "tap": {
+     "tapped": true,
+     "rect": {
+      "x": 816,
+      "y": 24,
+      "w": 37,
+      "h": 37,
+      "visible": true
+     }
+    },
+    "visible": true,
+    "build": "v273",
+    "officielle": "v256",
+    "mute_avant": false,
+    "mute_apres": true,
+    "mute_retour": false,
+    "fermeture": {
+     "tapped": true,
+     "rect": {
+      "x": 732,
+      "y": 65,
+      "w": 64,
+      "h": 26,
+      "visible": true
+     }
+    },
+    "panneau_ferme": true
+   }
+  },
+  {
+   "ecran": "partie-pause",
+   "erreur": null,
+   "images_cassees": [],
+   "details": {
+    "jouer": {
+     "tapped": true,
+     "rect": {
+      "x": 750,
+      "y": 359,
+      "w": 168,
+      "h": 53,
+      "visible": true
+     }
+    },
+    "carte": {
+     "tapped": true,
+     "rect": {
+      "x": 87,
+      "y": 89,
+      "w": 111,
+      "h": 83,
+      "visible": true
+     }
+    },
+    "lp_titre": "Niveau 1 | Arène des Trois Cimes · difficulté 1/5",
+    "lancer": {
+     "tapped": true,
+     "rect": {
+      "x": 718,
+      "y": 359,
+      "w": 182,
+      "h": 23,
+      "visible": true
+     }
+    },
+    "menu_cache": true,
+    "hud_visible": true,
+    "tuto": {
+     "cls": "tuto-box glass",
+     "visible": true
+    },
+    "skip": {
+     "tapped": true,
+     "rect": {
+      "x": 241,
+      "y": 70,
+      "w": 49,
+      "h": 19,
+      "visible": true
+     }
+    },
+    "confirm_visible": true,
+    "confirm": {
+     "tapped": true,
+     "rect": {
+      "x": 341,
+      "y": 243,
+      "w": 116,
+      "h": 35,
+      "visible": true
+     }
+    },
+    "tuto_apres": {
+     "cls": "tuto-box glass hidden",
+     "visible": false
+    },
+    "pause_tap": {
+     "tapped": true,
+     "rect": {
+      "x": 25,
+      "y": 23,
+      "w": 34,
+      "h": 34,
+      "visible": true
+     }
+    },
+    "pause_visible": true,
+    "pause_texte": "COMBAT EN SUSPENS Pause Reprendre Paramètres Quitter COMBINAISON ET POUVOIRS DE LA PARTIE Neutre · Éclat d’apprenti Objectif · monter et sur",
+    "settings_depuis_pause": {
+     "tapped": true,
+     "rect": {
+      "x": 715,
+      "y": 167,
+      "w": 83,
+      "h": 23,
+      "visible": true
+     }
+    },
+    "settings_visible_pause": true,
+    "settings_fermer_pause": {
+     "tapped": true,
+     "rect": {
+      "x": 732,
+      "y": 65,
+      "w": 64,
+      "h": 26,
+      "visible": true
+     }
+    },
+    "pause_revisible": true,
+    "reprendre": {
+     "tapped": true,
+     "rect": {
+      "x": 629,
+      "y": 167,
+      "w": 80,
+      "h": 23,
+      "visible": true
+     }
+    },
+    "pause_cache_apres_reprise": true,
+    "hud_apres_reprise": true,
+    "pause2": {
+     "tapped": true,
+     "rect": {
+      "x": 25,
+      "y": 23,
+      "w": 34,
+      "h": 34,
+      "visible": true
+     }
+    },
+    "quitter": {
+     "tapped": true,
+     "rect": {
+      "x": 793,
+      "y": 167,
+      "w": 63,
+      "h": 23,
+      "visible": true
+     }
+    },
+    "menu_revenu": true,
+    "hud_cache_menu": true
+   }
+  }
+ ],
+ "partie_complete": {
+  "niveau": 1,
+  "carte": "Arène des Trois Cimes",
+  "heros": {
+   "nom": "Paysan",
+   "rarete": "Commun",
+   "pv_max": 114
+  },
+  "hud_depart": {
+   "alive": "20",
+   "time": "00:00",
+   "hp": "114 / 114",
+   "xp": "0 / 190",
+   "mist": "Brume dans 00:44",
+   "mistRadius": "Rayon 72 m",
+   "toasts": [],
+   "resultVisible": false,
+   "resultTitle": "Victoire !"
+  },
+  "segments_controle": [
+   {
+    "appel": 1,
+    "secondes_reelles_boucle": 82.8,
+    "hud_debut": "00:02",
+    "hud_fin": "00:39",
+    "alive_debut": "20",
+    "alive_fin": "20",
+    "hp_fin": "114 / 114"
+   },
+   {
+    "appel": 2,
+    "secondes_reelles_boucle": 86.7,
+    "hud_debut": "00:48",
+    "hud_fin": "01:26",
+    "alive_debut": "20",
+    "alive_fin": "20",
+    "hp_fin": "113 / 114"
+   },
+   {
+    "appel": 3,
+    "secondes_reelles_boucle": 86.9,
+    "hud_debut": "01:38",
+    "hud_fin": "02:12",
+    "alive_debut": "20",
+    "alive_fin": "20",
+    "hp_fin": "103 / 114"
+   },
+   {
+    "appel": 4,
+    "secondes_reelles_boucle": 82.8,
+    "hud_debut": "02:24",
+    "hud_fin": "02:53",
+    "alive_debut": "20",
+    "alive_fin": "19",
+    "hp_fin": "59 / 114"
+   },
+   {
+    "appel": 5,
+    "secondes_reelles_boucle": 86.4,
+    "hud_debut": "03:07",
+    "hud_fin": "03:40",
+    "alive_debut": "18",
+    "alive_fin": "17",
+    "hp_fin": "114 / 114"
+   },
+   {
+    "appel": 6,
+    "secondes_reelles_boucle": 87.1,
+    "hud_debut": "03:48",
+    "hud_fin": "04:18",
+    "alive_debut": "15",
+    "alive_fin": "13",
+    "hp_fin": "114 / 114"
+   },
+   {
+    "appel": 7,
+    "secondes_reelles_boucle": 89,
+    "hud_debut": "04:22",
+    "hud_fin": "04:41",
+    "alive_debut": "13",
+    "alive_fin": "12",
+    "hp_fin": "114 / 114"
+   },
+   {
+    "appel": 8,
+    "secondes_reelles_boucle": 89,
+    "hud_debut": "04:44",
+    "hud_fin": "05:03",
+    "alive_debut": "12",
+    "alive_fin": "10",
+    "hp_fin": "114 / 114"
+   },
+   {
+    "appel": 9,
+    "secondes_reelles_boucle": 88.7,
+    "hud_debut": "05:06",
+    "hud_fin": "05:24",
+    "alive_debut": "9",
+    "alive_fin": "8",
+    "hp_fin": "41 / 114"
+   },
+   {
+    "appel": 10,
+    "secondes_reelles_boucle": null,
+    "hud_debut": "05:27",
+    "hud_fin": "05:27",
+    "alive_debut": "7",
+    "alive_fin": "7",
+    "hp_fin": "0 / 114",
+    "note": "écran de fin déjà affiché au début de l'appel"
+   }
+  ],
+  "jalons_vivants": [
+   {
+    "temps": "02:39",
+    "vivants": 19,
+    "pv": "38 / 114"
+   },
+   {
+    "temps": "03:08",
+    "vivants": 18,
+    "pv": "84 / 114"
+   },
+   {
+    "temps": "03:29",
+    "vivants": 17,
+    "pv": "114 / 114"
+   },
+   {
+    "temps": "03:49",
+    "vivants": 15,
+    "pv": "114 / 114"
+   },
+   {
+    "temps": "03:58",
+    "vivants": 14,
+    "pv": "114 / 114"
+   },
+   {
+    "temps": "04:09",
+    "vivants": 13,
+    "pv": "114 / 114"
+   },
+   {
+    "temps": "04:32",
+    "vivants": 12,
+    "pv": "114 / 114"
+   },
+   {
+    "temps": "04:54",
+    "vivants": 11,
+    "pv": "114 / 114"
+   },
+   {
+    "temps": "04:56",
+    "vivants": 10,
+    "pv": "114 / 114"
+   },
+   {
+    "temps": "05:07",
+    "vivants": 9,
+    "pv": "114 / 114"
+   },
+   {
+    "temps": "05:24",
+    "vivants": 8,
+    "pv": "41 / 114"
+   }
+  ],
+  "derniere_hud_avant_fin": {
+   "alive": "7",
+   "time": "05:27",
+   "hp": "0 / 114",
+   "xp": "30 / 190",
+   "mist": "Brume dans 00:32",
+   "mistRadius": "Rayon 21 m",
+   "safeVisible": false,
+   "safeAng": null,
+   "levelupVisible": false,
+   "cards": [],
+   "toasts": [],
+   "resultVisible": true,
+   "menuVisible": false
+  },
+  "resultat": {
+   "titre": "Défaite",
+   "kicker": "ÉLIMINÉ DANS L’ARÈNE",
+   "sous_titre": "La brume extérieure vous a consumé.",
+   "rang": "8e / 20",
+   "pieces": "+40",
+   "eliminations": "0",
+   "niveau": "0",
+   "temps": "05:27",
+   "boutons": [
+    "Rejouer",
+    "Menu"
+   ]
+  },
+  "essai_interrompu": {
+   "note": "première partie d'essai lancée en 1024×768 (viewport par défaut) pour mesurer la vitesse ; interrompue au bout de 19 s de jeu par le rechargement du réglage qualité. 0 message console.error, 0 console.warn, 0 exception, 0 requête en erreur jusqu'à l'arrêt.",
+   "duree_reelle_s": 98.9,
+   "hud_fin": {
+    "temps": "00:20",
+    "vivants": "20",
+    "pv": "114 / 114"
+   },
+   "resultat": null
+  }
+ },
+ "apres_partie": {
+  "resultat_ecran": {
+   "visible": true,
+   "titre": "Défaite",
+   "sous_titre": "La brume extérieure vous a consumé.",
+   "rang": "8e / 20",
+   "pieces": "+40",
+   "eliminations": "0",
+   "temps": "05:27"
+  },
+  "menu": {
+   "visible": true,
+   "resultCache": true,
+   "coins": "220",
+   "missionDot": false,
+   "missionCount": "1 à récupérer",
+   "rewardsDot": false,
+   "rewardCount": "Niveau 0",
+   "accountLevel": "0",
+   "accountXp": "25 / 40 XP"
+  },
+  "missions": {
+   "tap": true,
+   "visible": true,
+   "claim_avant": {
+    "disabled": false,
+    "texte": "Tout récupérer (1)"
+   },
+   "claim_apres": {
+    "disabled": true,
+    "texte": "Tout récupérer",
+    "coins": "240",
+    "menuCoins": "240",
+    "toasts": [
+     "Mission accomplie : +20 pièces."
+    ]
+   },
+   "fermer": true,
+   "ferme": true
+  },
+  "recompenses": {
+   "tap": true,
+   "visible": true,
+   "boutons_actifs": 0,
+   "fermer": true,
+   "ferme": true
+  },
+  "boutique": {
+   "tap": true,
+   "visible": true,
+   "solde": "240",
+   "achat": {
+    "reveal": true,
+    "nom": "Gladiateur",
+    "rarete": "Rare",
+    "reveal_apres": false,
+    "solde_apres": "120"
+   },
+   "fermer": true,
+   "ferme": true
+  },
+  "fin": {
+   "menuVisible": true,
+   "coins": "120"
+  }
+ },
+ "journal_console_et_reseau": {
+  "ecrans_menu": {
+   "console_error": 0,
+   "console_warn": 0,
+   "erreurs_js": 0,
+   "http_erreur": 0,
+   "requetes_echouees": 0
+  },
+  "partie_complete": {
+   "console_error": 0,
+   "console_warn": 0,
+   "erreurs_js": 0,
+   "http_erreur": 0,
+   "requetes_echouees": 0,
+   "note": "compteurs cumulés de la page depuis le chargement ?v=273partie2 jusqu'à l'écran de fin : 0 / 0 ; listes pageerror / réponse ≥ 400 / requête échouée vides à chaque appel"
+  },
+  "apres_partie": {
+   "console_error": 0,
+   "console_warn": 0,
+   "erreurs_js": 0,
+   "http_erreur": 0,
+   "requetes_echouees": 0
+  },
+  "total_console_error": 0,
+  "total_console_warn": 0,
+  "total_exceptions_js": 0,
+  "total_http_erreur": 0,
+  "total_requetes_echouees": 0
+ },
+ "captures": {
+  "07-boutique-844x390.png": {
+   "description": "Boutique : solde 300 pièces, 3 coffres (simple 120, royal 300, légendaire 600), 1 / 25 héros",
+   "octets": 358990,
+   "sha256": "d9f8e2f5f81662dc4db4a864d124ff8fcb4704c1c382ecaacf11c8181f03db27"
+  },
+  "07b-coffre-ouvert-844x390.png": {
+   "description": "Ouverture du coffre simple : Marin (Commun), solde 180 pièces",
+   "octets": 219352,
+   "sha256": "173e89c3e0e4dddcb43b151bf95260a9640fc8365d25e753a1fa440f7a8bab68"
+  },
+  "08-recompenses-844x390.png": {
+   "description": "Récompenses de compte : paliers Niveau 1 à 12, tous verrouillés (compte niveau 0)",
+   "octets": 226195,
+   "sha256": "eb307f9fa77ce9ef0bcdee4857635c2657c33127e0bae36f3ff63a0aa4097f58"
+  },
+  "09-missions-844x390.png": {
+   "description": "Missions : 4 objectifs du jour, « Tout récupérer » désactivé avant la partie",
+   "octets": 198845,
+   "sha256": "ef56b0e4c98298e45b8790ebbedcb56e57bd105c0ab388a8c987cf4486806bba"
+  },
+  "10-grimoire-844x390.png": {
+   "description": "Grimoire : cercle runique, 20 nœuds, fiche « Éclat d’apprenti » ouverte par appui sur le nœud",
+   "octets": 373682,
+   "sha256": "8f48590045b75affe8b97dbb5bf1ad79e65a71a3c5185c43500cea3c84a1e15b"
+  },
+  "11-parametres-844x390.png": {
+   "description": "Paramètres : réglages, « Version officielle v256 · Build v273 » (capture prise avant le réglage qualité Basse)",
+   "octets": 220130,
+   "sha256": "536b2bfcd97ffc20c93e826b3d88d0233da9940734afd85e01444f182100748a"
+  },
+  "12-pause-844x390.png": {
+   "description": "Pause en partie : Reprendre, Paramètres, Quitter, combinaison Neutre · Éclat d’apprenti",
+   "octets": 376019,
+   "sha256": "5015216f6ac8744924e36c0aef98eed2b4f8d3ba115c1d90e809a911da00ab7a"
+  },
+  "13-partie-en-cours-844x390.png": {
+   "description": "Partie en cours (niveau 1, Arène des Trois Cimes, 02:33) : indicateur ZONE SÛRE et alerte hors zone sûre",
+   "octets": 645300,
+   "sha256": "36b8bef6c200df4d1d75ee37a8b8dfdbc78b15c65781cfc1902a5bf4a15931b1"
+  },
+  "14-partie-complete-resultat-844x390.png": {
+   "description": "Écran de fin de la partie complète : Défaite (brume extérieure), 8e / 20, +40 pièces, 05:27",
+   "octets": 320835,
+   "sha256": "e372807a704f1eb4c112d41547de8adf1f966f03daf769ca9c70b7696be9b812"
+  },
+  "15-missions-validees-apres-partie-844x390.png": {
+   "description": "Missions après la partie : « Premier pas dans l’arène » 1 / 1 récupéré, solde 240 pièces",
+   "octets": 212424,
+   "sha256": "391f63c228f55eca9e2f3301d155afc03cf0ad0c1d906044d8f71140f8138a35"
+  },
+  "16-coffre-apres-partie-844x390.png": {
+   "description": "Boutique après la partie : coffre simple ouvert avec les pièces gagnées, Gladiateur (Rare)",
+   "octets": 220683,
+   "sha256": "a713f4fefed6a5cc7a983fd6890864d67602a1403b2822ae7efb8b03e4c5fc2c"
+  }
+ },
+ "limites": [
+  "Tests en tactile simulé (Chromium cloud, 844×390, événements tactiles CDP), pas sur un vrai téléphone.",
+  "Un seul écran de fin a été atteint naturellement : Défaite par la brume extérieure au niveau 1 (05:27 de jeu, 8e / 20). La victoire n'a pas été testée dans cette session ; les niveaux 1 à 15, les 16 pouvoirs et la Surcharge restent couverts par verifications-v273.json.",
+  "Le rendu logiciel du navigateur de test ralentit la partie (environ 0,45× le temps réel) ; le réglage Qualité graphique Basse a été utilisé pour limiter ce ralentissement (profil du navigateur uniquement).",
+  "Un essai de partie en 1024×768 a été interrompu après 19 s de jeu lors du changement de qualité ; il comptait aussi 0 message. Seule la partie complète en 844×390 est retenue.",
+  "Les écrans Niveaux et Héros ne faisaient pas partie de la demande ; ils restent couverts par verifications-v273.json."
+ ],
+ "verdict": "OK"
+}
