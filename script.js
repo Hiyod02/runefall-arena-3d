@@ -151,21 +151,21 @@ const ELEMENTS = {
 /* Paires canoniques (l'ordre des deux emplacements ne change pas la combinaison : 3 mêmes + 3 mixtes = 6). */
 const COMBO_BY_PAIR = { 'feu+feu': 'ff', 'eau+eau': 'ee', 'vent+vent': 'vv', 'feu+eau': 'fe', 'feu+vent': 'fv', 'eau+vent': 'ev' };
 const COMBOS = {
-  ff: { key: 'ff', pair: ['feu', 'feu'], name: 'Boule explosive', tag: 'Feu + Feu', icon: 'cbFf', color: 0xff7a2e, css: '#ffb066', snd: 'feu', cd: 0.85, range: 16, zoneR: 3.0, dmg: 15,
+  ff: { key: 'ff', pair: ['feu', 'feu'], name: 'Boule explosive', tag: 'Feu + Feu', icon: 'cbFf', color: 0xff7a2e, css: '#ffb066', snd: 'feu', cd: 0.85, range: 16, zoneR: 3.0, dmg: 20,
     desc: 'Boule de feu qui avance depuis le lanceur et explose au premier impact (3 m). Portée 16 m : dégâts moyens.' },
-  ee: { key: 'ee', pair: ['eau', 'eau'], name: 'Jet torrentiel', tag: 'Eau + Eau', icon: 'cbEe', color: 0x3fa9ff, css: '#8fd8ff', snd: 'eau', cd: 0.85, range: 9.5, dmg: 14, push: 3.4, slow: 0.32, slowT: 1.2,
+  ee: { key: 'ee', pair: ['eau', 'eau'], name: 'Jet torrentiel', tag: 'Eau + Eau', icon: 'cbEe', color: 0x3fa9ff, css: '#8fd8ff', snd: 'eau', cd: 0.85, range: 9.5, dmg: 19, push: 3.4, slow: 0.32, slowT: 1.2,
     desc: 'Jet d’eau court (9,5 m) qui part du lanceur : gros dégâts de près, repousse de 3,4 m et ralentit de 32 % pendant 1,2 s.' },
   // v230 : vv ne règle plus que le sort du joueur ; les bots Vent (Nina, Oscar, Yuna) gardent leur propre Lame de vent, aux stats d'origine (BOT_VV).
   // v229 (stats d'origine : cd 0,34 s / 24 m / 11 dégâts / crit + 20 %) : 19/20 en combo imposé, A 13/36, B 19/36.
   // v230 : cd 0,55 s / 20 m / 8 dégâts / crit + 10 % → 16/20 en combo imposé, A 15/36, B 9/36 ; essais : 0,55 s / 22 m → 18/20 ; 0,8 s / 20 m → 14/20 (A 9/36, B 10/36) ; 0,8 s / 20 m / 7 dégâts → 12/20 (A moyen 0/12, trop faible).
   // v231 (essai intermédiaire, écarté) : cd 0,45 s / 22 m / 9 dégâts / crit + 15 % → 17/20 en combo imposé ; A 10/36, B 17/36 (27/72) : B remonte mais A baisse, vv reste au-dessus de ev (15/20). Stats v230 conservées.
-  vv: { key: 'vv', pair: ['vent', 'vent'], name: 'Lame de vent', tag: 'Vent + Vent', icon: 'cbVv', color: 0x8ff0c4, css: '#c4ffe4', snd: 'vent', cd: 0.55, range: 20, dmg: 8, speed: 46, crit: 0.10,
+  vv: { key: 'vv', pair: ['vent', 'vent'], name: 'Lame de vent', tag: 'Vent + Vent', icon: 'cbVv', color: 0x8ff0c4, css: '#c4ffe4', snd: 'vent', cd: 0.55, range: 20, dmg: 11, speed: 46, crit: 0.10,
     desc: 'Trait rapide et précis (20 m) qui traverse une cible ; chance de critique renforcée.' },
-  fe: { key: 'fe', pair: ['feu', 'eau'], name: 'Vapeur brûlante', tag: 'Feu + Eau', icon: 'cbFe', color: 0xe8f1f6, css: '#f1f7fa', snd: 'vapeur', cd: 1.15, range: 13, zoneR: 3.0, dmg: 7, blind: 1.5, zoneT: 2.2,
+  fe: { key: 'fe', pair: ['feu', 'eau'], name: 'Vapeur brûlante', tag: 'Feu + Eau', icon: 'cbFe', color: 0xe8f1f6, css: '#f1f7fa', snd: 'vapeur', cd: 1.15, range: 13, zoneR: 3.0, dmg: 9.5, blind: 1.5, zoneT: 2.2,
     desc: 'Vague de vapeur (3 m) qui part du lanceur et avance dans la direction visée : brûle, ralentit et aveugle 1,4 s là où elle passe.' },
-  fv: { key: 'fv', pair: ['feu', 'vent'], name: 'Tornade de feu', tag: 'Feu + Vent', icon: 'cbFv', color: 0xff9b3d, css: '#ffc27a', snd: 'tornade', cd: 1.55, range: 13, zoneR: 2.0, dmg: 11, zoneT: 2.6, speed: 7.2,
+  fv: { key: 'fv', pair: ['feu', 'vent'], name: 'Tornade de feu', tag: 'Feu + Vent', icon: 'cbFv', color: 0xff9b3d, css: '#ffc27a', snd: 'tornade', cd: 1.55, range: 13, zoneR: 2.0, dmg: 15, zoneT: 2.6, speed: 6.2,
     desc: 'Tornade de feu qui part du lanceur, avance dans la direction visée et brûle tous les ennemis sur son passage.' },
-  ev: { key: 'ev', pair: ['eau', 'vent'], name: 'Éclats de glace', tag: 'Eau + Vent', icon: 'cbEv', color: 0x7fe6ff, css: '#b6f2ff', snd: 'glace', cd: 1.1, range: 22, dmg: 5.5, freeze: 0.8,
+  ev: { key: 'ev', pair: ['eau', 'vent'], name: 'Éclats de glace', tag: 'Eau + Vent', icon: 'cbEv', color: 0x7fe6ff, css: '#b6f2ff', snd: 'glace', cd: 1.1, range: 22, dmg: 7.5, freeze: 0.8,
     desc: 'Éventail de 3 éclats qui avancent et gèlent brièvement (0,8 s). Très longue portée (22 m) : dégâts faibles.' }
 };
 const ELEM_COMBO_LIST = ['ff', 'ee', 'vv', 'fe', 'fv', 'ev'];
@@ -178,25 +178,25 @@ const COMBO_BY_TRIPLE = {
 const TRIPLE_COMBO_LIST = ['fff', 'eee', 'vvv', 'ffe', 'ffv', 'eef', 'eev', 'vvf', 'vve', 'fev'];
 /* Les 10 combinaisons à 3 éléments : recharges (cd) toutes plus longues que celles des 6 combinaisons à 2 éléments (max 1,55 s). */
 const TRIPLE_COMBOS = {
-  fff: { key: 'fff', triple: ['feu', 'feu', 'feu'], name: 'Cœur de Fournaise', tag: 'Feu + Feu + Feu', icon: 'cbFf', color: 0xff4a1f, css: '#ff7a45', snd: 'fournaise', cd: 4.6, range: 18, zoneR: 4.4, dmg: 30, three: true,
+  fff: { key: 'fff', triple: ['feu', 'feu', 'feu'], name: 'Cœur de Fournaise', tag: 'Feu + Feu + Feu', icon: 'cbFf', color: 0xff4a1f, css: '#ff7a45', snd: 'fournaise', cd: 4.6, range: 18, zoneR: 4.4, dmg: 40, three: true,
     desc: 'Grosse boule de feu qui avance depuis le lanceur et explose au premier impact (4,4 m). Longue recharge.' },
-  eee: { key: 'eee', triple: ['eau', 'eau', 'eau'], name: 'Lame de Marée', tag: 'Eau + Eau + Eau', icon: 'cbEe', color: 0x2f8bff, css: '#7cc4ff', snd: 'maree', cd: 3.6, range: 17, zoneR: 4.4, dmg: 13, push: 9, slow: 0.55, slowT: 2.2, three: true,
+  eee: { key: 'eee', triple: ['eau', 'eau', 'eau'], name: 'Lame de Marée', tag: 'Eau + Eau + Eau', icon: 'cbEe', color: 0x2f8bff, css: '#7cc4ff', snd: 'maree', cd: 3.6, range: 17, zoneR: 4.4, dmg: 18, push: 9, slow: 0.55, slowT: 2.2, three: true,
     desc: 'Vague large qui part du lanceur et avance : repousse loin (9 m) et ralentit 2,2 s.' },
-  vvv: { key: 'vvv', triple: ['vent', 'vent', 'vent'], name: 'Pas de Tempête', tag: 'Vent + Vent + Vent', icon: 'cbVv', color: 0xaef7e2, css: '#d6fff0', snd: 'tempete', cd: 2.6, range: 13, dmg: 19, three: true,
+  vvv: { key: 'vvv', triple: ['vent', 'vent', 'vent'], name: 'Pas de Tempête', tag: 'Vent + Vent + Vent', icon: 'cbVv', color: 0xaef7e2, css: '#d6fff0', snd: 'tempete', cd: 2.6, range: 13, dmg: 26, three: true,
     desc: 'Dash offensif traversant qui part du lanceur : blesse sur le trajet et sert aussi à fuir.' },
-  ffe: { key: 'ffe', triple: ['feu', 'feu', 'eau'], name: 'Nuage de Braise', tag: 'Feu + Feu + Eau', icon: 'cbFe', color: 0xff8a3a, css: '#ffb27a', snd: 'braise', cd: 3.4, range: 14, zoneR: 4.2, dmg: 6.5, zoneT: 4.2, three: true,
+  ffe: { key: 'ffe', triple: ['feu', 'feu', 'eau'], name: 'Nuage de Braise', tag: 'Feu + Feu + Eau', icon: 'cbFe', color: 0xff8a3a, css: '#ffb27a', snd: 'braise', cd: 3.4, range: 14, zoneR: 4.2, dmg: 9, zoneT: 4.2, three: true,
     desc: 'Vague de vapeur brûlante (4,2 m) qui part du lanceur et avance ; elle reste un peu sur place et brûle dans le temps (non cumulable).' },
-  ffv: { key: 'ffv', triple: ['feu', 'feu', 'vent'], name: 'Serpent de Flamme', tag: 'Feu + Feu + Vent', icon: 'cbFv', color: 0xff6a1f, css: '#ffa64d', snd: 'serpent', cd: 3.8, range: 15, zoneR: 2.3, dmg: 7, zoneT: 4.2, speed: 6.0, three: true,
+  ffv: { key: 'ffv', triple: ['feu', 'feu', 'vent'], name: 'Serpent de Flamme', tag: 'Feu + Feu + Vent', icon: 'cbFv', color: 0xff6a1f, css: '#ffa64d', snd: 'serpent', cd: 3.8, range: 15, zoneR: 2.3, dmg: 9.5, zoneT: 4.2, speed: 5.2, three: true,
     desc: 'Tornade de feu qui part du lanceur, avance en serpentant et attire légèrement les ennemis.' },
-  eef: { key: 'eef', triple: ['eau', 'eau', 'feu'], name: 'Source Bouillante', tag: 'Eau + Eau + Feu', icon: 'cbEe', color: 0x54e0ff, css: '#9ceaff', snd: 'source', cd: 3.6, range: 15, zoneR: 3.6, dmg: 16, three: true,
+  eef: { key: 'eef', triple: ['eau', 'eau', 'feu'], name: 'Source Bouillante', tag: 'Eau + Eau + Feu', icon: 'cbEe', color: 0x54e0ff, css: '#9ceaff', snd: 'source', cd: 3.6, range: 15, zoneR: 3.6, dmg: 22, three: true,
     desc: 'Orbe d’eau qui avance depuis le lanceur et éclate en geyser qui projette les ennemis en l’air : parfait pour déloger le sommet.' },
-  eev: { key: 'eev', triple: ['eau', 'eau', 'vent'], name: 'Pluie de Givre', tag: 'Eau + Eau + Vent', icon: 'cbEv', color: 0x8fe9ff, css: '#c2f4ff', snd: 'givre', cd: 2.2, range: 20, dmg: 6, freeze: 0.9, three: true,
+  eev: { key: 'eev', triple: ['eau', 'eau', 'vent'], name: 'Pluie de Givre', tag: 'Eau + Eau + Vent', icon: 'cbEv', color: 0x8fe9ff, css: '#c2f4ff', snd: 'givre', cd: 2.2, range: 20, dmg: 8, freeze: 0.9, three: true,
     desc: 'Éventail de 5 éclats de glace qui avancent et gèlent brièvement (0,9 s). Longue portée (20 m).' },
-  vvf: { key: 'vvf', triple: ['vent', 'vent', 'feu'], name: 'Aile Incendiaire', tag: 'Vent + Vent + Feu', icon: 'cbFv', color: 0xffb347, css: '#ffd08a', snd: 'aile', cd: 2.8, range: 17, dmg: 6, three: true, // v223 : rafale 30 dégâts (5 × 6) toutes les 2,8 s, portée 17 m au lieu de 50 dégâts / 2,4 s / 22 m (vvf gagnait 15/20)
+  vvf: { key: 'vvf', triple: ['vent', 'vent', 'feu'], name: 'Aile Incendiaire', tag: 'Vent + Vent + Feu', icon: 'cbFv', color: 0xffb347, css: '#ffd08a', snd: 'aile', cd: 2.8, range: 17, dmg: 8, three: true, // v275 : rafale 40 dégâts (5 × 8) toutes les 2,8 s, portée 17 m
     desc: 'Rafale rapide de 5 lames de vent enflammées, précises.' },
-  vve: { key: 'vve', triple: ['vent', 'vent', 'eau'], name: 'Brume Tourbillonnante', tag: 'Vent + Vent + Eau', icon: 'cbFe', color: 0x9fd9ff, css: '#c8ecff', snd: 'brume', cd: 3.2, range: 12, zoneR: 4.0, dmg: 6, zoneT: 3.6, three: true,
+  vve: { key: 'vve', triple: ['vent', 'vent', 'eau'], name: 'Brume Tourbillonnante', tag: 'Vent + Vent + Eau', icon: 'cbFe', color: 0x9fd9ff, css: '#c8ecff', snd: 'brume', cd: 3.2, range: 12, zoneR: 4.0, dmg: 8, zoneT: 3.6, three: true,
     desc: 'Vague de brume tourbillonnante (4 m) qui part du lanceur et avance dans la direction visée : aveugle et ralentit les ennemis qu’elle touche.' },
-  fev: { key: 'fev', triple: ['feu', 'eau', 'vent'], name: 'Équilibre d’Éther', tag: 'Feu + Eau + Vent', icon: 'cbFe', color: 0xd9a8ff, css: '#e6c8ff', snd: 'ether', cd: 3.4, range: 16, zoneR: 3.8, dmg: 19, push: 6.5, three: true,
+  fev: { key: 'fev', triple: ['feu', 'eau', 'vent'], name: 'Équilibre d’Éther', tag: 'Feu + Eau + Vent', icon: 'cbFe', color: 0xd9a8ff, css: '#e6c8ff', snd: 'ether', cd: 3.4, range: 16, zoneR: 3.8, dmg: 26, push: 6.5, three: true,
     desc: 'Orbe d’éther qui avance depuis le lanceur et éclate au contact en repoussant (6,5 m) ; vous soigne si elle touche.' }
 };
 Object.assign(COMBOS, TRIPLE_COMBOS);
@@ -215,14 +215,14 @@ function dominantElemOf(e) {
 }
 /* Vague 242 : attaque de base (niveau 0) et sorts à 1 élément (niveaux 1 à 3). */
 const BASIC_SPELLS = {
-  base: { key: 'base', name: 'Éclat d’apprenti', tag: 'Attaque de base', icon: 'apprenti', color: 0xffe2b0, css: '#ffe2b0', snd: 'vent', cd: 0.55, range: 15, dmg: 9,
-    desc: 'Tir neutre court (15 m) : 9 dégâts. Faible mais utilisable pour ramasser les premiers cristaux.' },
-  feu: { key: 'feu', name: 'Jet de flamme', tag: 'Feu', icon: 'cbFf', color: 0xff8a3a, css: '#ffb066', snd: 'feu', cd: 0.5, range: 14, dmg: 11,
-    desc: 'Projectile de feu rapide (14 m) : 11 dégâts.' },
-  eau: { key: 'eau', name: 'Goutte vive', tag: 'Eau', icon: 'elEau', color: 0x6fc9ff, css: '#8fd8ff', snd: 'eau', cd: 0.55, range: 15, dmg: 10,
-    desc: 'Projectile d’eau (15 m) : 10 dégâts.' },
-  vent: { key: 'vent', name: 'Lame de vent', tag: 'Vent', icon: 'elVent', color: 0xa9f5d0, css: '#c4ffe4', snd: 'vent', cd: 0.48, range: 16, dmg: 9,
-    desc: 'Projectile de vent rapide (16 m) : 9 dégâts.' }
+  base: { key: 'base', name: 'Éclat d’apprenti', tag: 'Attaque de base', icon: 'apprenti', color: 0xffe2b0, css: '#ffe2b0', snd: 'vent', cd: 0.55, range: 15, dmg: 12,
+    desc: 'Tir neutre court (15 m) : 12 dégâts. Faible mais utilisable pour ramasser les premiers cristaux.' },
+  feu: { key: 'feu', name: 'Jet de flamme', tag: 'Feu', icon: 'cbFf', color: 0xff8a3a, css: '#ffb066', snd: 'feu', cd: 0.5, range: 14, dmg: 15,
+    desc: 'Projectile de feu rapide (14 m) : 15 dégâts.' },
+  eau: { key: 'eau', name: 'Goutte vive', tag: 'Eau', icon: 'elEau', color: 0x6fc9ff, css: '#8fd8ff', snd: 'eau', cd: 0.55, range: 15, dmg: 14,
+    desc: 'Projectile d’eau (15 m) : 14 dégâts.' },
+  vent: { key: 'vent', name: 'Lame de vent', tag: 'Vent', icon: 'elVent', color: 0xa9f5d0, css: '#c4ffe4', snd: 'vent', cd: 0.48, range: 16, dmg: 12,
+    desc: 'Projectile de vent rapide (16 m) : 12 dégâts.' }
 };
 const COMBO_ASSET_FILE = { ff: 'feu-feu', ee: 'eau-eau', vv: 'vent-vent', fe: 'feu-eau', fv: 'feu-vent', ev: 'eau-vent', fff: 'feu-feu-feu', eee: 'eau-eau-eau', vvv: 'vent-vent-vent', ffe: 'feu-feu-eau', ffv: 'feu-feu-vent', eef: 'feu-eau-eau', eev: 'eau-eau-vent', vvf: 'feu-vent-vent', vve: 'eau-vent-vent', fev: 'feu-eau-vent' };
 function comboAsset(key) {
@@ -253,7 +253,7 @@ function comboOf(e) {
 }
 /* v230 : découplage des bots Vent (Nina, Oscar, Yuna ; combo 'vv'). Leur Lame de vent garde les stats d'origine,
    indépendantes de COMBOS.vv : baisser vv ne change plus la puissance de ces bots. */
-const BOT_VV = { cd: 0.34, range: 24, dmg: 11, speed: 46, crit: 0.20 };
+const BOT_VV = { cd: 0.34, range: 24, dmg: 15, speed: 46, crit: 0.20 };
 function botComboOf(e) {
   if (!e || e.isPlayer) return comboOf(e);
   const cb = comboOf(e);
@@ -300,7 +300,7 @@ const POWER_DEFS = {
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
 /* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
-const GAME_BUILD = 'v274';
+const GAME_BUILD = 'v275';
 const OFFICIAL_VERSION = 'v256';
 
 const TIERS = {
@@ -314,13 +314,13 @@ const TIERS = {
    v250 — RÉGLAGES CENTRAUX : VITESSE, PROJECTILES, RECHARGES, DIFFICULTÉ
    ===================================================================== */
 const V250 = {
-  version: 250,
-  moveScale: 0.70,          // déplacement joueur + bots : −30 %
-  projSpeedScale: 0.60,     // vitesse des projectiles : −40 %
-  projSize: { one: 1.45, oneVent: 1.15, two: 2.05, three: 2.65 }, // multiplicateur de rayon/visuel
-  cdSingle: { base: 1.0, feu: 1.0, eau: 1.05, vent: 0.92 },
-  cdPair: { ff: 1.55, ee: 1.55, vv: 1.45, fe: 1.85, fv: 2.15, ev: 1.80 },
-  cdTripleAdd: 0.8,
+  version: 275,
+  moveScale: 0.60,          // v275 : −40 % (joueur 6,1 m/s ; bots 5,0–5,8 m/s) — le temps de viser et d'esquiver
+  projSpeedScale: 0.46,     // v275 : −54 % (15–21 m/s) : le projectile part, voyage et se voit
+  projSize: { one: 1.95, oneVent: 1.35, two: 2.55, twoFast: 2.1, three: 3.15, threeFast: 2.6 }, // v275 : plus d'éléments = plus gros ; famille rapide (Vent/glace) plus petite
+  cdSingle: { base: 1.22, feu: 1.22, eau: 1.28, vent: 1.12 },
+  cdPair: { ff: 1.9, ee: 1.9, vv: 1.75, fe: 2.25, fv: 2.6, ev: 2.2 },
+  cdTripleAdd: 1.35,
   baseProjSpeeds: { base: 34, feu: 34, eau: 32, vent: 40, vv: 46, ev: 34, eev: 38, vvf: 46 },
   projRadiusBase: 0.42
 };
@@ -330,11 +330,14 @@ for (const k of ELEM_COMBO_LIST) COMBOS[k].cd = V250.cdPair[k];
 for (const k of TRIPLE_COMBO_LIST) COMBOS[k].cd = Math.round((COMBOS[k].cd + V250.cdTripleAdd) * 10) / 10;
 BOT_VV.cd = COMBOS.vv.cd; BOT_VV.speed = V250.baseProjSpeeds.vv * V250.projSpeedScale;
 function projElemCountForCombo(combo) { if (!combo) return 1; if (Array.isArray(combo.triple)) return 3; if (Array.isArray(combo.pair)) return 2; return 1; }
+const FAST_PROJ_COMBOS = new Set(['vv', 'ev', 'eev', 'vvf']); // projectiles rapides (Vent / glace) : un peu plus petits que les autres, mais toujours croissants avec le nombre d'éléments
 function projSizeForCombo(combo) {
   if (!combo) return V250.projSize.one;
-  if (combo.key === 'vent') return V250.projSize.oneVent;
   const n = projElemCountForCombo(combo);
-  return n >= 3 ? V250.projSize.three : n === 2 ? V250.projSize.two : V250.projSize.one;
+  const fast = FAST_PROJ_COMBOS.has(combo.key);
+  if (n >= 3) return fast ? V250.projSize.threeFast : V250.projSize.three;
+  if (n === 2) return fast ? V250.projSize.twoFast : V250.projSize.two;
+  return combo.key === 'vent' ? V250.projSize.oneVent : V250.projSize.one;
 }
 function v250ProjSpeed(caster, baseSpeed) {
   const bonus = caster && caster.isPlayer ? clamp(caster.bonusProjSpeedPct || 0, 0, 1.5) : 0;
@@ -345,20 +348,32 @@ function v250ProjSpeed(caster, baseSpeed) {
    DIFFICULTÉ : UN SEUL PARAMÈTRE (difficultyLevel) POUR TOUS LES BOTS
    Le niveau 1 est le seul réglé et utilisé ici ; les paliers suivants sont des structures prêtes à être équilibrées.
    ===================================================================== */
+/* v275 : table de difficulté explicite par niveau (1 à 15), calibrée à graines fixes avec le harnais de simulation.
+   Progression : palier de bots (Novice → Adepte → Champion → Légende), rareté des skins (Commun → Légendaire),
+   pouvoirs de skin à partir du niveau 7, puis montée mesurée des multiplicateurs de vie, dégâts, cadence et portée d'aggro.
+   Colonnes : niveau, palier max, rareté min, rareté max, pouvoirs, botHpMult, botDmgMult, botCastMult, aggroMult. */
+const DIFFICULTY_TABLE = [
+  [1, 'novice', 0, 0, false, 0.95, 0.69, 1.21, 1.24],
+  [2, 'novice', 0, 0, false, 1.37, 0.99, 1.02, 1.14],
+  [3, 'novice', 0, 0, false, 1.10, 0.82, 1.10, 1.06],
+  [4, 'adepte', 0, 0, false, 1.38, 1.06, 1.08, 1.06],
+  [5, 'adepte', 0, 1, false, 1.38, 0.94, 1.04, 1.12],
+  [6, 'adepte', 0, 1, false, 1.30, 0.90, 1.08, 1.06],
+  [7, 'adepte', 0, 1, false, 1.46, 1.04, 1.00, 1.14],
+  [8, 'champion', 0, 2, true, 1.44, 1.02, 1.02, 1.10],
+  [9, 'champion', 0, 2, true, 1.08, 0.68, 1.18, 0.94],
+  [10, 'champion', 0, 2, true, 1.22, 0.72, 1.14, 1.02],
+  [11, 'champion', 1, 2, true, 1.20, 0.70, 1.10, 0.96],
+  [12, 'champion', 1, 2, true, 1.60, 1.02, 0.92, 1.18],
+  [13, 'champion', 1, 2, true, 1.64, 1.06, 0.94, 1.18],
+  [14, 'legende', 1, 3, true, 1.40, 0.60, 1.18, 1.00],
+  [15, 'legende', 2, 3, true, 2.15, 1.02, 0.92, 1.26]
+];
 const DIFFICULTY_LEVELS = {};
-/* v259 : un palier par niveau (1 à 15). Plus le niveau monte, plus les bots sont forts, agressifs et rares (skins). */
-for (let lv = 1; lv <= 15; lv++) {
-  const t = (lv - 1) / 14;
-  const tierCap = lv <= 2 ? 'novice' : lv <= 5 ? 'adepte' : lv <= 10 ? 'champion' : 'legende';
-  const skinRange = lv <= 2 ? [0, 0] : lv <= 5 ? [0, 1] : lv <= 9 ? [0, 2] : lv <= 12 ? [1, 3] : [2, 3];
+for (const [lv, tierCap, lo, hi, powers, hp, dmg, cast, aggro] of DIFFICULTY_TABLE) {
   DIFFICULTY_LEVELS[lv] = {
-    key: lv, label: `Niveau ${lv}`, tierCap, minSkinRarity: skinRange[0], maxSkinRarity: skinRange[1],
-    botCharPowers: lv >= 6,
-    botHpMult: +(0.66 + t * 1.18).toFixed(3),
-    botDmgMult: +(0.42 + t * 0.98).toFixed(3),
-    botCastMult: +(1.34 - t * 0.46).toFixed(3),
-    aggroMult: +(0.80 + t * 0.55).toFixed(3),
-    botXpMult: 1
+    key: lv, label: `Niveau ${lv}`, tierCap, minSkinRarity: lo, maxSkinRarity: hi, botCharPowers: powers,
+    botHpMult: hp, botDmgMult: dmg, botCastMult: cast, aggroMult: aggro, botXpMult: 1
   };
 }
 let difficultyLevel = 1;
@@ -934,12 +949,12 @@ const dom = {
   spellGrid: $('spell-grid'), btnCombat: $('btn-combat'), btnResume: $('btn-resume'), btnQuit: $('btn-quit'), btnPauseSettings: $('btn-pause-settings'),
   btnReplay: $('btn-replay'), btnMenu: $('btn-menu'), btnPause: $('btn-pause'),
   hudLevel: $('hud-level'), hudHpText: $('hud-hp-text'), hudHpFill: $('hud-hp-fill'), hudShieldFill: $('hud-shield-fill'), hpBar: document.querySelector('.hp-bar'),
-  hudXpText: $('hud-xp-text'), hudXpFill: $('hud-xp-fill'), hudZone: $('hud-zone'), hudAltTag: $('hud-alt-tag'),
+  hudXpText: $('hud-xp-text'), hudXpFill: $('hud-xp-fill'), hudXpLevel: $('hud-xp-level'), hudZone: $('hud-zone'), hudAltTag: $('hud-alt-tag'),
   hudTime: $('hud-time'), hudAlive: $('hud-alive'), hudKills: $('hud-kills'), hudMist: $('hud-mist'), hudMistRadius: $('hud-mist-radius'),
   hudSpellMini: $('hud-spell-mini'), mistLine: document.querySelector('.mist-line'), minimap: $('minimap'), altChips: [...document.querySelectorAll('.alt-chip')],
   dashIndicator: $('dash-indicator'), dashRingFill: $('dash-ring-fill'), dashText: $('dash-text'),
   joystick: $('joystick'), joystickKnob: $('joystick-knob'), btnFire: $('btn-fire'), fireIco: $('fire-ico'), fireLabel: $('fire-label'), btnDash: $('btn-dash'), touchDashCd: $('touch-dash-cd'),
-  edgeChest: $('edge-chest'), edgeSafe: $('edge-safe'), edgeChestArrow: $('edge-chest-arrow'), edgeSafeArrow: $('edge-safe-arrow'), edgeChestDist: $('edge-chest-dist'),
+  edgeSafe: $('edge-safe'), edgeSafeArrow: $('edge-safe-arrow'),
   reticle: $('reticle'), nameplates: $('nameplates'), toasts: $('toasts'), vignette: $('vignette'), mistEdge: $('mist-edge'), pulseAlert: $('pulse-alert'),
   talentLevel: $('talent-level'), talentCards: $('talent-cards'), talentQueue: $('talent-queue'), levelCards: $('level-cards'),
   elemGlyph1: $('elem-glyph-1'), elemGlyph2: $('elem-glyph-2'), elemGlyph3: $('elem-glyph-3'), elemName1: $('elem-name-1'), elemName2: $('elem-name-2'), elemName3: $('elem-name-3'), slotElem1: $('slot-elem-1'), slotElem2: $('slot-elem-2'), slotElem3: $('slot-elem-3'),
@@ -4536,7 +4551,7 @@ function startGame(spellKey) {
     kicker: info.willTut ? 'Didacticiel' : `Niveau ${info.lv} / ${LEVEL_COUNT}`,
     title: info.def.name,
     step: 'Textures des personnages…',
-    minMs: 420
+    minMs: 1000
   });
   const startedAt = performance.now();
   runPreloadTasks(matchPreloadTasks(info)).then(async () => {
@@ -6115,7 +6130,8 @@ function updateHud(force = false) {
   hudClass('hpLow', dom.hpBar, 'low', hpPct < 30, force);
   const xpNeedNow = xpNeedFor(p, p.level);
   hudWidth('xpW', dom.hudXpFill, (p.level >= MAX_LEVEL ? 100 : clamp(p.xp / xpNeedNow, 0, 1) * 100).toFixed(1) + '%', force);
-  hudText('xpT', dom.hudXpText, p.level >= MAX_LEVEL ? 'Niveau max' : `${Math.floor(p.xp)} / ${xpNeedNow}`, force);
+  hudText('xpT', dom.hudXpText, p.level >= MAX_LEVEL ? 'Niveau max' : `${Math.floor(p.xp)} / ${xpNeedNow} XP`, force);
+  hudText('xpLvl', dom.hudXpLevel, `Niv. ${p.level}`, force);
   // --- Vivants, temps, altitude ---
   hudText('alive', dom.hudAlive, String(aliveCount), force);
   hudText('time', dom.hudTime, fmtTime(gameTime), force);
@@ -6258,14 +6274,14 @@ function angleToward(dx, dz) {
 }
 function updateHudMarkers() {
   const active = state === 'playing' && !!player && player.alive && !tut.active && !rotatingNow();
-  if (!dom.edgeChest && !dom.edgeSafe) return;
+  if (!dom.edgeSafe) return;
   let danger = false;
   if (active) {
     const _f = mapActive ? mapActive.fog : { x: 0, z: 0 };
     danger = Math.hypot(player.x - _f.x, player.z - _f.z) > mist.current;
   }
-  // --- Indicateurs en bord d'écran : coffre du sommet (toujours visible tant qu'il est fermé) et direction sûre (brume) ---
-  if (dom.edgeChest || dom.edgeSafe) {
+  // --- v275 : seul l'indicateur de direction sûre (brume) reste en bord d'écran ; plus aucun guide vers le coffre ---
+  if (dom.edgeSafe) {
     // v269 : l'indicateur de coffre reste dans une zone dégagée, toujours au-dessus des commandes tactiles
     // (DASH, ATTAQUE, pouvoirs, Surcharge, joystick), sous le HUD et dans l'écran.
     let touchBand = null;
@@ -6277,7 +6293,7 @@ function updateHudMarkers() {
         const r = c.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) controlsTop = Math.min(controlsTop, r.top);
       }
-      for (const sel of ['#hud-topleft', '.hud-player', '#hud-minimap']) {
+      for (const sel of ['#hud-topleft', '#hud-xp', '.hud-player', '#hud-minimap']) {
         const c = document.querySelector(sel); if (!c) continue;
         const r = c.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) topBottom = Math.max(topBottom, r.bottom);
@@ -6312,7 +6328,6 @@ function updateHudMarkers() {
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
       if (arrowEl) arrowEl.style.transform = `rotate(${deg.toFixed(0)}deg)`;
     };
-    let showChestEdge = false, chestAng = 0, chestTxt = '';
     let showSafeEdge = false, safeAng = 0;
     if (active) {
       const _fs = mapActive ? mapActive.fog : { x: 0, z: 0 };
@@ -6323,24 +6338,7 @@ function updateHudMarkers() {
       const outside = r > mist.current;
       const preWarn = mist.phase === 0 && left <= 10 && r > nextR - 1.5;
       if (outside || preWarn || (left <= 12 && r > mist.current - 6)) { showSafeEdge = true; safeAng = angleToward(_fs.x - player.x, _fs.z - player.z); }
-      if (!CHEST.opened) {
-        const dC = Math.round(dist2d(player.x, player.z, CHEST.x, CHEST.z));
-        const nearTop = player.alt === 2 && dC < 8;
-        if (!nearTop) {
-          showChestEdge = true;
-          if (player.alt === 2) chestAng = angleToward(CHEST.x - player.x, CHEST.z - player.z);
-          else {
-            let gx = CHEST.x, gz = CHEST.z, bd = Infinity;
-            for (const rp of RAMPS) { if (rp.from === player.alt) { const dd = dist2d(player.x, player.z, rp.bx, rp.bz); if (dd < bd) { bd = dd; gx = rp.bx; gz = rp.bz; } } }
-            for (const pt of PORTALS) { if (pt.alt === player.alt && pt.toAlt === player.alt + 1) { const dd = dist2d(player.x, player.z, pt.x, pt.z); if (dd < bd) { bd = dd; gx = pt.x; gz = pt.z; } } }
-            chestAng = angleToward(gx - player.x, gz - player.z);
-          }
-          chestTxt = `Coffre ${dC} m`;
-        }
-      }
     }
-    place(dom.edgeChest, dom.edgeChestArrow, chestAng, showChestEdge);
-    if (showChestEdge && dom.edgeChestDist && dom.edgeChestDist.textContent !== chestTxt) dom.edgeChestDist.textContent = chestTxt;
     place(dom.edgeSafe, dom.edgeSafeArrow, safeAng, showSafeEdge);
     if (dom.edgeSafe) dom.edgeSafe.classList.toggle('danger', showSafeEdge && danger);
   }
@@ -7106,14 +7104,15 @@ function spellDir(ux, uz, off = 0) { if (!off) return { ux, uz }; const a = Math
 function spawnHeavyShot(caster, ux, uz, alt, o = {}) {
   if (!caster || !caster.alive) return null;
   const isP = caster.isPlayer, col = o.color, sz = o.size || 1, range = o.range || 15;
-  const speed = o.speed || 26;
+  const speed = o.speed || 16; // v275 : projectiles lourds ralentis (16 m/s) pour voir la trajectoire
   const x = caster.x + ux * 0.8, z = caster.z + uz * 0.8;
   const y = isP ? (caster.y + (caster.airY || 0) + EYE_H - 0.14) : (caster.y + 1.25);
   const g = new THREE.Group();
   const core = new THREE.Mesh(FX_BALL_GEO, mat(o.core != null ? o.core : 0xffb066, { emissive: o.emissive != null ? o.emissive : col, emissiveIntensity: 1.15 })); core.scale.setScalar(1.3 * sz); core.castShadow = false; g.add(core);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.88, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.set(3.4 * sz, 3.4 * sz, 1); g.add(sp);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.set(3.9 * sz, 3.9 * sz, 1); g.add(sp);
+  const hitR = Math.min(1.05, 0.62 + 0.16 * (sz - 1)); // v275 : la zone de contact suit la taille du projectile
   g.position.set(x, y, z); projectilesGroup.add(g);
-  projectiles.push({ kind: 'heavyshot', owner: caster, alt, x, z, y, vx: ux * speed, vz: uz * speed, speed, life: range / speed, radius: 0.58, color: col, sz, comboKey: o.comboKey || 'ff', dmg: o.dmg || 0, power: !!o.power, echo: !!o.echo, blastR: o.blastR || 3, onBurst: o.onBurst || null, mesh: g, t: 0, trailT: 0, hitSet: new Set() });
+  projectiles.push({ kind: 'heavyshot', owner: caster, alt, x, z, y, vx: ux * speed, vz: uz * speed, speed, life: range / speed, radius: hitR, color: col, sz, comboKey: o.comboKey || 'ff', dmg: o.dmg || 0, power: !!o.power, echo: !!o.echo, blastR: o.blastR || 3, onBurst: o.onBurst || null, mesh: g, t: 0, trailT: 0, hitSet: new Set() });
   if (isP) {
     spawnSpellLane(caster, caster.x + ux * range, caster.z + uz * range, alt, col, { mode: 'line', len: range, dur: 0.45 });
     spawnRing(caster.x, surfaceY(alt, caster.x, caster.z, caster.y) + 0.14, caster.z, col, 0.5, 1.6 + sz * 0.3, 0.34, { opacity: 0.9, additive: true });
@@ -7174,7 +7173,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       const radius = combo.zoneR * (power ? 1.3 : 1) * (echo ? 0.85 : 1);
       const dmg = combo.dmg * scale * (power ? 1.7 : 1) * (echo ? 0.8 : 1);
       const pow = power, d = spellDir(info.ux, info.uz, echo ? 0.10 : 0);
-      spawnHeavyShot(caster, d.ux, d.uz, alt, { comboKey: 'ff', color: combo.color, core: 0xffb066, emissive: 0xff6a1e, range: combo.range, speed: 26, size: projSizeForCombo(combo), dmg, blastR: radius, power: pow, echo, onBurst: (ow, bx, bz, ba) => bombExplode(ow, bx, bz, ba, radius, dmg, pow, 'ff') });
+      spawnHeavyShot(caster, d.ux, d.uz, alt, { comboKey: 'ff', color: combo.color, core: 0xffb066, emissive: 0xff6a1e, range: combo.range, speed: 16, size: projSizeForCombo(combo), dmg, blastR: radius, power: pow, echo, onBurst: (ow, bx, bz, ba) => bombExplode(ow, bx, bz, ba, radius, dmg, pow, 'ff') });
       break;
     }
     case 'ee': {
@@ -7229,7 +7228,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       spawnAdvCloud(caster, d.ux, d.uz, alt, {
         sub: 'fe', color: 0xdfeaf0, color2: 0xffffff, range: combo.range, radius,
         dmg: combo.dmg * scale * (power ? 1.4 : 1) * (echo ? 0.85 : 1), tickEvery: 0.5,
-        speed: 11, linger: 1.1 + (brouillard ? 0.6 : 0) + (power ? 0.4 : 0),
+        speed: 9, linger: 1.1 + (brouillard ? 0.6 : 0) + (power ? 0.4 : 0),
         blindT: combo.blind + (brouillard ? 0.6 : 0) + (power ? 0.3 : 0), slowMul: brouillard ? 0.75 : 0, slowT: 0.6, spin: 0.6
       });
       break;
@@ -7269,7 +7268,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       const radius = combo.zoneR * (power ? 1.25 : 1) * (echo ? 0.85 : 1);
       const dmg = combo.dmg * scale * (power ? 1.6 : 1) * (echo ? 0.8 : 1);
       const pow = power, d = spellDir(info.ux, info.uz, echo ? 0.10 : 0);
-      spawnHeavyShot(caster, d.ux, d.uz, alt, { comboKey: 'fff', color: combo.color, core: 0xffd0a0, emissive: 0xff3a10, range: combo.range, speed: 24, size: projSizeForCombo(combo) * 1.35, dmg, blastR: radius, power: pow, echo, onBurst: (ow, bx, bz, ba) => bombExplode(ow, bx, bz, ba, radius, dmg, pow, 'fff') });
+      spawnHeavyShot(caster, d.ux, d.uz, alt, { comboKey: 'fff', color: combo.color, core: 0xffd0a0, emissive: 0xff3a10, range: combo.range, speed: 15, size: projSizeForCombo(combo) * 1.35, dmg, blastR: radius, power: pow, echo, onBurst: (ow, bx, bz, ba) => bombExplode(ow, bx, bz, ba, radius, dmg, pow, 'fff') });
       break;
     }
     case 'eee': {
@@ -7303,7 +7302,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       spawnAdvCloud(caster, d.ux, d.uz, alt, {
         sub: 'ffe', color: 0xffa050, color2: 0xffb066, range: combo.range, radius,
         dmg: combo.dmg * scale * (power ? 1.45 : 1) * (echo ? 0.85 : 1), tickEvery: 0.5,
-        speed: 10.5, linger: Math.min(2.4, combo.zoneT * 0.55 + (power ? 0.4 : 0)), ignite: true, igniteDps: COMBOS.ffe.dmg * 0.5, spin: 1.2
+        speed: 8.5, linger: Math.min(2.4, combo.zoneT * 0.55 + (power ? 0.4 : 0)), ignite: true, igniteDps: COMBOS.ffe.dmg * 0.5, spin: 1.2
       });
       break;
     }
@@ -7324,7 +7323,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       const radius = combo.zoneR * (power ? 1.15 : 1) * (echo ? 0.85 : 1);
       const dmg = combo.dmg * scale * (power ? 1.45 : 1) * (echo ? 0.85 : 1);
       const pow = power, ech = echo, d = spellDir(info.ux, info.uz, echo ? 0.10 : 0);
-      spawnHeavyShot(caster, d.ux, d.uz, alt, { comboKey: 'eef', color: combo.color, core: 0x9fe8ff, emissive: 0x2f8bff, range: combo.range, speed: 25, size: projSizeForCombo(combo), dmg, blastR: radius, power: pow, echo: ech, onBurst: (ow, bx, bz, ba) => geyserErupt(ow, bx, bz, ba, radius, dmg, pow, ech) });
+      spawnHeavyShot(caster, d.ux, d.uz, alt, { comboKey: 'eef', color: combo.color, core: 0x9fe8ff, emissive: 0x2f8bff, range: combo.range, speed: 15.5, size: projSizeForCombo(combo), dmg, blastR: radius, power: pow, echo: ech, onBurst: (ow, bx, bz, ba) => geyserErupt(ow, bx, bz, ba, radius, dmg, pow, ech) });
       break;
     }
     case 'eev': {
@@ -7361,7 +7360,7 @@ function castComboEffect(caster, combo, info, opts = {}) {
       spawnAdvCloud(caster, d.ux, d.uz, alt, {
         sub: 'vve', color: 0x9fd9ff, color2: 0xffffff, range: combo.range, radius,
         dmg: combo.dmg * scale * (power ? 1.4 : 1) * (echo ? 0.85 : 1), tickEvery: 0.5,
-        speed: 9.5, linger: 1.3 + (power ? 0.4 : 0), blindT: 0.95, slowMul: 0.72, slowT: 0.75, spin: 3.2
+        speed: 8, linger: 1.3 + (power ? 0.4 : 0), blindT: 0.95, slowMul: 0.72, slowT: 0.75, spin: 3.2
       });
       break;
     }
@@ -7850,29 +7849,43 @@ function spawnJetFx(caster, info, range, color, mul = 1) {
 function spawnWindBlade(caster, dx, dz, alt, dmg, power, opts = {}) {
   const isP = caster.isPlayer, col = opts.color || COMBOS.vv.color, size = opts.size || 1;
   const g = new THREE.Group();
-  const body = new THREE.Mesh(FX_SHARD_GEO, basic(col, { transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending }));
-  body.scale.set(2.5 * size, 0.36 * size, 1.05 * size); g.add(body);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
-  sp.scale.set(2.1 * size, 1.2 * size, 1); g.add(sp);
+  // v275 : lame plus grande, cœur blanc et halo renforcé : on voit clairement l'attaque partir et voyager.
+  const body = new THREE.Mesh(FX_SHARD_GEO, basic(col, { transparent: true, opacity: 0.96, depthWrite: false, blending: THREE.AdditiveBlending }));
+  body.scale.set(2.95 * size, 0.42 * size, 1.18 * size); g.add(body);
+  const core = new THREE.Mesh(FX_SHARD_GEO, basic(0xffffff, { transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending }));
+  core.scale.set(1.5 * size, 0.2 * size, 0.52 * size); g.add(core);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sp.scale.set(3.0 * size, 1.6 * size, 1); g.add(sp);
   const y = isP ? (caster.y + (caster.airY || 0) + EYE_H - 0.12) : (caster.y + 1.25);
   const x = caster.x + dx * 0.7, z = caster.z + dz * 0.7;
-  g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(dx, dz); projectilesGroup.add(g);
+  g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(dx, dz); g.scale.setScalar(isP ? 1.08 : 1); projectilesGroup.add(g);
   const speed = opts.speed || (46 * V250.projSpeedScale);
   // v230 : portée et bonus de critique portés par l'appelant (stats du joueur ou BOT_VV pour les bots) ; single = lame sans perforation (Aile Incendiaire).
-  projectiles.push({ kind: 'windblade', owner: caster, alt, x, z, y, vy: opts.vy || 0, vx: dx * speed, vz: dz * speed, speed, life: (opts.range || COMBOS.vv.range) / speed, damage: dmg, pierce: opts.single ? 0 : (1 + ((caster.pw && caster.pw.rafale) ? 2 : 0) + (power ? 1 : 0)), radius: 0.42 * size, color: col, hitSet: new Set(), mesh: g, isPlayer: isP, ignite: !!opts.ignite, burnT: opts.ignite ? 1.6 : 0, critBonus: opts.critBonus != null ? opts.critBonus : (opts.ignite ? 0.05 : 0.20) });
+  projectiles.push({ kind: 'windblade', owner: caster, alt, x, z, y, vy: opts.vy || 0, vx: dx * speed, vz: dz * speed, speed, life: (opts.range || COMBOS.vv.range) / speed, damage: dmg, pierce: opts.single ? 0 : (1 + ((caster.pw && caster.pw.rafale) ? 2 : 0) + (power ? 1 : 0)), radius: 0.46 * size, size, color: col, hitSet: new Set(), mesh: g, isPlayer: isP, trailT: 0, ignite: !!opts.ignite, burnT: opts.ignite ? 1.6 : 0, critBonus: opts.critBonus != null ? opts.critBonus : (opts.ignite ? 0.05 : 0.20) });
 }
 function spawnIceShard(caster, a, alt, dmg, freeze, power, opts = {}) {
   const isP = caster.isPlayer, col = opts.color || COMBOS.ev.color, size = opts.size || 1;
   const dx = Math.sin(a), dz = Math.cos(a);
   const g = new THREE.Group();
-  const body = new THREE.Mesh(FX_SHARD_GEO, mat(0x2b5f86, { emissive: col, emissiveIntensity: 0.95 })); body.scale.set(0.62 * size, 0.95 * size, 2.5 * size); g.add(body);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.65, depthWrite: false, blending: THREE.AdditiveBlending }));
-  sp.scale.set(1.45 * size, 1.45 * size, 1); g.add(sp);
+  // v275 : éclat plus grand, cœur clair et halo renforcé.
+  const body = new THREE.Mesh(FX_SHARD_GEO, mat(0x2b5f86, { emissive: col, emissiveIntensity: 1.25 })); body.scale.set(0.8 * size, 1.2 * size, 3.0 * size); g.add(body);
+  const core = new THREE.Mesh(FX_SHARD_GEO, basic(0xdff8ff, { transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); core.scale.set(0.34 * size, 0.5 * size, 1.5 * size); g.add(core);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sp.scale.set(2.1 * size, 2.1 * size, 1); g.add(sp);
   const y = isP ? (caster.y + (caster.airY || 0) + EYE_H - 0.14) : (caster.y + 1.25);
   const x = caster.x + dx * 0.7, z = caster.z + dz * 0.7;
   g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(dx, dz); projectilesGroup.add(g);
   const speed = opts.speed || (34 * V250.projSpeedScale);
-  projectiles.push({ kind: 'iceshard', owner: caster, alt, x, z, y, vy: opts.vy || 0, vx: dx * speed, vz: dz * speed, speed, life: (opts.range || COMBOS.ev.range) / speed, damage: dmg, freeze, radius: V250.projRadiusBase * size, size, color: col, hitSet: new Set(), mesh: g, isPlayer: isP });
+  projectiles.push({ kind: 'iceshard', owner: caster, alt, x, z, y, vy: opts.vy || 0, vx: dx * speed, vz: dz * speed, speed, life: (opts.range || COMBOS.ev.range) / speed, damage: dmg, freeze, radius: V250.projRadiusBase * size, size, color: col, hitSet: new Set(), mesh: g, isPlayer: isP, trailT: 0 });
+}
+
+/* v275 : petite gerbe de fin de course quand un projectile arrive au bout de sa portée ou touche un obstacle. */
+function projExpireFx(pr) {
+  if (!pr || (pr.kind !== 'windblade' && pr.kind !== 'iceshard')) return;
+  const sz = pr.size || 1;
+  const gy = surfaceY(pr.alt, pr.x, pr.z, pr.y);
+  spawnRing(pr.x, Math.max(gy + 0.15, pr.y - 0.25), pr.z, pr.color, 0.22, 0.85 + 0.45 * sz, 0.3, { opacity: 0.8, additive: true });
+  addBurst(pr.x, pr.y, pr.z, pr.color, 0.4 * sz, 1.2 * sz, 0.26, 0.65);
 }
 
 function removeProjectileAt(i) {
@@ -7884,6 +7897,9 @@ function removeProjectileAt(i) {
 const OB_H_DEFAULT = { tree: 5.2, column: 4.8, obelisk: 4.8, statue: 4.6, pillar: 5.4, chest: 1.7, rock: 2.1, ruin: 4.8, support: 6.9, tall: 14.7 };
 function obstacleHeight(o) { return o.h || OB_H_DEFAULT[o.type] || 4.5; }
 function projOutOfBounds(alt, x, z) {
+  // v275 : sur les maps, les limites radiales de l'arène (42 m / 25 m) ne s'appliquent pas :
+  // les projectiles et les zones vivaient moins d'une seconde aux étages 1 et 2 (et disparaissaient au bord).
+  if (mapActive) return Math.abs(x) > 80 || Math.abs(z) > 80;
   const rr = Math.hypot(x, z);
   if (alt === 0) return rr > LEVEL_R[0] + 1.5 || rr < LEVEL_INNER[0] - 0.4;
   if (alt === 1) return rr > LEVEL_R[1] + 1.5 || rr < LEVEL_INNER[1] - 0.6;
@@ -7920,13 +7936,13 @@ function updateProjectiles(dt) {
       const px0 = pr.x, pz0 = pr.z;
       pr.x += pr.vx * dt; pr.z += pr.vz * dt;
       pr.mesh.position.set(pr.x, pr.y, pr.z);
-      if (pr.trailT <= 0) { pr.trailT = 0.045; addBurst(pr.x, pr.y, pr.z, pr.color, 0.5 * pr.sz, 1.3 * pr.sz, 0.24, 0.5); }
+      if (pr.trailT <= 0) { pr.trailT = 0.045; addBurst(pr.x, pr.y, pr.z, pr.color, 0.65 * pr.sz, 1.6 * pr.sz, 0.26, 0.6); }
       let boom = pr.life <= 0 || projOutOfBounds(pr.alt, pr.x, pr.z);
       if (!boom) for (const o of OBSTACLES[pr.alt]) { const h = closestOnSegment2d(px0, pz0, pr.x, pr.z, o.x, o.z); if (h.d < o.r + 0.35) { const oy = surfaceY(pr.alt, o.x, o.z); if (pr.y <= oy + obstacleHeight(o) && pr.y >= oy - 0.4) { boom = true; break; } } }
       if (!boom) for (const t of combatants) {
         if (!t.alive || t === pr.owner || t.alt !== pr.alt || pr.hitSet.has(t.id)) continue;
         const h = closestOnSegment2d(px0, pz0, pr.x, pr.z, t.x, t.z);
-        if (h.d > 0.58 + t.radius) continue;
+        if (h.d > pr.radius + t.radius) continue;
         const ty = (t.y || 0) + (t.airY || 0);
         if (pr.y < ty - 0.4 || pr.y > ty + 3.2) continue;
         pr.hitSet.add(t.id); boom = true; break;
@@ -7967,7 +7983,13 @@ function updateProjectiles(dt) {
     const px0 = pr.x, pz0 = pr.z;
     pr.x += pr.vx * dt; pr.z += pr.vz * dt;
     if (pr.vy) pr.y += pr.vy * dt; // v240 : les projectiles directs suivent le tangage (tir en tête possible)
-    if (pr.life <= 0 || projOutOfBounds(pr.alt, pr.x, pr.z) || pr.y > LEVEL_Y[pr.alt] + 18 || pr.y < LEVEL_Y[pr.alt] - 1.5) { removeProjectileAt(i); continue; }
+    // v275 : traînée de points lumineux : la trajectoire du projectile reste lisible de bout en bout.
+    pr.trailT = (pr.trailT || 0) - dt;
+    if (pr.trailT <= 0) { pr.trailT = 0.045; addBurst(pr.x, pr.y, pr.z, pr.color, (isIce ? 0.34 : 0.46) * (pr.size || 1), (isIce ? 1.0 : 1.35) * (pr.size || 1), 0.22, 0.6); }
+    if (pr.life <= 0 || projOutOfBounds(pr.alt, pr.x, pr.z) || pr.y > LEVEL_Y[pr.alt] + 18 || pr.y < LEVEL_Y[pr.alt] - 1.5) {
+      if (pr.life <= 0 && !projOutOfBounds(pr.alt, pr.x, pr.z)) projExpireFx(pr);
+      removeProjectileAt(i); continue;
+    }
     let dead = false;
     for (const o of OBSTACLES[pr.alt]) {
       const hitO = closestOnSegment2d(px0, pz0, pr.x, pr.z, o.x, o.z);
@@ -8006,17 +8028,18 @@ function updateProjectiles(dt) {
         pr.hitSet.add(target.id);
         const dealt = hitWithEffects(pr.owner, target, pr.damage, { kind: isIce ? 'glace' : 'vent', canCrit: true, precision, precisionD: latD, critBonus: isIce ? 0 : pr.critBonus, freeze: isIce ? pr.freeze : null });
         if (dealt > 0 && pr.ignite && target.alive) applyIgnite(target, pr.owner, 3.2 * powerScale(pr.owner) * (pr.owner.isPlayer ? 1 : 0.6), 1.6);
-        if (dealt > 0) spawnRing(target.x, Math.min(pr.y, ty + 1.6), target.z, pr.color, 0.25, 1.25, 0.24, { opacity: 0.85, additive: true });
+        if (dealt > 0) spawnRing(target.x, Math.min(pr.y, ty + 1.6), target.z, pr.color, 0.3, 1.35 + 0.35 * (pr.size || 1), 0.26, { opacity: 0.9, additive: true });
         // Vague 243 : marques d'impact lisibles (croûte de glace pour les éclats, entailles pour les lames de vent).
         if (dealt > 0 && isIce) spawnIceCrash(target.x, pr.alt, target.z, pr.color, !!(pr.owner && pr.owner.isPlayer));
         if (dealt > 0 && !isIce) spawnWindHit(target.x, ty + 1.35, target.z, pr.color);
         if (state !== 'playing') break;
+        pr._hitFx = true;
         if (isIce) { dead = true; break; }
         if (pr.pierce > 0) { pr.pierce--; continue; }
         dead = true; break;
       }
     }
-    if (dead) { removeProjectileAt(i); continue; }
+    if (dead) { if (!pr._hitFx) projExpireFx(pr); removeProjectileAt(i); continue; }
     pr.mesh.position.set(pr.x, pr.y, pr.z);
     pr.mesh.rotation.order = 'YXZ';
     pr.mesh.rotation.y = Math.atan2(pr.vx, pr.vz);
@@ -11419,7 +11442,7 @@ const UI_PRELOAD_FILES = [
 const loadingReport = {
   build: GAME_BUILD, versionOfficielle: OFFICIAL_VERSION,
   boot: { done: false, missing: [], startedAt: 0, durationMs: 0 },
-  match: { active: false, done: false, missing: [], kicker: '', title: '', progress: 0, startedAt: 0, durationMs: 0, error: '' },
+  match: { active: false, done: false, missing: [], kicker: '', title: '', progress: 0, startedAt: 0, durationMs: 0, error: '', tasks: 0, loaded: 0 },
   missingEver: [], nexus: { used: [], missing: [] }
 };
 window.__loadAudit = loadingReport;
@@ -11440,7 +11463,7 @@ const Loading = (() => {
     const now = performance.now();
     const minMs = opts.minMs != null ? opts.minMs : 380; minUntil = now + minMs;
     const kind = opts.kind || 'match';
-    if (kind === 'match') { const m = loadingReport.match; m.active = true; m.done = false; m.missing = []; m.error = ''; m.title = opts.title || ''; m.kicker = opts.kicker || ''; m.progress = 0; m.startedAt = now; m.durationMs = 0; }
+    if (kind === 'match') { const m = loadingReport.match; m.active = true; m.done = false; m.missing = []; m.error = ''; m.title = opts.title || ''; m.kicker = opts.kicker || ''; m.progress = 0; m.startedAt = now; m.durationMs = 0; m.tasks = 0; m.loaded = 0; }
     const root = $l('loading-screen');
     if (root) { root.classList.remove('is-hidden', 'is-error'); root.setAttribute('aria-hidden', 'false'); }
     const k = $l('loading-kicker'); if (k) k.textContent = opts.kicker || 'Chargement';
@@ -11530,13 +11553,14 @@ async function runPreloadTasks(tasks) {
         else await loadImg(t.url);
       } catch (e) { missing.push((e && e.url) || t.url || String((e && e.message) || e)); }
       done++;
-      Loading.progress(Math.min(0.96, done / total), t.label || 'Chargement…');
+      Loading.progress(Math.min(0.96, done / total), `${t.label || 'Chargement…'} (${done}/${tasks.length})`);
       await nextFrame();
     }
   };
   const n = Math.min(4, Math.max(1, tasks.length));
   await Promise.all(Array.from({ length: n }, worker));
   if (missing.length) { const err = new Error('Fichier manquant : ' + missing.join(', ')); err.missing = missing; throw err; }
+  if (loadingReport.match.active) { loadingReport.match.tasks = tasks.length; loadingReport.match.loaded = tasks.length - missing.length; }
   return total;
 }
 let bootDone = false;

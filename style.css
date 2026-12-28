@@ -4098,3 +4098,92 @@ body.touch-ui #hud .hud-minimap #minimap { width: 96px; height: 96px; border-rad
   #levels .level-preview { width: 100%; }
   #lp-canvas { width: clamp(96px, 28vh, 160px); }
 }
+
+/* ===== style-v275.css ===== */
+/* =====================================================================
+   RUNEFALL ARENA 3D — v275
+   1. HUD : barre HP agrandie dans son propre panneau détaché ; barre XP
+      bleue agrandie, centrée en haut, séparée des vivants / du temps /
+      de la mini-carte ; messages en petit sous la vie ; centre libre.
+   2. Écran de chargement : étiquette « Textures · décors · sons ».
+   Aucune valeur de jeu ici (les réglages sont dans V250 et DIFFICULTY_LEVELS).
+   ===================================================================== */
+.loading-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.loading-tag {
+  flex: none; padding: 2px 7px; border-radius: 999px;
+  background: rgba(108, 230, 238, 0.12); border: 1px solid rgba(108, 230, 238, 0.3);
+  font-size: 8px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: #b9e8ee; white-space: nowrap;
+}
+
+/* 1. Barre XP bleue, centrée en haut, dans son propre panneau */
+#hud #hud-xp {
+  position: absolute; top: calc(7px + var(--safe-top)); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px;
+  width: clamp(200px, 30vw, 290px); padding: 5px 12px 6px; border-radius: 999px;
+  background: rgba(4, 16, 26, 0.6); border: 1px solid rgba(110, 185, 255, 0.42);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28), 0 0 12px rgba(60, 140, 255, 0.16);
+  pointer-events: none; z-index: 8;
+}
+#hud #hud-xp .hud-xp-level {
+  flex: 0 0 auto; font-size: clamp(8px, 2.2vh, 10px); font-weight: 900; letter-spacing: 0.05em;
+  text-transform: uppercase; color: #c4e4ff; white-space: nowrap;
+}
+#hud #hud-xp .xp-bar {
+  flex: 1 1 auto; height: clamp(9px, 2.7vh, 12px); border-radius: 999px;
+  background: rgba(3, 12, 24, 0.78); border: 1px solid rgba(120, 190, 255, 0.38);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55); overflow: hidden;
+}
+#hud #hud-xp .xp-bar i {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2b7fff, #49b6ff 55%, #9be8ff);
+  box-shadow: 0 0 10px rgba(70, 170, 255, 0.65);
+}
+#hud #hud-xp #hud-xp-text {
+  flex: 0 0 auto; font-size: clamp(8px, 2.2vh, 10px); font-weight: 800; color: #e6f4ff;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+
+/* 2. Barre HP agrandie, panneau détaché sous le HUD du haut */
+#hud .hud-player.hud-vitals-mini,
+body.touch-ui #hud .hud-player.hud-vitals-mini {
+  position: absolute !important; top: calc(49px + var(--safe-top)) !important; left: calc(8px + var(--safe-left)) !important;
+  right: auto !important; bottom: auto !important;
+  width: clamp(232px, 34vw, 320px); padding: 7px 11px 8px; border-radius: 14px;
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(4, 16, 26, 0.66); border: 1.5px solid rgba(130, 235, 170, 0.5);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), 0 0 14px rgba(90, 220, 140, 0.18);
+  backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+}
+#hud .hud-vitals-mini .vitals-tag {
+  flex: 0 0 auto; font-size: clamp(8px, 2.2vh, 10px); font-weight: 900; letter-spacing: 0.08em; color: #bff5d2;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+#hud .hud-vitals-mini .hp-bar {
+  flex: 1 1 auto; height: clamp(12px, 3.5vh, 16px); border-radius: 999px;
+  background: rgba(2, 12, 18, 0.8); border: 1px solid rgba(160, 240, 190, 0.38);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.55); overflow: hidden;
+}
+#hud .hud-vitals-mini .hp-bar i {
+  border-radius: 999px; background: linear-gradient(90deg, #27b866, #52e28d 55%, #b9ffcf);
+  box-shadow: 0 0 10px rgba(90, 235, 150, 0.55);
+}
+#hud .hud-vitals-mini .hp-bar.low i { background: linear-gradient(90deg, #d63a55, #ff7a8d); box-shadow: 0 0 10px rgba(255, 90, 110, 0.55); }
+#hud .hud-vitals-mini #hud-hp-text {
+  flex: 0 0 auto; font-size: clamp(10px, 2.9vh, 13px); font-weight: 900; color: #f2fff6;
+  white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+/* 3. Messages en petit, en haut à gauche, sous la vie ; le centre reste libre */
+#zone-toast#zone-toast,
+#mist-alert#mist-alert,
+#pulse-alert#pulse-alert { top: calc(92px + var(--safe-top)) !important; }
+#toasts#toasts#toasts,
+body.touch-ui #toasts#toasts#toasts,
+body:not(.touch-ui) #toasts#toasts#toasts { top: calc(116px + var(--safe-top)) !important; }
+
+/* 4. Téléphone très bas : on garde les mêmes proportions lisibles */
+@media (max-height: 340px) {
+  #hud .hud-player.hud-vitals-mini, body.touch-ui #hud .hud-player.hud-vitals-mini { top: calc(44px + var(--safe-top)) !important; padding: 5px 9px 6px; }
+  #zone-toast#zone-toast, #mist-alert#mist-alert, #pulse-alert#pulse-alert { top: calc(80px + var(--safe-top)) !important; }
+  #toasts#toasts#toasts, body.touch-ui #toasts#toasts#toasts, body:not(.touch-ui) #toasts#toasts#toasts { top: calc(102px + var(--safe-top)) !important; }
+}
