@@ -1,9 +1,9 @@
-# Runefall Arena 3D — v272 (build de test ; version officielle inchangée : v256)
+# Runefall Arena 3D — v273 (build de test ; version officielle inchangée : v256)
 
 Battle royale magique en 3D (HTML5 / Three.js), jouable sur PC et sur téléphone : 25 héros, 15 niveaux à 3 étages, 5 raretés (Commun, Rare, Épique, Légendaire, Mythique), monnaie unique.
 
-- **Build actuel** : `v272` (`GAME_BUILD = 'v272'`), `OFFICIAL_VERSION = 'v256'`.
-- **Déjà publié** : `v272` (itch.io `272-r1`, build `#2924508` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v272`, commit `cc0b9bf` ; vérifié à la publication : 356 / 356 fichiers identiques sur itch.io, 407 / 407 sur GitHub ; après la vérification complémentaire : 412 / 412 fichiers identiques sur GitHub, itch.io inchangé). Build précédent : `v271` (itch.io `271-r1`, build `#2922004` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v271`, commit `eaeb783` ; vérifié à la publication : 358 / 358 fichiers identiques sur itch.io, 401 / 401 sur GitHub). Build précédent : `v270` (itch.io `270-r1`, build `#2921158` ; branche `v270`, commit `f0f5d01`). Build précédent : `v269` (itch.io `269-r2`, build `#2919295` ; branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
+- **Build actuel** : `v273` (`GAME_BUILD = 'v273'`), `OFFICIAL_VERSION = 'v256'`.
+- **Déjà publié** : `v273` (itch.io `273-r1`, build `#2926090` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v273`, commit `c3e20cb` ; vérifié à la publication : 356 / 356 fichiers identiques sur itch.io, 420 / 420 sur GitHub). Build précédent : `v272` (itch.io `272-r1`, build `#2924508` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v272`, commit `0094169` ; vérifié à la publication : 356 / 356 fichiers identiques sur itch.io, 407 / 407 sur GitHub ; après la vérification complémentaire : 412 / 412 fichiers identiques sur GitHub, itch.io inchangé). Build précédent : `v271` (itch.io `271-r1`, build `#2922004` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v271`, commit `eaeb783` ; vérifié à la publication : 358 / 358 fichiers identiques sur itch.io, 401 / 401 sur GitHub). Build précédent : `v270` (itch.io `270-r1`, build `#2921158` ; branche `v270`, commit `f0f5d01`). Build précédent : `v269` (itch.io `269-r2`, build `#2919295` ; branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
 - **Code du mode développeur** : `12345` (inchangé).
 
 ## Lancer le jeu
@@ -20,13 +20,13 @@ Puis ouvrir http://localhost:3000/ . Sur téléphone, le mode tactile s'active t
 
 ```
 index.html            page unique du jeu (HUD, menus, overlays)
-script.js             tout le code du jeu (Three.js), 11 430 lignes
+script.js             tout le code du jeu (Three.js), 11 431 lignes
 style.css             feuille de style unique simplifiée (4 047 lignes)
 chargement.webp       image de chargement
 vendor/               three.module.min.js
 assets/               351 images utilisées par le jeu (+ chargement.webp : 352 images, toutes référencées et présentes)
-tests/v272/           captures 844×390 et vérifications (couverts dégagés devant les rampes, 38 rampes avec couverts conservés, nettoyage, vérifications après nettoyage, vérification complémentaire 15 niveaux / héros / pouvoirs / Surcharge)
-RAPPORT-v272.md       rapport complet de la session v272
+tests/v273/           captures 844×390 et vérifications (correctif des 3 erreurs THREE, démarrage tactile et bureau, scène et 15 chemins en pierre, 352 images, 15 niveaux / 15 héros / 16 pouvoirs, Surcharge)
+RAPPORT-v273.md       rapport complet de la session v273
 README.md             ce fichier
 ```
 
@@ -40,6 +40,13 @@ README.md             ce fichier
 - **Vérifications après nettoyage** : 428 / 428 vérifications de rampes avec couverts conservés, 8 400 parties sans violation de placement, parcours complet du jeu réel (15 niveaux, boutique, 25 héros, récompenses, missions, grimoire, paramètres, didacticiel, partie, pause, coffre ouvert) — 0 exception JS, 0 requête en erreur (3 messages `console.error` THREE au chargement du menu, préexistants et identiques en v271 : voir `RAPPORT-v272.md`, section 9). Testé en tactile simulé (844×390), pas sur un vrai téléphone. Preuves : `tests/v272/` (captures `04` à `06` et JSON), rapport : `RAPPORT-v272.md` sections 6 et 8.
 - **Publication et vérification en ligne** : itch.io `272-r1` (build `#2924508`, 356 fichiers) et branche GitHub `v272` (commit de code et de preuves `cc0b9bf`, puis commit de documentation, 407 fichiers à la publication, 412 après la vérification complémentaire) ; fichiers en ligne téléchargés et comparés aux fichiers locaux par SHA-256 : **356 / 356 identiques sur itch.io, 407 / 407 sur GitHub à la publication puis 412 / 412 après la vérification complémentaire, 0 différence** — détail dans `RAPPORT-v272.md`, section 8.
 - **Vérification complémentaire (post-publication)** : 15 / 15 niveaux joués avec 15 héros (11 avec 16 pouvoirs actifs, 4 passifs rares) et Surcharge au niveau 10 (verrouillée avant, débloquée au niveau 10, 3 tirs chargés, puis tir normal sans charge) — 0 exception JS, 0 erreur console et 0 requête en erreur pendant les tests, 0 image cassée, 352 / 352 images chargées. 3 messages `console.error` THREE au chargement du menu, identiques en v271 (préexistants). Preuves : `tests/v272/verifications-niveaux-heros-v272.json`, captures `07` à `10`, rapport section 9 (tactile simulé, pas sur un vrai téléphone).
+
+## v273 — correction des 3 messages `console.error` THREE au chargement du menu
+
+- **Cause** : dans `addGroundPath`, l'appel `addMesh(…, { cast: false })` passait un objet d'options comme facteur d'échelle `sx` ; `scale.x` valait `NaN`, les 15 chemins en pierre (`V251_PATHS`) aussi, et les 3 groupes fusionnés contenant des chemins émettaient 3 `console.error` THREE (`computeBoundingSphere(): Computed radius is NaN`) à chaque chargement du menu (déjà en v271).
+- **Correctif** : argument `{ cast: false }` retiré (`addMesh` reprend `sx = 1` ; `castShadow = false` et `receiveShadow` étaient déjà fixés juste après), commentaire ajouté ; build `v273`. `style.css`, `assets/`, `vendor/` et la version officielle `v256` inchangés. Les 15 chemins en pierre, invisibles à cause du NaN, s'affichent de nouveau.
+- **Vérifié (844×390, tactile simulé ; démarrage bureau 1024×768)** : **0 `console.error`, 0 `console.warn`, 0 exception JS, 0 requête en erreur** au démarrage (vrai `index.html?touch=1` et `index.html` sans tactile), Paramètres « Version officielle v256 · Build v273 » ; scène : 0 position / sphère / matrice NaN, 3 maillages de chemins (252 + 144 + 144 = 540 sommets = 15 × 36) ; 352 / 352 images chargées, 0 image cassée visible ; 15 / 15 niveaux avec 15 héros (11 avec 16 pouvoirs actifs, 4 passifs rares) et Surcharge au niveau 10 (verrouillée avant, débloquée au niveau 10, 3 tirs chargés puis tir normal sans charge) : 0 erreur console, 0 exception, 0 requête en erreur. Testé en tactile simulé, pas sur un vrai téléphone. Preuves : `tests/v273/`, rapport : `RAPPORT-v273.md`.
+- **Publication et vérification en ligne** : itch.io `273-r1` (build `#2926090`, 356 fichiers) et branche GitHub `v273` (commit `c3e20cb`, 420 fichiers) ; fichiers en ligne comparés aux fichiers locaux par SHA-256 : **356 / 356 identiques sur itch.io, 420 / 420 sur GitHub, 0 différence** — détail dans `RAPPORT-v273.md`, section 9.
 
 ## v271 — correction des rampes et des portails vers l'altitude 1
 

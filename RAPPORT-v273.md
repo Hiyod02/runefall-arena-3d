@@ -4,7 +4,7 @@
 - **Build** : `v273` (`GAME_BUILD = 'v273'`, liens `style.css?v=273&r=1` / `script.js?v=273&r=1`, affichage `Build v273`)
 - **Version officielle** : `v256` (inchangée)
 - **Base** : v272 (branche `v272`, itch.io `272-r1`, build `#2924508`, commit `0094169`)
-- **État** : correctif terminé et vérifié ; publication en cours — voir section 9.
+- **État** : correctif et vérifications terminés, publié (GitHub branche `v273`, itch.io `273-r1`, build `#2926090`) — voir section 9.
 
 ## 1. Les 3 messages `console.error` THREE au chargement du menu
 
@@ -138,4 +138,6 @@ Dossier `tests/v273/` :
 
 ## 9. Publication et vérification en ligne
 
-À compléter après la publication (GitHub branche `v273`, itch.io `273-r1`).
+- **GitHub** : branche `v273`, commit de code + preuves + rapport `c3e20cb` (« v273 : corrige les 3 erreurs THREE du menu et vérifie niveaux, pouvoirs et Surcharge »), puis commit de documentation (ce fichier + `README.md`, aucun changement de code). Vérification par l'API GitHub (`git/ref/heads/v273` → `git/commits/<sha>` → `git/trees/<tree>?recursive=1`) comparée à `git ls-tree -r HEAD` : **420 / 420 blobs identiques, 0 différence**. Après le commit de documentation : **420 / 420 blobs identiques, 0 différence** (même nombre de fichiers, seuls `README.md` et `RAPPORT-v273.md` changent).
+- **itch.io** : version `273-r1`, build `#2926090` (build précédent `#2924508` / `272-r1`), canal `html5`, 356 fichiers (109,21 Mio ; 18 dossiers, 0 lien symbolique ; 99,76 % réemployé, 115,12 Kio de patch). Build en ligne téléchargé par `butler fetch` dans `/tmp/itch-v273-fetched` et comparé au dossier de staging par SHA-256 : **356 / 356 fichiers identiques, 0 différence** (`index.html`, `script.js`, `style.css`, `chargement.webp` compris).
+- `tests/v273/verifications-v273.json` a été produit avant la publication ; les empreintes des fichiers publiés sont identiques.
