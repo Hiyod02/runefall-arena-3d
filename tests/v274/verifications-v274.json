@@ -9,12 +9,12 @@
  },
  "fichiers": {
   "index.html": {
-   "sha256": "1b7c910614712d4aa9c526d37b1dfe535ea5acde6fc8fad0336ccecc08225aaf",
+   "sha256": "1d4dc1531469c83530b4861503b0edcd49ac7626e35968014f7e8fa0f7667c03",
    "lignes": 450
   },
   "script.js": {
-   "sha256": "38a85c47bee25ade7ce6096edc032a3b11641a9209b43fb52d2e7ae540719e95",
-   "lignes": 12354
+   "sha256": "a08d04fe3f5b4b8ee2c9ac7a1334adb6117854d790800ebd6aed27e6c6b19caa",
+   "lignes": 12411
   },
   "style.css": {
    "sha256": "4b3b3884859ff0eaa1e8ffec9649396836f62a88f7829811b0dd87fb279883bc",
@@ -28,6 +28,11 @@
    "fichiers": 371,
    "dont_nexus": 20,
    "avec_chargement_webp": 372
+  },
+  "tests": {
+   "fichiers": 30,
+   "dont_captures_png": 29,
+   "json": 1
   }
  },
  "chargement": {
@@ -493,7 +498,7 @@
    },
    "totalSprites": 0,
    "totalPlanes": 0,
-   "meshesMoyens": 47,
+   "meshesMoyens": 29.9,
    "trisMoyens": 4625,
    "mauvais": 0,
    "joueurFaucheur": {
@@ -514,11 +519,18 @@
      "assets/nexus/armes/nexus-arme-faux-sylve.webp",
      "assets/nexus/decor/nexus-decor-arbre-ancien.webp"
     ],
-    "meshes": 39,
+    "meshes": 20,
     "sprites": 0,
     "planes": 0,
-    "tris": 4804
-   }
+    "tris": 4804,
+    "casters": 16,
+    "meshesAvantAllegement": 39
+   },
+   "meshesAvantAllegement": 47.1,
+   "meshesMin": 20,
+   "meshesMax": 32,
+   "castersMoyens": 18.3,
+   "castersAvantAllegement": 35.5
   },
   "vues": {
    "faucheur": [
@@ -840,7 +852,523 @@
   "Captures face/cote/dos, galerie et gros plan de groupe : camera de capture (API de test photoZoom/photoFaceAngle) et HUD/guide de visee masques, sur une page de test temporaire supprimee ; en jeu reel la camera du dessus et le HUD restent inchanges.",
   "Le didacticiel a ete verifie jusqu'au lancement de la partie (ecran de chargement « Didacticiel » puis etat playing, map arene, heros Paysan 3D) ; il n'a pas ete rejoue en entier.",
   "La verification ne refait pas une partie complete jusqu'a l'ecran de fin (couverte en v273) ni une campagne de 8 400 parties ; les controles cibles portent sur le chargement, les 25 heros 3D, les bots, les coffres et le multitouch.",
-  "Le seul point de jeu modifie hors demande : repartition des skins des bots (botSkinKeyFor) pour eviter que tous les bots du niveau 1 aient le meme skin ; les 5 decors Nexus non utilises restent presents dans assets/nexus/."
+  "Le seul point de jeu modifie hors demande : repartition des skins des bots (botSkinKeyFor) pour eviter que tous les bots du niveau 1 aient le meme skin ; les 5 decors Nexus non utilises restent presents dans assets/nexus/.",
+  "Performances des 20 héros : mesurées dans le cloud sans GPU (rendu logiciel) ; le FPS n’est pas représentatif d’un téléphone avec GPU. Allègement = fusion des maillages par matériau (appels de dessin −29,5 % avec 20 héros visibles) ; les triangles sont inchangés (4 625 par héros) et le coût GPU réel n’a pas été mesuré sur un vrai appareil.",
+  "Test des 15 niveaux : un lancement de partie par niveau avec 4 héros 3D en vue (joueur + 3 bots), sans rejouer chaque niveau jusqu’à la fin ; l’affichage, le chargement, l’audit 3D et la console ont été contrôlés."
  ],
- "verdict": "OK"
+ "verdict": "OK",
+ "allegement3d": {
+  "revision": "274-r2",
+  "principe": "Après construction et signature, les maillages fixes enfants directs de la racine sont fusionnés par matériau en 1 BufferGeometry (mergePartsGeometry + mergeHeroGroup) ; le bras droit (jamais animé) est cuit dans le corps (bakeGroupIntoRoot) puis fusionné ; les pièces de l’arme sont fusionnées par matériau dans le groupe staff.",
+  "piecesGardeesSeparees": [
+   "robe (geometry partagée avec les fantômes de dash)",
+   "pieds animés (footL, footR)",
+   "bras gauche animé (armL)",
+   "groupe staff (tourne avec la visée)",
+   "gemme/orbe et lueur (orb, orbGlow : échelle et opacité animées)",
+   "cape, ailes, queue (pivots animés)",
+   "effets (groundRing, bubble, underAura, blobShadow)"
+  ],
+  "geometriesFusionnees": "BufferGeometry non indexée avec position, normal et uv (applyMatrix4 gère positions et normales), une par matériau et par héros ; castShadow/receiveShadow conservés si au moins une pièce les portait.",
+  "auditApres": {
+   "combatants": 20,
+   "meshesMoyens": 29.9,
+   "meshesMin": 20,
+   "meshesMax": 32,
+   "castersMoyens": 18.3,
+   "trisMoyens": 4625,
+   "materiauxMoyens": 18.5,
+   "sprites": 0,
+   "planes": 0,
+   "modes": {
+    "hero-3d": 20
+   },
+   "joueurFaucheurMeshes": 20,
+   "joueurFaucheurTris": 4804
+  },
+  "auditAvant": {
+   "meshesMin": 39,
+   "meshesMax": 50,
+   "castersMoyens": 35.5,
+   "trisMoyens": 4625,
+   "materiauxMoyens": 18.5,
+   "joueurFaucheurMeshes": 39,
+   "meshesMoyens": 47.1
+  },
+  "verificationVisuelle": {
+   "captures": [
+    "20-heros-avant.png",
+    "20-heros-apres.png",
+    "planche-15-niveaux.png"
+   ],
+   "detail": "Les 15 captures de niveau (15 héros joueurs différents + 3 bots 3D chacun) et le gros plan des 20 héros après fusion montrent les modèles complets (coiffes, visages, armes, boucliers, capes, ourlets et textures Nexus) sans pièce manquante, sans sprite ni plan."
+  }
+ },
+ "performance20Heros": {
+  "contexte": "Chromium cloud sans GPU (rendu logiciel), 844×390, qualité Basse automatique (tactile : ombres coupées, antialias coupé, ratio de pixels 1). Page de test temporaire (copie de script.js avec crochet, supprimée) ; niveau 1 (Arène des Trois Cimes), 20 combattants vivants placés en grille devant la caméra, bots gelés, HUD et guide de visée masqués.",
+  "protocole": "20 / 20 combattants vérifiés visibles dans le cadre (projection NDC) ; renderer.info.render.calls et triangles lus sur la dernière image après stabilisation (~1,2 s) ; FPS = images réelles (perf.fpsFrames) / temps écoulé (performance.now) sur 4,0 s ; JS = (perf.acc/frames) ms par image. Mesures avant et après allègement dans la même scène et la même disposition.",
+  "avantAllegement": {
+   "visibles": "20 / 20",
+   "appelsDessin": 1131,
+   "triangles": 151806,
+   "fps": 5.1,
+   "fpsFenetre_s": 4.0,
+   "images": 22,
+   "frameMs": 7.31,
+   "renderMs": 6.31,
+   "jsJeuMs": 0.27,
+   "jsActeursMs": 0.12,
+   "meshesMoyensParHeros": 47.1,
+   "castersMoyensParHeros": 35.5,
+   "trianglesMoyensParHeros": 4625,
+   "materiauxMoyensParHeros": 18.5,
+   "sprites": 0,
+   "planes": 0,
+   "capture": "20-heros-avant.png"
+  },
+  "apresAllegement": {
+   "visibles": "20 / 20",
+   "appelsDessin": 797,
+   "triangles": 152612,
+   "fps": 4.7,
+   "fpsFenetre_s": 4.0,
+   "images": 20,
+   "frameMs": 8.01,
+   "renderMs": 6.78,
+   "meshesMoyensParHeros": 29.9,
+   "castersMoyensParHeros": 18.3,
+   "trianglesMoyensParHeros": 4625,
+   "materiauxMoyensParHeros": 18.5,
+   "maillagesActeursVisibles": 445,
+   "maillagesActeursTotal": 617,
+   "capture": "20-heros-apres.png"
+  },
+  "apresAllegementBis": {
+   "disposition": "10 colonnes × 2 rangées",
+   "visibles": "20 / 20",
+   "appelsDessin": 793,
+   "triangles": 152458,
+   "maillagesActeursVisibles": 445,
+   "maillagesActeursTotal": 617
+  },
+  "sceneSansActeurs": {
+   "appelsDessin": 332,
+   "triangles": 62232,
+   "note": "actorsGroup masqué : décor, arène, effets et 20 ombres au sol (blobShadow) restants."
+  },
+  "coutDesHeros": {
+   "appelsDessin": 465,
+   "triangles": 90380,
+   "appelsParHeros": 23.3,
+   "note": "797 − 332 = 465 appels et 152 612 − 62 232 = 90 380 triangles pour les 20 héros visibles en même temps."
+  },
+  "gains": {
+   "appelsDessin": "-29,5 %",
+   "maillagesMoyensParHeros": "-36,5 %",
+   "maillagesPortantOmbreParHeros": "-48,5 %",
+   "triangles": "inchangés (géométries d’origine conservées)"
+  },
+  "fpsNote": "Le FPS du cloud (rendu logiciel sans GPU, fill-bound) ne progresse pas de façon mesurable (4,7 contre 5,1 i/s, écart dans le bruit de mesure ±10 %) ; les appels de dessin et les maillages baissent, ce qui compte sur un vrai GPU mobile, non mesuré ici.",
+  "limite": "Pas de mesure sur un vrai téléphone avec GPU : le cloud n’a pas de GPU. Le scénario 20 héros visibles en même temps est un cas extrême (tous les combattants dans le cadre, caméra reculée), pas le jeu normal (187 appels de dessin en jeu normal, section performance)."
+ },
+ "testsNiveaux15": {
+  "methode": "Parties réelles lancées par le vrai startGame (écran de chargement puis beginMatch) sur les 15 niveaux, profil avec tous les héros et les 15 niveaux débloqués ; un héros joueur différent par niveau (15 héros : paysan, marin, mineur, cuisinier, explorateur, pirate, alchimiste, chevalier, druide, mage-glace, sorciere, robot, roi, ange, faucheur) et 3 bots 3D placés près de lui ; HUD et guide de visée visibles ; capture 844×390 par niveau (assemblées dans planche-15-niveaux.png). Page de test temporaire (crochet), supprimée après les tests. Tactile simulé, pas un vrai téléphone.",
+  "resultat": {
+   "niveauxTestes": 15,
+   "niveauxOk": 15,
+   "chargementOk": 15,
+   "fichiersManquants": 0,
+   "consoleErrors": 0,
+   "consoleWarns": 0,
+   "exceptionsJS": 0,
+   "combattantsHero3d": "20 / 20 sur chaque niveau",
+   "sprites": 0,
+   "planes": 0,
+   "mauvais": 0,
+   "capture": "planche-15-niveaux.png"
+  },
+  "niveaux": [
+   {
+    "niveau": 1,
+    "carte": "arene",
+    "nom": "Arène des Trois Cimes",
+    "herosJoueur": "paysan",
+    "bots3dProches": [
+     "alchimiste",
+     "explorateur",
+     "pirate"
+    ],
+    "chargementMs": 2111,
+    "appelsDessin": 341,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   },
+   {
+    "niveau": 2,
+    "carte": "desert",
+    "nom": "Désert des dunes",
+    "herosJoueur": "marin",
+    "bots3dProches": [
+     "alchimiste",
+     "explorateur",
+     "pirate"
+    ],
+    "chargementMs": 2059,
+    "appelsDessin": 169,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   },
+   {
+    "niveau": 3,
+    "carte": "volcan",
+    "nom": "Volcan de lave",
+    "herosJoueur": "mineur",
+    "bots3dProches": [
+     "druide",
+     "explorateur",
+     "pirate"
+    ],
+    "chargementMs": 1247,
+    "appelsDessin": 165,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   },
+   {
+    "niveau": 4,
+    "carte": "glacier",
+    "nom": "Glacier",
+    "herosJoueur": "cuisinier",
+    "bots3dProches": [
+     "druide",
+     "explorateur",
+     "pirate"
+    ],
+    "chargementMs": 1143,
+    "appelsDessin": 286,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   },
+   {
+    "niveau": 5,
+    "carte": "foret",
+    "nom": "Forêt ancienne",
+    "herosJoueur": "explorateur",
+    "bots3dProches": [
+     "druide",
+     "pirate",
+     "alchimiste"
+    ],
+    "chargementMs": 1104,
+    "appelsDessin": 404,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   },
+   {
+    "niveau": 6,
+    "carte": "iles",
+    "nom": "Îles flottantes",
+    "herosJoueur": "pirate",
+    "bots3dProches": [
+     "druide",
+     "mage-glace",
+     "vampire"
+    ],
+    "chargementMs": 1637,
+    "appelsDessin": 365,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   },
+   {
+    "niveau": 7,
+    "carte": "marais",
+    "nom": "Marais brumeux",
+    "herosJoueur": "alchimiste",
+    "bots3dProches": [
+     "druide",
+     "mage-glace",
+     "vampire"
+    ],
+    "chargementMs": 1764,
+    "appelsDessin": 134,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   },
+   {
+    "niveau": 8,
+    "carte": "cristal",
+    "nom": "Caverne de cristal",
+    "herosJoueur": "chevalier",
+    "bots3dProches": [
+     "druide",
+     "mage-glace",
+     "vampire"
+    ],
+    "chargementMs": 1073,
+    "appelsDessin": 138,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   },
+   {
+    "niveau": 9,
+    "carte": "observatoire",
+    "nom": "Observatoire de nuit étoilée",
+    "herosJoueur": "druide",
+    "bots3dProches": [
+     "mage-glace",
+     "vampire",
+     "explorateur"
+    ],
+    "chargementMs": 1552,
+    "appelsDessin": 233,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   },
+   {
+    "niveau": 10,
+    "carte": "automne",
+    "nom": "Verger d’automne",
+    "herosJoueur": "mage-glace",
+    "bots3dProches": [
+     "seigneur-lave",
+     "gardien-foret",
+     "sorciere"
+    ],
+    "chargementMs": 1154,
+    "appelsDessin": 152,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   },
+   {
+    "niveau": 11,
+    "carte": "lagon",
+    "nom": "Lagon",
+    "herosJoueur": "sorciere",
+    "bots3dProches": [
+     "seigneur-lave",
+     "gardien-foret",
+     "robot"
+    ],
+    "chargementMs": 1227,
+    "appelsDessin": 194,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   },
+   {
+    "niveau": 12,
+    "carte": "ruines",
+    "nom": "Ruines antiques",
+    "herosJoueur": "robot",
+    "bots3dProches": [
+     "seigneur-lave",
+     "gardien-foret",
+     "sorciere"
+    ],
+    "chargementMs": 1252,
+    "appelsDessin": 312,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   },
+   {
+    "niveau": 13,
+    "carte": "champignons",
+    "nom": "Champignons géants",
+    "herosJoueur": "roi",
+    "bots3dProches": [
+     "sorciere",
+     "robot",
+     "dragon-celeste"
+    ],
+    "chargementMs": 1798,
+    "appelsDessin": 250,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   },
+   {
+    "niveau": 14,
+    "carte": "orage",
+    "nom": "Ciel d’orage",
+    "herosJoueur": "ange",
+    "bots3dProches": [
+     "sorciere",
+     "robot",
+     "dragon-celeste"
+    ],
+    "chargementMs": 1190,
+    "appelsDessin": 144,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   },
+   {
+    "niveau": 15,
+    "carte": "ville",
+    "nom": "Ville runique",
+    "herosJoueur": "faucheur",
+    "bots3dProches": [
+     "sorciere",
+     "robot",
+     "dragon-celeste"
+    ],
+    "chargementMs": 974,
+    "appelsDessin": 158,
+    "audit": {
+     "combattants": 20,
+     "modes": {
+      "hero-3d": 20
+     },
+     "sprites": 0,
+     "planes": 0,
+     "mauvais": 0
+    },
+    "missing": 0,
+    "erreurs": 0,
+    "avertissements": 0
+   }
+  ],
+  "affichage": "Chaque capture montre le terrain et les décors de la carte, le HUD complet (PV, temps, vivants, mini-carte, joystick, DASH, ATTAQUE, pouvoirs, coffre) et 4 héros 3D visibles (joueur + 3 bots) avec coiffes, armes, capes et textures Nexus ; aucune texture manquante, aucun sprite, aucun plan, aucune erreur console."
+ },
+ "preuves20etNiveaux": [
+  "20-heros-avant.png",
+  "20-heros-apres.png",
+  "planche-15-niveaux.png"
+ ]
 }

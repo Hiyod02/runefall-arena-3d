@@ -3343,6 +3343,58 @@ const H3_SHAPES = {
   capeLeaf: [[-0.42, 0.0], [0.42, 0.0], [0.54, -0.42], [0.42, -0.94], [0.22, -0.80], [0.06, -1.06], [-0.12, -0.84], [-0.30, -1.0], [-0.46, -0.74], [-0.56, -0.42]],
   scytheBlade: [[0.0, 0.0], [0.42, 0.30], [0.18, 0.50], [-0.38, 0.72], [-0.98, 0.56], [-0.68, 0.40], [-0.22, 0.34], [-0.04, 0.12]]
 };
+/* v274 perf : fusionne les maillages fixes d'un même matériau (moins d'appels de dessin par héros). */
+function mergePartsGeometry(parts) {
+  let total = 0; const prepared = [];
+  for (const p of parts) {
+    const g = p.g.index ? p.g.toNonIndexed() : p.g.clone();
+    g.applyMatrix4(p.m);
+    prepared.push(g); total += g.attributes.position.count;
+  }
+  const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), uv = new Float32Array(total * 2);
+  let o = 0;
+  for (const g of prepared) {
+    pos.set(g.attributes.position.array, o * 3);
+    if (g.attributes.normal) nor.set(g.attributes.normal.array, o * 3);
+    if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2);
+    o += g.attributes.position.count;
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  out.computeBoundingSphere();
+  return out;
+}
+function bakeGroupIntoRoot(root, group) {
+  group.updateMatrix();
+  for (const ch of group.children.slice()) {
+    if (!ch.isMesh || !ch.geometry || Array.isArray(ch.material)) continue;
+    ch.updateMatrix();
+    const g = ch.geometry.clone();
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(group.matrix, ch.matrix));
+    const mm = new THREE.Mesh(g, ch.material);
+    mm.castShadow = ch.castShadow; mm.receiveShadow = ch.receiveShadow;
+    root.add(mm);
+  }
+  root.remove(group);
+}
+function mergeHeroGroup(group, keep = []) {
+  const byMat = new Map();
+  for (const ch of group.children) {
+    if (!ch.isMesh || keep.includes(ch) || !ch.geometry || Array.isArray(ch.material)) continue;
+    let arr = byMat.get(ch.material); if (!arr) { arr = []; byMat.set(ch.material, arr); } arr.push(ch);
+  }
+  for (const [mat, list] of byMat) {
+    if (list.length < 2) continue;
+    const parts = list.map((m) => { m.updateMatrix(); return { g: m.geometry, m: m.matrix }; });
+    const merged = new THREE.Mesh(mergePartsGeometry(parts), mat);
+    merged.castShadow = list.some((m) => m.castShadow); merged.receiveShadow = list.some((m) => m.receiveShadow);
+    for (const m of list) group.remove(m);
+    group.add(merged);
+  }
+}
 const _heroTintTmp = new THREE.Color();
 const _heroTintFrozen = new THREE.Color(0x9fdcff);
 const _heroTintMael = new THREE.Color(0xdff2ff);
@@ -3548,6 +3600,11 @@ function buildHeroModel(key, opts = {}) {
   orbGlow.castShadow = false; orbGlow.receiveShadow = false;
   const ctx = { root, anim, mats, parts, add, key, def, charDef, rarityCol, g: heroGeo, shapes: H3_SHAPES };
   applyHeroSignature(ctx);
+  // v274 perf : 1 maillage par matériau pour les pièces fixes (la robe, les pieds et les groupes animés restent séparés).
+  // Le bras droit ne bouge jamais : ses pièces sont cuites dans le corps puis fusionnées.
+  if (parts.armR) { bakeGroupIntoRoot(root, parts.armR); parts.armR = null; }
+  mergeHeroGroup(root, [robeMesh, anim.footL, anim.footR]);
+  mergeHeroGroup(staff, [gemMesh, orbGlow]);
   return {
     root, staff, weaponMesh, staffMesh: weaponMesh, orb: gemMesh, orbGlow, orbBase, bodyMats, anim,
     robeMesh, headMesh, bodyMesh: robeMesh, clothMesh: robeMesh, skinMesh: headMesh,
