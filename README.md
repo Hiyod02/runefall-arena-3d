@@ -1,9 +1,9 @@
-# Runefall Arena 3D — v273 (build de test ; version officielle inchangée : v256)
+# Runefall Arena 3D — v274 (build de test ; version officielle inchangée : v256)
 
 Battle royale magique en 3D (HTML5 / Three.js), jouable sur PC et sur téléphone : 25 héros, 15 niveaux à 3 étages, 5 raretés (Commun, Rare, Épique, Légendaire, Mythique), monnaie unique.
 
-- **Build actuel** : `v273` (`GAME_BUILD = 'v273'`), `OFFICIAL_VERSION = 'v256'`.
-- **Déjà publié** : `v273` (itch.io `273-r1`, build `#2926090` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v273`, commits `c3e20cb` (code), `42721d0` (documentation) et `1a72e56` (vérification des écrans et d'une partie complète) ; vérifié : 356 / 356 fichiers identiques sur itch.io, 420 / 420 sur GitHub à la publication, 432 / 432 après la vérification des écrans et d'une partie complète, itch.io inchangé). Build précédent : `v272` (itch.io `272-r1`, build `#2924508` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v272`, commit `0094169` ; vérifié à la publication : 356 / 356 fichiers identiques sur itch.io, 407 / 407 sur GitHub ; après la vérification complémentaire : 412 / 412 fichiers identiques sur GitHub, itch.io inchangé). Build précédent : `v271` (itch.io `271-r1`, build `#2922004` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v271`, commit `eaeb783` ; vérifié à la publication : 358 / 358 fichiers identiques sur itch.io, 401 / 401 sur GitHub). Build précédent : `v270` (itch.io `270-r1`, build `#2921158` ; branche `v270`, commit `f0f5d01`). Build précédent : `v269` (itch.io `269-r2`, build `#2919295` ; branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
+- **Build actuel** : `v274` (`GAME_BUILD = 'v274'`), `OFFICIAL_VERSION = 'v256'`.
+- **Déjà publié** : `v274` (itch.io `274-r1`, build `#2933702` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v274`, commit de code + preuves `2c21593` puis commit de documentation ; vérifié : 376 / 376 fichiers identiques sur itch.io, 479 / 479 blobs sur GitHub au commit de code, 481 / 481 après le commit de documentation). Build précédent : `v273` (itch.io `273-r1`, build `#2926090` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v273`, commits `c3e20cb` (code), `42721d0` (documentation) et `1a72e56` (vérification des écrans et d'une partie complète) ; vérifié : 356 / 356 fichiers identiques sur itch.io, 420 / 420 sur GitHub à la publication, 432 / 432 après la vérification des écrans et d'une partie complète, itch.io inchangé). Build précédent : `v272` (itch.io `272-r1`, build `#2924508` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v272`, commit `0094169` ; vérifié à la publication : 356 / 356 fichiers identiques sur itch.io, 407 / 407 sur GitHub ; après la vérification complémentaire : 412 / 412 fichiers identiques sur GitHub, itch.io inchangé). Build précédent : `v271` (itch.io `271-r1`, build `#2922004` ; GitHub https://github.com/Hiyod02/runefall-arena-3d , branche `v271`, commit `eaeb783` ; vérifié à la publication : 358 / 358 fichiers identiques sur itch.io, 401 / 401 sur GitHub). Build précédent : `v270` (itch.io `270-r1`, build `#2921158` ; branche `v270`, commit `f0f5d01`). Build précédent : `v269` (itch.io `269-r2`, build `#2919295` ; branche `v269`, commit `eba7c66`). Build précédent : `v268` (itch.io `268-r1`, build `#2917201` ; branche `v268`, commit `607271b`). Build précédent : `v267` (itch.io `267-r1`, build `#2903010` ; branche `v267`).
 - **Code du mode développeur** : `12345` (inchangé).
 
 ## Lancer le jeu
@@ -20,15 +20,26 @@ Puis ouvrir http://localhost:3000/ . Sur téléphone, le mode tactile s'active t
 
 ```
 index.html            page unique du jeu (HUD, menus, overlays)
-script.js             tout le code du jeu (Three.js), 11 431 lignes
-style.css             feuille de style unique simplifiée (4 047 lignes)
+script.js             tout le code du jeu (Three.js), 12 354 lignes
+style.css             feuille de style unique simplifiée (4 100 lignes)
 chargement.webp       image de chargement
 vendor/               three.module.min.js
-assets/               351 images utilisées par le jeu (+ chargement.webp : 352 images, toutes référencées et présentes)
-tests/v273/           captures 844×390 et vérifications (correctif des 3 erreurs THREE, démarrage tactile et bureau, scène et 15 chemins en pierre, 352 images, 15 niveaux / 15 héros / 16 pouvoirs, Surcharge, écrans du menu et pause, partie complète niveau 1)
+assets/               371 images (+ chargement.webp : 372 images, dont 20 textures Nexus dans assets/nexus/)
+tests/v274/           captures 844×390 et vérifications (chargement, 25 héros 3D, bots, zombies, fichier manquant, multitouch, non-régression, performances)
+tests/v273/           preuves de la session v273 (conservées)
+RAPPORT-v274.md       rapport complet de la session v274
 RAPPORT-v273.md       rapport complet de la session v273
 README.md             ce fichier
 ```
+
+## v274 — personnages 3D et écran de chargement avant chaque partie
+
+- **Personnages 3D** : les 25 héros (joueur et 19 bots) sont de vrais modèles Three.js en partie (`buildHeroModel`, `MeshLambertMaterial` à plat, arme 3D, coiffe, élément signature en vraie géométrie pour chacun des 25) ; les zombies du Faucheur sont aussi des groupes 3D. Textures Nexus du Drive (`assets/nexus/`, 20 webp) recadrées sur un fond opaque et teintées par héros + rareté. Audit en partie : 20 / 20 combattants en `hero-3d`, **0 sprite, 0 plan**, 47 maillages et 4 625 triangles en moyenne par personnage. Menu, collection et fiches gardent les illustrations.
+- **Textures Nexus** : 15 des 20 fichiers utilisés sur les héros (5 skins, 5 armes, 5 décors : rocher-runique chevalier, ruine-arche gladiateur, ruine-colonne roi, arbre-luciole druide, arbre-ancien faucheur) ; 5 décors présents mais non utilisés ; 0 manquant.
+- **Écran de chargement** : avant le menu (75 assets), avant chaque niveau et avant le didacticiel — nom du niveau, barre de progression, pourcentage, étape ; la partie ne démarre que quand textures, décors et sons sont prêts. Un fichier manquant affiche « CHARGEMENT IMPOSSIBLE » avec le fichier en cause et « Retour au menu », sans lancer de partie cassée ; le rapport est dans `window.__loadAudit` (`boot`, `match`, `missingEver`, `nexus`).
+- **Bots** : répartition variée des skins selon le palier de difficulté (`botSkinKeyFor`), au lieu d'un seul skin pour tous les bots du niveau 1.
+- **Vérifié (844×390, tactile simulé ; pas un vrai téléphone)** : chargement du menu (profil vierge), niveau 1, niveau 2 (Désert), didacticiel, fichier manquant simulé (terrain-desert.png) puis nouvel essai réussi ; face / côté / dos en partie pour Faucheur, Roi, Ange, galerie des 25 héros, groupe 3D en partie, zombies 3D ; multi-touch réel (stick + ATTAQUE), pause, quitter, Paramètres « Version officielle v256 · Build v274 » ; 25 héros 7 / 7 / 6 / 4 / 1, 15 niveaux, coffres 120 / 300 / 600 aux probabilités exactes (30 000 tirages chacune), sans doublon, Mythique obtenu seul puis remboursement ; **0 `console.error`, 0 `console.warn`, 0 exception**. Performances cloud sans GPU : 6,9 à 8,5 i/s, JS du jeu ≈ 1,8 ms par image hors préparation de rendu (187 appels de dessin, 39 612 triangles) ; pas de mesure sur vrai téléphone. Preuves : `tests/v274/`, rapport : `RAPPORT-v274.md`.
+- **Publication et vérification en ligne** : itch.io `274-r1` (build `#2933702`, 376 fichiers dont les 20 Nexus ; `butler fetch` + SHA-256 : 376 / 376 identiques) et branche GitHub `v274` (commit `2c21593` : 479 / 479 blobs identiques ; après commit de documentation : 481 / 481). Détail : `RAPPORT-v274.md`, section 9.
 
 ## v272 — couverts aléatoires dégagés devant le pied des rampes
 
