@@ -104,6 +104,6 @@
  "console": { "console_error": 0, "console_warn": 0, "exceptions": 0, "sessions_reelles_verifiees": ["HUD + chargement + attaque", "pouvoirs Faucheur", "Surcharge (page de test)", "menu + parametres + collection"] },
  "publication": {
   "itch": { "version": "275-r1", "build": "#2936822", "precedent": "#2934074", "canal": "html5", "fichiers": 376, "identiques_sha256": 376, "butler_fetch": "/tmp/itch-v275-fetched", "log_push": "/tmp/butler-push-275.log" },
-  "github": { "branche": "v275", "commit_code_et_preuves": "1c32d723af32207e28ed5566127f8528070a9a8e", "blobs": 497, "identiques": 497, "preuve": "API git/ref/heads/v275 -> git/trees/<sha>?recursive=1 (truncated=false) comparé à git ls-tree -r HEAD" }
+  "github": { "branche": "v275", "commit_code_et_preuves": "1c32d723af32207e28ed5566127f8528070a9a8e", "blobs": 497, "identiques": 497, "commit_documentation": "33b1107f27ced65e6195f2a51b3687b57d33944d", "blobs_documentation": 499, "identiques_documentation": 499, "preuve": "API git/ref/heads/v275 -> git/trees/<sha>?recursive=1 (truncated=false) comparé à git ls-tree -r HEAD" }
  }
 }
