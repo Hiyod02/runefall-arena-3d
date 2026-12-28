@@ -7,15 +7,21 @@
   <title>Runefall Arena 3D</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
-  <link rel="stylesheet" href="style.css?v=273&r=1" />
+  <link rel="stylesheet" href="style.css?v=274&r=1" />
 </head>
 <body class="menu-open">
   <!-- Écran de chargement -->
   <div id="loading-screen" role="status" aria-label="Chargement de Runefall Arena 3D">
     <img class="loading-art" src="chargement.webp?v=149" alt="" draggable="false" fetchpriority="high" />
     <div class="loading-foot">
-      <span class="loading-text">Chargement de l'arène…</span>
-      <div class="loading-bar"><i></i></div>
+      <span class="loading-kicker" id="loading-kicker">Runefall Arena 3D</span>
+      <span class="loading-level" id="loading-level">Chargement…</span>
+      <div class="loading-bar" id="loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="loading-fill"></i></div>
+      <div class="loading-meta">
+        <span class="loading-text" id="loading-text">Préparation…</span>
+        <span class="loading-pct" id="loading-pct">0 %</span>
+      </div>
+      <button type="button" id="loading-back" class="loading-back hidden">Retour au menu</button>
     </div>
   </div>
 
@@ -380,7 +386,7 @@
         <div class="set-build" id="set-build">
           <span class="set-build-official">Version officielle <b id="set-build-official">v256</b></span>
           <span class="set-build-sep" aria-hidden="true">·</span>
-          <span class="set-build-now">Build <b id="set-build-num">v273</b></span>
+          <span class="set-build-now">Build <b id="set-build-num">v274</b></span>
         </div>
       </div>
     </div>
@@ -439,6 +445,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=273&r=1"></script>
+  <script type="module" src="script.js?v=274&r=1"></script>
 </body>
 </html>

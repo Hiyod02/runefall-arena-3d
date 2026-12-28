@@ -300,7 +300,7 @@ const POWER_DEFS = {
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
 /* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
-const GAME_BUILD = 'v273';
+const GAME_BUILD = 'v274';
 const OFFICIAL_VERSION = 'v256';
 
 const TIERS = {
@@ -1098,7 +1098,15 @@ const Sfx = (() => {
     try { fn(opts); } catch { /* audio indisponible */ }
     curPan = 0;
   }
-  return { play, unlock, isUnlocked: () => unlocked };
+  function warmup() {
+    unlock();
+    const c = ensure(); if (!c) return false;
+    try {
+      if (!noiseBuf) { noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.5), c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = vrand() * 2 - 1; }
+    } catch { /* audio indisponible */ }
+    return true;
+  }
+  return { play, unlock, warmup, isUnlocked: () => unlocked };
 })();
 function sfx(name, opts) { Sfx.play(name, opts); }
 /* Musique d'ambiance discrète, générée en WebAudio (aucun fichier externe) : nappe douce + arpège lent.
@@ -1760,20 +1768,26 @@ const v251TexCache = new Map();
 function deltaTexture(path, opts = {}) {
   const key = path + '|' + (opts.repeat === false ? 'c' : 'r');
   if (v251TexCache.has(key)) return v251TexCache.get(key);
-  const tex = new THREE.TextureLoader().load(path + (path.includes('?') ? '&' : '?') + 'v=251d1');
+  // v274 : texture déjà préchargée par l'écran de chargement (le sol et les décors sont prêts dès la 1re image).
+  const pre = preloadImgs.get(path);
+  let tex;
+  if (pre) { tex = new THREE.Texture(pre); tex.needsUpdate = true; }
+  else tex = new THREE.TextureLoader().load(path + (path.includes('?') ? '&' : '?') + 'v=251d1');
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   if (opts.repeat !== false) { tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; }
   tex.anisotropy = opts.aniso || (MOBILE_Q ? 2 : 4);
   v251TexCache.set(key, tex);
   return tex;
 }
-const V251_TEX = {
-  jardins: deltaTexture(V251_TEX_BASE + 'terrain-jardins.webp'),
-  terrasses: deltaTexture(V251_TEX_BASE + 'terrain-terrasses.webp'),
-  sommet: deltaTexture(V251_TEX_BASE + 'terrain-sommet.webp'),
-  chemin: deltaTexture(V251_TEX_BASE + 'terrain-chemin.webp'),
-  falaise: deltaTexture(V251_TEX_BASE + 'terrain-falaise.webp')
-};
+// v274 : textures de l'arène créées après le préchargement de l'écran de chargement (plus de chargement asynchrone en retard).
+const V251_TEX = {};
+function fillArenaTextures() {
+  V251_TEX.jardins = deltaTexture(V251_TEX_BASE + 'terrain-jardins.webp');
+  V251_TEX.terrasses = deltaTexture(V251_TEX_BASE + 'terrain-terrasses.webp');
+  V251_TEX.sommet = deltaTexture(V251_TEX_BASE + 'terrain-sommet.webp');
+  V251_TEX.chemin = deltaTexture(V251_TEX_BASE + 'terrain-chemin.webp');
+  V251_TEX.falaise = deltaTexture(V251_TEX_BASE + 'terrain-falaise.webp');
+}
 /* Relief du sol : chaque altitude a de vraies bosses (normales + ombres), aplaties autour des rampes, portails et décors. */
 const RELIEF_AMP = [0.07, 0.055, 0.05];
 const RELIEF_BASE_Y = [0.025, 7.53, 15.53];
@@ -3149,14 +3163,17 @@ function sharedBasicMat(color, opts = {}) {
   if (!_basicMatCache.has(key)) _basicMatCache.set(key, markShared(new THREE.MeshBasicMaterial({ color, ...opts })));
   return _basicMatCache.get(key);
 }
-/* v258 : le personnage est SON skin du Drive (images skin-<nom>.png / vues), sans aucun équipement par-dessus.
-   Les 4 vues avant/droite/arrière/gauche sont posées en plans croisés : on voit le bon côté quand il se tourne. */
-const SKIN_SPRITE = { y: 1.72, s: 3.35 };
+/* v274 : en partie, les personnages sont des modèles 3D (voir HERO3D / buildHeroModel) ; plus aucun sprite de skin.
+   Les images 6 vues du Drive restent utilisées par le menu et les fiches héros. */
 const driveTexCache = new Map();
 function driveTex(path) {
   const hit = driveTexCache.get(path);
   if (hit) return hit;
-  const tex = new THREE.TextureLoader().load(path);
+  // v274 : si l'image a été préchargée par l'écran de chargement, la texture est prête tout de suite (aucun délai).
+  const pre = preloadImgs.get(path);
+  let tex;
+  if (pre) { tex = new THREE.Texture(pre); tex.needsUpdate = true; }
+  else tex = new THREE.TextureLoader().load(path);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   try { tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); } catch { /* avant création du moteur */ }
   driveTexCache.set(path, tex);
@@ -3164,27 +3181,694 @@ function driveTex(path) {
 }
 /* Texture en cours de chargement : on renvoie tout de suite la texture (Three la complète dès réception). */
 const PAPER_DOLL_GEO = markShared(new THREE.PlaneGeometry(1, 1));
-function botSkinKeyFor(e) { if (e && e.charKey && CHAR_MAP[e.charKey]) return e.charKey; const pool = botSkinPool(); return pool[Math.abs(((e && e.id) || 1) * 7 + 3) % pool.length].key; }
+/* =====================================================================
+   v274 — PERSONNAGES 3D : géométrie Three.js + textures Nexus teintées.
+   Chaque héros (joueur et bots) est un modèle 3D solide : robe conique,
+   torse, tête, coiffe, épaules, manches, arme, ombre, balancement, et un
+   élément signature en vraie géométrie. Les illustrations 6 vues du Drive
+   restent réservées au menu et aux fiches héros (jamais en partie).
+   ===================================================================== */
+const NEXUS_SKINS = ['erudit-givre', 'gardien-braise', 'marche-vent', 'ombre-nebuleuse', 'veilleur-maree'];
+const NEXUS_ARMES = ['baton-aster', 'faux-sylve', 'lance-orage', 'orbe-aether', 'sceptre-abime'];
+const NEXUS_DECORS = ['arbre-ancien', 'arbre-luciole', 'cristal-geant', 'lanterne-runique', 'portail-ancien', 'rocher-mousse', 'rocher-runique', 'ruine-arche', 'ruine-colonne', 'statue-gardien'];
+function nexusSkinUrl(k) { return `assets/nexus/skins/nexus-skin-${k}.webp`; }
+function nexusArmeUrl(k) { return `assets/nexus/armes/nexus-arme-${k}.webp`; }
+function nexusDecorUrl(k) { return `assets/nexus/decor/nexus-decor-${k}.webp`; }
+function nexusFileList() {
+  const out = [];
+  for (const k of NEXUS_SKINS) out.push({ role: 'skin', key: k, path: nexusSkinUrl(k) });
+  for (const k of NEXUS_ARMES) out.push({ role: 'arme', key: k, path: nexusArmeUrl(k) });
+  for (const k of NEXUS_DECORS) out.push({ role: 'decor', key: k, path: nexusDecorUrl(k) });
+  return out;
+}
+/* skin = texture Nexus de tissu, arme = texture Nexus d'arme, decor = texture Nexus de décor (bouclier/cape),
+   wkind = géométrie de l'arme, hat = coiffe de base, tint/tint2 = couleurs du héros (teintées ensuite par la rareté). */
+const HERO3D = {
+  paysan: { skin: 'marche-vent', arme: 'baton-aster', wkind: 'fourche', tint: 0xd9b36a, tint2: 0x7a5a32, hat: 'brim', hatTint: 0xd8b56a, metalTint: 0xc9b48a, hair: 0x6a4326 },
+  marin: { skin: 'veilleur-maree', arme: 'sceptre-abime', wkind: 'rame', tint: 0x355d8f, tint2: 0x22385a, hat: 'cap', hatTint: 0x2b4f86, metalTint: 0xb9c7dd, hair: 0x3a2a22 },
+  mineur: { skin: 'gardien-braise', arme: 'lance-orage', wkind: 'pioche', tint: 0x9c3f2a, tint2: 0x56342a, hat: 'helmet', hatTint: 0xb38a4c, metalTint: 0xd0c2aa, hair: 0x4a2f1e },
+  cuisinier: { skin: 'erudit-givre', arme: 'orbe-aether', wkind: 'louche', tint: 0xe8e2d8, tint2: 0xd9c7ad, hat: 'toque', hatTint: 0xf2eee6, metalTint: 0xd8d5d0, hair: 0x5a3620 },
+  explorateur: { skin: 'marche-vent', arme: 'lance-orage', wkind: 'sabre', tint: 0xb79a62, tint2: 0x6b5a38, hat: 'brim', hatTint: 0xc4a66a, metalTint: 0xcfd2d6, hair: 0x5a3b22 },
+  pirate: { skin: 'veilleur-maree', arme: 'sceptre-abime', wkind: 'sabre', tint: 0x2e5d86, tint2: 0x6e2a2a, hat: 'brim', hatTint: 0x26303f, metalTint: 0xd9c08a, hair: 0x2a1c18 },
+  alchimiste: { skin: 'marche-vent', arme: 'orbe-aether', wkind: 'orbe', tint: 0x4f7a4a, tint2: 0x2f4d37, hat: 'hair', hatTint: 0x5a7a4a, metalTint: 0xd9b86a, hair: 0x6b4426 },
+  samourai: { skin: 'gardien-braise', arme: 'lance-orage', wkind: 'katana', tint: 0x9e2f2f, tint2: 0x2f2433, hat: 'helmet', hatTint: 0x3b303c, metalTint: 0xc9a25a, hair: 0x201820 },
+  valkyrie: { skin: 'erudit-givre', arme: 'lance-orage', wkind: 'lance', tint: 0xdfe8f5, tint2: 0x5f86c4, hat: 'helmet', hatTint: 0xcfd9ea, metalTint: 0xd3dff0, hair: 0xe6c87a, skinTone: 0xf4d0ac },
+  pharaon: { skin: 'erudit-givre', arme: 'orbe-aether', wkind: 'crook', tint: 0xe8dcc0, tint2: 0x3c5f9e, hat: 'hair', hatTint: 0xd8b25a, metalTint: 0xe2bb5c, hair: 0x1d2a4a, skinTone: 0xc98f5e },
+  chevalier: { skin: 'erudit-givre', arme: 'lance-orage', wkind: 'epee', tint: 0xdfe6f2, tint2: 0x3f62a8, hat: 'helmet', hatTint: 0xb9c6da, metalTint: 0xcbd8ea, hair: 0x3a2a22, decor: 'rocher-runique' },
+  ninja: { skin: 'ombre-nebuleuse', arme: 'sceptre-abime', wkind: 'dague', tint: 0x232a55, tint2: 0x151a36, hat: 'hood', hatTint: 0x1c2244, metalTint: 0x7b8fc9, hair: 0x14182c, gem: 0x6f8bff },
+  gladiateur: { skin: 'gardien-braise', arme: 'lance-orage', wkind: 'epee', tint: 0x8a3a2a, tint2: 0x3a2a28, hat: 'helmet', hatTint: 0xb07a4a, metalTint: 0xd0a45e, hair: 0x2a1a18, decor: 'ruine-arche' },
+  druide: { skin: 'marche-vent', arme: 'faux-sylve', wkind: 'baton', tint: 0x5c7a3e, tint2: 0x3b4d2c, hat: 'hood', hatTint: 0x4a6234, metalTint: 0xa88a5a, hair: 0x6b4a2a, decor: 'arbre-luciole', gem: 0x9dff7a },
+  'mage-glace': { skin: 'erudit-givre', arme: 'baton-aster', wkind: 'baton', tint: 0xdfe9fa, tint2: 0x7fa8dc, hat: 'hood', hatTint: 0xbcd4f0, metalTint: 0xcfe6ff, hair: 0xe8eef8, gem: 0x8fe4ff },
+  'seigneur-lave': { skin: 'gardien-braise', arme: 'sceptre-abime', wkind: 'sceptre', tint: 0x3a2028, tint2: 0x7a2a1e, hat: 'hood', hatTint: 0x4a2024, metalTint: 0xff8a3a, hair: 0x1a1216, gem: 0xff7a2a },
+  'gardien-foret': { skin: 'marche-vent', arme: 'faux-sylve', wkind: 'baton', tint: 0x4f7a3a, tint2: 0x8a6a32, hat: 'hood', hatTint: 0x446632, metalTint: 0xa88a5a, hair: 0x5a3b22, gem: 0x8dff8a },
+  sorciere: { skin: 'ombre-nebuleuse', arme: 'baton-aster', wkind: 'sceptre', tint: 0x4a2f7a, tint2: 0x2a1c4a, hat: 'wizard', hatTint: 0x3c2868, metalTint: 0xd9b86a, hair: 0x3a2444, gem: 0xc78bff },
+  robot: { skin: 'erudit-givre', arme: 'orbe-aether', wkind: 'orbe', tint: 0x9fb6c9, tint2: 0x5a6b80, hat: 'robot', hatTint: 0xb9c9d9, metalTint: 0xbfd4e6, hair: 0x5a6b80, skinTone: 0x9fb0c2, gem: 0x66e6ff },
+  vampire: { skin: 'ombre-nebuleuse', arme: 'sceptre-abime', wkind: 'orbe', tint: 0x3a1e2a, tint2: 0x8a1f2a, hat: 'hair', hatTint: 0x2a1820, metalTint: 0xc9b08a, hair: 0x1a141c, gem: 0xff5a5a, skinTone: 0xe8dce2 },
+  roi: { skin: 'erudit-givre', arme: 'baton-aster', wkind: 'royal', tint: 0xb02a2a, tint2: 0x7a1c22, hat: 'hair', hatTint: 0xf0c65a, metalTint: 0xf0c65a, hair: 0x6b4426, gem: 0x5fb8ff, decor: 'ruine-colonne' },
+  ange: { skin: 'erudit-givre', arme: 'baton-aster', wkind: 'baton', tint: 0xf2ecdc, tint2: 0xd9c07a, hat: 'hair', hatTint: 0xf2e6c0, metalTint: 0xf2d27a, hair: 0xf0d488, gem: 0xffe9a0, skinTone: 0xf6d6b4 },
+  demon: { skin: 'gardien-braise', arme: 'sceptre-abime', wkind: 'trident', tint: 0x4a1a1e, tint2: 0xa0281e, hat: 'hair', hatTint: 0x3a1418, metalTint: 0xd04a32, hair: 0x1a1014, gem: 0xff5a2a, skinTone: 0xa2604a },
+  'dragon-celeste': { skin: 'ombre-nebuleuse', arme: 'sceptre-abime', wkind: 'sceptre', tint: 0x4a3a8a, tint2: 0x8a6ad0, hat: 'hair', hatTint: 0x6a5ab0, metalTint: 0xe0c06a, hair: 0xd9d0f0, gem: 0xb48bff, skinTone: 0xe8d8e8 },
+  faucheur: { skin: 'veilleur-maree', arme: 'faux-sylve', wkind: 'faux', tint: 0x23444e, tint2: 0x14262e, hat: 'reaper', hatTint: 0x1c343c, metalTint: 0x6fc4c0, hair: 0x141820, gem: 0x6ff4ff, decor: 'arbre-ancien' }
+};
+const HERO3D_SIGNATURE_LABELS = {
+  paysan: 'chapeau de paille + fourche 3 dents', marin: 'bonnet marin à pompon + rame', mineur: 'casque à lampe + pioche', cuisinier: 'toque + tablier + louche',
+  explorateur: 'chapeau d’explorateur + sac à dos', pirate: 'tricorne + sabre + cache-œil', alchimiste: 'lunettes + fioles colorées + orbe', samourai: 'casque à croissant + katana + épaulières',
+  valkyrie: 'ailes au casque + lance + cape', pharaon: 'coiffe némès + fausse barbe + sceptre crochet', chevalier: 'heaume à visière + épée + bouclier', ninja: 'masque + bandeau + dague',
+  gladiateur: 'casque à crête rouge + bouclier rond + épée', druide: 'bois de cerf ramifiés + cape de feuilles + bâton', 'mage-glace': 'couronne d’éclats de glace + éclats d’épaules + bâton',
+  'seigneur-lave': 'cornes de lave + pointes d’épaules + orbe enflammé + fissures', 'gardien-foret': 'bois de cerf + cape de feuilles + bâton de sève', sorciere: 'chapeau pointu + étoiles + bâton à cristal',
+  robot: 'tête boîte + antennes + visière lumineuse + cœur', vampire: 'cape à haut col + broche + orbe de sang + crocs', roi: 'couronne à pointes + cape royale + sceptre à orbe bleu',
+  ange: 'auréole + grandes ailes blanches + bâton doré', demon: 'cornes + ailes de démon + trident + cape déchirée', 'dragon-celeste': 'ailes de dragon + cornes + queue + sceptre à orbe',
+  faucheur: 'capuche d’ombre + cape déchirée + grande faux céleste'
+};
+function nexusUsageReport() {
+  const used = [];
+  const seen = new Set();
+  for (const key of Object.keys(HERO3D)) {
+    const d = HERO3D[key];
+    for (const p of [nexusSkinUrl(d.skin), nexusArmeUrl(d.arme), d.decor ? nexusDecorUrl(d.decor) : null]) {
+      if (p && !seen.has(p)) { seen.add(p); used.push(p); }
+    }
+  }
+  const files = nexusFileList().map((f) => f.path);
+  return { files, used, presentUnused: files.filter((f) => !seen.has(f)), missing: loadingReport.missingEver.filter((p) => p.includes('/nexus/')) };
+}
+const NEXUS_BG = { skin: '#e4e0ef', arme: '#d9d5e6', decor: '#c9c6d8' };
+const nexusBaseTex = new Map(), nexusCropCache = new Map();
+function nexusBaseTexture(path, role) {
+  if (nexusBaseTex.has(path)) return nexusBaseTex.get(path);
+  const img = preloadImgs.get(path);
+  let tex;
+  if (img) {
+    // Texture Nexus (webp du Drive) posée sur un fond clair opaque : aucun trou transparent dans le tissu.
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth || 512; c.height = img.naturalHeight || 768;
+    const g = c.getContext('2d'); g.fillStyle = NEXUS_BG[role] || NEXUS_BG.skin; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    tex = new THREE.CanvasTexture(c);
+  } else tex = new THREE.TextureLoader().load(path);
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  try { tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); } catch { /* avant moteur */ }
+  nexusBaseTex.set(path, tex);
+  return tex;
+}
+const NEXUS_CROPS = {
+  robe: [0.24, 0.52, 0.28, 0.30], low: [0.34, 0.62, 0.32, 0.26], upper: [0.32, 0.28, 0.36, 0.22], chest: [0.38, 0.32, 0.24, 0.18],
+  arme: [0.20, 0.28, 0.60, 0.46], armeTop: [0.24, 0.05, 0.60, 0.42], decor: [0.25, 0.22, 0.50, 0.52]
+};
+function nexusCropTex(path, role, cropName) {
+  const k = path + '|' + cropName;
+  if (nexusCropCache.has(k)) return nexusCropCache.get(k);
+  const base = nexusBaseTexture(path, role);
+  const r = NEXUS_CROPS[cropName] || NEXUS_CROPS.robe;
+  const t = base.clone(); t.needsUpdate = true;
+  if (cropName === 'robe') {
+    // Robe : motif répété en miroir autour du cylindre pour ne jamais montrer de couture dans le dos.
+    t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+    t.repeat.set(r[2] * 2.5, r[3]); t.offset.set(r[0], 1 - r[1] - r[3]);
+  } else {
+    t.repeat.set(r[2], r[3]); t.offset.set(r[0], 1 - r[1] - r[3]);
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  }
+  nexusCropCache.set(k, t);
+  return t;
+}
+const H3_GEO = new Map();
+function h3geo(name, make) {
+  let g = H3_GEO.get(name);
+  if (!g) { g = markShared(make()); H3_GEO.set(name, g); }
+  return g;
+}
+function h3extrude(name, pts, depth, bevel = 0.025) {
+  return h3geo('ex:' + name, () => {
+    const sh = new THREE.Shape();
+    pts.forEach((p, i) => { if (i === 0) sh.moveTo(p[0], p[1]); else sh.lineTo(p[0], p[1]); });
+    sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1, curveSegments: 2 });
+    g.translate(0, 0, -depth / 2);
+    return g;
+  });
+}
+const heroGeo = {
+  sphere: () => h3geo('sphere', () => new THREE.SphereGeometry(1, 12, 9)),
+  cone: () => h3geo('cone', () => new THREE.ConeGeometry(1, 1, 8)),
+  cone4: () => h3geo('cone4', () => new THREE.ConeGeometry(1, 1, 4)),
+  cone6: () => h3geo('cone6', () => new THREE.ConeGeometry(1, 1, 6)),
+  cyl: () => h3geo('cyl', () => new THREE.CylinderGeometry(0.82, 1, 1, 10)),
+  cyl6: () => h3geo('cyl6', () => new THREE.CylinderGeometry(0.82, 1, 1, 6)),
+  box: () => h3geo('box', () => new THREE.BoxGeometry(1, 1, 1)),
+  octa: () => h3geo('octa', () => new THREE.OctahedronGeometry(1, 0)),
+  torus: () => h3geo('torus', () => new THREE.TorusGeometry(1, 0.14, 6, 16)),
+  robe: () => h3geo('robe', () => new THREE.CylinderGeometry(0.40, 0.88, 1.70, 10)),
+  torso: () => h3geo('torso', () => new THREE.CylinderGeometry(0.36, 0.42, 0.62, 8)),
+  hem: () => h3geo('hem', () => new THREE.CylinderGeometry(0.86, 0.90, 0.12, 10)),
+  hatBrim: () => h3geo('hatBrim', () => new THREE.CylinderGeometry(0.64, 0.72, 0.08, 14)),
+  hatCrown: () => h3geo('hatCrown', () => new THREE.CylinderGeometry(0.28, 0.40, 0.28, 10)),
+  toque: () => h3geo('toque', () => new THREE.CylinderGeometry(0.34, 0.31, 0.52, 10)),
+  sleeve: () => h3geo('sleeve', () => new THREE.CylinderGeometry(0.13, 0.24, 0.58, 7)),
+  hatCone: () => h3geo('hatCone', () => new THREE.ConeGeometry(0.40, 0.70, 8)),
+  hatTip: () => h3geo('hatTip', () => new THREE.ConeGeometry(0.19, 0.34, 7)),
+  wizBrim: () => h3geo('wizBrim', () => new THREE.CylinderGeometry(0.68, 0.76, 0.07, 14)),
+  crownBand: () => h3geo('crownBand', () => new THREE.CylinderGeometry(0.37, 0.39, 0.17, 10)),
+  shield: () => h3geo('shield', () => new THREE.CylinderGeometry(0.42, 0.42, 0.10, 8)),
+  shieldRound: () => h3geo('shieldRound', () => new THREE.CylinderGeometry(0.40, 0.42, 0.12, 12))
+};
+const H3_SHAPES = {
+  wingAngel: [[0, 0.05], [0.18, 0.42], [0.55, 0.64], [1.02, 0.62], [0.82, 0.42], [1.06, 0.36], [0.80, 0.22], [0.94, 0.10], [0.64, 0.08], [0.66, -0.10], [0.42, -0.02], [0.36, -0.22], [0.16, -0.08], [0, 0.0]],
+  wingBat: [[0, 0.05], [0.20, 0.36], [0.62, 0.52], [1.08, 0.44], [0.88, 0.18], [0.62, -0.14], [0.50, 0.04], [0.30, -0.20], [0.20, 0.0], [0.02, -0.12]],
+  wingDragon: [[0, 0.0], [0.24, 0.52], [0.70, 0.74], [1.28, 0.62], [1.02, 0.36], [1.16, 0.22], [0.82, 0.12], [0.90, -0.02], [0.55, 0.0], [0.50, -0.26], [0.25, -0.10], [0.15, 0.12], [0, 0.05]],
+  wingSmall: [[0, 0], [0.12, 0.22], [0.36, 0.34], [0.62, 0.30], [0.44, 0.18], [0.52, 0.08], [0.30, 0.08], [0.24, -0.04], [0.10, 0.02]],
+  cape: [[-0.48, 0.0], [0.48, 0.0], [0.58, -0.45], [0.72, -1.22], [0.40, -1.16], [0.16, -1.28], [-0.16, -1.28], [-0.40, -1.16], [-0.72, -1.22], [-0.58, -0.45]],
+  capeJagged: [[-0.50, 0.0], [0.50, 0.0], [0.62, -0.50], [0.52, -1.12], [0.36, -0.92], [0.22, -1.30], [0.08, -1.02], [-0.06, -1.36], [-0.20, -1.02], [-0.36, -1.28], [-0.50, -0.95], [-0.66, -1.18], [-0.62, -0.50]],
+  capeLeaf: [[-0.42, 0.0], [0.42, 0.0], [0.54, -0.42], [0.42, -0.94], [0.22, -0.80], [0.06, -1.06], [-0.12, -0.84], [-0.30, -1.0], [-0.46, -0.74], [-0.56, -0.42]],
+  scytheBlade: [[0.0, 0.0], [0.42, 0.30], [0.18, 0.50], [-0.38, 0.72], [-0.98, 0.56], [-0.68, 0.40], [-0.22, 0.34], [-0.04, 0.12]]
+};
+const _heroTintTmp = new THREE.Color();
+const _heroTintFrozen = new THREE.Color(0x9fdcff);
+const _heroTintMael = new THREE.Color(0xdff2ff);
+function buildHeroModel(key, opts = {}) {
+  const charDef = charById(key);
+  const def = HERO3D[key] || HERO3D.paysan;
+  const rarityCol = new THREE.Color(charDef.rarityCss || '#b8c2d0');
+  const white = new THREE.Color(0xffffff);
+  // Teinte = couleur du personnage + 14 % de la couleur de rareté (gemmes, ourlet et ceinture portent la rareté).
+  const clothCol = new THREE.Color(def.tint).lerp(rarityCol, 0.14);
+  const cloth2Col = new THREE.Color(def.tint2).lerp(rarityCol, 0.12);
+  const trimCol = rarityCol.clone().lerp(white, 0.18);
+  const metalCol = new THREE.Color(def.metalTint).lerp(rarityCol, 0.10);
+  const skinPath = nexusSkinUrl(def.skin), armePath = nexusArmeUrl(def.arme);
+  const L = (o) => new THREE.MeshLambertMaterial({ flatShading: true, ...o });
+  const mats = {};
+  mats.cloth = L({ map: nexusCropTex(skinPath, 'skin', 'robe'), color: clothCol });
+  mats.cloth2 = L({ map: nexusCropTex(skinPath, 'skin', 'upper'), color: cloth2Col });
+  mats.trim = L({ map: nexusCropTex(skinPath, 'skin', 'chest'), color: trimCol });
+  mats.metal = L({ map: nexusCropTex(armePath, 'arme', 'arme'), color: metalCol });
+  mats.blade = L({ map: nexusCropTex(armePath, 'arme', 'armeTop'), color: new THREE.Color(def.metalTint).lerp(rarityCol, 0.10) });
+  mats.wood = L({ map: nexusCropTex(armePath, 'arme', 'arme'), color: new THREE.Color(0x8a6a4a).lerp(rarityCol, 0.10) });
+  mats.skin = L({ color: def.skinTone != null ? def.skinTone : 0xf2c99c });
+  mats.hair = L({ color: def.hair != null ? def.hair : 0x4a3224 });
+  mats.hat = L({ color: new THREE.Color(def.hatTint != null ? def.hatTint : def.tint2).lerp(rarityCol, 0.12) });
+  mats.dark = L({ color: 0x1d1a28 });
+  mats.light = L({ color: 0xf2eee6 });
+  mats.gold = L({ color: 0xf2c65a, emissive: 0x2a1c04 });
+  mats.crest = L({ color: 0xd2342c });
+  mats.decor = def.decor ? L({ map: nexusCropTex(nexusDecorUrl(def.decor), 'decor', 'decor'), color: new THREE.Color(0xcfccdc).lerp(rarityCol, 0.12) }) : null;
+  mats.eye = new THREE.MeshBasicMaterial({ color: 0x1b1424 });
+  mats.gem = new THREE.MeshBasicMaterial({ color: def.gem != null ? def.gem : rarityCol.getHex() });
+  mats.halo = new THREE.MeshBasicMaterial({ color: 0xffe18a });
+  const bodyMats = [mats.cloth, mats.cloth2, mats.trim, mats.metal, mats.blade, mats.wood, mats.skin, mats.hair, mats.hat, mats.dark, mats.light, mats.gold, mats.crest];
+  if (mats.decor) bodyMats.push(mats.decor);
+  for (const bm of bodyMats) if (bm.color) bm.userData.baseColor = bm.color.getHex();
+  const root = new THREE.Group(); root.name = 'hero3d-' + key;
+  const anim = {};
+  const parts = {};
+  const add = (parent, geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => {
+    const m = new THREE.Mesh(geo, mat || mats.cloth);
+    m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, ry, rz);
+    m.castShadow = true; m.receiveShadow = true;
+    (parent || root).add(m); return m;
+  };
+  const isRobot = def.hat === 'robot';
+  // Bottes, robe conique texturée Nexus, ourlet, torse, ceinture, gemme de rareté
+  anim.footL = add(root, heroGeo.sphere(), mats.dark, -0.18, 0.13, 0.12, 0.17, 0.12, 0.26); anim.footL.userData.z0 = 0.12;
+  anim.footR = add(root, heroGeo.sphere(), mats.dark, 0.18, 0.13, 0.12, 0.17, 0.12, 0.26); anim.footR.userData.z0 = 0.12;
+  const robeMesh = add(root, heroGeo.robe(), mats.cloth, 0, 1.10, 0);
+  add(root, heroGeo.hem(), mats.trim, 0, 0.32, 0);
+  add(root, heroGeo.torso(), mats.cloth2, 0, 2.08, 0);
+  add(root, heroGeo.torus(), mats.trim, 0, 1.86, 0, 0.44, 0.44, 0.44, Math.PI / 2, 0, 0);
+  add(root, heroGeo.octa(), mats.gem, 0, 1.86, 0.45, 0.10, 0.12, 0.07);
+  add(root, heroGeo.octa(), mats.gem, 0, 2.20, 0.42, 0.10, 0.13, 0.06);
+  for (const s of [-1, 1]) {
+    if (isRobot) add(root, heroGeo.box(), mats.metal, s * 0.52, 2.36, 0, 0.34, 0.24, 0.38);
+    else add(root, heroGeo.sphere(), mats.cloth2, s * 0.46, 2.27, 0, 0.25, 0.19, 0.25);
+  }
+  // Manches + mains : le bras gauche balance à la marche, le bras droit tient l'arme.
+  const mkArm = (s) => {
+    const g = new THREE.Group(); g.position.set(s * 0.50, 2.28, 0.02); root.add(g);
+    add(g, heroGeo.sleeve(), mats.cloth2, 0, -0.31, 0.04, 1, 1, 1, -0.34, 0, 0);
+    add(g, heroGeo.sphere(), isRobot ? mats.metal : mats.skin, 0, -0.60, 0.21, 0.105, 0.105, 0.105);
+    return g;
+  };
+  parts.armL = mkArm(-1); parts.armR = mkArm(1);
+  parts.armR.rotation.set(-0.48, 0, -0.12);
+  anim.armL = parts.armL;
+  // Tête, yeux, cou, cheveux
+  const headY = 2.68, headZ = 0.03;
+  let headMesh;
+  if (isRobot) {
+    headMesh = add(root, heroGeo.box(), mats.metal, 0, 2.72, 0.02, 0.62, 0.54, 0.54);
+  } else {
+    headMesh = add(root, heroGeo.sphere(), mats.skin, 0, headY, headZ, 0.36, 0.35, 0.35);
+    if (def.hat === 'reaper') {
+      add(root, heroGeo.sphere(), mats.dark, 0, headY - 0.02, headZ + 0.12, 0.30, 0.28, 0.25);
+      for (const s of [-1, 1]) add(root, heroGeo.sphere(), mats.gem, s * 0.115, headY + 0.04, headZ + 0.34, 0.055, 0.038, 0.03);
+    } else {
+      for (const s of [-1, 1]) {
+        add(root, heroGeo.sphere(), mats.eye, s * 0.135, headY + 0.03, headZ + 0.33, 0.058, 0.075, 0.035);
+        add(root, heroGeo.sphere(), mats.light, s * 0.135 + 0.02, headY + 0.055, headZ + 0.36, 0.016, 0.02, 0.012);
+      }
+    }
+    add(root, heroGeo.cyl6(), mats.skin, 0, 2.36, 0, 0.13, 0.16, 0.13);
+    if (!['hood', 'reaper'].includes(def.hat)) add(root, heroGeo.sphere(), mats.hair, 0, 2.86, -0.05, 0.385, 0.31, 0.385);
+  }
+  // Coiffes de base (les éléments signature ajoutent couronne, cornes, ailes, masque, etc.).
+  const H = def.hat;
+  if (H === 'brim') {
+    add(root, heroGeo.hatBrim(), mats.hat, 0, 2.99, 0);
+    add(root, heroGeo.hatCrown(), mats.hat, 0, 3.16, 0);
+    add(root, heroGeo.torus(), mats.trim, 0, 3.04, 0, 0.35, 0.35, 0.35, Math.PI / 2, 0, 0);
+  } else if (H === 'cap') {
+    add(root, heroGeo.sphere(), mats.hat, 0, 2.94, 0, 0.41, 0.33, 0.41);
+    add(root, heroGeo.box(), mats.hat, 0, 2.88, 0.42, 0.46, 0.06, 0.22);
+    add(root, heroGeo.sphere(), mats.trim, 0, 3.27, 0, 0.13, 0.13, 0.13);
+  } else if (H === 'helmet') {
+    add(root, heroGeo.sphere(), mats.hat, 0, 2.98, -0.02, 0.45, 0.30, 0.45);
+    add(root, heroGeo.cyl(), mats.trim, 0, 2.82, -0.02, 0.46, 0.09, 0.46);
+    add(root, heroGeo.box(), mats.metal, 0, 2.72, 0.40, 0.07, 0.20, 0.07);
+  } else if (H === 'toque') {
+    add(root, heroGeo.toque(), mats.light, 0, 3.34, 0);
+    add(root, heroGeo.sphere(), mats.light, 0, 3.63, 0, 0.34, 0.21, 0.34);
+    add(root, heroGeo.sphere(), mats.light, 0.22, 3.60, 0.08, 0.22, 0.17, 0.22);
+    add(root, heroGeo.sphere(), mats.light, -0.22, 3.60, 0.06, 0.22, 0.17, 0.22);
+    add(root, heroGeo.sphere(), mats.light, 0, 3.62, -0.20, 0.24, 0.17, 0.24);
+    add(root, heroGeo.torus(), mats.trim, 0, 3.09, 0, 0.33, 0.33, 0.33, Math.PI / 2, 0, 0);
+  } else if (H === 'wizard') {
+    add(root, heroGeo.wizBrim(), mats.cloth, 0, 2.99, 0);
+    add(root, heroGeo.hatCone(), mats.cloth, 0, 3.34, 0, 1, 1, 1, 0, 0, 0.14);
+    add(root, heroGeo.hatTip(), mats.cloth, 0.14, 3.77, 0, 1, 1, 1, 0, 0, -0.48);
+    add(root, heroGeo.torus(), mats.trim, 0, 3.04, 0, 0.41, 0.41, 0.41, Math.PI / 2, 0, 0);
+    add(root, heroGeo.octa(), mats.gem, 0, 3.05, 0.44, 0.09, 0.11, 0.06);
+  } else if (H === 'hood' || H === 'reaper') {
+    const big = H === 'reaper';
+    add(root, heroGeo.sphere(), mats.cloth2, 0, 2.79, -0.10, big ? 0.53 : 0.47, big ? 0.51 : 0.46, big ? 0.51 : 0.45);
+    add(root, heroGeo.cone(), mats.cloth2, 0, big ? 3.30 : 3.18, -0.25, big ? 0.28 : 0.25, big ? 0.60 : 0.50, big ? 0.28 : 0.25, -0.46, 0, 0);
+    add(root, heroGeo.torus(), mats.cloth, 0, 2.71, 0.26, big ? 0.42 : 0.37, big ? 0.46 : 0.40, 0.37, 0, 0, 0);
+  }
+  // Arme 3D : géométrie + texture d'arme Nexus (tige, tête, garde, lame).
+  const staff = new THREE.Group();
+  const shortWeapons = ['epee', 'sabre', 'katana', 'dague'];
+  const wk = def.wkind;
+  const isShort = shortWeapons.includes(wk);
+  staff.position.set(isShort ? 0.60 : 0.70, isShort ? 1.84 : 0.20, isShort ? 0.44 : 0.22);
+  root.add(staff); parts.staff = staff;
+  const addW = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => add(staff, geo, mat, x, y, z, sx, sy, sz, rx, ry, rz);
+  let gemMesh = null, orbPos = { y: 2.1, z: 0, r: 0.14 }, weaponMesh = null;
+  const gemAt = (y, r = 0.16, z = 0) => { gemMesh = addW(heroGeo.octa(), mats.gem, 0, y, z, r, r * 1.25, r); orbPos = { y, z, r }; return gemMesh; };
+  if (!isShort) {
+    const len = wk === 'faux' ? 2.42 : wk === 'louche' ? 1.62 : wk === 'rame' ? 2.08 : 2.18;
+    weaponMesh = addW(heroGeo.cyl6(), mats.wood, 0, len / 2, 0, 0.056, len, 0.056);
+  }
+  if (wk === 'baton') {
+    addW(heroGeo.torus(), mats.metal, 0, 2.30, 0, 0.22, 0.22, 0.5, 0, 0, 0);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; addW(heroGeo.cone4(), mats.metal, Math.cos(a) * 0.18, 2.42, Math.sin(a) * 0.18, 0.09, 0.30, 0.09, 0, -a + Math.PI / 2, 0); }
+    gemAt(2.44, 0.17);
+  } else if (wk === 'sceptre') {
+    addW(heroGeo.cyl(), mats.metal, 0, 2.22, 0, 0.11, 0.14, 0.11);
+    addW(heroGeo.torus(), mats.metal, 0, 2.42, 0, 0.20, 0.20, 0.5, 0, 0, 0);
+    gemAt(2.42, 0.16);
+  } else if (wk === 'orbe') {
+    addW(heroGeo.cyl(), mats.metal, 0, 2.10, 0, 0.09, 0.10, 0.09);
+    addW(heroGeo.torus(), mats.metal, 0, 2.30, 0, 0.24, 0.24, 0.55, 0, 0, 0);
+    gemAt(2.30, 0.19);
+  } else if (wk === 'royal') {
+    addW(heroGeo.box(), mats.gold, 0, 2.16, 0, 0.46, 0.08, 0.10);
+    addW(heroGeo.torus(), mats.gold, 0, 2.34, 0, 0.24, 0.24, 0.55, 0, 0, 0);
+    addW(heroGeo.cone4(), mats.gold, 0, 2.26, 0, 0.05, 0.22, 0.05);
+    gemAt(2.38, 0.18);
+  } else if (wk === 'crook') {
+    addW(heroGeo.cyl(), mats.gold, 0, 2.22, 0, 0.08, 0.12, 0.08);
+    addW(h3extrude('crook', [[0.16, 0.0], [0.30, 0.08], [0.34, 0.24], [0.24, 0.40], [0.06, 0.44], [-0.04, 0.36], [0.06, 0.30], [0.16, 0.28], [0.20, 0.16], [0.14, 0.08]], 0.08), mats.gold, 0, 2.24, 0);
+    gemAt(2.42, 0.11);
+  } else if (wk === 'faux') {
+    addW(heroGeo.cyl(), mats.metal, 0, 2.18, 0, 0.10, 0.14, 0.10);
+    weaponMesh = addW(h3extrude('scythe', H3_SHAPES.scytheBlade, 0.09, 0.018), mats.blade, 0.04, 2.24, 0, 1.12, 1.12, 1);
+    addW(heroGeo.cone4(), mats.metal, 0.22, 2.44, 0, 0.09, 0.34, 0.09, 0, 0, -1.05);
+    gemAt(2.24, 0.13);
+  } else if (wk === 'lance') {
+    addW(heroGeo.box(), mats.metal, 0, 2.26, 0, 0.38, 0.07, 0.09);
+    addW(heroGeo.cone4(), mats.metal, 0, 2.62, 0, 0.15, 0.62, 0.11);
+    addW(heroGeo.cyl(), mats.metal, 0, 2.34, 0, 0.09, 0.12, 0.09);
+    gemAt(2.28, 0.10);
+  } else if (wk === 'trident') {
+    addW(heroGeo.box(), mats.metal, 0, 2.22, 0, 0.54, 0.08, 0.10);
+    addW(heroGeo.cone4(), mats.metal, 0, 2.58, 0, 0.075, 0.62, 0.075);
+    for (const s of [-1, 1]) addW(heroGeo.cone4(), mats.metal, s * 0.24, 2.48, 0, 0.06, 0.44, 0.06);
+    gemAt(2.12, 0.11);
+  } else if (wk === 'pioche') {
+    addW(heroGeo.cyl(), mats.metal, 0, 1.95, 0, 0.10, 0.26, 0.10);
+    for (const s of [-1, 1]) addW(heroGeo.cone4(), mats.metal, s * 0.28, 1.97, 0, 0.10, 0.58, 0.10, 0, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2);
+    gemAt(1.77, 0.08, 0.12);
+  } else if (wk === 'fourche') {
+    addW(heroGeo.box(), mats.metal, 0, 2.14, 0, 0.52, 0.07, 0.08);
+    for (const s of [-1, 0, 1]) addW(heroGeo.cone4(), mats.metal, s * 0.20, 2.36, 0, 0.05, 0.46, 0.05);
+    gemAt(2.06, 0.08, 0.10);
+  } else if (wk === 'louche') {
+    addW(heroGeo.sphere(), mats.metal, 0, 1.74, 0.14, 0.19, 0.11, 0.19);
+    addW(heroGeo.cyl(), mats.metal, 0, 1.68, 0.08, 0.06, 0.10, 0.06, Math.PI / 3, 0, 0);
+    gemAt(1.92, 0.07);
+  } else if (wk === 'rame') {
+    addW(h3extrude('paddle', [[-0.16, -0.30], [0.16, -0.30], [0.22, 0.0], [0.16, 0.26], [0, -0.02], [-0.16, 0.26], [-0.22, 0.0]], 0.07, 0.015), mats.wood, 0.06, 2.34, 0, 1, 1, 1, 0, 0, 0.28);
+    gemAt(2.06, 0.07, 0.12);
+  }
+  if (isShort) {
+    addW(heroGeo.cyl() , mats.wood, 0, 0.0, 0, 0.045, 0.34, 0.045);
+    addW(heroGeo.sphere(), mats.gold, 0, -0.19, 0, 0.075, 0.075, 0.075);
+    addW(heroGeo.box(), mats.gold, 0, 0.19, 0, wk === 'dague' ? 0.22 : 0.36, 0.07, 0.10);
+    const bladeLen = wk === 'dague' ? 0.52 : wk === 'epee' ? 0.95 : 0.86;
+    const bw = wk === 'epee' ? 0.14 : wk === 'sabre' ? 0.15 : wk === 'katana' ? 0.075 : 0.085;
+    weaponMesh = addW(heroGeo.box(), mats.metal, 0, 0.24 + bladeLen / 2, 0, bw, bladeLen, 0.045);
+    addW(heroGeo.cone4(), mats.metal, 0, 0.24 + bladeLen + 0.10, 0, bw / 1.6, 0.24, 0.045);
+    gemMesh = addW(heroGeo.octa(), mats.gem, 0, 0.19, 0.07, 0.07, 0.09, 0.06);
+    orbPos = { y: 0.19, z: 0.07, r: 0.07 };
+  }
+  if (!gemMesh) gemAt(wk === 'louche' ? 1.92 : 2.12, 0.12);
+  const orbBase = gemMesh.scale.clone();
+  const glowMat = new THREE.MeshBasicMaterial({ color: def.gem != null ? def.gem : rarityCol.getHex(), transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending });
+  const orbGlow = add(staff, heroGeo.sphere(), glowMat, 0, orbPos.y, orbPos.z, orbPos.r * 1.9, orbPos.r * 1.9, orbPos.r * 1.9);
+  orbGlow.castShadow = false; orbGlow.receiveShadow = false;
+  const ctx = { root, anim, mats, parts, add, key, def, charDef, rarityCol, g: heroGeo, shapes: H3_SHAPES };
+  applyHeroSignature(ctx);
+  return {
+    root, staff, weaponMesh, staffMesh: weaponMesh, orb: gemMesh, orbGlow, orbBase, bodyMats, anim,
+    robeMesh, headMesh, bodyMesh: robeMesh, clothMesh: robeMesh, skinMesh: headMesh,
+    pieces: ['robe-conique', 'torse', 'tete', 'epaules', 'manches', 'arme:' + wk, 'coiffe:' + def.hat, 'signature:' + key],
+    signature: HERO3D_SIGNATURE_LABELS[key] || key, nexusSkin: def.skin, nexusArme: def.arme, nexusDecor: def.decor || null
+  };
+}
+/* Élément signature en vraie géométrie 3D pour chacun des 25 héros (solide, visible de face, de côté et de dos). */
+function applyHeroSignature(ctx) {
+  const { root, anim, mats: M, key, g: G, shapes: SH } = ctx;
+  const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, parent = root) => ctx.add(parent, geo, mat, x, y, z, sx, sy, sz, rx, ry, rz);
+  const wings = (name, pts, depth, mat, x, y, z, sx, sy, rz, sweep, animKey) => {
+    const geo = h3extrude('wing-' + name, pts, depth, 0.022);
+    for (const s of [1, -1]) {
+      const pivot = new THREE.Group(); pivot.position.set(s * x, y, z);
+      const y0 = s > 0 ? sweep : Math.PI - sweep;
+      pivot.rotation.y = y0; pivot.rotation.z = s > 0 ? rz : -rz; pivot.userData.y0 = y0;
+      add(geo, mat, 0, 0, 0, sx, sy, 1, 0, 0, 0, pivot);
+      root.add(pivot);
+      if (animKey) anim[animKey + (s > 0 ? 'R' : 'L')] = pivot;
+    }
+  };
+  const cape = (name, pts, depth, mat, widthScale, backZ, baseY, tiltX, animKey = 'cape') => {
+    const pivot = new THREE.Group(); pivot.position.set(0, baseY, backZ); pivot.rotation.x = tiltX; root.add(pivot);
+    add(h3extrude('cape-' + name, pts, depth, 0.022), mat, 0, 0, 0, widthScale, 1, 1, 0, 0, 0, pivot);
+    if (animKey) { anim[animKey] = pivot; anim.capeBaseX = tiltX; }
+    return pivot;
+  };
+  const shield = (matFace, matRim, round) => {
+    const g = ctx.parts.armL;
+    const geo = round ? G.shieldRound() : G.shield();
+    ctx.add(g, geo, matFace, -0.14, -0.34, 0.30, 1, 1, 1, Math.PI / 2, 0, 0);
+    ctx.add(g, G.torus(), matRim, -0.14, -0.34, 0.36, 0.40, 0.40, 0.40, 0, 0, 0);
+    ctx.add(g, G.octa(), M.gem, -0.14, -0.34, 0.41, 0.12, 0.14, 0.07, 0, 0, 0);
+  };
+  switch (key) {
+    case 'paysan': {
+      for (let i = 0; i < 3; i++) add(G.cone4(), M.gold, 0.30 + i * 0.05, 1.70, 0.36, 0.035, 0.34, 0.035, 0.2, 0, -0.45 + i * 0.12);
+      add(G.sphere(), M.hat, -0.34, 1.72, 0.30, 0.12, 0.14, 0.10);
+      add(G.torus(), M.gold, 0, 3.04, 0, 0.58, 0.58, 0.28, Math.PI / 2, 0, 0);
+      break;
+    }
+    case 'marin': {
+      for (const y of [1.98, 2.16]) add(G.torus(), M.light, 0, y, 0, 0.405, 0.405, 0.405, Math.PI / 2, 0, 0);
+      add(G.torus(), M.gold, 0, 2.44, 0.22, 0.16, 0.16, 0.16);
+      add(G.octa(), M.gold, 0, 2.30, 0.38, 0.09, 0.11, 0.05);
+      add(G.box(), M.dark, 0, 1.60, 0.62, 0.30, 0.36, 0.05, 0.10, 0, 0);
+      break;
+    }
+    case 'mineur': {
+      add(G.box(), M.dark, 0, 2.99, 0.40, 0.24, 0.17, 0.12);
+      add(G.cyl(), M.gem, 0, 2.99, 0.485, 0.085, 0.05, 0.085, Math.PI / 2, 0, 0);
+      add(G.sphere(), M.gold, 0, 2.99, 0.52, 0.05, 0.05, 0.03);
+      for (const s of [-1, 1]) add(G.box(), M.trim, s * 0.44, 2.36, 0, 0.10, 0.08, 0.34);
+      add(G.box(), M.trim, -0.30, 1.72, 0.38, 0.18, 0.22, 0.12, 0, 0, 0.12);
+      break;
+    }
+    case 'cuisinier': {
+      add(G.torus(), M.trim, 0, 2.36, 0, 0.23, 0.23, 0.30, Math.PI / 2, 0, 0);
+      add(h3extrude('apron', [[-0.26, 0.44], [0.26, 0.44], [0.32, -0.44], [-0.32, -0.44]], 0.05, 0.015), M.light, 0, 1.36, 0.63, 1, 1, 1, 0.10, 0, 0);
+      add(G.box(), M.trim, 0, 1.82, 0.68, 0.10, 0.07, 0.04, 0.10, 0, 0);
+      add(G.sphere(), M.light, 0, 1.20, 0.72, 0.16, 0.10, 0.05);
+      break;
+    }
+    case 'explorateur': {
+      add(G.box(), M.wood, 0, 2.00, -0.50, 0.56, 0.68, 0.28);
+      add(G.cyl(), M.trim, 0, 2.42, -0.54, 0.12, 0.62, 0.12, 0, 0, Math.PI / 2);
+      for (const s of [-1, 1]) add(G.box(), M.dark, s * 0.20, 2.15, 0.385, 0.06, 0.55, 0.05);
+      add(G.sphere(), M.gold, 0.34, 2.50, -0.54, 0.10, 0.10, 0.10);
+      break;
+    }
+    case 'pirate': {
+      for (const [px, pz, ry] of [[-0.42, 0.30, -0.7], [0.42, 0.30, 0.7], [0, -0.52, Math.PI]]) add(G.cone4(), M.hat, px, 3.07, pz, 0.30, 0.34, 0.16, 0.35, ry, 0);
+      add(G.torus(), M.gold, 0, 3.04, 0, 0.56, 0.50, 0.30, Math.PI / 2, 0, 0);
+      add(G.octa(), M.light, 0, 3.13, 0.44, 0.09, 0.11, 0.05);
+      add(G.box(), M.dark, -0.135, 2.71, 0.365, 0.17, 0.11, 0.05);
+      add(G.torus(), M.gold, 0.37, 2.57, 0.04, 0.06, 0.06, 0.06);
+      add(G.box(), M.dark, 0, 2.48, 0.30, 0.30, 0.16, 0.14, 0.15, 0, 0);
+      break;
+    }
+    case 'alchimiste': {
+      for (const s of [-1, 1]) add(G.torus(), M.gold, s * 0.145, 2.93, 0.32, 0.105, 0.105, 0.105);
+      add(G.box(), M.dark, 0, 2.93, 0.33, 0.08, 0.035, 0.04);
+      const cols = [0x7dff8a, 0xc78bff, 0x66e6ff];
+      const pos = [[-0.34, 1.74, 0.33], [-0.44, 1.56, 0.22], [0.34, 1.70, 0.34]];
+      for (let i = 0; i < 3; i++) {
+        const [px, py, pz] = pos[i];
+        add(G.sphere(), new THREE.MeshBasicMaterial({ color: cols[i] }), px, py, pz, 0.085, 0.11, 0.085);
+        add(G.cyl6(), M.gold, px, py + 0.12, pz, 0.03, 0.08, 0.03);
+      }
+      break;
+    }
+    case 'samourai': {
+      add(h3extrude('crescent', [[-0.52, 0.10], [-0.44, 0.44], [-0.16, 0.62], [0.16, 0.62], [0.44, 0.44], [0.52, 0.10], [0.36, 0.30], [0.14, 0.42], [-0.14, 0.42], [-0.36, 0.30]], 0.08, 0.02), M.gold, 0, 2.98, 0.30, 1, 0.9, 1);
+      add(G.torus(), M.gold, 0, 2.82, 0.02, 0.48, 0.48, 0.20, Math.PI / 2, 0, 0);
+      add(G.octa(), M.gem, 0, 3.16, 0.37, 0.10, 0.12, 0.06);
+      for (const s of [-1, 1]) {
+        add(G.box(), M.cloth2, s * 0.54, 2.40, 0, 0.34, 0.12, 0.40, 0, 0, s * -0.22);
+        add(G.box(), M.trim, s * 0.54, 2.46, 0.02, 0.30, 0.05, 0.42, 0, 0, s * -0.22);
+      }
+      add(G.box(), M.dark, 0, 2.52, 0.33, 0.28, 0.12, 0.10);
+      break;
+    }
+    case 'valkyrie': {
+      wings('small', SH.wingSmall, 0.06, M.light, 0.40, 2.95, 0.02, 0.95, 0.95, 0.35, 0.25, null);
+      cape('valk', [[-0.36, 0], [0.36, 0], [0.48, -0.5], [0.52, -1.05], [0, -1.15], [-0.52, -1.05], [-0.48, -0.5]], 0.06, M.cloth2, 1, -0.32, 2.34, 0.12);
+      for (let i = 0; i < 3; i++) add(G.sphere(), i === 2 ? M.gold : M.hair, 0.36 + i * 0.015, 2.50 - i * 0.17, -0.06, 0.095 - i * 0.015, 0.12, 0.095 - i * 0.015);
+      add(G.torus(), M.gold, 0, 2.36, 0.24, 0.16, 0.16, 0.20);
+      break;
+    }
+    case 'pharaon': {
+      add(G.cyl(), M.gold, 0, 3.03, -0.02, 0.46, 0.26, 0.46);
+      add(G.torus(), M.gold, 0, 2.93, 0, 0.40, 0.40, 0.30, Math.PI / 2, 0, 0);
+      for (const s of [-1, 1]) {
+        add(G.box(), M.gold, s * 0.44, 2.62, 0.02, 0.18, 0.72, 0.30, 0, 0, s * 0.08);
+        for (let i = 0; i < 3; i++) add(G.box(), M.light, s * (0.452 + i * 0.012), 2.36 + i * 0.24, 0.02, 0.20, 0.06, 0.32, 0, 0, s * 0.08);
+      }
+      add(G.box(), M.gold, 0, 2.34, 0.34, 0.11, 0.32, 0.08);
+      add(G.box(), M.gold, 0, 2.16, 0.35, 0.13, 0.07, 0.09);
+      add(G.octa(), M.gem, 0, 3.02, 0.44, 0.10, 0.13, 0.06);
+      add(G.torus(), M.gold, 0, 2.33, 0, 0.34, 0.20, 0.34, Math.PI / 2, 0, 0);
+      break;
+    }
+    case 'chevalier': {
+      add(G.box(), M.dark, 0, 2.84, 0.36, 0.32, 0.09, 0.10);
+      add(G.box(), M.trim, 0, 3.20, -0.02, 0.07, 0.24, 0.56);
+      add(G.box(), M.trim, 0, 3.10, 0.30, 0.07, 0.40, 0.10);
+      shield(M.decor || M.cloth2, M.gold, false);
+      break;
+    }
+    case 'ninja': {
+      add(G.box(), M.dark, 0, 2.53, 0.30, 0.54, 0.22, 0.16);
+      add(G.cyl(), M.trim, 0, 2.80, 0.02, 0.385, 0.10, 0.385);
+      add(G.box(), M.trim, 0.23, 2.62, -0.36, 0.09, 0.46, 0.04, 0.2, 0, 0.35);
+      add(G.box(), M.trim, 0.32, 2.44, -0.34, 0.08, 0.40, 0.04, 0.2, 0, -0.25);
+      add(G.torus(), M.cloth2, 0, 2.36, 0, 0.27, 0.22, 0.30, Math.PI / 2, 0, 0);
+      break;
+    }
+    case 'gladiateur': {
+      add(h3extrude('crest', [[-0.34, 0.0], [-0.24, 0.22], [-0.08, 0.34], [0.08, 0.36], [0.24, 0.28], [0.34, 0.10], [0.30, 0.08], [0.18, 0.20], [0.04, 0.24], [-0.10, 0.22], [-0.24, 0.10]], 0.10, 0.02), M.crest, 0, 3.08, 0, 1.1, 1.1, 1, 0, Math.PI / 2, 0);
+      shield(M.decor || M.metal, M.gold, true);
+      add(G.torus(), M.trim, 0, 2.40, 0.22, 0.30, 0.22, 0.30, Math.PI / 2, 0, 0);
+      add(G.box(), M.metal, 0.52, 2.38, 0.02, 0.28, 0.16, 0.36, 0, 0, -0.2);
+      break;
+    }
+    case 'druide': {
+      add(G.cyl6(), M.wood, -0.24, 3.28, -0.02, 0.055, 0.58, 0.055, -0.18, 0, -0.36);
+      add(G.cyl6(), M.wood, 0.24, 3.28, -0.02, 0.055, 0.58, 0.055, -0.18, 0, 0.36);
+      add(G.cyl6(), M.wood, -0.42, 3.50, 0.02, 0.035, 0.34, 0.035, 0, 0, -0.15);
+      add(G.cyl6(), M.wood, 0.42, 3.50, 0.02, 0.035, 0.34, 0.035, 0, 0, 0.15);
+      add(G.cyl6(), M.wood, -0.34, 3.42, 0.04, 0.032, 0.30, 0.032, 0.25, 0, -0.75);
+      add(G.cyl6(), M.wood, 0.34, 3.42, 0.04, 0.032, 0.30, 0.032, 0.25, 0, 0.75);
+      add(G.sphere(), M.cloth2, -0.48, 3.66, 0.02, 0.10, 0.07, 0.08);
+      add(G.sphere(), M.cloth2, 0.48, 3.66, 0.02, 0.10, 0.07, 0.08);
+      cape('leaf', SH.capeLeaf, 0.07, M.decor || M.cloth2, 1.02, -0.34, 2.34, 0.14);
+      for (let i = 0; i < 3; i++) add(G.sphere(), M.cloth2, (i - 1) * 0.22, 3.16, -0.28, 0.12, 0.07, 0.10);
+      break;
+    }
+    case 'mage-glace': {
+      add(G.octa(), M.gem, 0, 3.30, 0.04, 0.10, 0.30, 0.10);
+      for (const [sx, sz, h, ang] of [[-0.30, 0.10, 0.24, -0.35], [-0.16, -0.10, 0.20, -0.18], [0.16, -0.10, 0.20, 0.18], [0.30, 0.10, 0.24, 0.35], [0, -0.22, 0.22, 0]]) add(G.octa(), M.gem, sx, 3.20 + h * 0.3, sz, 0.075, h, 0.075, 0, 0, ang);
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < 2; i++) add(G.cone4(), M.gem, s * (0.46 + i * 0.14), 2.42 + i * 0.06, 0, 0.075, 0.36 - i * 0.10, 0.075, 0, 0, s * -(0.45 + i * 0.3));
+        add(G.sphere(), M.gem, s * 0.36, 2.98, 0.22, 0.10, 0.16, 0.08);
+      }
+      break;
+    }
+    case 'seigneur-lave': {
+      for (const s of [-1, 1]) {
+        add(G.cone4(), M.dark, s * 0.28, 3.10, 0.0, 0.11, 0.36, 0.11, 0, 0, s * -0.55);
+        add(G.cone4(), M.dark, s * 0.47, 3.32, 0.0, 0.075, 0.38, 0.075, 0, 0, s * -0.12);
+        add(G.sphere(), M.gem, s * 0.49, 3.52, 0.0, 0.06, 0.09, 0.06);
+        for (let i = 0; i < 3; i++) add(G.cone4(), M.dark, s * (0.44 + i * 0.08), 2.52 + (i === 1 ? 0.12 : 0), -0.06 + i * 0.14, 0.065, 0.30 - i * 0.04, 0.065, 0.15, 0, s * -0.55);
+      }
+      add(G.octa(), M.gem, 0, 2.20, 0.44, 0.14, 0.17, 0.08);
+      for (let i = 0; i < 3; i++) add(G.box(), M.gem, (i - 1) * 0.16, 1.50 - (i % 2) * 0.30, 0.60 - (i % 2) * 0.05, 0.035, 0.28, 0.03, 0.1, 0, (i - 1) * 0.16);
+      break;
+    }
+    case 'gardien-foret': {
+      add(G.cyl6(), M.wood, -0.22, 3.20, 0, 0.05, 0.46, 0.05, -0.15, 0, -0.42);
+      add(G.cyl6(), M.wood, 0.22, 3.20, 0, 0.05, 0.46, 0.05, -0.15, 0, 0.42);
+      add(G.cyl6(), M.wood, -0.38, 3.38, 0.02, 0.032, 0.28, 0.032, 0, 0, -0.1);
+      add(G.cyl6(), M.wood, 0.38, 3.38, 0.02, 0.032, 0.28, 0.032, 0, 0, 0.1);
+      cape('leaf', SH.capeLeaf, 0.07, M.cloth2, 1.05, -0.34, 2.34, 0.14);
+      for (const s of [-1, 1]) {
+        add(G.cone4(), M.cloth2, s * 0.52, 2.40, 0.04, 0.20, 0.46, 0.10, 0, 0, s * -0.9);
+        add(G.sphere(), M.gem, s * 0.62, 2.52, 0.06, 0.06, 0.09, 0.05);
+      }
+      for (let i = 0; i < 4; i++) add(G.cone4(), M.cloth2, (i - 1.5) * 0.28, 1.55 - (i % 2) * 0.2, -0.50, 0.11, 0.34, 0.07, 0.25, 0, (i - 1.5) * 0.12);
+      break;
+    }
+    case 'sorciere': {
+      add(G.box(), M.gold, 0, 3.12, 0.42, 0.20, 0.14, 0.06);
+      add(G.octa(), M.gem, 0, 3.12, 0.46, 0.06, 0.08, 0.04);
+      for (const [sx, sy, sz, r] of [[0.86, 3.25, 0.14, 0.10], [-0.90, 3.00, -0.10, 0.08], [0.55, 3.62, -0.20, 0.07]]) add(G.octa(), M.gem, sx, sy, sz, r, r, r);
+      add(G.torus(), M.gold, 0, 2.36, 0.24, 0.15, 0.15, 0.20);
+      break;
+    }
+    case 'robot': {
+      add(G.box(), M.dark, 0, 2.76, 0.29, 0.46, 0.16, 0.06);
+      add(G.box(), M.gem, 0, 2.76, 0.325, 0.38, 0.075, 0.03);
+      add(G.box(), M.dark, 0, 2.46, 0.29, 0.32, 0.05, 0.04);
+      for (const s of [-1, 1]) {
+        add(G.cyl6(), M.metal, s * 0.22, 3.24, -0.02, 0.028, 0.36, 0.028, 0, 0, s * -0.2);
+        add(G.sphere(), M.gem, s * 0.26, 3.44, -0.02, 0.075, 0.075, 0.075);
+        add(G.box(), M.metal, s * 0.52, 2.38, 0, 0.38, 0.26, 0.42);
+        add(G.box(), M.trim, s * 0.52, 2.52, 0.02, 0.30, 0.05, 0.44);
+        add(G.cyl(), M.metal, s * 0.34, 2.72, 0.02, 0.09, 0.08, 0.09, 0, 0, Math.PI / 2);
+      }
+      add(G.octa(), M.gem, 0, 2.22, 0.43, 0.13, 0.16, 0.07);
+      add(G.box(), M.dark, 0, 1.88, 0.45, 0.30, 0.07, 0.04);
+      break;
+    }
+    case 'vampire': {
+      const colGeo = h3extrude('collar', [[0, 0], [0.34, 0.05], [0.30, 0.62], [0.05, 0.26], [-0.06, 0.05]], 0.07, 0.018);
+      for (const s of [-1, 1]) {
+        const pivot = new THREE.Group(); pivot.position.set(s * 0.16, 2.32, -0.20); pivot.rotation.y = s > 0 ? 0.35 : Math.PI - 0.35; root.add(pivot);
+        add(colGeo, M.cloth2, 0.02 * s, 0, 0, 1, 1, 1, 0, 0, 0, pivot);
+      }
+      cape('vamp', SH.cape, 0.07, M.cloth2, 0.95, -0.32, 2.32, 0.14);
+      add(G.octa(), M.gem, 0, 2.36, 0.41, 0.11, 0.14, 0.07);
+      for (const s of [-1, 1]) add(G.cone4(), M.light, s * 0.06, 2.55, 0.36, 0.022, 0.09, 0.022, Math.PI, 0, 0);
+      break;
+    }
+    case 'roi': {
+      add(G.crownBand(), M.gold, 0, 3.02, 0);
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2;
+        add(G.cone4(), M.gold, Math.sin(a) * 0.34, 3.25, Math.cos(a) * 0.34, 0.09, 0.30, 0.09);
+        if (i % 2 === 0) add(G.octa(), M.gem, Math.sin(a) * 0.39, 3.04, Math.cos(a) * 0.39, 0.065, 0.085, 0.05);
+      }
+      add(G.octa(), M.gem, 0, 3.06, 0.41, 0.085, 0.11, 0.05);
+      add(G.box(), M.gold, 0, 3.13, 0.42, 0.06, 0.30, 0.05);
+      const cp = cape('royal', SH.cape, 0.08, M.cloth2, 1.14, -0.32, 2.36, 0.13);
+      add(G.octa(), M.decor || M.gold, 0, -0.58, -0.07, 0.22, 0.27, 0.05, 0, 0, 0, cp);
+      for (const s of [-1, 1]) add(G.sphere(), M.light, s * 0.36, 2.36, 0.20, 0.22, 0.12, 0.20);
+      break;
+    }
+    case 'ange': {
+      add(G.torus(), M.halo, 0, 3.48, 0.0, 0.33, 0.33, 0.33, Math.PI / 2, 0, 0);
+      wings('angel', SH.wingAngel, 0.09, M.light, 0.30, 2.26, -0.30, 1.05, 1.05, 0.20, 0.42, 'wings');
+      for (const s of [-1, 1]) {
+        add(G.sphere(), M.light, s * 0.46, 2.34, 0.04, 0.26, 0.20, 0.26);
+        add(G.torus(), M.gold, s * 0.46, 2.30, 0.16, 0.22, 0.16, 0.20, Math.PI / 2, 0, 0);
+      }
+      add(G.torus(), M.gold, 0, 1.86, 0, 0.45, 0.45, 0.45, Math.PI / 2, 0, 0);
+      break;
+    }
+    case 'demon': {
+      for (const s of [-1, 1]) {
+        add(G.cone4(), M.dark, s * 0.26, 3.12, 0, 0.12, 0.36, 0.12, 0, 0, s * -0.6);
+        add(G.cone4(), M.dark, s * 0.46, 3.38, 0, 0.09, 0.44, 0.09, 0, 0, s * 0.42);
+        add(G.sphere(), M.gem, s * 0.53, 3.56, 0, 0.065, 0.09, 0.065);
+      }
+      wings('bat', SH.wingBat, 0.08, M.cloth2, 0.28, 2.32, -0.30, 1.30, 1.30, 0.18, 0.45, 'wings');
+      cape('demon', SH.capeJagged, 0.06, M.cloth2, 0.86, -0.36, 2.30, 0.16, null);
+      add(G.octa(), M.gem, 0, 2.22, 0.44, 0.15, 0.18, 0.08);
+      for (const s of [-1, 1]) for (let i = 0; i < 2; i++) add(G.cone4(), M.dark, s * (0.48 + i * 0.12), 2.42 + i * 0.10, 0, 0.07, 0.30, 0.07, 0, 0, s * -0.5);
+      break;
+    }
+    case 'dragon-celeste': {
+      for (const s of [-1, 1]) {
+        add(G.cone6(), M.gold, s * 0.24, 3.14, -0.04, 0.075, 0.44, 0.075, -0.55, 0, s * 0.30);
+        add(G.cone6(), M.gold, s * 0.20, 3.06, 0.10, 0.05, 0.25, 0.05, -0.5, 0, s * -0.15);
+      }
+      wings('dragon', SH.wingDragon, 0.085, M.cloth2, 0.28, 2.34, -0.30, 1.16, 1.16, 0.22, 0.42, 'wings');
+      const tail = new THREE.Group(); tail.position.set(0, 1.15, -0.42); root.add(tail); anim.tail = tail; anim.tailBaseY = 0;
+      for (let i = 0; i < 4; i++) add(G.cone6(), M.cloth2, 0.06 + i * 0.02, -0.06 - i * 0.06, -0.22 - i * 0.28, 0.15 - i * 0.025, 0.42, 0.15 - i * 0.025, -Math.PI / 2 - 0.25 + i * 0.08, 0.16 + i * 0.05, 0, tail);
+      add(G.octa(), M.gem, 0.18, -0.36, -1.32, 0.11, 0.16, 0.10, 0, 0, 0, tail);
+      add(G.octa(), M.gem, 0, 2.22, 0.44, 0.14, 0.17, 0.08);
+      break;
+    }
+    case 'faucheur': {
+      add(G.sphere(), M.cloth2, 0, 3.02, -0.12, 0.46, 0.30, 0.44, -0.12, 0, 0);
+      // Cape sombre : même texture Nexus du décor (arbre-ancien) que les autres capes, teintée pour rester une cape d'ombre.
+      const darkCapeMat = new THREE.MeshLambertMaterial({ flatShading: true, map: M.decor ? M.decor.map : null, color: new THREE.Color(0x1b3740).lerp(ctx.rarityCol, 0.10) });
+      cape('reaper', SH.capeJagged, 0.07, darkCapeMat, 1.12, -0.38, 2.34, 0.16);
+      for (const s of [-1, 1]) {
+        add(G.sphere(), M.trim, s * 0.30, 2.40, 0.14, 0.16, 0.11, 0.16);
+        add(G.sphere(), M.trim, s * 0.52, 2.30, 0.10, 0.12, 0.09, 0.12);
+      }
+      add(G.torus(), M.trim, 0, 1.86, 0, 0.45, 0.45, 0.45, Math.PI / 2, 0, 0);
+      add(G.octa(), M.gem, 0, 2.18, 0.43, 0.12, 0.16, 0.07);
+      break;
+    }
+    default: {
+      add(G.octa(), M.gem, 0, 2.20, 0.43, 0.11, 0.14, 0.07);
+      break;
+    }
+  }
+}
+/* Zombies invoqués par le Faucheur : petit modèle 3D (plus de sprite plat en partie). */
+function buildZombieModel() {
+  const g = new THREE.Group(); g.name = 'zombie3d';
+  const tex = nexusCropTex(nexusSkinUrl('ombre-nebuleuse'), 'skin', 'low');
+  const mRobe = new THREE.MeshLambertMaterial({ map: tex, color: 0x8a7ad8, flatShading: true });
+  const mSkin = new THREE.MeshLambertMaterial({ color: 0x9fcf9a, flatShading: true });
+  const mEye = new THREE.MeshBasicMaterial({ color: 0xd8ff8a });
+  const mDark = new THREE.MeshLambertMaterial({ color: 0x241c34, flatShading: true });
+  const zadd = (geo, mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
+  zadd(heroGeo.robe(), mRobe, 0, 0.65, 0, 0.66, 0.78, 0.66);
+  zadd(heroGeo.sphere(), mSkin, 0, 1.42, 0.03, 0.27, 0.26, 0.26);
+  for (const s of [-1, 1]) {
+    zadd(heroGeo.sphere(), mEye, s * 0.10, 1.45, 0.25, 0.045, 0.05, 0.03);
+    zadd(heroGeo.sleeve(), mDark, s * 0.32, 1.18, 0.16, 0.55, 0.55, 0.55, -0.9, 0, s * -0.2);
+  }
+  zadd(heroGeo.cone(), mDark, 0, 1.78, -0.04, 0.20, 0.34, 0.20, -0.4, 0, 0);
+  return g;
+}
+
+/* v274 : répartition variée des skins de niveau entre les bots (l'ancien modulo retombait toujours sur le même skin avec 7 communs). */
+function botSkinKeyFor(e) {
+  if (e && e.charKey && CHAR_MAP[e.charKey]) return e.charKey;
+  const pool = botSkinPool();
+  const id = Math.abs((e && e.id) || 1);
+  const h = ((Math.imul(id, 2654435761) >>> 0) + 7) % pool.length;
+  return pool[h].key;
+}
 function driveRealLook(e) {
   const key = e.isPlayer ? playerCharacterKey() : botSkinKeyFor(e);
   return { key, skinPath: skinCutPath(key, 'avant') };
-}
-/* v259 : UN SEUL personnage en partie. Un sprite (jamais 4 planches empilées) dont la texture change
-   selon la direction : avant (face caméra), droite, arrière, gauche. Net, détouré (alpha), ombre au sol séparée. */
-const SKIN_VIEWS_4 = ['avant', 'droite', 'arriere', 'gauche'];
-function skinViewForRel(rel) {
-  let q = Math.round(rel / (Math.PI / 2)) % 4; if (q < 0) q += 4;
-  return SKIN_VIEWS_4[q];
-}
-function buildRealSkinDoll(e, look) {
-  const group = new THREE.Group(); group.name = 'skin-sprite';
-  const firstPath = skinCutPath(look.key, 'avant');
-  const mat = new THREE.SpriteMaterial({ map: driveTex(firstPath), transparent: true, alphaTest: 0.16, depthWrite: false, toneMapped: false });
-  const spr = new THREE.Sprite(mat);
-  spr.scale.set(SKIN_SPRITE.s, SKIN_SPRITE.s, 1); spr.position.set(0, SKIN_SPRITE.y, 0); spr.center.set(0.5, 0.5); spr.renderOrder = 2;
-  spr.userData.realArt = { kind: 'skin', key: look.key, view: 'avant', path: firstPath };
-  group.add(spr);
-  return { group, mats: [mat], sprite: spr, skinFirst: spr, view: 'avant', key: look.key };
 }
 function createMageVisual(e) {
   const isPlayer = e.isPlayer;
@@ -3194,16 +3878,18 @@ function createMageVisual(e) {
   const g = new THREE.Group();
   const body = new THREE.Group(); g.add(body);
   const look = driveRealLook(e);
-  const doll = buildRealSkinDoll(e, look);
-  body.add(doll.group);
-  // Objets factices (compatibilité des animations et de l'API) : plus d'arme, plus d'armure, plus de chapeau.
-  const staff = new THREE.Group(); staff.visible = false; body.add(staff);
-  const staffMesh = new THREE.Mesh(GEO.box, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0 })); staff.add(staffMesh);
-  const orb = new THREE.Mesh(GEO.octa, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0 })); orb.visible = false; body.add(orb);
-  const orbBase = new THREE.Vector3(1, 1, 1);
-  const orbGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x8ff4ff, transparent: true, opacity: 0, depthWrite: false })); orbGlow.visible = false; body.add(orbGlow);
-  const underAura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: isPlayer ? 0x8ff4ff : 0xffd27a, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
-  underAura.position.set(0, 1.42, 0); underAura.scale.set(3.4, 3.0, 1); underAura.renderOrder = 6; underAura.visible = false; body.add(underAura);
+  // v274 : modèle 3D complet (même constructeur pour le joueur et les bots).
+  const hero = buildHeroModel(look.key, { isPlayer });
+  body.add(hero.root);
+  const heroArt = HERO3D[look.key] || HERO3D.paysan;
+  const staff = hero.staff;
+  const staffMesh = hero.weaponMesh;
+  const orb = hero.orb;
+  const orbBase = hero.orbBase;
+  const orbGlow = hero.orbGlow;
+  // v274 : halo sous l'arène en anneau 3D (plus de sprite dans le personnage).
+  const underAura = new THREE.Mesh(new THREE.TorusGeometry(1, 0.13, 6, 28), new THREE.MeshBasicMaterial({ color: isPlayer ? 0x8ff4ff : 0xffd27a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  underAura.position.set(0, 0.12, 0); underAura.rotation.x = -Math.PI / 2; underAura.scale.set(1.5, 1.35, 1); underAura.renderOrder = 6; underAura.visible = false; underAura.castShadow = false; body.add(underAura);
   const ringCol = isPlayer ? 0x7af4ff : domHex;
   const ringMat = sharedBasicMat(ringCol, { transparent: true, opacity: isPlayer ? 0.8 : 0.36, side: THREE.DoubleSide, depthWrite: false });
   const groundRing = addMesh(g, GEO.ringUnit, ringMat, 0, 0.06, 0, isPlayer ? 1.22 : 0.95, isPlayer ? 1.22 : 0.95, 1);
@@ -3225,11 +3911,16 @@ function createMageVisual(e) {
     g.add(iceBlock);
   }
   const driveArt = {
-    skinSpr: doll.skinFirst,
-    art: { mode: 'skin-png', skin: look.skinPath, skinKey: look.key, skinFam: look.key, armor: null, weapon: null, hat: null, pieces: ['skin-drive-4-vues'], elemGroup: domKey || 'cosmos', family: look.key, rarity: isPlayer ? charById(look.key).rarity : 0 }
+    skinSpr: null,
+    art: {
+      mode: 'hero-3d', skinKey: look.key, skinFam: look.key, armor: null, weapon: heroArt.wkind, hat: heroArt.hat,
+      pieces: hero.pieces.slice(), signature: hero.signature, nexusSkin: hero.nexusSkin, nexusArme: hero.nexusArme, nexusDecor: hero.nexusDecor,
+      textures: [nexusSkinUrl(hero.nexusSkin), nexusArmeUrl(hero.nexusArme)].concat(hero.nexusDecor ? [nexusDecorUrl(hero.nexusDecor)] : []),
+      elemGroup: domKey || 'cosmos', family: look.key, rarity: charById(look.key).rarity
+    }
   };
-  const bodyMats = doll.mats.slice();
-  g.userData = { body, bodyMesh: null, clothMesh: null, armorMesh: null, skinMesh: null, staff, staffMesh, orb, orbGlow, orbBase, groundRing, bubble, bodyMat: bodyMats[0], bodyMats, paperDoll: doll.group, skinSprite: doll.sprite, skinView: 'avant', skinKey: look.key, iceBlock, iceCrackMat, underAura, driveArt, elemGroup: look.key, family: look.key };
+  const bodyMats = hero.bodyMats;
+  g.userData = { body, bodyMesh: hero.bodyMesh, clothMesh: hero.clothMesh, armorMesh: null, skinMesh: hero.headMesh, staff, staffMesh, orb, orbGlow, orbBase, groundRing, bubble, bodyMat: bodyMats[0], bodyMats, paperDoll: hero.root, skinSprite: null, skinKey: look.key, heroAnim: hero.anim, heroParts: hero.pieces.slice(), heroSignature: hero.signature, iceBlock, iceCrackMat, underAura, driveArt, elemGroup: look.key, family: look.key };
   g.scale.setScalar(1.12);
   actorsGroup.add(g);
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.9, 20), new THREE.MeshBasicMaterial({ color: 0x06030f, transparent: true, opacity: 0.46, depthWrite: false }));
@@ -3431,18 +4122,17 @@ function createBotEntity(def) {
 const ZOMBIE_COUNT = 3, ZOMBIE_DMG = 5, ZOMBIE_SPEED = 5.2, ZOMBIE_LIFE = 22, ZOMBIE_ATK_CD = 0.8, ZOMBIE_RANGE = 1.7; // v270 : vitesse 16 -> 5,2 (moins rapides que le joueur et les bots)
 function summonNebuleuseZombies() {
   if (!player || !player.alive) return 0;
-  const texPath = 'assets/v258/zombies-cut/zombie-nebuleuse-avant.png';
   let n = 0;
   for (let i = 0; i < ZOMBIE_COUNT; i++) {
     const a = player.facing + 0.7 + i * (TAU / ZOMBIE_COUNT);
     const rawX = player.x + Math.cos(a) * 2.0, rawZ = player.z + Math.sin(a) * 2.0;
     const safe = pushOutObstacles(player.alt, rawX, rawZ, 0.45);
-    const mat = new THREE.SpriteMaterial({ map: driveTex(texPath), transparent: true, alphaTest: 0.12, depthWrite: false });
-    const spr = new THREE.Sprite(mat);
-    spr.scale.set(1.45, 1.45, 1); spr.renderOrder = 2;
-    spr.position.set(safe.x, LEVEL_Y[player.alt] + 0.95, safe.z);
-    actorsGroup.add(spr);
-    zombieMinions.push({ mesh: spr, x: safe.x, z: safe.z, alt: player.alt, life: ZOMBIE_LIFE, atk: 0.25, phase: a, targetId: null, hitT: 0, spawnT: 0 });
+    // v274 : zombie en vraie 3D (plus de sprite plat en partie).
+    const zm = buildZombieModel();
+    zm.position.set(safe.x, LEVEL_Y[player.alt] + 0.05, safe.z);
+    zm.scale.setScalar(0.85);
+    actorsGroup.add(zm);
+    zombieMinions.push({ mesh: zm, x: safe.x, z: safe.z, alt: player.alt, life: ZOMBIE_LIFE, atk: 0.25, phase: a, targetId: null, hitT: 0, spawnT: 0 });
     n++;
   }
   zombieSummonCount++;
@@ -3457,7 +4147,7 @@ function updateNebuleuseZombies(dt) {
     const z = zombieMinions[i];
     z.mesh.visible = !altAbovePlayer(z.alt); // v266 : zombie d'un étage caché masqué
     z.life -= dt; z.atk -= dt; z.spawnT += dt; z.hitT = Math.max(0, z.hitT - dt);
-    if (z.life <= 0) { if (z.mesh.parent) z.mesh.parent.remove(z.mesh); if (z.mesh.material) z.mesh.material.dispose(); zombieMinions.splice(i, 1); continue; }
+    if (z.life <= 0) { if (z.mesh.parent) z.mesh.parent.remove(z.mesh); disposeObject3D(z.mesh); zombieMinions.splice(i, 1); continue; }
     let best = null, bd = 1e9;
     for (const b of bots) {
       if (!b.alive || b._dummy || b.alt !== z.alt) continue;
@@ -3480,9 +4170,10 @@ function updateNebuleuseZombies(dt) {
       z.x = safe.x; z.z = safe.z;
     }
     const hop = Math.abs(Math.sin(gameTime * 8 + z.phase)) * 0.12;
-    z.mesh.position.set(z.x, LEVEL_Y[z.alt] + 0.95 + hop, z.z);
+    z.mesh.position.set(z.x, LEVEL_Y[z.alt] + 0.05 + hop, z.z);
+    if (z.targetId != null) { const tb = bots.find((b) => b.id === z.targetId); if (tb) z.mesh.rotation.y = Math.atan2(tb.x - z.x, tb.z - z.z); }
     const sc = (0.35 + 0.65 * Math.min(1, z.spawnT / 0.28)) * (z.hitT > 0 ? 1.16 : 1);
-    z.mesh.scale.set(1.45 * sc, 1.45 * sc, 1);
+    z.mesh.scale.setScalar(0.85 * sc);
   }
 }
 function syncSatellites(e) {
@@ -3761,7 +4452,54 @@ function setupTutorialScene() {
   updateTutorialUI();
 }
 
+let matchLoadSeq = 0;
+/* v274 : niveau et carte visés par le prochain lancement, sans consommer forcedMapKey (utilisé par beginMatch). */
+function peekMatchInfo() {
+  const willTut = tut.force || !profile.tutorialDone;
+  let key;
+  if (willTut) key = 'arene';
+  else if (forcedMapKey && MAP_BY_KEY[forcedMapKey]) key = forcedMapKey;
+  else { const n = currentLevel(); key = (MAP_DEFS[n - 1] || MAP_DEFS[0]).key; }
+  const def = MAP_BY_KEY[key] || MAP_DEFS[0];
+  const lv = (def.index != null ? def.index : 0) + 1;
+  return { def, key, willTut, lv };
+}
+/* v274 : lance d'abord l'écran de chargement (nom du niveau, barre, pourcentage).
+   beginMatch() n'est appelé qu'une fois toutes les images et les sons prêts. */
 function startGame(spellKey) {
+  if (state === 'loading' || Loading.isActive()) return;
+  if (!bootDone) return;
+  const info = peekMatchInfo();
+  const seq = ++matchLoadSeq;
+  state = 'loading';
+  clearInput();
+  try { closeSubPanels(); } catch { /* ignore */ }
+  Loading.show({
+    kind: 'match',
+    kicker: info.willTut ? 'Didacticiel' : `Niveau ${info.lv} / ${LEVEL_COUNT}`,
+    title: info.def.name,
+    step: 'Textures des personnages…',
+    minMs: 420
+  });
+  const startedAt = performance.now();
+  runPreloadTasks(matchPreloadTasks(info)).then(async () => {
+    if (seq !== matchLoadSeq) return;
+    Loading.progress(0.97, 'Génération de l’arène…');
+    await nextFrame();
+    beginMatch(spellKey);
+    Loading.progress(1, 'Prêt !');
+    loadingReport.match.done = true;
+    loadingReport.match.durationMs = Math.round(performance.now() - startedAt);
+    requestAnimationFrame(() => { if (seq === matchLoadSeq) Loading.hideAfterMin(); });
+  }).catch((err) => {
+    if (seq !== matchLoadSeq) return;
+    loadingReport.match.error = String((err && err.message) || err);
+    Loading.fail(err);
+    try { showMenu(); } catch { state = 'menu'; }
+  });
+}
+
+function beginMatch(spellKey) {
   resetSession();
   cancelResultReveal();
   // v268 : le didacticiel se joue sur sa map dédiée (Arène des Trois Cimes), quel que soit le niveau sélectionné.
@@ -10150,20 +10888,7 @@ function updateActorVisuals(dt) {
     if (!Number.isFinite(desiredFace)) desiredFace = e.facing;
     e.facing += normAngle(desiredFace - e.facing) * Math.min(1, dt * 14);
     e.mesh.rotation.y = e.facing;
-    // v259 : un seul sprite, orienté selon la direction par rapport à la caméra (avant / droite / arrière / gauche).
-    if (v.skinSprite) {
-      const camDx = camera.position.x - e.x, camDz = camera.position.z - e.z, camL = Math.hypot(camDx, camDz) || 1;
-      const tx = camDx / camL, tz = camDz / camL;
-      const fx = Math.sin(e.facing || 0), fz = Math.cos(e.facing || 0);
-      const view = skinViewForRel(Math.atan2(fx * tz - fz * tx, fx * tx + fz * tz));
-      if (v.skinView !== view) {
-        v.skinView = view;
-        const path = skinCutPath(v.skinKey || 'paysan', view);
-        v.skinSprite.material.map = driveTex(path);
-        v.skinSprite.material.needsUpdate = true;
-        if (v.skinSprite.userData.realArt) { v.skinSprite.userData.realArt.view = view; v.skinSprite.userData.realArt.path = path; }
-      }
-    }
+    // v274 : plus de sprite ni de changement de vue : le modèle 3D tourne avec e.facing (aucun vide de côté ou de dos).
     e.mesh.rotation.x = e.dashT > 0 ? lerp(e.mesh.rotation.x, 0.22, Math.min(1, dt * 18)) : lerp(e.mesh.rotation.x, 0, Math.min(1, dt * 12));
     if (e.flash > 0) { const k = 1 + Math.sin(e.flash * 85) * 0.035; v.body.scale.setScalar(k); } else if (v.body.scale.x !== 1) v.body.scale.setScalar(1);
     v.body.position.y = bob;
@@ -10174,6 +10899,19 @@ function updateActorVisuals(dt) {
     v.body.rotation.x = lerp(v.body.rotation.x || 0, moving ? 0.045 : 0, swayK);
     v.staff.rotation.z = -0.14 + Math.sin(t * 3.1 + e.id) * 0.04 + (moving ? Math.sin(t * 9 + e.id * 1.3) * 0.05 : 0);
     v.staff.rotation.x = lerp(v.staff.rotation.x || 0, moving ? Math.sin(t * 9 + e.id * 1.3) * 0.08 : 0, swayK);
+    // v274 : personnage 3D — manche gauche, pieds, cape, ailes et queue animent la marche.
+    if (v.heroAnim) {
+      const ha = v.heroAnim, ph = t * 9 + e.id * 1.3, sn = Math.sin(ph);
+      if (ha.armL) ha.armL.rotation.x = lerp(ha.armL.rotation.x || 0, moving ? sn * 0.55 : Math.sin(t * 1.7 + e.id) * 0.05, swayK);
+      if (ha.footL) ha.footL.position.z = ha.footL.userData.z0 + (moving ? sn * 0.14 : 0);
+      if (ha.footR) ha.footR.position.z = ha.footR.userData.z0 - (moving ? sn * 0.14 : 0);
+      if (ha.cape) ha.cape.rotation.x = (ha.capeBaseX || 0.10) + (moving ? 0.10 + Math.sin(ph * 0.5) * 0.05 : Math.sin(t * 1.6 + e.id) * 0.025);
+      if (ha.wingsL && ha.wingsR) {
+        const fl = moving ? 0.07 + Math.sin(ph * 0.5) * 0.06 : Math.sin(t * 1.9 + e.id) * 0.035;
+        ha.wingsR.rotation.y = (ha.wingsR.userData.y0 || 0) - fl; ha.wingsL.rotation.y = (ha.wingsL.userData.y0 || 0) + fl;
+      }
+      if (ha.tail) ha.tail.rotation.y = (ha.tailBaseY || 0) + (moving ? Math.sin(ph * 0.5) * 0.22 : Math.sin(t * 1.8 + e.id) * 0.12);
+    }
     v.orbGlow.material.opacity = 0.5 + 0.2 * Math.sin(t * 4.2 + e.id);
     if (v.orbBase) { const pk = 1 + 0.1 * Math.sin(t * 4.2 + e.id); v.orb.scale.set(v.orbBase.x * pk, v.orbBase.y * pk, v.orbBase.z * pk); }
     v.orb.rotation.y += dt * 1.6;
@@ -10189,7 +10927,7 @@ function updateActorVisuals(dt) {
       if (on) {
         const pulse = 0.86 + 0.14 * Math.sin(t * 4 + e.id * 1.7), sc = 1 + 0.05 * Math.sin(t * 3.2 + e.id);
         v.underAura.material.opacity = (e.isPlayer ? 0.32 : 0.3) * Math.min(1, ubA * 1.15) * pulse;
-        v.underAura.scale.set(3.5 * sc, 3.1 * sc, 1);
+        v.underAura.scale.set(1.5 * sc, 1.35 * sc, 1);
       }
     }
     // Vague 243 : ennemi gelé dans un bloc de glace semi-transparent qui se fissure ; lanceur semi-transparent dans la Brume Tourbillonnante.
@@ -10202,7 +10940,11 @@ function updateActorVisuals(dt) {
       const bodyMats = v.bodyMats || (v.bodyMat ? [v.bodyMat] : []);
       for (const bm of bodyMats) {
         bm.transparent = mode !== 0; bm.opacity = frozen ? 0.55 : inMael ? 0.4 : 1; bm.depthWrite = mode === 0;
-        bm.color.setHex(frozen ? 0x9fdcff : inMael ? 0xdff2ff : 0xffffff);
+        const base = bm.userData && bm.userData.baseColor;
+        if (base != null) {
+          if (mode === 0) bm.color.setHex(base);
+          else { _heroTintTmp.setHex(base).lerp(frozen ? _heroTintFrozen : _heroTintMael, 0.62); bm.color.copy(_heroTintTmp); }
+        } else bm.color.setHex(mode === 0 ? 0xffffff : frozen ? 0x9fdcff : 0xdff2ff);
         bm.needsUpdate = true;
       }
     }
@@ -10575,15 +11317,194 @@ function updateGame(dt) {
   updatePickups(dt);
 }
 
-/* Écran de chargement : retiré après la première image rendue. */
-let loadingScreenDone = false;
-function hideLoadingScreen() {
-  if (loadingScreenDone) return;
-  loadingScreenDone = true;
-  const el = document.getElementById('loading-screen');
-  if (!el) return;
-  el.classList.add('is-hidden');
-  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 700);
+/* =====================================================================
+   v274 — ÉCRAN DE CHARGEMENT AVANT CHAQUE PARTIE (et au 1er lancement)
+   Tout est préchargé et généré avant l'affichage de la partie : textures
+   Nexus des personnages, terrain, décors, sons. Un fichier manquant
+   stoppe le lancement et il est signalé (écran + rapport), sans partie cassée.
+   ===================================================================== */
+const preloadImgs = new Map();
+const preloadPending = new Map();
+function nextFrame() { return new Promise((r) => requestAnimationFrame(() => r())); }
+function loadImg(url) {
+  if (preloadImgs.has(url)) return Promise.resolve(preloadImgs.get(url));
+  if (preloadPending.has(url)) return preloadPending.get(url);
+  const p = new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => { preloadImgs.set(url, img); preloadPending.delete(url); resolve(img); };
+    img.onerror = () => {
+      preloadPending.delete(url);
+      const err = new Error('Fichier manquant : ' + url); err.url = url; err.missing = [url]; reject(err);
+    };
+    img.src = url;
+  });
+  preloadPending.set(url, p);
+  return p;
+}
+const ARENA_DECOR_FILES = [
+  'decor-map-arbre-fruitier', 'decor-map-arbre-runique-grand', 'decor-map-arche-celeste', 'decor-map-arche-pierre', 'decor-map-banniere-doree',
+  'decor-map-barriere-cristal', 'decor-map-bord-falaise', 'decor-map-brasero', 'decor-map-brasero-sacre', 'decor-map-buisson-fleuri',
+  'decor-map-champignons', 'decor-map-colonne-brisee', 'decor-map-cristal-geant-dore', 'decor-map-cristaux-amethyste', 'decor-map-escalier-pierre',
+  'decor-map-fontaine-runique', 'decor-map-lanterne-jardin', 'decor-map-obelisque-dore', 'decor-map-obelisque-moyen', 'decor-map-panneau-runique',
+  'decor-map-piedestal-coffre', 'decor-map-pilier-violet', 'decor-map-portail-sommet', 'decor-map-portail-terrasse', 'decor-map-rampe-pierre',
+  'decor-map-rocher-moussu', 'decor-map-rochers-sommet', 'decor-map-statue-gardien-doree', 'decor-map-statue-mage', 'decor-map-torche-murale',
+  'decor-map-coffre-ferme', 'decor-map-coffre-ouvert'
+];
+const ARENA_TERRAIN_FILES = ['jardins', 'terrasses', 'sommet', 'chemin', 'falaise'];
+const UI_PRELOAD_FILES = [
+  'assets/ui/monnaie-pieces.webp', 'assets/v258/icons/skin-pouvoir-zombies.png',
+  'assets/drive/bonus/bonus-poison.png', 'assets/drive/bonus/bonus-corps-a-corps.png', 'assets/drive/bonus/bonus-pv.png', 'assets/drive/bonus/bonus-degats.png',
+  'assets/drive/bonus/bonus-projectiles-rapides.png', 'assets/drive/bonus/bonus-recharge-reduite.png', 'assets/drive/bonus/bonus-vitesse.png', 'assets/drive/bonus/bonus-invocation-zombies.png',
+  'assets/v260/chests/coffre-simple.png', 'assets/v260/chests/coffre-royal.png', 'assets/v260/chests/coffre-legendaire.png',
+  'assets/rarity/commun.webp', 'assets/rarity/rare.webp', 'assets/rarity/epique.webp', 'assets/rarity/legendaire.webp', 'assets/rarity/mythique.webp'
+];
+const loadingReport = {
+  build: GAME_BUILD, versionOfficielle: OFFICIAL_VERSION,
+  boot: { done: false, missing: [], startedAt: 0, durationMs: 0 },
+  match: { active: false, done: false, missing: [], kicker: '', title: '', progress: 0, startedAt: 0, durationMs: 0, error: '' },
+  missingEver: [], nexus: { used: [], missing: [] }
+};
+window.__loadAudit = loadingReport;
+let hideTimer = 0;
+const Loading = (() => {
+  let showing = false, minUntil = 0;
+  const $l = (id) => document.getElementById(id);
+  function paint(frac, text) {
+    const pct = Math.max(0, Math.min(100, Math.round(frac * 100)));
+    loadingReport.match.progress = pct;
+    const fill = $l('loading-fill'); if (fill) fill.style.width = pct + '%';
+    const pctEl = $l('loading-pct'); if (pctEl) pctEl.textContent = pct + ' %';
+    const bar = $l('loading-bar'); if (bar) bar.setAttribute('aria-valuenow', String(pct));
+    const txt = $l('loading-text'); if (txt && text != null) txt.textContent = text;
+  }
+  function show(opts = {}) {
+    clearTimeout(hideTimer); hideTimer = 0; showing = true;
+    const now = performance.now();
+    const minMs = opts.minMs != null ? opts.minMs : 380; minUntil = now + minMs;
+    const kind = opts.kind || 'match';
+    if (kind === 'match') { const m = loadingReport.match; m.active = true; m.done = false; m.missing = []; m.error = ''; m.title = opts.title || ''; m.kicker = opts.kicker || ''; m.progress = 0; m.startedAt = now; m.durationMs = 0; }
+    const root = $l('loading-screen');
+    if (root) { root.classList.remove('is-hidden', 'is-error'); root.setAttribute('aria-hidden', 'false'); }
+    const k = $l('loading-kicker'); if (k) k.textContent = opts.kicker || 'Chargement';
+    const t = $l('loading-level'); if (t) t.textContent = opts.title || 'Runefall Arena 3D';
+    const b = $l('loading-back'); if (b) b.classList.add('hidden');
+    paint(0, opts.step || 'Préparation…');
+  }
+  function progress(frac, text) { if (!showing) return; paint(frac, text); }
+  function hide() {
+    if (!showing) return; showing = false;
+    const root = $l('loading-screen'); if (root) { root.classList.add('is-hidden'); root.setAttribute('aria-hidden', 'true'); }
+  }
+  function hideAfterMin() {
+    return new Promise((resolve) => {
+      const go = () => { hide(); hideTimer = setTimeout(resolve, 460); };
+      const w = Math.max(0, minUntil - performance.now());
+      if (w > 0) hideTimer = setTimeout(go, w); else go();
+    });
+  }
+  function fail(err) {
+    const miss = ((err && err.missing) || [(err && err.url)].filter(Boolean)).map(String);
+    const m = loadingReport.match; m.active = false; m.done = false; m.missing = miss.slice();
+    for (const x of miss) if (!loadingReport.missingEver.includes(x)) loadingReport.missingEver.push(x);
+    showing = false;
+    const root = $l('loading-screen'); if (root) { root.classList.remove('is-hidden'); root.classList.add('is-error'); root.setAttribute('aria-hidden', 'false'); }
+    const k = $l('loading-kicker'); if (k) k.textContent = 'CHARGEMENT IMPOSSIBLE';
+    const txt = $l('loading-text'); if (txt) txt.textContent = miss.length ? ('Fichier manquant : ' + miss.join(', ')) : String((err && err.message) || 'Erreur de chargement');
+    const pct = $l('loading-pct'); if (pct) pct.textContent = 'Arrêté';
+    const b = $l('loading-back'); if (b) b.classList.remove('hidden');
+  }
+  function resetForBack() {
+    showing = false; clearTimeout(hideTimer); hideTimer = 0;
+    const root = $l('loading-screen'); if (root) { root.classList.add('is-hidden'); root.classList.remove('is-error'); root.setAttribute('aria-hidden', 'true'); }
+    loadingReport.match.active = false;
+  }
+  return { show, progress, hide, hideAfterMin, fail, resetForBack, isActive: () => showing };
+})();
+document.getElementById('loading-back')?.addEventListener('click', () => {
+  Loading.resetForBack();
+  if (!bootDone) { location.reload(); return; }
+  try { showMenu(); } catch { state = 'menu'; }
+});
+function prepareGameSounds() {
+  try { Sfx.warmup(); return true; } catch { return false; }
+}
+function arenaAssetUrls() {
+  return [
+    ...ARENA_TERRAIN_FILES.map((t) => V251_TEX_BASE + 'terrain-' + t + '.webp'),
+    ...ARENA_DECOR_FILES.map((f) => V251_DECOR_BASE + f + '.webp')
+  ];
+}
+function nexusPreloadTasks() {
+  return nexusFileList().map((f) => ({ url: f.path, label: f.role === 'skin' ? 'Textures Nexus — personnages' : f.role === 'arme' ? 'Textures Nexus — armes' : 'Textures Nexus — décors' }));
+}
+function bootPreloadTasks() {
+  const tasks = [], seen = new Set();
+  const add = (url, label) => { if (seen.has(url)) return; seen.add(url); tasks.push({ url, label }); };
+  for (const t of nexusPreloadTasks()) add(t.url, t.label);
+  for (const u of arenaAssetUrls()) add(u, 'Terrain et décors de l’arène');
+  for (const u of UI_PRELOAD_FILES) add(u, 'Interface et boutique');
+  tasks.push({ sound: true, label: 'Sons (WebAudio)', run: () => prepareGameSounds() });
+  return tasks;
+}
+function matchPreloadTasks(info) {
+  const tasks = [], seen = new Set();
+  const add = (url, label) => { if (seen.has(url)) return; seen.add(url); tasks.push({ url, label }); };
+  for (const t of nexusPreloadTasks()) add(t.url, t.label);
+  const def = info && info.def;
+  if (def && def.theme) {
+    add(`assets/v258/textures/terrain-${def.theme}.png`, 'Terrain du niveau');
+    for (const name of def.decors) add(`assets/v258/decor-cut/decor-${def.theme}-${name}.png`, 'Décors du niveau');
+    add('assets/drive/decor-map/decor-map-coffre-ferme.webp', 'Coffre du niveau');
+  } else {
+    for (const u of arenaAssetUrls()) add(u, 'Terrain et décors de l’arène');
+  }
+  tasks.push({ sound: true, label: 'Sons (WebAudio)', run: () => prepareGameSounds() });
+  return tasks;
+}
+async function runPreloadTasks(tasks) {
+  const missing = []; let done = 0, idx = 0; const total = tasks.length + 1;
+  const worker = async () => {
+    while (idx < tasks.length) {
+      const t = tasks[idx++];
+      try {
+        if (t.sound) { if (t.run) t.run(); }
+        else if (t.run) { await t.run(); }
+        else await loadImg(t.url);
+      } catch (e) { missing.push((e && e.url) || t.url || String((e && e.message) || e)); }
+      done++;
+      Loading.progress(Math.min(0.96, done / total), t.label || 'Chargement…');
+      await nextFrame();
+    }
+  };
+  const n = Math.min(4, Math.max(1, tasks.length));
+  await Promise.all(Array.from({ length: n }, worker));
+  if (missing.length) { const err = new Error('Fichier manquant : ' + missing.join(', ')); err.missing = missing; throw err; }
+  return total;
+}
+let bootDone = false;
+async function bootGame() {
+  loadingReport.boot = { done: false, missing: [], startedAt: performance.now(), durationMs: 0, loadedAssets: 0 };
+  loadingReport.nexus = nexusUsageReport();
+  Loading.show({ kind: 'boot', kicker: 'Runefall Arena 3D', title: 'Chargement du menu', step: 'Textures Nexus — personnages…', minMs: 360 });
+  try {
+    await runPreloadTasks(bootPreloadTasks());
+    loadingReport.boot.loadedAssets = preloadImgs.size;
+    Loading.progress(0.98, 'Construction de l’arène…');
+    await nextFrame();
+    fillArenaTextures();
+    init();
+    bootDone = true;
+    loadingReport.boot.done = true;
+    loadingReport.boot.durationMs = Math.round(performance.now() - loadingReport.boot.startedAt);
+    Loading.progress(1, 'Prêt !');
+    requestAnimationFrame(() => requestAnimationFrame(() => { Loading.hideAfterMin(); }));
+  } catch (err) {
+    loadingReport.boot.missing = (err && err.missing) || [];
+    for (const x of loadingReport.boot.missing) if (!loadingReport.missingEver.includes(x)) loadingReport.missingEver.push(x);
+    Loading.fail(err);
+    const k = document.getElementById('loading-kicker'); if (k) k.textContent = 'CHARGEMENT IMPOSSIBLE';
+  }
 }
 
 function frame(now) {
@@ -10618,7 +11539,6 @@ function frame(now) {
   { const a = performance.now(); updateReticle(); perfAdd('reticle', performance.now() - a); }
   { const a = performance.now(); updateLockHint(); perfAdd('lockHint', performance.now() - a); }
   { const a = performance.now(); renderer.render(scene, camera); perfAdd('render', performance.now() - a); }
-  if (!loadingScreenDone) hideLoadingScreen();
   perfAdd('frame', performance.now() - p0);
   perf.frames++;
   if (perf.last) { perf.frameMs += now - perf.last; perf.fpsFrames++; }
@@ -11214,7 +12134,10 @@ function mapFallToLower(e, newAlt) {
 let mapTerrainCache = {};
 function mapTerrainTex(theme) {
   if (mapTerrainCache[theme]) return mapTerrainCache[theme];
-  const t = new THREE.TextureLoader().load(`assets/v258/textures/terrain-${theme}.png`);
+  const path = `assets/v258/textures/terrain-${theme}.png`;
+  const pre = preloadImgs.get(path);
+  const t = pre ? new THREE.Texture(pre) : new THREE.TextureLoader().load(path);
+  if (pre) t.needsUpdate = true;
   t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.16, 0.16);
   if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
   mapTerrainCache[theme] = t; return t;
@@ -11418,7 +12341,7 @@ function init() {
   }, 60000);
   requestAnimationFrame(frame);
 }
-init();
+bootGame();
 
 
 

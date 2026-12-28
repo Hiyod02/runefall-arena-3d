@@ -1,0 +1,846 @@
+{
+ "build": "v274",
+ "versionOfficielle": "v256",
+ "date": "2026-12-28",
+ "methode": {
+  "navigateur": "Chromium cloud (Playwright), 844x390, tactile simule (CDP Input.dispatchTouchEvent) pour les parcours reels ; pas un vrai telephone.",
+  "vraiBuild": "index.html?touch=1 sans aucun crochet ; les captures rapprochees face/cote/dos et la galerie utilisent une page de test temporaire (copie de script.js avec camera de capture photoZoom/photoFaceAngle et masquage HUD/guide de visee), supprimee apres les tests.",
+  "captures": "toutes en 844x390 PNG dans tests/v274/"
+ },
+ "fichiers": {
+  "index.html": {
+   "sha256": "1b7c910614712d4aa9c526d37b1dfe535ea5acde6fc8fad0336ccecc08225aaf",
+   "lignes": 450
+  },
+  "script.js": {
+   "sha256": "38a85c47bee25ade7ce6096edc032a3b11641a9209b43fb52d2e7ae540719e95",
+   "lignes": 12354
+  },
+  "style.css": {
+   "sha256": "4b3b3884859ff0eaa1e8ffec9649396836f62a88f7829811b0dd87fb279883bc",
+   "lignes": 4100
+  },
+  "chargement.webp": {
+   "sha256": "0134d5b15fdc8d3c92b913e1cc7080a9a22beabd07df115a2245cc006949b6ad",
+   "inchange": true
+  },
+  "assets": {
+   "fichiers": 371,
+   "dont_nexus": 20,
+   "avec_chargement_webp": 372
+  }
+ },
+ "chargement": {
+  "premierLancement": {
+   "capture": "chargement-premier-lancement.png",
+   "milieu": {
+    "kicker": "Runefall Arena 3D",
+    "titre": "Chargement du menu",
+    "pct": "12 %",
+    "texte": "Textures Nexus — armes"
+   },
+   "fin": {
+    "done": true,
+    "missing": [],
+    "durationMs": 1357,
+    "loadedAssets": 75
+   },
+   "apres": {
+    "body": "menu-open touch-ui",
+    "herosPossedes": 1,
+    "tutorialDone": false
+   }
+  },
+  "menuReel": {
+   "boot": {
+    "done": true,
+    "missing": [],
+    "durationMs": 464,
+    "loadedAssets": 75
+   }
+  },
+  "niveau1": {
+   "capture": "chargement-niveau-1.png",
+   "milieu": {
+    "kicker": "Niveau 1 / 15",
+    "titre": "Arène des Trois Cimes",
+    "pct_observe": "27 % puis 88 % (barre 27 % -> 88 %)",
+    "texte": "Textures Nexus — décors"
+   },
+   "fin": {
+    "done": true,
+    "missing": [],
+    "progress": 100,
+    "durationMs": 1946
+   }
+  },
+  "niveau1Reel": {
+   "capture": "chargement-reel.png",
+   "milieu": {
+    "kicker": "Niveau 1 / 15",
+    "titre": "Arène des Trois Cimes",
+    "pct": 47,
+    "barre": "47%"
+   },
+   "fin": {
+    "done": true,
+    "missing": [],
+    "progress": 100,
+    "durationMs": 1981
+   }
+  },
+  "niveau2Desert": {
+   "capture": "chargement-niveau-2.png",
+   "milieu": {
+    "kicker": "Niveau 2 / 15",
+    "titre": "Désert des dunes",
+    "pct": 57
+   },
+   "fin": {
+    "done": true,
+    "missing": [],
+    "progress": 100,
+    "durationMs": 1618
+   },
+   "partie": {
+    "map": "desert",
+    "mapName": "Désert des dunes",
+    "capture_partie": "niveau-2-desert.png"
+   }
+  },
+  "didacticiel": {
+   "capture": "chargement-didacticiel.png",
+   "milieu": {
+    "kicker": "Didacticiel",
+    "titre": "Arène des Trois Cimes",
+    "pct": "27 % puis 81 %"
+   },
+   "fin": {
+    "done": true,
+    "missing": [],
+    "durationMs": 1929,
+    "kicker": "Didacticiel",
+    "title": "Arène des Trois Cimes"
+   },
+   "partie": {
+    "map": "arene",
+    "heros": "paysan",
+    "mode": "hero-3d",
+    "meshes": 39,
+    "sprites": 0,
+    "planes": 0,
+    "tris": 4164
+   }
+  },
+  "fichierManquant": {
+   "fichierCoupe": "assets/v258/textures/terrain-desert.png",
+   "requetesCoupees": 1,
+   "boot": {
+    "done": true,
+    "missing": [],
+    "loadedAssets": 75
+   },
+   "ecran": {
+    "capture": "fichier-manquant.png",
+    "kicker": "CHARGEMENT IMPOSSIBLE",
+    "titre": "Désert des dunes",
+    "texte": "Fichier manquant : assets/v258/textures/terrain-desert.png",
+    "pct": "Arrêté",
+    "bouton": "Retour au menu (visible)"
+   },
+   "auditMatch": {
+    "active": false,
+    "done": false,
+    "missing": [
+     "assets/v258/textures/terrain-desert.png"
+    ],
+    "kicker": "Niveau 2 / 15",
+    "title": "Désert des dunes",
+    "progress": 96,
+    "error": "Fichier manquant : assets/v258/textures/terrain-desert.png"
+   },
+   "missingEver": [
+    "assets/v258/textures/terrain-desert.png"
+   ],
+   "etat": "menu",
+   "joueurCree": false,
+   "body": "menu-open touch-ui",
+   "retourMenu": {
+    "overlay": "is-hidden",
+    "etat": "menu",
+    "joueurCree": false
+   },
+   "nouvelEssaiSansPanne": {
+    "etat": "playing",
+    "map": "desert",
+    "auditMatch": {
+     "done": true,
+     "missing": [],
+     "progress": 100,
+     "durationMs": 1618
+    },
+    "missingEver_conserve_historique": [
+     "assets/v258/textures/terrain-desert.png"
+    ],
+    "joueur": "faucheur hero-3d 39 maillages"
+   }
+  }
+ },
+ "nexus": {
+  "source": "runefall-v250-images-nexus.zip (Drive, 20 webp) copie dans assets/nexus/",
+  "fichiers": [
+   "assets/nexus/skins/nexus-skin-erudit-givre.webp",
+   "assets/nexus/skins/nexus-skin-gardien-braise.webp",
+   "assets/nexus/skins/nexus-skin-marche-vent.webp",
+   "assets/nexus/skins/nexus-skin-ombre-nebuleuse.webp",
+   "assets/nexus/skins/nexus-skin-veilleur-maree.webp",
+   "assets/nexus/armes/nexus-arme-baton-aster.webp",
+   "assets/nexus/armes/nexus-arme-faux-sylve.webp",
+   "assets/nexus/armes/nexus-arme-lance-orage.webp",
+   "assets/nexus/armes/nexus-arme-orbe-aether.webp",
+   "assets/nexus/armes/nexus-arme-sceptre-abime.webp",
+   "assets/nexus/decor/nexus-decor-arbre-ancien.webp",
+   "assets/nexus/decor/nexus-decor-arbre-luciole.webp",
+   "assets/nexus/decor/nexus-decor-cristal-geant.webp",
+   "assets/nexus/decor/nexus-decor-lanterne-runique.webp",
+   "assets/nexus/decor/nexus-decor-portail-ancien.webp",
+   "assets/nexus/decor/nexus-decor-rocher-mousse.webp",
+   "assets/nexus/decor/nexus-decor-rocher-runique.webp",
+   "assets/nexus/decor/nexus-decor-ruine-arche.webp",
+   "assets/nexus/decor/nexus-decor-ruine-colonne.webp",
+   "assets/nexus/decor/nexus-decor-statue-gardien.webp"
+  ],
+  "utilises": [
+   "assets/nexus/armes/nexus-arme-baton-aster.webp",
+   "assets/nexus/armes/nexus-arme-faux-sylve.webp",
+   "assets/nexus/armes/nexus-arme-lance-orage.webp",
+   "assets/nexus/armes/nexus-arme-orbe-aether.webp",
+   "assets/nexus/armes/nexus-arme-sceptre-abime.webp",
+   "assets/nexus/decor/nexus-decor-arbre-ancien.webp",
+   "assets/nexus/decor/nexus-decor-arbre-luciole.webp",
+   "assets/nexus/decor/nexus-decor-rocher-runique.webp",
+   "assets/nexus/decor/nexus-decor-ruine-arche.webp",
+   "assets/nexus/decor/nexus-decor-ruine-colonne.webp",
+   "assets/nexus/skins/nexus-skin-erudit-givre.webp",
+   "assets/nexus/skins/nexus-skin-gardien-braise.webp",
+   "assets/nexus/skins/nexus-skin-marche-vent.webp",
+   "assets/nexus/skins/nexus-skin-ombre-nebuleuse.webp",
+   "assets/nexus/skins/nexus-skin-veilleur-maree.webp"
+  ],
+  "presentsNonUtilises": [
+   "assets/nexus/decor/nexus-decor-cristal-geant.webp",
+   "assets/nexus/decor/nexus-decor-lanterne-runique.webp",
+   "assets/nexus/decor/nexus-decor-portail-ancien.webp",
+   "assets/nexus/decor/nexus-decor-rocher-mousse.webp",
+   "assets/nexus/decor/nexus-decor-statue-gardien.webp"
+  ],
+  "manquants": [],
+  "utilisesParRole": {
+   "skins": {
+    "erudit-givre": [
+     "cuisinier",
+     "valkyrie",
+     "pharaon",
+     "chevalier",
+     "mage-glace",
+     "robot",
+     "roi",
+     "ange"
+    ],
+    "gardien-braise": [
+     "mineur",
+     "samourai",
+     "gladiateur",
+     "seigneur-lave",
+     "demon"
+    ],
+    "marche-vent": [
+     "paysan",
+     "explorateur",
+     "alchimiste",
+     "druide",
+     "gardien-foret"
+    ],
+    "ombre-nebuleuse": [
+     "ninja",
+     "sorciere",
+     "vampire",
+     "dragon-celeste"
+    ],
+    "veilleur-maree": [
+     "marin",
+     "pirate",
+     "faucheur"
+    ]
+   },
+   "armes": {
+    "baton-aster": [
+     "paysan",
+     "mage-glace",
+     "sorciere",
+     "roi",
+     "ange"
+    ],
+    "faux-sylve": [
+     "druide",
+     "gardien-foret",
+     "faucheur"
+    ],
+    "lance-orage": [
+     "mineur",
+     "explorateur",
+     "samourai",
+     "valkyrie",
+     "chevalier",
+     "gladiateur"
+    ],
+    "orbe-aether": [
+     "cuisinier",
+     "alchimiste",
+     "pharaon",
+     "robot"
+    ],
+    "sceptre-abime": [
+     "marin",
+     "pirate",
+     "ninja",
+     "seigneur-lave",
+     "vampire",
+     "demon",
+     "dragon-celeste"
+    ]
+   },
+   "decors": {
+    "arbre-ancien": [
+     "faucheur"
+    ],
+    "arbre-luciole": [
+     "druide"
+    ],
+    "rocher-runique": [
+     "chevalier"
+    ],
+    "ruine-arche": [
+     "gladiateur"
+    ],
+    "ruine-colonne": [
+     "roi"
+    ]
+   }
+  },
+  "herosSansDecor": [
+   "paysan",
+   "marin",
+   "mineur",
+   "cuisinier",
+   "explorateur",
+   "pirate",
+   "alchimiste",
+   "samourai",
+   "valkyrie",
+   "pharaon",
+   "ninja",
+   "mage-glace",
+   "seigneur-lave",
+   "gardien-foret",
+   "sorciere",
+   "robot",
+   "vampire",
+   "ange",
+   "demon",
+   "dragon-celeste"
+  ]
+ },
+ "personnages3d": {
+  "total": 25,
+  "mode": "hero-3d",
+  "signatures": {
+   "paysan": "chapeau de paille + fourche 3 dents",
+   "marin": "bonnet marin à pompon + rame",
+   "mineur": "casque à lampe + pioche",
+   "cuisinier": "toque + tablier + louche",
+   "explorateur": "chapeau d’explorateur + sac à dos",
+   "pirate": "tricorne + sabre + cache-œil",
+   "alchimiste": "lunettes + fioles colorées + orbe",
+   "samourai": "casque à croissant + katana + épaulières",
+   "valkyrie": "ailes au casque + lance + cape",
+   "pharaon": "coiffe némès + fausse barbe + sceptre crochet",
+   "chevalier": "heaume à visière + épée + bouclier",
+   "ninja": "masque + bandeau + dague",
+   "gladiateur": "casque à crête rouge + bouclier rond + épée",
+   "druide": "bois de cerf ramifiés + cape de feuilles + bâton",
+   "mage-glace": "couronne d’éclats de glace + éclats d’épaules + bâton",
+   "seigneur-lave": "cornes de lave + pointes d’épaules + orbe enflammé + fissures",
+   "gardien-foret": "bois de cerf + cape de feuilles + bâton de sève",
+   "sorciere": "chapeau pointu + étoiles + bâton à cristal",
+   "robot": "tête boîte + antennes + visière lumineuse + cœur",
+   "vampire": "cape à haut col + broche + orbe de sang + crocs",
+   "roi": "couronne à pointes + cape royale + sceptre à orbe bleu",
+   "ange": "auréole + grandes ailes blanches + bâton doré",
+   "demon": "cornes + ailes de démon + trident + cape déchirée",
+   "dragon-celeste": "ailes de dragon + cornes + queue + sceptre à orbe",
+   "faucheur": "capuche d’ombre + cape déchirée + grande faux céleste"
+  },
+  "armesParType": {
+   "baton": [
+    "druide",
+    "mage-glace",
+    "gardien-foret",
+    "ange"
+   ],
+   "crook": [
+    "pharaon"
+   ],
+   "dague": [
+    "ninja"
+   ],
+   "epee": [
+    "chevalier",
+    "gladiateur"
+   ],
+   "faux": [
+    "faucheur"
+   ],
+   "fourche": [
+    "paysan"
+   ],
+   "katana": [
+    "samourai"
+   ],
+   "lance": [
+    "valkyrie"
+   ],
+   "louche": [
+    "cuisinier"
+   ],
+   "orbe": [
+    "alchimiste",
+    "robot",
+    "vampire"
+   ],
+   "pioche": [
+    "mineur"
+   ],
+   "rame": [
+    "marin"
+   ],
+   "royal": [
+    "roi"
+   ],
+   "sabre": [
+    "explorateur",
+    "pirate"
+   ],
+   "sceptre": [
+    "seigneur-lave",
+    "sorciere",
+    "dragon-celeste"
+   ],
+   "trident": [
+    "demon"
+   ]
+  },
+  "coiffes": {
+   "brim": [
+    "paysan",
+    "explorateur",
+    "pirate"
+   ],
+   "cap": [
+    "marin"
+   ],
+   "hair": [
+    "alchimiste",
+    "pharaon",
+    "vampire",
+    "roi",
+    "ange",
+    "demon",
+    "dragon-celeste"
+   ],
+   "helmet": [
+    "mineur",
+    "samourai",
+    "valkyrie",
+    "chevalier",
+    "gladiateur"
+   ],
+   "hood": [
+    "ninja",
+    "druide",
+    "mage-glace",
+    "seigneur-lave",
+    "gardien-foret"
+   ],
+   "reaper": [
+    "faucheur"
+   ],
+   "robot": [
+    "robot"
+   ],
+   "toque": [
+    "cuisinier"
+   ],
+   "wizard": [
+    "sorciere"
+   ]
+  },
+  "rendu": "MeshLambertMaterial flatShading avec map = recadrage opaque d'une texture Nexus (CanvasTexture) teintee ; gemmes/yeux en MeshBasicMaterial ; aucun THREE.Sprite ni PlaneGeometry dans un heros (halo sous l'arene = anneau Torus 3D, lueur d'orbe = sphere additive) ; zombies = groupe 3D zombie3d (7 enfants).",
+  "auditPartie": {
+   "combatants": 20,
+   "modes": {
+    "hero-3d": 20
+   },
+   "totalSprites": 0,
+   "totalPlanes": 0,
+   "meshesMoyens": 47,
+   "trisMoyens": 4625,
+   "mauvais": 0,
+   "joueurFaucheur": {
+    "key": "faucheur",
+    "signature": "capuche d’ombre + cape déchirée + grande faux céleste",
+    "pieces": [
+     "robe-conique",
+     "torse",
+     "tete",
+     "epaules",
+     "manches",
+     "arme:faux",
+     "coiffe:reaper",
+     "signature:faucheur"
+    ],
+    "textures": [
+     "assets/nexus/skins/nexus-skin-veilleur-maree.webp",
+     "assets/nexus/armes/nexus-arme-faux-sylve.webp",
+     "assets/nexus/decor/nexus-decor-arbre-ancien.webp"
+    ],
+    "meshes": 39,
+    "sprites": 0,
+    "planes": 0,
+    "tris": 4804
+   }
+  },
+  "vues": {
+   "faucheur": [
+    "faucheur-face.png",
+    "faucheur-cote.png",
+    "faucheur-dos.png"
+   ],
+   "roi": [
+    "roi-face.png",
+    "roi-cote.png",
+    "roi-dos.png"
+   ],
+   "ange": [
+    "ange-face.png",
+    "ange-cote.png",
+    "ange-dos.png"
+   ]
+  },
+  "galerie25": "galerie-25-heros.png",
+  "groupeEnPartie": {
+   "capture": "personnages-3d-groupe.png",
+   "heros": [
+    "faucheur",
+    "alchimiste",
+    "explorateur",
+    "pirate",
+    "cuisinier"
+   ]
+  },
+  "zombies": {
+   "capture": "zombies-3d.png",
+   "type": "Group",
+   "name": "zombie3d",
+   "enfantsParZombie": 7,
+   "invoques": 3
+  }
+ },
+ "bots": {
+  "regle": "botSkinKeyFor : pool de skins selon la rarete du niveau (difficultyConfig minSkinRarity..maxSkinRarity), hash multiplicatif par id de bot (v274 : repartition variee ; l'ancien modulo id*7+3 retombait toujours sur le meme skin avec 7 communs).",
+  "niveau1": {
+   "pool": 7,
+   "repartition": {
+    "alchimiste": 2,
+    "explorateur": 6,
+    "pirate": 4,
+    "cuisinier": 5,
+    "mineur": 2
+   },
+   "differents": 5
+  },
+  "paliers": [
+   {
+    "niveau": 1,
+    "pool": 7,
+    "differents": 5
+   },
+   {
+    "niveau": 3,
+    "pool": 14,
+    "differents": 10
+   },
+   {
+    "niveau": 6,
+    "pool": 20,
+    "differents": 15
+   },
+   {
+    "niveau": 10,
+    "pool": 17,
+    "differents": 8
+   },
+   {
+    "niveau": 13,
+    "pool": 10,
+    "differents": 10
+   },
+   {
+    "niveau": 15,
+    "pool": 10,
+    "differents": 10
+   }
+  ]
+ },
+ "nonRegression": {
+  "contenu": {
+   "totalHeros": 25,
+   "rareteParHeros": {
+    "Commun": 7,
+    "Rare": 7,
+    "Épique": 6,
+    "Légendaire": 4,
+    "Mythique": 1
+   },
+   "raretesOfficielles": [
+    "Commun",
+    "Rare",
+    "Épique",
+    "Légendaire",
+    "Mythique"
+   ],
+   "niveaux": 15,
+   "coffres": [
+    {
+     "id": "simple",
+     "prix": 120,
+     "probabilites_pct": [
+      70,
+      25,
+      4,
+      0.9,
+      0.1
+     ],
+     "somme": 100,
+     "simulation_30000_pct": [
+      70.02,
+      24.96,
+      3.94,
+      0.95,
+      0.13
+     ],
+     "collection_sans_doublon": {
+      "obtenus": 25,
+      "distincts": 25,
+      "doublon": false
+     },
+     "mythique_seul": [
+      "faucheur:4"
+     ]
+    },
+    {
+     "id": "royal",
+     "prix": 300,
+     "probabilites_pct": [
+      35,
+      40,
+      20,
+      4.5,
+      0.5
+     ],
+     "somme": 100,
+     "simulation_30000_pct": [
+      35.48,
+      39.57,
+      20.01,
+      4.51,
+      0.42
+     ],
+     "collection_sans_doublon": {
+      "obtenus": 25,
+      "distincts": 25,
+      "doublon": false
+     },
+     "mythique_seul": [
+      "faucheur:4"
+     ]
+    },
+    {
+     "id": "legendaire",
+     "prix": 600,
+     "probabilites_pct": [
+      10,
+      30,
+      40,
+      18,
+      2
+     ],
+     "somme": 100,
+     "simulation_30000_pct": [
+      10.11,
+      30.21,
+      39.52,
+      18.13,
+      2.02
+     ],
+     "collection_sans_doublon": {
+      "obtenus": 17,
+      "distincts": 17,
+      "doublon": false,
+      "note": "regle de glissement vers la rarete superieure deja en v273 : les tirages d'une rarete deja completee remboursent si tout au-dessus est possede"
+     },
+     "mythique_seul": [
+      "faucheur:4"
+     ]
+    }
+   ],
+   "toutPossede_rembourse": true,
+   "peuCommunDansLeDom": false,
+   "libellesAffiches": [
+    "Commun",
+    "Rare",
+    "Épique",
+    "Légendaire",
+    "Mythique"
+   ]
+  },
+  "ecransReels": {
+   "menu": {
+    "body": "menu-open touch-ui",
+    "heros": "Faucheur",
+    "rarete": "Mythique",
+    "illustration": "assets/v258/skins-cut/skin-faucheur.png",
+    "capture": "menu-v274.png"
+   },
+   "parametres": {
+    "officielle": "v256",
+    "build": "v274",
+    "capture": "parametres-build.png"
+   },
+   "collection": {
+    "capture": "fiche-heros-menu.png",
+    "illustration": "assets/v258/skins-cut/skin-faucheur.png",
+    "groupesVisibles": "Commun 7 / 7, Rare 7 / 7, ... (fiches en illustrations, pas de modele 3D)"
+   },
+   "niveaux": {
+    "capture": "panneau-niveaux.png",
+    "cartes": 15,
+    "noms": [
+     "Arène des Trois Cimes",
+     "Désert des dunes",
+     "Volcan de lave",
+     "Glacier",
+     "Forêt ancienne",
+     "Îles flottantes",
+     "Marais brumeux",
+     "Caverne de cristal",
+     "Observatoire de nuit étoilée",
+     "Verger d’automne",
+     "Lagon",
+     "Ruines antiques",
+     "Champignons géants",
+     "Ciel d’orage",
+     "Ville runique"
+    ]
+   }
+  },
+  "multitouch": {
+   "capture": "multitouch-partie.png",
+   "touchesSimultanees": [
+    "joystick (id 1, glisse de +22/-30 puis +26/-34)",
+    "ATTAQUE (id 2, maintenu)"
+   ],
+   "pendant": {
+    "boutonAttaque": "touch-btn fire-btn cd-ready pressed cd-wait",
+    "tempsHud": "00:02"
+   },
+   "apres": {
+    "boutonAttaque": "touch-btn fire-btn cd-ready cd-wait",
+    "tempsHud": "00:03"
+   },
+   "effetVisible": "bouton ATTAQUE enfonce, stick deplace, guide de visee et projectile visibles sur la capture"
+  },
+  "pauseQuitter": {
+   "pause": {
+    "classe": "overlay pause-overlay",
+    "titre": "Pause"
+   },
+   "retourMenu": {
+    "body": "touch-ui menu-open",
+    "pause": "hidden",
+    "hud": "hidden"
+   }
+  },
+  "premiereSeconde": [
+   "premiere-seconde.png",
+   "premiere-seconde-reelle.png"
+  ]
+ },
+ "consoleReseau": {
+  "consoleErrors": 0,
+  "consoleWarns": 0,
+  "exceptionsJS": 0,
+  "promessesRejetees": 0,
+  "series": [
+   "boot frais",
+   "menu reel",
+   "parametres",
+   "collection",
+   "niveaux",
+   "partie niveau 1 reelle + multitouch + pause/quitter",
+   "niveau 2 desert",
+   "fichier manquant",
+   "didacticiel",
+   "galerie 25 heros",
+   "audit 30 000 tirages x 3 coffres"
+  ]
+ },
+ "performance": {
+  "contexte": "Chromium cloud sans GPU (rendu logiciel), 844x390, qualite Basse automatique (tactile, ombres coupees, antialias coupe)",
+  "fps": [
+   8.5,
+   6.9
+  ],
+  "mesure": "5 s de partie niveau 1, 20 combattants vivants, bots actifs",
+  "tempsJsMoyenParImage_ms": {
+   "game": 0.69,
+   "actorVis": 0.22,
+   "envAnim": 0.23,
+   "camera": 0.05,
+   "hud": 0.06,
+   "nameplates": 0.26,
+   "hudMarkers": 0.19,
+   "render_preparation": 3.51
+  },
+  "rendu": {
+   "appelsDessin": 187,
+   "triangles": 39612,
+   "geometries": 489,
+   "textures": 53
+  },
+  "pointe": {
+   "renderMs": 368.8,
+   "frameMs": 370.5,
+   "note": "premiere image / compilation de shaders"
+  },
+  "limite": "Pas de mesure sur un vrai telephone : le cloud n'a pas de GPU. Le cout JS du jeu est faible (~1,8 ms/image hors preparation de rendu) ; le temps restant est le raster logiciel."
+ },
+ "limites": [
+  "Tests en tactile simule (Chromium cloud, 844x390), pas sur un vrai telephone ; pas de mesure FPS sur vrai telephone.",
+  "Captures face/cote/dos, galerie et gros plan de groupe : camera de capture (API de test photoZoom/photoFaceAngle) et HUD/guide de visee masques, sur une page de test temporaire supprimee ; en jeu reel la camera du dessus et le HUD restent inchanges.",
+  "Le didacticiel a ete verifie jusqu'au lancement de la partie (ecran de chargement « Didacticiel » puis etat playing, map arene, heros Paysan 3D) ; il n'a pas ete rejoue en entier.",
+  "La verification ne refait pas une partie complete jusqu'a l'ecran de fin (couverte en v273) ni une campagne de 8 400 parties ; les controles cibles portent sur le chargement, les 25 heros 3D, les bots, les coffres et le multitouch.",
+  "Le seul point de jeu modifie hors demande : repartition des skins des bots (botSkinKeyFor) pour eviter que tous les bots du niveau 1 aient le meme skin ; les 5 decors Nexus non utilises restent presents dans assets/nexus/."
+ ],
+ "verdict": "OK"
+}
