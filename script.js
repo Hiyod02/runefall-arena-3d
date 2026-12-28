@@ -345,12 +345,14 @@ function v250ProjSpeed(caster, baseSpeed) {
 }
 
 /* =====================================================================
-   DIFFICULTÉ : UN SEUL PARAMÈTRE (difficultyLevel) POUR TOUS LES BOTS
-   Le niveau 1 est le seul réglé et utilisé ici ; les paliers suivants sont des structures prêtes à être équilibrées.
+   DIFFICULTÉ : UNE TABLE EXPLICITE PAR NIVEAU (1 à 15)
+   Voir DIFFICULTY_TABLE ci-dessous : chaque niveau a ses propres réglages, mesurés à graines fixes.
    ===================================================================== */
 /* v275 : table de difficulté explicite par niveau (1 à 15), calibrée à graines fixes avec le harnais de simulation.
    Progression : palier de bots (Novice → Adepte → Champion → Légende), rareté des skins (Commun → Légendaire),
-   pouvoirs de skin à partir du niveau 7, puis montée mesurée des multiplicateurs de vie, dégâts, cadence et portée d'aggro.
+   pouvoirs de personnage des bots à partir du niveau 8 (colonne « pouvoirs » = true au niveau 8 et après),
+   puis multiplicateurs de vie, dégâts, cadence et portée d'aggro réglés niveau par niveau : ils ne montent pas
+   en ligne droite, chaque niveau compense la géométrie de sa carte et le profil de ses bots.
    Colonnes : niveau, palier max, rareté min, rareté max, pouvoirs, botHpMult, botDmgMult, botCastMult, aggroMult. */
 const DIFFICULTY_TABLE = [
   [1, 'novice', 0, 0, false, 0.95, 0.69, 1.21, 1.24],
