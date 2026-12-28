@@ -722,7 +722,19 @@
     "butler_fetch": "/tmp/itch-v275-fetched-r4",
     "log_push": "/tmp/butler-push-275-r4.log"
    },
-   "log_fetch": "/tmp/butler-fetch-275-r5.log"
+   "log_fetch": "/tmp/butler-fetch-275-r5.log",
+   "r6": {
+    "version": "275-r6",
+    "build": "#2944453",
+    "precedent": "#2941033",
+    "canal": "html5",
+    "fichiers": 376,
+    "identiques_sha256": 376,
+    "butler_fetch": "/tmp/itch-v275-fetched-r6",
+    "log_push": "/tmp/butler-push-275-r6.log",
+    "log_fetch": "/tmp/butler-fetch-275-r6.log",
+    "reutilise_pct": 99.77
+   }
   },
   "github": {
    "branche": "v275",
@@ -769,10 +781,14 @@
     "fichiers_modifies": [
      "index.html",
      "script.js"
-    ]
+    ],
+    "commit_documentation": "ad90569962107a0382d950267377e648d61f0e56",
+    "blobs_documentation": 510,
+    "identiques_documentation": 510,
+    "preuve_documentation": "API git/ref/heads/v275 -> commit ad90569962107a0382d950267377e648d61f0e56 -> arbre 544719968faacfa19eee83b7c3321fb699891c85 (recursif, truncated=false) compare a git ls-tree -r HEAD : 510 / 510 blobs identiques, 0 difference (seuls des fichiers existants sont modifies) ; mise a jour de publication verifiee de la meme facon : 510 / 510 blobs identiques"
    }
   },
-  "note_r6": "r6 : code + preuves pousses sur la branche v275 (commit fd8af1f, 510 / 510 blobs identiques verifies) ; documentation en cours ; itch.io a publier."
+  "note_r6": "r6 publiee : GitHub branche v275 (code + preuves fd8af1f, documentation ad90569, mise a jour de publication ; 510 / 510 blobs identiques a chaque etape) et itch.io 275-r6 (build #2944453, 376 / 376 fichiers identiques apres butler fetch)."
  },
  "revision": "275-r6",
  "confirmation_r2": {
