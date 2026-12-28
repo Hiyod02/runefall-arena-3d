@@ -13,16 +13,18 @@
   "vraiBuildR4": "index.html?touch=1&v=275r4 : style.css et script.js en r=4 chargés, boot 75 assets (missing []), mode tactile ; profil vierge puis code développeur 12345 (Paramètres) pour débloquer les 15 niveaux ; JOUER -> Niveaux -> carte 9 -> Jouer ce niveau -> didacticiel sur sa map (Arène des Trois Cimes, 58/58 tâches) -> Passer -> Passer et jouer -> partie réelle niveau 9 : « Niveau 9 / 15 — Observatoire de nuit étoilée », 27/27 tâches, HUD 114 / 114, capture niveau-9-observatoire-r4.png ; 0 console.error, 0 exception, 2 avertissements AudioContext (autoplay Chrome avant le premier geste).",
   "simulationR4": "copie temporaire (supprimée) de script.js r4 + tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé), aucune modification de la logique du jeu ; 60 graines 201-260 par niveau, une page neuve par niveau ; niveaux 9 et 12 remesurés, 13 autres repris de r3 (table inchangée, préfixes vérifiés identiques : niveau 1 sur 6 graines, niveau 8 sur 14, niveau 14 sur 15, les deux profils).",
   "vraiBuildR5": "index.html?touch=1&v=275r5 : style.css?v=275&r=5 et script.js?v=275&r=5 chargés, mode tactile, 844x390 ; profil vierge débloqué par code développeur 12345 (Paramètres), JOUER -> Niveaux -> carte 6 « Îles flottantes » (plan : Étage 0/1/2, Escalier, Portail ; aucun « Coffre » dans la légende, aria-label « Plan des 3 étages ») -> Jouer ce niveau -> didacticiel sur sa map (Arène des Trois Cimes, Étape 1 / 7, 7 points, guide masqué) -> Passer -> Passer et jouer -> niveau 6 (27/27 tâches) ; HUD sans aucun texte ni distance de coffre, mini-carte sans repère de coffre, 0 console.error, 0 exception ; captures plan-niveau-6-sans-coffre-r5.png, didacticiel-7-etapes-sans-coffre-r5.png, niveau-6-jeu-sans-indicateur-coffre-r5.png, mini-carte-sans-repere-coffre-r5.png.",
-  "simulationR5": "copie temporaire (supprimée) de script.js r5 + tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé), aucune modification de la logique du jeu ; 60 graines 201-260 par niveau, une page neuve par niveau et par profil ; niveaux 6 et 13 remesurés, 13 autres repris de r4 (table et carte inchangées, diff vérifié)."
+  "simulationR5": "copie temporaire (supprimée) de script.js r5 + tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé), aucune modification de la logique du jeu ; 60 graines 201-260 par niveau, une page neuve par niveau et par profil ; niveaux 6 et 13 remesurés, 13 autres repris de r4 (table et carte inchangées, diff vérifié).",
+  "vraiBuildR6": "index.html?touch=1&v=275r6 (844x390, tactile simule, profil du navigateur de test deja en mode developpeur) : style.css?v=275&r=6 et script.js?v=275&r=6 charges, 15 cartes, carte 6 « Iles flottantes » (plan : « Niveau 6 », « Iles flottantes · difficulte 2/5 », aria-label « Plan des 3 etages ») -> Jouer ce niveau -> niveau 6 lance : 27 / 27 taches, HUD visible ; Parametres « Version officielle v256 · Build v275 » ; 0 console.error, 0 exception, 2 avertissements AudioContext (avant le premier geste). Aucun controle visuel fait dans cette revision.",
+  "simulationR6": "copie temporaire (supprimee) de script.js r6 + tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchange), aucune modification de la logique du jeu ; 60 graines 201-260 par niveau, une page neuve par niveau et par profil ; les 15 niveaux remesures avec les deux profils (1 800 parties, 0 erreur)."
  },
  "fichiers": {
   "index.html": {
-   "sha256": "5966c05041af2efa64c9e4e02ac77ca23c889fe6b51b3978edd6e2c2afb72700",
+   "sha256": "66d5638fba216679f6f1fad4c09f60d3120398286fb8a3c453be4421a8ae28dc",
    "lignes": 458
   },
   "script.js": {
-   "sha256": "5cc74e176ea805651c7465c140d84c291c6f961fb779dad5a35d5e72ca6a42c1",
-   "lignes": 12403
+   "sha256": "5492e6e5f30409f4abeaf1279908fa8442c463c380fd1643c723c4b1411ebda1",
+   "lignes": 12408
   },
   "style.css": {
    "sha256": "6a3854f0b21313f2c37f1b9dd22b1449f51ab407c4d6e7901a31aadd4737f0bf",
@@ -37,9 +39,9 @@
    "dont_nexus": 20
   },
   "tests": {
-   "fichiers": 25,
+   "fichiers": 26,
    "captures_png": 18,
-   "json": 5,
+   "json": 6,
    "harnais_js": 2
   }
  },
@@ -647,7 +649,9 @@
   "niveau9_r4": "vrai build ?touch=1&v=275r4 : « Niveau 9 / 15 — Observatoire de nuit étoilée », 27/27 tâches, HUD 114 / 114, didacticiel inactif, 0 erreur ; capture niveau-9-observatoire-r4.png",
   "niveau6_r5": "vrai build ?touch=1&v=275r5 : « Niveau 6 / 15 — Îles flottantes », 27/27 tâches, HUD 114 / 114, aucun texte ni distance de coffre, mini-carte sans repère, 0 erreur ; capture niveau-6-jeu-sans-indicateur-coffre-r5.png",
   "plan_niveau_r5": "plan du niveau 6 : Étage 0, Étage 1, Étage 2, Escalier, Portail ; aucun « Coffre » ; aria-label « Plan des 3 étages » ; capture plan-niveau-6-sans-coffre-r5.png",
-  "didacticiel_r5": "didacticiel : Étape 1 / 7, 7 points, guide masqué, aucune étape ni flèche vers le coffre ; capture didacticiel-7-etapes-sans-coffre-r5.png"
+  "didacticiel_r5": "didacticiel : Étape 1 / 7, 7 points, guide masqué, aucune étape ni flèche vers le coffre ; capture didacticiel-7-etapes-sans-coffre-r5.png",
+  "correctif_r6": "mapShapeIndexAt convertit les coordonnees monde en grille (mapW2G) avant mapInShape ; appelants inchanges ; MAP_DEFS inchange (lv6 iles, lv9 observatoire r4, lv13 champignons r5) ; seules les lignes 2 a 14 de DIFFICULTY_TABLE changent (1 et 15 inchangees) ; liens r=6 dans index.html.",
+  "non_regression_r6": "barre HP agrandie, barre XP bleue detachee, attaque et projectile visibles, chargement avec pourcentage, personnages 3D, multi-touch, 25 heros, 15 niveaux, menu personnage fixe, coffres 120/300/600 (code inchange), Mythique sans doublon, version officielle v256, GAME_BUILD = 'v275' : code non touche ; style.css inchange (sha 6a3854f0…)."
  },
  "console": {
   "console_error": 0,
@@ -675,7 +679,8 @@
    "console_error": 0,
    "exceptions": 0,
    "note": "vrai build ?touch=1&v=275r5 : menu, niveaux, plan niveau 6, didacticiel (1/7), niveau 6 en jeu ; 0 console.error, 0 exception (avertissements non comptés)"
-  }
+  },
+  "verification_r6": "vrai build ?touch=1&v=275r6 : 0 console.error, 0 exception, 2 avertissements AudioContext"
  },
  "publication": {
   "itch": {
@@ -752,10 +757,24 @@
     "blobs": 504,
     "identiques": 504,
     "preuve": "API git/ref/heads/v275 -> git/trees/<sha>?recursive=1 (truncated=false, 534 entrées) comparé à git ls-tree -r HEAD : 504 / 504 blobs identiques, 0 différence ; après le commit de documentation : 504 / 504"
+   },
+   "r6": {
+    "commit_code_et_preuves": "fd8af1f29163684fcf7f92761f4b0fd0270f186f",
+    "blobs": 510,
+    "identiques": 510,
+    "preuve": "API git/ref/heads/v275 -> commit fd8af1f29163684fcf7f92761f4b0fd0270f186f -> arbre 954a7d2ab9ebe57fbebac38f274575b714d05f05 (recursif, truncated=false, 540 entrees = 30 arbres + 510 blobs) compare a git ls-tree -r HEAD : 510 / 510 blobs identiques, 0 difference",
+    "fichiers_ajoutes": [
+     "tests/v275/mesure-rebalancee-v275-r6.json"
+    ],
+    "fichiers_modifies": [
+     "index.html",
+     "script.js"
+    ]
    }
-  }
+  },
+  "note_r6": "r6 : code + preuves pousses sur la branche v275 (commit fd8af1f, 510 / 510 blobs identiques verifies) ; documentation en cours ; itch.io a publier."
  },
- "revision": "275-r5",
+ "revision": "275-r6",
  "confirmation_r2": {
   "objet": "Confirmation de la courbe : 60 nouvelles graines par niveau (201-260), deux profils de pilote.",
   "fichier_resultats": "tests/v275/mesure-etendue-v275-r2.json",
@@ -1533,5 +1552,763 @@
     "confirme": "627/900 → 680/900 (+53 ; 69,7 % → 75,6 %)"
    }
   }
+ },
+ "rebalancement_r6": {
+  "objet": "Correction du bug de coordonnées de mapShapeIndexAt (coordonnées monde passées à mapInShape) et rééquilibrage des 15 niveaux par la seule table DIFFICULTY_TABLE, cartes MAP_DEFS inchangées.",
+  "fichier_resultats": "tests/v275/mesure-rebalancee-v275-r6.json",
+  "harnais": "tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchange)",
+  "graines": "201 a 260",
+  "parties_par_profil": 900,
+  "parties_totales": 1800,
+  "erreurs": 0,
+  "correctif": {
+   "fichier": "script.js",
+   "ancien": "function mapShapeIndexAt(alt, x, z) { … mapInShape(shapes[i], x, z, 0) … } : x, z (monde, ±40 m) étaient comparés à la grille (0..100)",
+   "nouveau": "const g = mapW2G(x, z); … mapInShape(shapes[i], g.gx, g.gy, 0) … : les coordonnées monde sont converties en coordonnées grille avant le test",
+   "appelants": "botMapThink, mapRandomPointInShape et le harnais de simulation passent tous des coordonnées monde ; aucun changement d appelant",
+   "effet": "avant, le test renvoyait presque toujours -1 (repli sur shapes[0] dans botMapThink) ; après, chaque bot recoit la forme où il se trouve (portails, rampes, cristaux de sa forme, contestation du coffre)."
+  },
+  "diagnostic_bots": {
+   "dispositif": "copies temporaires supprimées : _sim-bug (script.js HEAD + harnais + window.__botDiag) et _sim-r6diag (script.js corrigé, table r5, harnais + window.__botDiag) ; 6 niveaux (2, 4, 6, 9, 13, 15) × 2 pilotes × 3 graines (201, 202, 203) ; relevés à 120 s et 240 s ; 36 parties par copie.",
+   "forme_detectee": {
+    "avant": "3,34 bots sur 106 (3,2 %) trouvés sur une forme par l ancien test bogué, à 120 s sur les 12 couples niveau × pilote ; la quasi-totalité des bots recevait -1 et retombait sur shapes[0] (l étage 0)",
+    "apres": "100 % des bots vivants sur une forme correspondant à leur position (tous les relevés)",
+    "somme_bots_etage_0_a_120s": {
+     "avant": 9.7,
+     "apres": 0
+    }
+   },
+   "coffre_ouvert": {
+    "avant": "0 dans tous les relevés (36 parties)",
+    "apres": "relevés non nuls (moyenne par partie sur 3 graines ; un même match peut être relevé à 120 s et 240 s) : niveau 6 confirmé à 240 s 0,33 ; niveau 13 débutant à 120 s 0,5 et à 240 s 1 ; niveau 13 confirmé à 240 s 0,33 ; niveau 15 confirmé à 240 s 1"
+   },
+   "effet_du_pilote_simule": "le harnais officiel (601 lignes, inchangé) utilise aussi mapShapeIndexAt : avec les bots corrigés et l ancienne table r5, l ancien comportement du pilote (forme -1 forcée dans une copie _sim-r6op, supprimée) donnait au débutant 7/60 au niveau 2, 3/60 au niveau 4, 9/60 au niveau 6 et 5/60 au niveau 10, contre 7, 3, 3 et 0 avec le pilote corrigé ; l équilibrage r6 tient compte des deux.",
+   "exemples": [
+    {
+     "niveau": 6,
+     "pilote": "debutant",
+     "t": 120,
+     "bots_vivants": {
+      "avant": 11,
+      "apres": 15
+     },
+     "etage_0": {
+      "avant": 1.3,
+      "apres": 0
+     },
+     "etage_1": {
+      "avant": 4.7,
+      "apres": 10
+     },
+     "objectif_coffre_moy": {
+      "avant": 0,
+      "apres": 1.7
+     }
+    },
+    {
+     "niveau": 6,
+     "pilote": "confirme",
+     "t": 120,
+     "bots_vivants": {
+      "avant": 10.7,
+      "apres": 15.7
+     },
+     "etage_0": {
+      "avant": 1,
+      "apres": 0
+     },
+     "cristaux_restants_etage_1": {
+      "avant": 29.3,
+      "apres": 23
+     },
+     "objectif_coffre_moy": {
+      "avant": 1,
+      "apres": 2.3
+     }
+    },
+    {
+     "niveau": 6,
+     "pilote": "confirme",
+     "t": 240,
+     "bots_vivants": {
+      "avant": 5,
+      "apres": 9
+     },
+     "objectif_coffre_moy": {
+      "avant": 1.3,
+      "apres": 4
+     },
+     "coffre_ouvert_parties_sur_3": {
+      "avant": 0,
+      "apres": 1
+     }
+    },
+    {
+     "niveau": 9,
+     "pilote": "confirme",
+     "t": 120,
+     "bots_vivants": {
+      "avant": 11.3,
+      "apres": 8
+     },
+     "niveau_moyen_des_bots": {
+      "avant": 2.03,
+      "apres": 2.59
+     }
+    },
+    {
+     "niveau": 9,
+     "pilote": "debutant",
+     "t": 240,
+     "objectif_rampe_moy": {
+      "avant": 0,
+      "apres": 1
+     },
+     "bots_vivants": {
+      "avant": 2.3,
+      "apres": 4
+     }
+    },
+    {
+     "niveau": 13,
+     "pilote": "confirme",
+     "t": 240,
+     "bots_vivants": {
+      "avant": 3.7,
+      "apres": 3.3
+     },
+     "niveau_moyen_des_bots": {
+      "avant": 1.75,
+      "apres": 2.29
+     },
+     "cristaux_restants_etage_2": {
+      "avant": 16.7,
+      "apres": 11.7
+     },
+     "coffre_ouvert_parties_sur_3": {
+      "avant": 0,
+      "apres": 1
+     }
+    }
+   ],
+   "constat": "avant le correctif, presque aucun bot ne reconnaissait sa forme (repli sur l étage 0) ; après, tous les bots reconnaissent la leur : ils montent par leurs portails et rampes, ramassent les cristaux de leur étage, gagnent des niveaux et contestent le coffre (plusieurs parties sur 36 contre 0). Le débutant simulé s effondre alors (niveau 2 : 7/60, niveau 4 : 3/60, niveau 6 : 3/60, niveau 10 : 0/60 avec la table r5) : d où le rééquilibrage par la table seule."
+  },
+  "changements_table": [
+   {
+    "niveau": 2,
+    "avant": [
+     1.37,
+     0.99,
+     1.02,
+     1.14
+    ],
+    "apres": [
+     1.07,
+     0.79,
+     1.02,
+     1.02
+    ],
+    "colonnes": [
+     "botHpMult",
+     "botDmgMult",
+     "botCastMult",
+     "aggroMult"
+    ]
+   },
+   {
+    "niveau": 3,
+    "avant": [
+     1.1,
+     0.82,
+     1.1,
+     1.06
+    ],
+    "apres": [
+     0.95,
+     0.7,
+     1.07,
+     1.0
+    ],
+    "colonnes": [
+     "botHpMult",
+     "botDmgMult",
+     "botCastMult",
+     "aggroMult"
+    ]
+   },
+   {
+    "niveau": 4,
+    "avant": [
+     1.38,
+     1.06,
+     1.08,
+     1.06
+    ],
+    "apres": [
+     1.1,
+     0.82,
+     1.06,
+     0.96
+    ],
+    "colonnes": [
+     "botHpMult",
+     "botDmgMult",
+     "botCastMult",
+     "aggroMult"
+    ]
+   },
+   {
+    "niveau": 5,
+    "avant": [
+     1.38,
+     0.94,
+     1.04,
+     1.12
+    ],
+    "apres": [
+     0.96,
+     0.7,
+     1.0,
+     0.94
+    ],
+    "colonnes": [
+     "botHpMult",
+     "botDmgMult",
+     "botCastMult",
+     "aggroMult"
+    ]
+   },
+   {
+    "niveau": 6,
+    "avant": [
+     1.48,
+     0.98,
+     1.08,
+     1.08
+    ],
+    "apres": [
+     1.37,
+     0.925,
+     1.07,
+     1.055
+    ],
+    "colonnes": [
+     "botHpMult",
+     "botDmgMult",
+     "botCastMult",
+     "aggroMult"
+    ]
+   },
+   {
+    "niveau": 7,
+    "avant": [
+     1.46,
+     1.04,
+     1.0,
+     1.14
+    ],
+    "apres": [
+     1.18,
+     0.86,
+     1.0,
+     1.04
+    ],
+    "colonnes": [
+     "botHpMult",
+     "botDmgMult",
+     "botCastMult",
+     "aggroMult"
+    ]
+   },
+   {
+    "niveau": 8,
+    "avant": [
+     1.28,
+     0.9,
+     1.05,
+     1.02
+    ],
+    "apres": [
+     0.94,
+     0.7,
+     1.02,
+     0.9
+    ],
+    "colonnes": [
+     "botHpMult",
+     "botDmgMult",
+     "botCastMult",
+     "aggroMult"
+    ]
+   },
+   {
+    "niveau": 9,
+    "avant": [
+     1.08,
+     0.68,
+     1.18,
+     0.94
+    ],
+    "apres": [
+     0.92,
+     0.58,
+     1.09,
+     0.88
+    ],
+    "colonnes": [
+     "botHpMult",
+     "botDmgMult",
+     "botCastMult",
+     "aggroMult"
+    ]
+   },
+   {
+    "niveau": 10,
+    "avant": [
+     1.22,
+     0.72,
+     1.14,
+     1.02
+    ],
+    "apres": [
+     1.02,
+     0.64,
+     1.08,
+     0.96
+    ],
+    "colonnes": [
+     "botHpMult",
+     "botDmgMult",
+     "botCastMult",
+     "aggroMult"
+    ]
+   },
+   {
+    "niveau": 11,
+    "avant": [
+     1.2,
+     0.7,
+     1.1,
+     0.96
+    ],
+    "apres": [
+     1.04,
+     0.64,
+     1.06,
+     0.92
+    ],
+    "colonnes": [
+     "botHpMult",
+     "botDmgMult",
+     "botCastMult",
+     "aggroMult"
+    ]
+   },
+   {
+    "niveau": 12,
+    "avant": [
+     1.32,
+     1.02,
+     0.92,
+     1.4
+    ],
+    "apres": [
+     1.12,
+     0.88,
+     0.92,
+     1.26
+    ],
+    "colonnes": [
+     "botHpMult",
+     "botDmgMult",
+     "botCastMult",
+     "aggroMult"
+    ]
+   },
+   {
+    "niveau": 13,
+    "avant": [
+     1.85,
+     1.1,
+     0.96,
+     1.22
+    ],
+    "apres": [
+     1.6,
+     0.98,
+     0.98,
+     1.16
+    ],
+    "colonnes": [
+     "botHpMult",
+     "botDmgMult",
+     "botCastMult",
+     "aggroMult"
+    ]
+   },
+   {
+    "niveau": 14,
+    "avant": [
+     2.5,
+     1.0,
+     1.0,
+     1.25
+    ],
+    "apres": [
+     2.15,
+     0.88,
+     0.98,
+     1.16
+    ],
+    "colonnes": [
+     "botHpMult",
+     "botDmgMult",
+     "botCastMult",
+     "aggroMult"
+    ]
+   }
+  ],
+  "niveaux_inchanges": [
+   1,
+   15
+  ],
+  "cartes_inchangees": "MAP_DEFS non modifié : les 15 cartes (dont lv6 iles, lv9 observatoire r4, lv13 champignons r5) sont identiques à r5",
+  "table_r6": [
+   [
+    1,
+    "novice",
+    0,
+    0,
+    false,
+    0.95,
+    0.69,
+    1.21,
+    1.24
+   ],
+   [
+    2,
+    "novice",
+    0,
+    0,
+    false,
+    1.07,
+    0.79,
+    1.02,
+    1.02
+   ],
+   [
+    3,
+    "novice",
+    0,
+    0,
+    false,
+    0.95,
+    0.7,
+    1.07,
+    1.0
+   ],
+   [
+    4,
+    "adepte",
+    0,
+    0,
+    false,
+    1.1,
+    0.82,
+    1.06,
+    0.96
+   ],
+   [
+    5,
+    "adepte",
+    0,
+    1,
+    false,
+    0.96,
+    0.7,
+    1.0,
+    0.94
+   ],
+   [
+    6,
+    "adepte",
+    0,
+    1,
+    false,
+    1.37,
+    0.925,
+    1.07,
+    1.055
+   ],
+   [
+    7,
+    "adepte",
+    0,
+    1,
+    false,
+    1.18,
+    0.86,
+    1.0,
+    1.04
+   ],
+   [
+    8,
+    "champion",
+    0,
+    2,
+    true,
+    0.94,
+    0.7,
+    1.02,
+    0.9
+   ],
+   [
+    9,
+    "champion",
+    0,
+    2,
+    true,
+    0.92,
+    0.58,
+    1.09,
+    0.88
+   ],
+   [
+    10,
+    "champion",
+    0,
+    2,
+    true,
+    1.02,
+    0.64,
+    1.08,
+    0.96
+   ],
+   [
+    11,
+    "champion",
+    1,
+    2,
+    true,
+    1.04,
+    0.64,
+    1.06,
+    0.92
+   ],
+   [
+    12,
+    "champion",
+    1,
+    2,
+    true,
+    1.12,
+    0.88,
+    0.92,
+    1.26
+   ],
+   [
+    13,
+    "champion",
+    1,
+    2,
+    true,
+    1.6,
+    0.98,
+    0.98,
+    1.16
+   ],
+   [
+    14,
+    "legende",
+    1,
+    3,
+    true,
+    2.15,
+    0.88,
+    0.98,
+    1.16
+   ],
+   [
+    15,
+    "legende",
+    2,
+    3,
+    true,
+    2.15,
+    1.02,
+    0.92,
+    1.26
+   ]
+  ],
+  "debutant": {
+   "total": {
+    "parties": 900,
+    "victoires": 200,
+    "survie_120s": 730,
+    "taux_pct": 22.2
+   },
+   "victoires_sur_60": [
+    33,
+    26,
+    22,
+    23,
+    26,
+    11,
+    7,
+    8,
+    10,
+    8,
+    14,
+    12,
+    0,
+    0,
+    0
+   ]
+  },
+  "confirme": {
+   "total": {
+    "parties": 900,
+    "victoires": 717,
+    "survie_120s": 837,
+    "taux_pct": 79.7
+   },
+   "victoires_sur_60": [
+    60,
+    60,
+    59,
+    59,
+    58,
+    53,
+    52,
+    54,
+    55,
+    56,
+    52,
+    49,
+    38,
+    11,
+    1
+   ]
+  },
+  "comparaison_r5_r6": {
+   "debutant_victoires_sur_60": {
+    "r5": [
+     36,
+     25,
+     23,
+     26,
+     26,
+     12,
+     7,
+     10,
+     9,
+     8,
+     12,
+     7,
+     1,
+     0,
+     0
+    ],
+    "r6": [
+     33,
+     26,
+     22,
+     23,
+     26,
+     11,
+     7,
+     8,
+     10,
+     8,
+     14,
+     12,
+     0,
+     0,
+     0
+    ],
+    "delta": [
+     -3,
+     1,
+     -1,
+     -3,
+     0,
+     -1,
+     0,
+     -2,
+     1,
+     0,
+     2,
+     5,
+     -1,
+     0,
+     0
+    ],
+    "total": {
+     "r5": 202,
+     "r6": 200
+    }
+   },
+   "confirme_victoires_sur_60": {
+    "r5": [
+     60,
+     57,
+     49,
+     58,
+     56,
+     52,
+     52,
+     42,
+     43,
+     55,
+     55,
+     52,
+     39,
+     9,
+     1
+    ],
+    "r6": [
+     60,
+     60,
+     59,
+     59,
+     58,
+     53,
+     52,
+     54,
+     55,
+     56,
+     52,
+     49,
+     38,
+     11,
+     1
+    ],
+    "delta": [
+     0,
+     3,
+     10,
+     1,
+     2,
+     1,
+     0,
+     12,
+     12,
+     1,
+     -3,
+     -3,
+     -1,
+     2,
+     0
+    ],
+    "total": {
+     "r5": 680,
+     "r6": 717
+    }
+   },
+   "lecture": "courbe r5 conservée : confirmé fort jusqu au niveau 12 (81,7 % au minimum, 12), mur au 13 (63,3 %), puis 14 (18,3 %) et 15 (1,7 %) ; débutant entre 11,7 % et 55,0 % jusqu au 12, 0 % aux niveaux 13 à 15. Le confirmé gagne +37 victoires sur 900 (680 → 717, 79,7 %), le débutant reste stable (202 → 200, 22,2 %)."
+  },
+  "verification_vrai_build": "style.css?v=275&r=6 et script.js?v=275&r=6 chargés ; 844×390, tactile simulé ; profil du navigateur de test déjà en mode développeur, 15 cartes ; carte 6 « Îles flottantes » (plan : « Niveau 6 », « Îles flottantes · difficulté 2/5 », aria-label « Plan des 3 étages ») → Jouer ce niveau → niveau 6 lancé : 27 / 27 tâches, HUD visible ; Paramètres « Version officielle v256 · Build v275 » ; 0 console.error, 0 exception, 2 avertissements AudioContext (avant le premier geste) ; aucun contrôle visuel des captures dans cette révision.",
+  "reproductibilite": "sur les cartes, le premier match d une page diffère légèrement des suivants (trailPoints construit au premier match, respawnAt non réinitialisé) et ±2 victoires sur 60 varient entre deux instances de page (ex. niveau 6 confirmé 51 ou 53, niveau 6 débutant 11 ou 12, niveau 8 confirmé 54 ou 58). Dans une même page, la mesure est identique.",
+  "limites": "Pilotes simulés (pas un humain), 60 graines par niveau (±6 points) ; ±2 victoires sur 60 peuvent varier entre deux instances de page (premier match d une page différent, respawnAt non réinitialisé), la mesure dans une même page est identique ; diagnostic des bots sur 3 graines ; pas de vrai téléphone ; seuls script.js et index.html (liens r=6) changent, MAP_DEFS et style.css inchangés."
  }
 }
