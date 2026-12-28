@@ -7,16 +7,18 @@
   "vraiBuild": "index.html?touch=1&v=275r1 sans aucun crochet pour le HUD, le chargement, les attaques, le multi-touch et les pouvoirs du Faucheur.",
   "pageDeTestTemporaire": "Surcharge uniquement : copie de script.js avec un acces au niveau du joueur (gain d'XP injecte) pour amener le joueur au niveau 12 et taper les vrais boutons Surcharge puis ATTAQUE ; page supprimee apres le test.",
   "simulation": "Copie de script.js + harnais (tests/v275/harnais-simulation-v275.js, 561 lignes, aucune modification de la logique du jeu) ; pilote debutant simule (Paysan, stick + ATTAQUE, sans dash ni pouvoir), dt = 1/30 s, maxTime 640 s, 20 graines fixes 101 a 120 par niveau.",
-  "captures": "toutes en 844x390 PNG dans tests/v275/"
+  "captures": "toutes en 844x390 PNG dans tests/v275/",
+  "vraiBuildR3": "index.html?touch=1&v=275r3 : style.css et script.js en r=3 chargés, boot 75 assets (missing []), mode tactile, menu personnage Faucheur, JOUER -> Niveaux -> carte 1 -> Jouer ce niveau -> chargement 58/58 taches, HUD 132 / 132, bouton Pause visible ; 0 console.error, 0 exception, 2 avertissements AudioContext (autoplay Chrome avant le premier geste).",
+  "simulationR3": "copie temporaire (supprimée) de script.js r3 + tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé), aucune modification de la logique du jeu ; 60 graines 201-260 par niveau, une page neuve par niveau ; niveaux 8 et 14 remesurés, 13 autres repris de r2 (table inchangée, préfixes vérifiés identiques)."
  },
  "fichiers": {
   "index.html": {
-   "sha256": "4ad4c0fd1a3c9dd56e31e57052f3da31fbbfabd18e20e8b2086d112c2f7a4382",
+   "sha256": "f599aa77d54fbac5e3b0fdc55d9caad2990483f727fc5b49578d0e1337754e50",
    "lignes": 459
   },
   "script.js": {
-   "sha256": "104436d8a399b1ac9d7cdc3b378dca14b36fb18d4cd982635624fb1127e419a4",
-   "lignes": 12437
+   "sha256": "6d12bdfa111a180caf34dea3da2f6972223d8c0c45760d075f1fbd7ade12375c",
+   "lignes": 12438
   },
   "style.css": {
    "sha256": "4582ad2749c50c728bb17b84d403c336812b8c415192e1d85b0c9612ca573e07",
@@ -31,9 +33,9 @@
    "dont_nexus": 20
   },
   "tests": {
-   "fichiers": 17,
+   "fichiers": 18,
    "captures_png": 13,
-   "json": 2,
+   "json": 3,
    "harnais_js": 2
   }
  },
@@ -275,10 +277,10 @@
     0,
     2,
     true,
-    1.44,
-    1.02,
-    1.02,
-    1.1
+    1.28,
+    0.9,
+    1.05,
+    1.02
    ],
    [
     9,
@@ -341,10 +343,10 @@
     1,
     3,
     true,
-    1.4,
-    0.6,
-    1.18,
-    1.0
+    2.5,
+    1.0,
+    1.0,
+    1.25
    ],
    [
     15,
@@ -531,7 +533,59 @@
    "victoires": 51,
    "survie_120s": 263
   },
-  "limites": "Pilote debutant simule (pas un humain), 20 graines par niveau seulement, variance elevee (ex. niveau 2 : 13/20 puis 5/20 puis 10/20 pour de petits changements ; niveau 9 : 3/20, 0/20, 3/20) : ±1 a 2 victoires = bruit de mesure. Seul le Paysan sans dash ni pouvoir est mesure."
+  "limites": "Pilote debutant simule (pas un humain), 20 graines par niveau seulement, variance elevee (ex. niveau 2 : 13/20 puis 5/20 puis 10/20 pour de petits changements ; niveau 9 : 3/20, 0/20, 3/20) : ±1 a 2 victoires = bruit de mesure. Seul le Paysan sans dash ni pouvoir est mesure.",
+  "rebalancement_r3": {
+   "objet": "Rééquilibrage : niveaux 8 et 14 modifiés (niveau 14 durci pour un héros mythique), niveaux 6, 9, 13 et 15 examinés et laissés inchangés ; nouvelle mesure à 60 graines (201-260) avec les deux profils de pilote.",
+   "changements_table": [
+    {
+     "niveau": 8,
+     "avant_par_profil_victoires_r2": "7/60 puis 33/60",
+     "avant": [
+      1.44,
+      1.02,
+      1.02,
+      1.1
+     ],
+     "apres": [
+      1.28,
+      0.9,
+      1.05,
+      1.02
+     ],
+     "effet": "adouci"
+    },
+    {
+     "niveau": 14,
+     "avant_par_profil_victoires_r2": "1/60 puis 57/60",
+     "avant": [
+      1.4,
+      0.6,
+      1.18,
+      1.0
+     ],
+     "apres": [
+      2.5,
+      1.0,
+      1.0,
+      1.25
+     ],
+     "effet": "durci"
+    }
+   ],
+   "niveaux_examines_sans_changement": {
+    "6": "adouci (1.15 / 0.80 / 1.08 / 1.00) : confirmé inchangé à 36/60 (60,0 %), débutant 14/60 → 22/60 (23,3 % → 36,7 %) ; essai abandonné",
+    "9": "adoucir ne remonte pas le confirmé (75 % de base sur 301-320, 40 à 55 % avec des multiplicateurs plus faibles) et fait monter le débutant : inchangé",
+    "13": "même très adouci (1.24 / 0.80 / 1.08 / 1.00), le confirmé reste autour de 5 à 10 % (r2 : 3,3 %) : difficulté portée par la carte Champignons géants, inchangé",
+    "15": "déjà très dur (r2 : confirmé 1/60 = 1,7 %, débutant 0/60), inchangé"
+   },
+   "graines": "201 à 260 (60 graines par niveau, une page neuve par niveau) ; calibration 20 graines 301-320",
+   "niveaux_remesures": [
+    8,
+    14
+   ],
+   "niveaux_repris_r2": "1-7, 9-13, 15",
+   "fichier_resultats": "tests/v275/mesure-rebalancee-v275-r3.json"
+  }
  },
  "nonRegression": {
   "parametres": "Version officielle v256 · Build v275",
@@ -586,40 +640,64 @@
    "pouvoirs Faucheur",
    "Surcharge (page de test)",
    "menu + parametres + collection"
-  ]
+  ],
+  "verification_r3": {
+   "console_error": 0,
+   "exceptions": 0,
+   "console_warn": 2,
+   "note": "2 avertissements AudioContext (autoplay Chrome avant le premier geste), sans effet ; session : vrai build ?touch=1&v=275r3, menu puis niveau 1"
+  }
  },
  "publication": {
   "itch": {
-   "version": "275-r2",
-   "build": "#2937525",
-   "precedent": "#2936822",
+   "version": "275-r3",
+   "build": "#2938351",
+   "precedent": "#2937525",
    "canal": "html5",
    "fichiers": 376,
    "identiques_sha256": 376,
-   "butler_fetch": "/tmp/itch-v275-fetched",
-   "log_push": "/tmp/butler-push-275-r2.log",
+   "butler_fetch": "/tmp/itch-v275-fetched-r3",
+   "log_push": "/tmp/butler-push-275-r3.log",
    "r1": {
     "version": "275-r1",
     "build": "#2936822",
     "fichiers": 376,
     "identiques_sha256": 376
+   },
+   "r2": {
+    "version": "275-r2",
+    "build": "#2937525",
+    "fichiers": 376,
+    "identiques_sha256": 376,
+    "butler_fetch": "/tmp/itch-v275-fetched",
+    "log_push": "/tmp/butler-push-275-r2.log"
    }
   },
   "github": {
    "branche": "v275",
-   "commit_code_et_preuves": "916ea550af815068aafc50fb95782fed13574806",
-   "blobs": 501,
-   "identiques": 501,
-   "preuve": "API git/ref/heads/v275 -> git/trees/<sha>?recursive=1 (truncated=false) comparé à git ls-tree -r HEAD ; après le commit de documentation : 501 / 501",
+   "commit_code_et_preuves": "81a982e615e760c817b08edd81c9399ad7d98123",
+   "blobs": 502,
+   "identiques": 502,
+   "preuve": "API git/ref/heads/v275 -> git/trees/<sha>?recursive=1 (truncated=false) comparé à git ls-tree -r HEAD : 502 / 502 blobs identiques, 0 différence ; après le commit de documentation : 502 / 502",
    "r1": {
     "commit_code_et_preuves": "1c32d723af32207e28ed5566127f8528070a9a8e",
     "blobs": 497,
     "commit_documentation": "33b1107f27ced65e6195f2a51b3687b57d33944d",
     "blobs_documentation": 499
+   },
+   "r2": {
+    "commit_code_et_preuves": "916ea550af815068aafc50fb95782fed13574806",
+    "blobs": 501,
+    "r1": {
+     "commit_code_et_preuves": "1c32d723af32207e28ed5566127f8528070a9a8e",
+     "blobs": 497,
+     "commit_documentation": "33b1107f27ced65e6195f2a51b3687b57d33944d",
+     "blobs_documentation": 499
+    }
    }
   }
  },
- "revision": "275-r2",
+ "revision": "275-r3",
  "confirmation_r2": {
   "objet": "Confirmation de la courbe : 60 nouvelles graines par niveau (201-260), deux profils de pilote.",
   "fichier_resultats": "tests/v275/mesure-etendue-v275-r2.json",
@@ -744,5 +822,110 @@
   },
   "constat": "Courbe du débutant confirmée par paliers (60 %, 38-43 %, 10-23 %, 2/2/0 % aux niveaux 13-15) ; le profil confirmé (Faucheur, dash + 2 pouvoirs + Surcharge) gagne 48-100 % jusqu'au niveau 12, puis 3,3 % au niveau 13, 95 % au niveau 14 et 1,7 % au niveau 15 : la table n'est pas réglée pour un héros mythique avec tous ses pouvoirs.",
   "commentaire_corrige": "DIFFICULTY_TABLE : pouvoirs des bots à partir du niveau 8 (et non 7) ; aucune valeur de la table modifiée."
+ },
+ "rebalancement_r3": {
+  "objet": "Rééquilibrage : niveaux 8 et 14 modifiés (niveau 14 durci pour un héros mythique), niveaux 6, 9, 13 et 15 examinés et laissés inchangés ; nouvelle mesure à 60 graines (201-260) avec les deux profils de pilote.",
+  "fichier_resultats": "tests/v275/mesure-rebalancee-v275-r3.json",
+  "harnais": "tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé)",
+  "graines": "201 à 260",
+  "parties_par_profil": 900,
+  "parties_totales": 1800,
+  "erreurs": 0,
+  "debutant": {
+   "victoires": 201,
+   "parties": 900,
+   "taux_pct": 22.3,
+   "survie_120s": 736,
+   "victoires_par_niveau": [
+    36,
+    25,
+    23,
+    26,
+    26,
+    14,
+    7,
+    10,
+    7,
+    8,
+    12,
+    6,
+    1,
+    0,
+    0
+   ],
+   "taux_par_niveau_pct": [
+    60.0,
+    41.7,
+    38.3,
+    43.3,
+    43.3,
+    23.3,
+    11.7,
+    16.7,
+    11.7,
+    13.3,
+    20.0,
+    10.0,
+    1.7,
+    0.0,
+    0.0
+   ]
+  },
+  "confirme": {
+   "victoires": 603,
+   "parties": 900,
+   "taux_pct": 67.0,
+   "survie_120s": 839,
+   "victoires_par_niveau": [
+    60,
+    57,
+    49,
+    58,
+    56,
+    36,
+    52,
+    42,
+    29,
+    55,
+    55,
+    42,
+    2,
+    9,
+    1
+   ],
+   "taux_par_niveau_pct": [
+    100.0,
+    95.0,
+    81.7,
+    96.7,
+    93.3,
+    60.0,
+    86.7,
+    70.0,
+    48.3,
+    91.7,
+    91.7,
+    70.0,
+    3.3,
+    15.0,
+    1.7
+   ]
+  },
+  "effet_niveau_8": {
+   "debutant": "7/60 → 10/60 (11,7 % → 16,7 %)",
+   "confirme": "33/60 → 42/60 (55,0 % → 70,0 %)"
+  },
+  "effet_niveau_14": {
+   "debutant": "1/60 → 0/60 (1,7 % → 0,0 %)",
+   "confirme": "57/60 → 9/60 (95,0 % → 15,0 %)"
+  },
+  "fin_de_partie_13_14_15": {
+   "confirme_r2": "60/180 (33,3 %) : 3,3 %, 95,0 %, 1,7 %",
+   "confirme_r3": "12/180 (6,7 %) : 3,3 %, 15,0 %, 1,7 %",
+   "debutant_r2": "2/180 (1,1 %) : 1,7 %, 1,7 %, 0,0 %",
+   "debutant_r3": "1/180 (0,6 %) : 1,7 %, 0,0 %, 0,0 %"
+  },
+  "reproductibilite": "même table + mêmes graines + page neuve = mêmes issues : niveau 14 confirmé, graines 301-320, 3 essais dans la même page puis 2 rechargements = 2 victoires, mêmes issues ; préfixes 201-210 des niveaux 8 et 14 et 201-203 du niveau 6 retrouvés à l'identique",
+  "constat": "Le Faucheur (mythique, dash + 2 pouvoirs + Surcharge, Feu/Eau/Vent) reste au-dessus de 70 % jusqu'au niveau 12 (creux du niveau 9 à 48,3 % dû à la carte), puis tombe à 3,3 %, 15,0 % et 1,7 % aux niveaux 13, 14 et 15 (12 victoires sur 180). Le niveau 14 passe de 95,0 % à 15,0 % ; le niveau 8 remonte de 55,0 % à 70,0 %."
  }
 }
