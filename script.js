@@ -354,7 +354,8 @@ function v250ProjSpeed(caster, baseSpeed) {
    puis multiplicateurs de vie, dégâts, cadence et portée d'aggro réglés niveau par niveau : ils ne montent pas
    en ligne droite, chaque niveau compense la géométrie de sa carte et le profil de ses bots.
    Colonnes : niveau, palier max, rareté min, rareté max, pouvoirs, botHpMult, botDmgMult, botCastMult, aggroMult.
-   r3 (275-r3) : niveau 8 adouci, niveau 14 durci après mesure à deux profils ; 6, 9, 13 et 15 inchangés. */
+   r3 (275-r3) : niveau 8 adouci, niveau 14 durci après mesure à deux profils ; 6, 9, 13 et 15 inchangés.
+   r4 (275-r4) : niveau 12 : PV des bots 1.60 -> 1.32 et aggro 1.18 -> 1.40 (les bots repèrent et attaquent de plus loin) ; niveau 9 : table inchangée, c'est la carte Observatoire qui est corrigée. */
 const DIFFICULTY_TABLE = [
   [1, 'novice', 0, 0, false, 0.95, 0.69, 1.21, 1.24],
   [2, 'novice', 0, 0, false, 1.37, 0.99, 1.02, 1.14],
@@ -367,7 +368,7 @@ const DIFFICULTY_TABLE = [
   [9, 'champion', 0, 2, true, 1.08, 0.68, 1.18, 0.94],
   [10, 'champion', 0, 2, true, 1.22, 0.72, 1.14, 1.02],
   [11, 'champion', 1, 2, true, 1.20, 0.70, 1.10, 0.96],
-  [12, 'champion', 1, 2, true, 1.60, 1.02, 0.92, 1.18],
+  [12, 'champion', 1, 2, true, 1.32, 1.02, 0.92, 1.40],
   [13, 'champion', 1, 2, true, 1.64, 1.06, 0.94, 1.18],
   [14, 'legende', 1, 3, true, 2.50, 1.00, 1.00, 1.25],
   [15, 'legende', 2, 3, true, 2.15, 1.02, 0.92, 1.26]
@@ -12058,8 +12059,9 @@ const MAP_DEFS = [
   { key: 'cristal', name: 'Caverne de cristal', theme: 'cristal', sky: 0x0b0a1c, fogCol: 0x2a2450, decors: ['pilier', 'grappe', 'stalactite', 'arche'],
     alts: [[MR(4, 4, 96, 96)], [MR(5, 18, 20, 82), MR(80, 18, 95, 82)], [MR(30, 80, 70, 96)]], chest: [50, 90],
     ramps: [[1, 15.8, 77.8, 30.8, 82.5], [1, 84.2, 77.8, 69.2, 82.5]], portals: [[0, 44, 50, 1, 13, 50], [0, 56, 50, 1, 87, 50]] },
+  /* r4 : plateforme est de l'étage 1 élargie (46..54 -> 44..56) pour laisser un passage autour de la rampe vers l'étage 2. */
   { key: 'observatoire', name: 'Observatoire de nuit étoilée', theme: 'observatoire', sky: 0x070b1c, fogCol: 0x141d40, decors: ['telescope', 'globe', 'pilier-etoile', 'coupole'],
-    alts: [[MR(6, 6, 94, 94)], [MD(30, 50, 14), MR(40, 46, 64, 54), MR(62, 40, 86, 60)], [MD(30, 50, 7)]], chest: [30, 50],
+    alts: [[MR(6, 6, 94, 94)], [MD(30, 50, 14), MR(40, 44, 64, 56), MR(62, 40, 86, 60)], [MD(30, 50, 7)]], chest: [30, 50],
     ramps: [[0, 30, 21, 30, 36.5], [1, 52, 50, 36.45, 50]], portals: [[0, 88, 50, 1, 76, 50]] },
   { key: 'automne', name: 'Verger d’automne', theme: 'automne', sky: 0x2a1810, fogCol: 0x6a3c1e, decors: ['arbre-orange', 'meule', 'grange', 'cloture'],
     alts: [[MR(0, 0, 100, 100)], [MD(52, 50, 22)], [MD(15, 52, 14)]], chest: [15, 52],
