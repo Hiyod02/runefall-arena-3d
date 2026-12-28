@@ -353,7 +353,8 @@ function v250ProjSpeed(caster, baseSpeed) {
    pouvoirs de personnage des bots à partir du niveau 8 (colonne « pouvoirs » = true au niveau 8 et après),
    puis multiplicateurs de vie, dégâts, cadence et portée d'aggro réglés niveau par niveau : ils ne montent pas
    en ligne droite, chaque niveau compense la géométrie de sa carte et le profil de ses bots.
-   Colonnes : niveau, palier max, rareté min, rareté max, pouvoirs, botHpMult, botDmgMult, botCastMult, aggroMult. */
+   Colonnes : niveau, palier max, rareté min, rareté max, pouvoirs, botHpMult, botDmgMult, botCastMult, aggroMult.
+   r3 (275-r3) : niveau 8 adouci, niveau 14 durci après mesure à deux profils ; 6, 9, 13 et 15 inchangés. */
 const DIFFICULTY_TABLE = [
   [1, 'novice', 0, 0, false, 0.95, 0.69, 1.21, 1.24],
   [2, 'novice', 0, 0, false, 1.37, 0.99, 1.02, 1.14],
@@ -362,13 +363,13 @@ const DIFFICULTY_TABLE = [
   [5, 'adepte', 0, 1, false, 1.38, 0.94, 1.04, 1.12],
   [6, 'adepte', 0, 1, false, 1.30, 0.90, 1.08, 1.06],
   [7, 'adepte', 0, 1, false, 1.46, 1.04, 1.00, 1.14],
-  [8, 'champion', 0, 2, true, 1.44, 1.02, 1.02, 1.10],
+  [8, 'champion', 0, 2, true, 1.28, 0.90, 1.05, 1.02],
   [9, 'champion', 0, 2, true, 1.08, 0.68, 1.18, 0.94],
   [10, 'champion', 0, 2, true, 1.22, 0.72, 1.14, 1.02],
   [11, 'champion', 1, 2, true, 1.20, 0.70, 1.10, 0.96],
   [12, 'champion', 1, 2, true, 1.60, 1.02, 0.92, 1.18],
   [13, 'champion', 1, 2, true, 1.64, 1.06, 0.94, 1.18],
-  [14, 'legende', 1, 3, true, 1.40, 0.60, 1.18, 1.00],
+  [14, 'legende', 1, 3, true, 2.50, 1.00, 1.00, 1.25],
   [15, 'legende', 2, 3, true, 2.15, 1.02, 0.92, 1.26]
 ];
 const DIFFICULTY_LEVELS = {};
