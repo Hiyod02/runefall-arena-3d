@@ -1,10 +1,10 @@
 # Rapport v275 — Runefall Arena 3D : HUD lisible, attaque visible, équilibrage par niveau mesuré, chargement
 
 - **Date** : 28 décembre 2026
-- **Build** : `v275` (`GAME_BUILD = 'v275'`, liens `style.css?v=275&r=1` / `script.js?v=275&r=1`, affichage `Build v275`) — révision publiée `275-r1`
+- **Build** : `v275` (`GAME_BUILD = 'v275'`, liens `style.css?v=275&r=2` / `script.js?v=275&r=2`, affichage `Build v275`) — révisions publiées `275-r1` puis `275-r2`
 - **Version officielle** : `v256` (inchangée)
 - **Base** : v274 révision `274-r2` (commit `6c2a6c3`, itch.io build `#2934074`, GitHub branche `v274`)
-- **État** : terminé, vérifié et publié en révision `275-r1` (GitHub branche `v275`, commit de code + preuves `1c32d72` ; itch.io `275-r1`, build `#2936822`) — voir section 9.
+- **État** : terminé, vérifié et publié en révision `275-r2` (mesure étendue + commentaire corrigé : GitHub branche `v275`, commit de code + preuves `916ea55`, itch.io `275-r2`, build `#2937525`) ; révision `275-r1` : commit de code `1c32d72`, itch.io `275-r1`, build `#2936822` — voir sections 3.5, 3.6 et 9.
 - **Réponse en une phrase** : le HUD est plus lisible (HP et XP détachées, plus d'indicateur de coffre), l'attaque se voit partir, voyager et toucher, les 15 niveaux sont équilibrés par une table mesurée à graines fixes, et un écran de chargement précède chaque partie.
 
 ## 1. HUD
@@ -109,7 +109,48 @@ N15 DDDDDDDDDDDDDDDDDDDD
 - **Cible du niveau 1 atteinte** : le débutant simulé survit 2 minutes dans 20 / 20 parties (193 PV à 120 s) et gagne 55 % des parties — la victoire est possible mais pas garantie.
 - **Le début est facile, la fin est dure** : 55 %, 50 %, 35 %, 30 %, 25 % aux niveaux 1 à 5, puis un palier à 10-15 % (niveaux 6 à 9), 5 % (niveaux 10 à 12), 0 % (niveaux 13 à 15). Aux niveaux 14 et 15, le pilote débutant ne survit même plus 2 minutes dans la majorité des parties (10 / 20 et 8 / 20) et son niveau final moyen s'effondre (3,5 puis 1,4).
 - **Compensation assumée** : les multiplicateurs baissent localement (niveau 9, niveaux 10-11) parce que la carte ou les bots y pèsent plus ; les paliers et la rareté des skins, eux, ne redescendent jamais.
-- **Limites de la mesure** : un seul pilote (Paysan, sans dash ni pouvoir, débutant simulé), 20 graines par niveau, pas de vraie personne ni de vrai téléphone. La variance est élevée : le niveau 2 a donné 13/20, puis 5/20, puis 10/20 pour de petits changements de multiplicateurs ; le niveau 9 a donné 3/20, 0/20, puis 3/20. Un écart de ±1 à 2 victoires (5 à 10 points) est du bruit. Le petit palier à 15 % du niveau 9 après 10 % aux niveaux 6-8 est dans ce bruit. Les chiffres ci-dessus sont ceux de la table finale sur ces graines précises ; une autre série de graines les décalerait.
+- **Limites de la mesure** : un seul pilote (Paysan, sans dash ni pouvoir, débutant simulé), 20 graines par niveau, pas de vraie personne ni de vrai téléphone. La variance est élevée : le niveau 2 a donné 13/20, puis 5/20, puis 10/20 pour de petits changements de multiplicateurs ; le niveau 9 a donné 3/20, 0/20, puis 3/20. Un écart de ±1 à 2 victoires (5 à 10 points) est du bruit. Le petit palier à 15 % du niveau 9 après 10 % aux niveaux 6-8 est dans ce bruit. Les chiffres ci-dessus sont ceux de la table finale sur ces graines précises ; une autre série de graines les décalerait. Cette mesure de référence à 20 graines est complétée (et non remplacée) par la mesure étendue de la section 3.5.
+
+### 3.5 Confirmation (révision 275-r2) : 60 nouvelles graines et second profil de pilote
+
+- **But** : vérifier si la courbe de la section 3.3 tient avec plus de graines et avec un autre type de joueur. Mesure indépendante : **60 nouvelles graines par niveau (201 à 260)**, soit 900 parties par profil et **1 800 parties** au total, mêmes réglages (dt 1/30 s, maxTime 640 s), **0 erreur**. La mesure de référence (20 graines 101-120) n'est pas remplacée.
+- **Second profil « confirmé »** : Faucheur (Mythique : +20 % dégâts, +15 % PV), même navigation que le débutant, mais il utilise le DASH (pression vers une cible lointaine, esquive sous 55 % de PV), ses 2 pouvoirs de personnage (Invocation de zombies dès qu'ils sont prêts, Faux céleste à moins de 8,5 m en tirant) et la Surcharge dès le niveau 10 ; il prend les éléments Feu puis Eau puis Vent et les cartes orientées dégâts puis recharge. Harnais : `tests/v275/harnais-simulation-v275-r2.js` (601 lignes, toujours sans modification de la logique du jeu).
+
+**Profil débutant (Paysan, sans dash ni pouvoir) — 60 graines 201-260 par niveau**
+
+| Niv. | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Victoires / 60 | 36 | 25 | 23 | 26 | 26 | 14 | 7 | 7 | 7 | 8 | 12 | 6 | 1 | 1 | 0 |
+| Taux | 60,0 % | 41,7 % | 38,3 % | 43,3 % | 43,3 % | 23,3 % | 11,7 % | 11,7 % | 11,7 % | 13,3 % | 20,0 % | 10,0 % | 1,7 % | 1,7 % | 0 % |
+| Présent à 120 s / 60 | 59 | 59 | 54 | 48 | 55 | 55 | 55 | 56 | 57 | 56 | 51 | 50 | 59 | 12 | 20 |
+| Durée moy. (s) | 210,6 | 275,5 | 345,6 | 215,8 | 239,3 | 268,2 | 210,0 | 210,6 | 310,1 | 210,9 | 186,4 | 191,9 | 236,0 | 81,8 | 126,2 |
+| PV à 120 s | 221 | 172 | 159 | 137 | 148 | 131 | 142 | 143 | 160 | 147 | 119 | 123 | 152 | 25 | 44 |
+
+**Profil confirmé (Faucheur, dash + 2 pouvoirs + Surcharge) — 60 graines 201-260 par niveau**
+
+| Niv. | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Victoires / 60 | 60 | 57 | 49 | 58 | 56 | 36 | 52 | 33 | 29 | 55 | 55 | 42 | 2 | 57 | 1 |
+| Taux | 100 % | 95,0 % | 81,7 % | 96,7 % | 93,3 % | 60,0 % | 86,7 % | 55,0 % | 48,3 % | 91,7 % | 91,7 % | 70,0 % | 3,3 % | 95,0 % | 1,7 % |
+| Présent à 120 s / 60 | 59 | 60 | 60 | 60 | 58 | 60 | 60 | 59 | 59 | 59 | 59 | 57 | 60 | 59 | 46 |
+| Durée moy. (s) | 174,4 | 277,7 | 401,7 | 232,3 | 240,0 | 303,4 | 267,7 | 362,4 | 416,9 | 240,4 | 218,4 | 430,2 | 251,9 | 240,5 | 198,9 |
+| Dash / partie | 10,4 | 8,7 | 6,8 | 9,2 | 8,8 | 3,9 | 9,8 | 8,3 | 5,6 | 10,6 | 7,1 | 7,6 | 4,8 | 11,3 | 5,9 |
+| Pouvoirs perso / partie | 13,1 | 15,1 | 19,2 | 14,3 | 14,5 | 13,8 | 15,9 | 18,1 | 19,4 | 15,3 | 14,0 | 19,9 | 12,9 | 15,8 | 10,6 |
+| Surcharge / partie | 0,5 | 0 | 0,3 | 0,1 | 0,1 | 0 | 0,4 | 0 | 0,1 | 0,5 | 0,1 | 0,1 | 0 | 0,1 | 0 |
+
+Totaux : profil débutant **199 / 900 victoires (22,1 %)**, 746 / 900 présents à 120 s ; profil confirmé **642 / 900 (71,3 %)**, 875 / 900 présents à 120 s. Une présence à 120 s fausse peut être une victoire obtenue avant 120 s (une partie du profil confirmé au niveau 1). Détail par graine (W / D pour les 60 graines, dans l'ordre 201 → 260) : `tests/v275/mesure-etendue-v275-r2.json`.
+
+**Ce que la confirmation dit**
+
+- **Courbe du profil de référence (débutant) : confirmée dans sa forme.** Niveau 1 : 60,0 % (contre 55 % sur 101-120) et 59 / 60 présents à 120 s. Début facile (60 %), palier moyen (38 à 43 % aux niveaux 2-5), milieu plus dur (10 à 23 % aux niveaux 6-12), fin très dure : 1,7 %, 1,7 % et 0 % aux niveaux 13-15, avec effondrement de la présence à 120 s aux niveaux 14 (12 / 60) et 15 (20 / 60). Les chiffres restent proches de la mesure de référence à 20 graines.
+- **Elle n'est pas strictement décroissante niveau par niveau.** Avec 60 graines, les niveaux 4-5 (43,3 %) passent devant les niveaux 2-3 (41,7 % et 38,3 %) et le niveau 11 (20,0 %) dépasse les niveaux 7-10 (11,7 à 13,3 %). Ces écarts de 5 à 8 points restent dans l'intervalle de confiance d'environ ±6 points par niveau pour 60 parties. La lecture correcte est une décroissance **par paliers** : 1 > 2-5 > 6 > 7-12 > 13-15.
+- **Second profil : la courbe n'est pas la même, et c'est le résultat important.** Le Faucheur équipé et actif gagne presque tout jusqu'au niveau 12 (48,3 à 100 %), puis se heurte à un mur aux niveaux 13 (3,3 %) et 15 (1,7 %), alors que le niveau 14 reste facile (95,0 %). La difficulté par niveau n'est donc pas une propriété de la table seule : elle dépend du héros et de la façon de jouer. Les niveaux 13 et 15 sont très durs pour les deux profils ; le niveau 14 (bots légendaires mais dégâts 0,60 et aggro 1,00) écrase le débutant et se fait dominer par un héros mythique de niveau 10 et plus. Les niveaux 6, 8 et 9 sont les plus irréguliers pour le profil confirmé (48,3 à 60,0 %), contre 86,7 à 91,7 % aux niveaux 7, 10 et 11.
+- **Conclusion** : la cible « facile au début, de plus en plus dur, derniers niveaux vraiment durs » est confirmée pour le pilote débutant (la référence de l'équilibrage) et pour l'extrémité de la courbe (13-15 durs ; niveau 1 simple pour tous). En revanche, la table n'est pas réglée pour un héros mythique qui utilise tous ses pouvoirs : pour lui, les niveaux 13 et 15 sont beaucoup plus durs que le 14. Si on veut une courbe monotone pour tous les héros, il faudra repasser les niveaux 13, 14 et 15 (et 6, 8, 9) avec ce second profil : ce n'est pas fait dans cette révision.
+
+### 3.6 Correctif de commentaire (sans changement de jeu)
+
+- Le commentaire au-dessus de `DIFFICULTY_TABLE` disait « pouvoirs de skin à partir du niveau 7 ». La table dit le contraire : la colonne « pouvoirs » vaut `false` au niveau 7 et `true` à partir du niveau 8. Le commentaire venait de l'ancienne formule et n'avait pas été relu quand la table a été réglée. Corrigé en « pouvoirs de personnage des bots à partir du niveau 8 (colonne « pouvoirs » = true au niveau 8 et après) ». L'ancien en-tête « Le niveau 1 est le seul réglé » était faux lui aussi depuis la table à 15 lignes : remplacé.
+- **Aucune valeur de la table n'a changé.** Seuls des commentaires (`script.js`) et le numéro de révision des liens (`r=2` dans `index.html`) changent. Vérifié dans le vrai build : `script.js?v=275&r=2` chargé, commentaire présent, niveau 1 lancé (58 / 58 tâches), HUD affiché, 0 erreur console.
 
 ## 4. Écran de chargement
 
@@ -151,12 +192,16 @@ N15 DDDDDDDDDDDDDDDDDDDD
 
 ## 8. Fichiers et preuves
 
-- **Code** : `index.html` (459 lignes, sha256 `ac6477e2…`), `script.js` (12 435 lignes, `b48a84e0…`), `style.css` (4 189 lignes, `4582ad27…`). `chargement.webp`, `assets/` (371 fichiers dont 20 Nexus) et `vendor/` inchangés.
-- **Preuves (`tests/v275/`)** : 13 captures PNG 844×390 (`chargement-niveau-1.png`, `hud-v275.png`, `attaque-depart.png`, `attaque-en-vol.png`, `attaque-impact.png`, `pouvoir-zombies.png`, `pouvoir-faux-celeste.png`, `surcharge-debloquee.png`, `surcharge-active.png`, `surcharge-tir.png`, `menu-v275.png`, `parametres-build-v275.png`, `collection-25-heros.png`), `verifications-v275.json`, `harnais-simulation-v275.js` (hors du jeu, pour rejouer les mesures).
+- **Code (r2)** : `index.html` (459 lignes, sha256 `4ad4c0fd…`), `script.js` (12 437 lignes, `104436d8…`), `style.css` (4 189 lignes, `4582ad27…`, inchangé depuis r1). `chargement.webp`, `assets/` (371 fichiers dont 20 Nexus) et `vendor/` inchangés. En r1 : `index.html` `ac6477e2…` (459 lignes), `script.js` `b48a84e0…` (12 435 lignes).
+- **Preuves (`tests/v275/`)** : 13 captures PNG 844×390 (`chargement-niveau-1.png`, `hud-v275.png`, `attaque-depart.png`, `attaque-en-vol.png`, `attaque-impact.png`, `pouvoir-zombies.png`, `pouvoir-faux-celeste.png`, `surcharge-debloquee.png`, `surcharge-active.png`, `surcharge-tir.png`, `menu-v275.png`, `parametres-build-v275.png`, `collection-25-heros.png`), `verifications-v275.json`, `harnais-simulation-v275.js` (561 lignes, mesure de référence 20 graines), `harnais-simulation-v275-r2.js` (601 lignes, second profil), `mesure-etendue-v275-r2.json` (60 graines × 15 niveaux × 2 profils, issues par graine).
 - **Rapport** : ce fichier. **README** : mis à jour (v275).
-- Aucun fichier temporaire `_v275_*` laissé dans le dossier.
+- Aucun fichier temporaire `_v275_*` ou `_m275*` laissé dans le dossier.
 
 ## 9. Publication et vérification en ligne
 
-- **GitHub** : branche `v275`, commit de code + preuves `1c32d723af32207e28ed5566127f8528070a9a8e` (« v275 : HUD lisible, attaque visible, équilibrage par niveau mesuré, écran de chargement », auteur `Runefall G`). Vérifié par l'API : `git/ref/heads/v275` → ce commit → arbre récursif (non tronqué) comparé à `git ls-tree -r HEAD` : **497 / 497 blobs identiques, 0 différence**. Commit de documentation `33b1107f27ced65e6195f2a51b3687b57d33944d`, arbre vérifié de la même façon : **499 / 499 blobs identiques**. Un petit commit de correction des chiffres de documentation suit (même arbre de 499 blobs, vérifié identique).
-- **itch.io (test)** : `butler push /tmp/itch-v275-stage hiyod02/runefall-arena-3d:html5 --userversion 275-r1` (log `/tmp/butler-push-275.log`) → build **`#2936822`** (précédent `#2934074` = 274-r2), canal `html5`, version `275-r1`, 376 fichiers, 99,50 % réemployé. Build en ligne téléchargé par `butler fetch hiyod02/runefall-arena-3d:html5 /tmp/itch-v275-fetched` (log `/tmp/butler-fetch-275.log`) et comparé par SHA-256 au staging : **376 / 376 fichiers identiques, 0 différence** (`index.html`, `script.js`, `style.css` et `chargement.webp` identiques aux fichiers locaux). Rien d'autre n'a été publié en public : seule la révision de test `275-r1` a été poussée sur le canal `html5`.
+- **GitHub** : branche `v275`.
+  - **Code + preuves r2** : commit `916ea550af815068aafc50fb95782fed13574806` (« v275-r2 : commentaire de DIFFICULTY_TABLE corrigé (pouvoirs au niveau 8) et mesure étendue », auteur `Runefall G`). Vérifié par l'API : `git/ref/heads/v275` → ce commit → arbre récursif (non tronqué) comparé à `git ls-tree -r HEAD` : **501 / 501 blobs identiques, 0 différence**.
+  - **Documentation r2** : commit « v275-r2 : rapport, README et vérifications » (empreinte dans l'historique de la branche `v275`) ; arbre vérifié de la même façon : **501 / 501 blobs identiques** (seuls des fichiers existants sont modifiés).
+  - **r1** : commit de code + preuves `1c32d72` (497 / 497 blobs), documentation `33b1107` (499 / 499), correction `9d9cf7d` (499 / 499).
+- **itch.io (test)** : `butler push /tmp/itch-v275-stage hiyod02/runefall-arena-3d:html5 --userversion 275-r2` (log `/tmp/butler-push-275-r2.log`) → build **`#2937525`** (précédent `#2936822` = 275-r1), canal `html5`, version `275-r2`, 376 fichiers, 99,83 % réemployé. Build en ligne téléchargé par `butler fetch hiyod02/runefall-arena-3d:html5 /tmp/itch-v275-fetched` (log `/tmp/butler-fetch-275-r2.log`) et comparé par SHA-256 au staging : **376 / 376 fichiers identiques, 0 différence** (`index.html` `4ad4c0fd…`, `script.js` `104436d8…`, `style.css` `4582ad27…`, `chargement.webp` `0134d5b1…`). Rien d'autre n'a été publié en public : seules les révisions de test `275-r1` et `275-r2` ont été poussées sur le canal `html5`.
+  - **r1** : `butler push ... --userversion 275-r1` (log `/tmp/butler-push-275.log`) → build `#2936822` (précédent `#2934074` = 274-r2), 376 fichiers, `butler fetch` + SHA-256 : 376 / 376 identiques.
