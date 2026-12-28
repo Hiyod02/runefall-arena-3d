@@ -1,0 +1,1463 @@
+{
+ "build": "v275",
+ "revision": "275-r6",
+ "date": "2026-12-28",
+ "objet": "Correction du bug de coordonnées de mapShapeIndexAt (coordonnées monde passées à mapInShape) et rééquilibrage des 15 niveaux par la seule table DIFFICULTY_TABLE, cartes MAP_DEFS inchangées.",
+ "methode": {
+  "harnais": "tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé) concaténé à script.js r6 dans une copie temporaire supprimée après mesure ; aucune modification de la logique du jeu",
+  "graines": "201 à 260 (60 graines par niveau, 900 parties par profil, 1 800 parties)",
+  "reglages": "dt = 1/30 s, maxTime = 640 s, graines dans l ordre 201→260",
+  "profils": "debutant (Paysan, stick + ATTAQUE, sans dash ni pouvoir, Feu, cartes hp/dmg/cooldown) et confirme (Faucheur mythique, dash, 2 pouvoirs de personnage, Surcharge, Feu→Eau→Vent, cartes dégâts)",
+  "protocole": "une page neuve par niveau et par profil, les 15 niveaux remesurés (le correctif touche toutes les cartes) ; 0 erreur",
+  "variance": "sur les cartes, le premier match d une page diffère légèrement des suivants (trailPoints construit au premier match, respawnAt non réinitialisé) et ±2 victoires sur 60 varient entre deux instances de page (ex. niveau 6 confirmé 51 ou 53, niveau 6 débutant 11 ou 12, niveau 8 confirmé 54 ou 58). Dans une même page, la mesure est identique."
+ },
+ "correctif_mapShapeIndexAt": {
+  "fichier": "script.js",
+  "ancien": "function mapShapeIndexAt(alt, x, z) { … mapInShape(shapes[i], x, z, 0) … } : x, z (monde, ±40 m) étaient comparés à la grille (0..100)",
+  "nouveau": "const g = mapW2G(x, z); … mapInShape(shapes[i], g.gx, g.gy, 0) … : les coordonnées monde sont converties en coordonnées grille avant le test",
+  "appelants": "botMapThink, mapRandomPointInShape et le harnais de simulation passent tous des coordonnées monde ; aucun changement d appelant",
+  "effet": "avant, le test renvoyait presque toujours -1 (repli sur shapes[0] dans botMapThink) ; après, chaque bot recoit la forme où il se trouve (portails, rampes, cristaux de sa forme, contestation du coffre)."
+ },
+ "diagnostic_bots": {
+  "but": "Comparer les bots avant et après le correctif de mapShapeIndexAt, table r5 des deux côtés, pour isoler l effet du correctif seul.",
+  "dispositif": "copies temporaires supprimées : _sim-bug (script.js HEAD + harnais + window.__botDiag) et _sim-r6diag (script.js corrigé, table r5, harnais + window.__botDiag) ; 6 niveaux (2, 4, 6, 9, 13, 15) × 2 pilotes × 3 graines (201, 202, 203) ; relevés à 120 s et 240 s ; 36 parties par copie.",
+  "botDiag": "window.__botDiag(level, pilot, seed, [120, 240]) : pour chaque bot vivant, forme réelle de sa position (correctShape, avec mapShapeIndexAt corrigé), forme que l ancien test bogué aurait trouvée (buggyShape), étage, niveau, objectif courant (goals), cristaux restants par étage (pickupsByAlt), coffre ouvert.",
+  "forme_detectee": {
+   "avant": "3,34 bots sur 106 (3,2 %) trouvés sur une forme par l ancien test bogué, à 120 s sur les 12 couples niveau × pilote ; la quasi-totalité des bots recevait -1 et retombait sur shapes[0] (l étage 0)",
+   "apres": "100 % des bots vivants sur une forme correspondant à leur position (tous les relevés)",
+   "somme_bots_etage_0_a_120s": {
+    "avant": 9.7,
+    "apres": 0
+   }
+  },
+  "effets_observes": [
+   {
+    "niveau": 6,
+    "pilote": "debutant",
+    "t": 120,
+    "bots_vivants": {
+     "avant": 11,
+     "apres": 15
+    },
+    "etage_0": {
+     "avant": 1.3,
+     "apres": 0
+    },
+    "etage_1": {
+     "avant": 4.7,
+     "apres": 10
+    },
+    "objectif_coffre_moy": {
+     "avant": 0,
+     "apres": 1.7
+    }
+   },
+   {
+    "niveau": 6,
+    "pilote": "confirme",
+    "t": 120,
+    "bots_vivants": {
+     "avant": 10.7,
+     "apres": 15.7
+    },
+    "etage_0": {
+     "avant": 1,
+     "apres": 0
+    },
+    "cristaux_restants_etage_1": {
+     "avant": 29.3,
+     "apres": 23
+    },
+    "objectif_coffre_moy": {
+     "avant": 1,
+     "apres": 2.3
+    }
+   },
+   {
+    "niveau": 6,
+    "pilote": "confirme",
+    "t": 240,
+    "bots_vivants": {
+     "avant": 5,
+     "apres": 9
+    },
+    "objectif_coffre_moy": {
+     "avant": 1.3,
+     "apres": 4
+    },
+    "coffre_ouvert_parties_sur_3": {
+     "avant": 0,
+     "apres": 1
+    }
+   },
+   {
+    "niveau": 9,
+    "pilote": "confirme",
+    "t": 120,
+    "bots_vivants": {
+     "avant": 11.3,
+     "apres": 8
+    },
+    "niveau_moyen_des_bots": {
+     "avant": 2.03,
+     "apres": 2.59
+    }
+   },
+   {
+    "niveau": 9,
+    "pilote": "debutant",
+    "t": 240,
+    "objectif_rampe_moy": {
+     "avant": 0,
+     "apres": 1
+    },
+    "bots_vivants": {
+     "avant": 2.3,
+     "apres": 4
+    }
+   },
+   {
+    "niveau": 13,
+    "pilote": "confirme",
+    "t": 240,
+    "bots_vivants": {
+     "avant": 3.7,
+     "apres": 3.3
+    },
+    "niveau_moyen_des_bots": {
+     "avant": 1.75,
+     "apres": 2.29
+    },
+    "cristaux_restants_etage_2": {
+     "avant": 16.7,
+     "apres": 11.7
+    },
+    "coffre_ouvert_parties_sur_3": {
+     "avant": 0,
+     "apres": 1
+    }
+   },
+   {
+    "niveau": 13,
+    "pilote": "debutant",
+    "t": 240,
+    "coffre_ouvert_parties_sur_3": {
+     "avant": 0,
+     "apres": 1
+    }
+   },
+   {
+    "niveau": 15,
+    "pilote": "confirme",
+    "t": 240,
+    "bots_vivants": {
+     "avant": 2,
+     "apres": 3
+    },
+    "niveau_moyen_des_bots": {
+     "avant": 3.5,
+     "apres": 5
+    },
+    "cristaux_restants_etage_2": {
+     "avant": 18,
+     "apres": 8
+    },
+    "coffre_ouvert_parties_sur_3": {
+     "avant": 0,
+     "apres": 1
+    }
+   },
+   {
+    "niveau": 2,
+    "pilote": "confirme",
+    "t": 120,
+    "bots_vivants": {
+     "avant": 9.7,
+     "apres": 8.3
+    },
+    "etage_0": {
+     "avant": 0.7,
+     "apres": 0
+    }
+   },
+   {
+    "niveau": 4,
+    "pilote": "debutant",
+    "t": 120,
+    "bots_vivants": {
+     "avant": 4.3,
+     "apres": 7.7
+    },
+    "objectif_coffre_moy": {
+     "avant": 0.3,
+     "apres": 0.7
+    }
+   },
+   {
+    "niveau": 4,
+    "pilote": "confirme",
+    "t": 120,
+    "bots_vivants": {
+     "avant": 4.3,
+     "apres": 9
+    },
+    "niveau_moyen_des_bots": {
+     "avant": 1,
+     "apres": 1.13
+    }
+   }
+  ],
+  "coffre_ouvert": {
+   "avant": "0 dans tous les relevés (36 parties)",
+   "apres": "relevés non nuls (moyenne par partie sur 3 graines ; un même match peut être relevé à 120 s et 240 s) : niveau 6 confirmé à 240 s 0,33 ; niveau 13 débutant à 120 s 0,5 et à 240 s 1 ; niveau 13 confirmé à 240 s 0,33 ; niveau 15 confirmé à 240 s 1"
+  },
+  "effet_du_pilote_simule": "le harnais officiel (601 lignes, inchangé) utilise aussi mapShapeIndexAt : avec les bots corrigés et l ancienne table r5, l ancien comportement du pilote (forme -1 forcée dans une copie _sim-r6op, supprimée) donnait au débutant 7/60 au niveau 2, 3/60 au niveau 4, 9/60 au niveau 6 et 5/60 au niveau 10, contre 7, 3, 3 et 0 avec le pilote corrigé ; l équilibrage r6 tient compte des deux.",
+  "limites": "3 graines par niveau, chiffres arrondis, moyenne sur 3 parties ; les bots restants à 240 s sont un échantillon biaisé (les plus forts survivent) ; utile pour le sens de l effet, pas pour une précision fine.",
+  "constat": "avant le correctif, presque aucun bot ne reconnaissait sa forme (repli sur l étage 0) ; après, tous les bots reconnaissent la leur : ils montent par leurs portails et rampes, ramassent les cristaux de leur étage, gagnent des niveaux et contestent le coffre (plusieurs parties sur 36 contre 0). Le débutant simulé s effondre alors (niveau 2 : 7/60, niveau 4 : 3/60, niveau 6 : 3/60, niveau 10 : 0/60 avec la table r5) : d où le rééquilibrage par la table seule."
+ },
+ "table_r5": [
+  [
+   1,
+   "novice",
+   0,
+   0,
+   false,
+   0.95,
+   0.69,
+   1.21,
+   1.24
+  ],
+  [
+   2,
+   "novice",
+   0,
+   0,
+   false,
+   1.37,
+   0.99,
+   1.02,
+   1.14
+  ],
+  [
+   3,
+   "novice",
+   0,
+   0,
+   false,
+   1.1,
+   0.82,
+   1.1,
+   1.06
+  ],
+  [
+   4,
+   "adepte",
+   0,
+   0,
+   false,
+   1.38,
+   1.06,
+   1.08,
+   1.06
+  ],
+  [
+   5,
+   "adepte",
+   0,
+   1,
+   false,
+   1.38,
+   0.94,
+   1.04,
+   1.12
+  ],
+  [
+   6,
+   "adepte",
+   0,
+   1,
+   false,
+   1.48,
+   0.98,
+   1.08,
+   1.08
+  ],
+  [
+   7,
+   "adepte",
+   0,
+   1,
+   false,
+   1.46,
+   1.04,
+   1.0,
+   1.14
+  ],
+  [
+   8,
+   "champion",
+   0,
+   2,
+   true,
+   1.28,
+   0.9,
+   1.05,
+   1.02
+  ],
+  [
+   9,
+   "champion",
+   0,
+   2,
+   true,
+   1.08,
+   0.68,
+   1.18,
+   0.94
+  ],
+  [
+   10,
+   "champion",
+   0,
+   2,
+   true,
+   1.22,
+   0.72,
+   1.14,
+   1.02
+  ],
+  [
+   11,
+   "champion",
+   1,
+   2,
+   true,
+   1.2,
+   0.7,
+   1.1,
+   0.96
+  ],
+  [
+   12,
+   "champion",
+   1,
+   2,
+   true,
+   1.32,
+   1.02,
+   0.92,
+   1.4
+  ],
+  [
+   13,
+   "champion",
+   1,
+   2,
+   true,
+   1.85,
+   1.1,
+   0.96,
+   1.22
+  ],
+  [
+   14,
+   "legende",
+   1,
+   3,
+   true,
+   2.5,
+   1.0,
+   1.0,
+   1.25
+  ],
+  [
+   15,
+   "legende",
+   2,
+   3,
+   true,
+   2.15,
+   1.02,
+   0.92,
+   1.26
+  ]
+ ],
+ "table_r6": [
+  [
+   1,
+   "novice",
+   0,
+   0,
+   false,
+   0.95,
+   0.69,
+   1.21,
+   1.24
+  ],
+  [
+   2,
+   "novice",
+   0,
+   0,
+   false,
+   1.07,
+   0.79,
+   1.02,
+   1.02
+  ],
+  [
+   3,
+   "novice",
+   0,
+   0,
+   false,
+   0.95,
+   0.7,
+   1.07,
+   1.0
+  ],
+  [
+   4,
+   "adepte",
+   0,
+   0,
+   false,
+   1.1,
+   0.82,
+   1.06,
+   0.96
+  ],
+  [
+   5,
+   "adepte",
+   0,
+   1,
+   false,
+   0.96,
+   0.7,
+   1.0,
+   0.94
+  ],
+  [
+   6,
+   "adepte",
+   0,
+   1,
+   false,
+   1.37,
+   0.925,
+   1.07,
+   1.055
+  ],
+  [
+   7,
+   "adepte",
+   0,
+   1,
+   false,
+   1.18,
+   0.86,
+   1.0,
+   1.04
+  ],
+  [
+   8,
+   "champion",
+   0,
+   2,
+   true,
+   0.94,
+   0.7,
+   1.02,
+   0.9
+  ],
+  [
+   9,
+   "champion",
+   0,
+   2,
+   true,
+   0.92,
+   0.58,
+   1.09,
+   0.88
+  ],
+  [
+   10,
+   "champion",
+   0,
+   2,
+   true,
+   1.02,
+   0.64,
+   1.08,
+   0.96
+  ],
+  [
+   11,
+   "champion",
+   1,
+   2,
+   true,
+   1.04,
+   0.64,
+   1.06,
+   0.92
+  ],
+  [
+   12,
+   "champion",
+   1,
+   2,
+   true,
+   1.12,
+   0.88,
+   0.92,
+   1.26
+  ],
+  [
+   13,
+   "champion",
+   1,
+   2,
+   true,
+   1.6,
+   0.98,
+   0.98,
+   1.16
+  ],
+  [
+   14,
+   "legende",
+   1,
+   3,
+   true,
+   2.15,
+   0.88,
+   0.98,
+   1.16
+  ],
+  [
+   15,
+   "legende",
+   2,
+   3,
+   true,
+   2.15,
+   1.02,
+   0.92,
+   1.26
+  ]
+ ],
+ "changements_table": [
+  {
+   "niveau": 2,
+   "avant": [
+    1.37,
+    0.99,
+    1.02,
+    1.14
+   ],
+   "apres": [
+    1.07,
+    0.79,
+    1.02,
+    1.02
+   ],
+   "colonnes": [
+    "botHpMult",
+    "botDmgMult",
+    "botCastMult",
+    "aggroMult"
+   ]
+  },
+  {
+   "niveau": 3,
+   "avant": [
+    1.1,
+    0.82,
+    1.1,
+    1.06
+   ],
+   "apres": [
+    0.95,
+    0.7,
+    1.07,
+    1.0
+   ],
+   "colonnes": [
+    "botHpMult",
+    "botDmgMult",
+    "botCastMult",
+    "aggroMult"
+   ]
+  },
+  {
+   "niveau": 4,
+   "avant": [
+    1.38,
+    1.06,
+    1.08,
+    1.06
+   ],
+   "apres": [
+    1.1,
+    0.82,
+    1.06,
+    0.96
+   ],
+   "colonnes": [
+    "botHpMult",
+    "botDmgMult",
+    "botCastMult",
+    "aggroMult"
+   ]
+  },
+  {
+   "niveau": 5,
+   "avant": [
+    1.38,
+    0.94,
+    1.04,
+    1.12
+   ],
+   "apres": [
+    0.96,
+    0.7,
+    1.0,
+    0.94
+   ],
+   "colonnes": [
+    "botHpMult",
+    "botDmgMult",
+    "botCastMult",
+    "aggroMult"
+   ]
+  },
+  {
+   "niveau": 6,
+   "avant": [
+    1.48,
+    0.98,
+    1.08,
+    1.08
+   ],
+   "apres": [
+    1.37,
+    0.925,
+    1.07,
+    1.055
+   ],
+   "colonnes": [
+    "botHpMult",
+    "botDmgMult",
+    "botCastMult",
+    "aggroMult"
+   ]
+  },
+  {
+   "niveau": 7,
+   "avant": [
+    1.46,
+    1.04,
+    1.0,
+    1.14
+   ],
+   "apres": [
+    1.18,
+    0.86,
+    1.0,
+    1.04
+   ],
+   "colonnes": [
+    "botHpMult",
+    "botDmgMult",
+    "botCastMult",
+    "aggroMult"
+   ]
+  },
+  {
+   "niveau": 8,
+   "avant": [
+    1.28,
+    0.9,
+    1.05,
+    1.02
+   ],
+   "apres": [
+    0.94,
+    0.7,
+    1.02,
+    0.9
+   ],
+   "colonnes": [
+    "botHpMult",
+    "botDmgMult",
+    "botCastMult",
+    "aggroMult"
+   ]
+  },
+  {
+   "niveau": 9,
+   "avant": [
+    1.08,
+    0.68,
+    1.18,
+    0.94
+   ],
+   "apres": [
+    0.92,
+    0.58,
+    1.09,
+    0.88
+   ],
+   "colonnes": [
+    "botHpMult",
+    "botDmgMult",
+    "botCastMult",
+    "aggroMult"
+   ]
+  },
+  {
+   "niveau": 10,
+   "avant": [
+    1.22,
+    0.72,
+    1.14,
+    1.02
+   ],
+   "apres": [
+    1.02,
+    0.64,
+    1.08,
+    0.96
+   ],
+   "colonnes": [
+    "botHpMult",
+    "botDmgMult",
+    "botCastMult",
+    "aggroMult"
+   ]
+  },
+  {
+   "niveau": 11,
+   "avant": [
+    1.2,
+    0.7,
+    1.1,
+    0.96
+   ],
+   "apres": [
+    1.04,
+    0.64,
+    1.06,
+    0.92
+   ],
+   "colonnes": [
+    "botHpMult",
+    "botDmgMult",
+    "botCastMult",
+    "aggroMult"
+   ]
+  },
+  {
+   "niveau": 12,
+   "avant": [
+    1.32,
+    1.02,
+    0.92,
+    1.4
+   ],
+   "apres": [
+    1.12,
+    0.88,
+    0.92,
+    1.26
+   ],
+   "colonnes": [
+    "botHpMult",
+    "botDmgMult",
+    "botCastMult",
+    "aggroMult"
+   ]
+  },
+  {
+   "niveau": 13,
+   "avant": [
+    1.85,
+    1.1,
+    0.96,
+    1.22
+   ],
+   "apres": [
+    1.6,
+    0.98,
+    0.98,
+    1.16
+   ],
+   "colonnes": [
+    "botHpMult",
+    "botDmgMult",
+    "botCastMult",
+    "aggroMult"
+   ]
+  },
+  {
+   "niveau": 14,
+   "avant": [
+    2.5,
+    1.0,
+    1.0,
+    1.25
+   ],
+   "apres": [
+    2.15,
+    0.88,
+    0.98,
+    1.16
+   ],
+   "colonnes": [
+    "botHpMult",
+    "botDmgMult",
+    "botCastMult",
+    "aggroMult"
+   ]
+  }
+ ],
+ "niveaux_inchanges": [
+  1,
+  15
+ ],
+ "cartes_inchangees": "MAP_DEFS non modifié : les 15 cartes (dont lv6 iles, lv9 observatoire r4, lv13 champignons r5) sont identiques à r5",
+ "profils": {
+  "debutant": {
+   "description": "Paysan, stick + ATTAQUE, sans dash ni pouvoir, élément Feu à chaque choix, cartes hp puis dmg puis cooldown, premier choix au coffre.",
+   "resultats": [
+    {
+     "niveau": 1,
+     "parties": 60,
+     "victoires": 33,
+     "taux_pct": 55.0,
+     "survie_120s": 60,
+     "duree_moy_s": 205.4,
+     "elims_moy": 16.3,
+     "niveau_moy": 9.6,
+     "pv_120s": 221.5,
+     "vivants_fin_moy": 2.6,
+     "issues_graines_201_260": "WDWDDWWWDWWWDDWWWWWDDWDDWWWDWDDWDWDWWDDDWDWDWDDWWDWDWDDWDWWW"
+    },
+    {
+     "niveau": 2,
+     "parties": 60,
+     "victoires": 26,
+     "taux_pct": 43.3,
+     "survie_120s": 60,
+     "duree_moy_s": 205.4,
+     "elims_moy": 13.3,
+     "niveau_moy": 7.6,
+     "pv_120s": 170.2,
+     "vivants_fin_moy": 3.8,
+     "issues_graines_201_260": "DDWDWDWWDWDDWWDWDDWDDDDWWDWWDDWDDDDDWWDWWDWDWDDWDDDDWWDDWWDW"
+    },
+    {
+     "niveau": 3,
+     "parties": 60,
+     "victoires": 22,
+     "taux_pct": 36.7,
+     "survie_120s": 55,
+     "duree_moy_s": 183.8,
+     "elims_moy": 11.3,
+     "niveau_moy": 7.1,
+     "pv_120s": 157.6,
+     "vivants_fin_moy": 4.8,
+     "issues_graines_201_260": "DDDWDWWWDWDDDDDWDDWWWDWDDDWDDDDDWDDDDDWDDDDWDDDWWWDWWWDDWDDW"
+    },
+    {
+     "niveau": 4,
+     "parties": 60,
+     "victoires": 23,
+     "taux_pct": 38.3,
+     "survie_120s": 55,
+     "duree_moy_s": 181.1,
+     "elims_moy": 13.4,
+     "niveau_moy": 7.7,
+     "pv_120s": 185.6,
+     "vivants_fin_moy": 4.8,
+     "issues_graines_201_260": "DWDDWWDDWWDDDWWDWDWDDWWDWWDDDDDDDWDDWWDWWWDDDWDWDDDDDDWDDWDD"
+    },
+    {
+     "niveau": 5,
+     "parties": 60,
+     "victoires": 26,
+     "taux_pct": 43.3,
+     "survie_120s": 57,
+     "duree_moy_s": 197.6,
+     "elims_moy": 13.5,
+     "niveau_moy": 8.0,
+     "pv_120s": 181.4,
+     "vivants_fin_moy": 3.8,
+     "issues_graines_201_260": "DDWWWWDDDWDWDWDWDDWWWDDDDWDWWWDDWDDDDDDDDDWDWDWWDDDWDWWDWWWD"
+    },
+    {
+     "niveau": 6,
+     "parties": 60,
+     "victoires": 11,
+     "taux_pct": 18.3,
+     "survie_120s": 48,
+     "duree_moy_s": 214.1,
+     "elims_moy": 8.7,
+     "niveau_moy": 6.0,
+     "pv_120s": 110.8,
+     "vivants_fin_moy": 6.4,
+     "issues_graines_201_260": "WWDDDDDDDDDDDDDWDDDDDDDDDDDDDWDDDDDWDWDDWDDDWWDDWDDDDDDDWDDD"
+    },
+    {
+     "niveau": 7,
+     "parties": 60,
+     "victoires": 7,
+     "taux_pct": 11.7,
+     "survie_120s": 57,
+     "duree_moy_s": 190.6,
+     "elims_moy": 10.4,
+     "niveau_moy": 6.3,
+     "pv_120s": 159.7,
+     "vivants_fin_moy": 6.9,
+     "issues_graines_201_260": "DWDDDDDWDDWDDWDDDDDWDDDDDDDDDDWDDDWDDDDDDDDDDDDDDDDDDDDDDDDD"
+    },
+    {
+     "niveau": 8,
+     "parties": 60,
+     "victoires": 8,
+     "taux_pct": 13.3,
+     "survie_120s": 60,
+     "duree_moy_s": 182.8,
+     "elims_moy": 10.1,
+     "niveau_moy": 6.0,
+     "pv_120s": 167.6,
+     "vivants_fin_moy": 4.9,
+     "issues_graines_201_260": "WDWDDDWDDDDDDDDDDDWWDDDDDDDDDDDDDDDDDDWDWDDDDDDDDDDDDDDDDWDD"
+    },
+    {
+     "niveau": 9,
+     "parties": 60,
+     "victoires": 10,
+     "taux_pct": 16.7,
+     "survie_120s": 54,
+     "duree_moy_s": 193.6,
+     "elims_moy": 9.9,
+     "niveau_moy": 6.2,
+     "pv_120s": 142.4,
+     "vivants_fin_moy": 4.4,
+     "issues_graines_201_260": "DDDDWDDDDDDDDDWDWDDDDDDDDDDDWDDWDDWWWDDDWDDDDDDDDDDDDWDDDDDD"
+    },
+    {
+     "niveau": 10,
+     "parties": 60,
+     "victoires": 8,
+     "taux_pct": 13.3,
+     "survie_120s": 56,
+     "duree_moy_s": 189.9,
+     "elims_moy": 10.9,
+     "niveau_moy": 6.8,
+     "pv_120s": 156.8,
+     "vivants_fin_moy": 5.4,
+     "issues_graines_201_260": "DDDDDDWDWDWDWWDDDDDDDDDWDDDDDDDDDDDDWDDDWDDDDDDDDDDDDDDDDDDD"
+    },
+    {
+     "niveau": 11,
+     "parties": 60,
+     "victoires": 14,
+     "taux_pct": 23.3,
+     "survie_120s": 53,
+     "duree_moy_s": 179.4,
+     "elims_moy": 9.9,
+     "niveau_moy": 6.8,
+     "pv_120s": 147.0,
+     "vivants_fin_moy": 3.3,
+     "issues_graines_201_260": "DDDDDDDDDDDDDDDDDWDDWDDDDDDDWDDWWDDDWDDWDWDDWWWDDDDDDDDDWWDW"
+    },
+    {
+     "niveau": 12,
+     "parties": 60,
+     "victoires": 12,
+     "taux_pct": 20.0,
+     "survie_120s": 57,
+     "duree_moy_s": 240.7,
+     "elims_moy": 8.4,
+     "niveau_moy": 5.9,
+     "pv_120s": 142.1,
+     "vivants_fin_moy": 4.3,
+     "issues_graines_201_260": "WDDDDDDDDDDDDDDDDDDDDWDDWDDWDDDDWDDDDDWDWDDDDWDDWWDWDDDDDDWD"
+    },
+    {
+     "niveau": 13,
+     "parties": 60,
+     "victoires": 0,
+     "taux_pct": 0.0,
+     "survie_120s": 47,
+     "duree_moy_s": 159.0,
+     "elims_moy": 6.1,
+     "niveau_moy": 3.6,
+     "pv_120s": 113.3,
+     "vivants_fin_moy": 8.6,
+     "issues_graines_201_260": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+    },
+    {
+     "niveau": 14,
+     "parties": 60,
+     "victoires": 0,
+     "taux_pct": 0.0,
+     "survie_120s": 0,
+     "duree_moy_s": 43.7,
+     "elims_moy": 1.0,
+     "niveau_moy": 0.7,
+     "pv_120s": 0,
+     "vivants_fin_moy": 17.6,
+     "issues_graines_201_260": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+    },
+    {
+     "niveau": 15,
+     "parties": 60,
+     "victoires": 0,
+     "taux_pct": 0.0,
+     "survie_120s": 11,
+     "duree_moy_s": 93.8,
+     "elims_moy": 2.5,
+     "niveau_moy": 1.3,
+     "pv_120s": 20.8,
+     "vivants_fin_moy": 12.1,
+     "issues_graines_201_260": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+    }
+   ],
+   "total": {
+    "parties": 900,
+    "victoires": 200,
+    "survie_120s": 730,
+    "taux_pct": 22.2
+   }
+  },
+  "confirme": {
+   "description": "Faucheur mythique, dash, 2 pouvoirs de personnage, Surcharge, Feu puis Eau puis Vent, cartes dégâts.",
+   "resultats": [
+    {
+     "niveau": 1,
+     "parties": 60,
+     "victoires": 60,
+     "taux_pct": 100.0,
+     "survie_120s": 57,
+     "duree_moy_s": 165.4,
+     "elims_moy": 18.7,
+     "niveau_moy": 9.9,
+     "pv_120s": 261.1,
+     "vivants_fin_moy": 1.0,
+     "dash_moy": 10.3,
+     "pouvoirs_perso_moy": 12.7,
+     "surcharge_moy": 0.6,
+     "issues_graines_201_260": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+    },
+    {
+     "niveau": 2,
+     "parties": 60,
+     "victoires": 60,
+     "taux_pct": 100.0,
+     "survie_120s": 60,
+     "duree_moy_s": 193.8,
+     "elims_moy": 17.1,
+     "niveau_moy": 9.0,
+     "pv_120s": 208.9,
+     "vivants_fin_moy": 1.0,
+     "dash_moy": 8.8,
+     "pouvoirs_perso_moy": 12.5,
+     "surcharge_moy": 0.1,
+     "issues_graines_201_260": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+    },
+    {
+     "niveau": 3,
+     "parties": 60,
+     "victoires": 59,
+     "taux_pct": 98.3,
+     "survie_120s": 58,
+     "duree_moy_s": 184.0,
+     "elims_moy": 16.6,
+     "niveau_moy": 9.5,
+     "pv_120s": 235.6,
+     "vivants_fin_moy": 1.1,
+     "dash_moy": 7.6,
+     "pouvoirs_perso_moy": 12.4,
+     "surcharge_moy": 0.3,
+     "issues_graines_201_260": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWDWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+    },
+    {
+     "niveau": 4,
+     "parties": 60,
+     "victoires": 59,
+     "taux_pct": 98.3,
+     "survie_120s": 60,
+     "duree_moy_s": 182.4,
+     "elims_moy": 18.1,
+     "niveau_moy": 9.6,
+     "pv_120s": 262.4,
+     "vivants_fin_moy": 1.1,
+     "dash_moy": 10.1,
+     "pouvoirs_perso_moy": 13.1,
+     "surcharge_moy": 0.4,
+     "issues_graines_201_260": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWDWWWWWWW"
+    },
+    {
+     "niveau": 5,
+     "parties": 60,
+     "victoires": 58,
+     "taux_pct": 96.7,
+     "survie_120s": 60,
+     "duree_moy_s": 198.1,
+     "elims_moy": 17.5,
+     "niveau_moy": 9.7,
+     "pv_120s": 243.1,
+     "vivants_fin_moy": 1.1,
+     "dash_moy": 10.2,
+     "pouvoirs_perso_moy": 13.9,
+     "surcharge_moy": 0.5,
+     "issues_graines_201_260": "WWWWWWWWWWWWWWWWWDWWWWWWWWWWWWWWWWWWWWWWDWWWWWWWWWWWWWWWWWWW"
+    },
+    {
+     "niveau": 6,
+     "parties": 60,
+     "victoires": 53,
+     "taux_pct": 88.3,
+     "survie_120s": 59,
+     "duree_moy_s": 248.3,
+     "elims_moy": 14.4,
+     "niveau_moy": 9.1,
+     "pv_120s": 216.5,
+     "vivants_fin_moy": 1.5,
+     "dash_moy": 6.4,
+     "pouvoirs_perso_moy": 14.0,
+     "surcharge_moy": 0.1,
+     "issues_graines_201_260": "DWWWWWWWWWWWWWWDWWWWWWWWWWWWWWWWWWWDWWWDWDWWWWWWWWWWWWWDWWDW"
+    },
+    {
+     "niveau": 7,
+     "parties": 60,
+     "victoires": 52,
+     "taux_pct": 86.7,
+     "survie_120s": 60,
+     "duree_moy_s": 212.7,
+     "elims_moy": 16.2,
+     "niveau_moy": 9.2,
+     "pv_120s": 225.8,
+     "vivants_fin_moy": 2.0,
+     "dash_moy": 10.1,
+     "pouvoirs_perso_moy": 14.2,
+     "surcharge_moy": 0.4,
+     "issues_graines_201_260": "WWWWWDWWDWWWWWWWDWWWDWWWWDDWWWWWWWWWWWWWWDWWWWWWWWWWWWWWWWWD"
+    },
+    {
+     "niveau": 8,
+     "parties": 60,
+     "victoires": 54,
+     "taux_pct": 90.0,
+     "survie_120s": 60,
+     "duree_moy_s": 183.4,
+     "elims_moy": 14.8,
+     "niveau_moy": 8.6,
+     "pv_120s": 207.7,
+     "vivants_fin_moy": 1.1,
+     "dash_moy": 9.2,
+     "pouvoirs_perso_moy": 12.8,
+     "surcharge_moy": 0.0,
+     "issues_graines_201_260": "WWDWWWWWWWWWWWWWWWWDWDWWWWWWWWWWWWWWWWDWWWWWWWWWWWWWWWWDWWDW"
+    },
+    {
+     "niveau": 9,
+     "parties": 60,
+     "victoires": 55,
+     "taux_pct": 91.7,
+     "survie_120s": 60,
+     "duree_moy_s": 240.3,
+     "elims_moy": 14.0,
+     "niveau_moy": 9.0,
+     "pv_120s": 219.1,
+     "vivants_fin_moy": 1.0,
+     "dash_moy": 6.8,
+     "pouvoirs_perso_moy": 14.8,
+     "surcharge_moy": 0.1,
+     "issues_graines_201_260": "WWWWWWWWDWDWWWWDWWWWWWDWWWWWWWWWWWWWWWWWWWWWWWWWWWWDWWWWWWWW"
+    },
+    {
+     "niveau": 10,
+     "parties": 60,
+     "victoires": 56,
+     "taux_pct": 93.3,
+     "survie_120s": 60,
+     "duree_moy_s": 193.4,
+     "elims_moy": 16.0,
+     "niveau_moy": 9.3,
+     "pv_120s": 218.2,
+     "vivants_fin_moy": 1.5,
+     "dash_moy": 11.2,
+     "pouvoirs_perso_moy": 13.7,
+     "surcharge_moy": 0.2,
+     "issues_graines_201_260": "WWWWDWDWWWWWWWWWWWWWWWWWWWWWWWWWWWWDWWWWWWWWWWWWWWDWWWWWWWWW"
+    },
+    {
+     "niveau": 11,
+     "parties": 60,
+     "victoires": 52,
+     "taux_pct": 86.7,
+     "survie_120s": 55,
+     "duree_moy_s": 180.1,
+     "elims_moy": 13.9,
+     "niveau_moy": 8.8,
+     "pv_120s": 205.0,
+     "vivants_fin_moy": 1.1,
+     "dash_moy": 8.8,
+     "pouvoirs_perso_moy": 12.2,
+     "surcharge_moy": 0.1,
+     "issues_graines_201_260": "WWDDWWWWWWWWWWWWWWWWWWWWDWWWWWWWWWDWWWWWDWWWWDDWWWWWWWWWWWDW"
+    },
+    {
+     "niveau": 12,
+     "parties": 60,
+     "victoires": 49,
+     "taux_pct": 81.7,
+     "survie_120s": 58,
+     "duree_moy_s": 375.6,
+     "elims_moy": 10.7,
+     "niveau_moy": 9.1,
+     "pv_120s": 178.9,
+     "vivants_fin_moy": 1.5,
+     "dash_moy": 7.6,
+     "pouvoirs_perso_moy": 18.1,
+     "surcharge_moy": 0.0,
+     "issues_graines_201_260": "WWWWWWWWWWDWWWWWWDWDWDWDWWDWWWWWWWWWWWDDWWDWWWDWWWWWWWWWWWDW"
+    },
+    {
+     "niveau": 13,
+     "parties": 60,
+     "victoires": 38,
+     "taux_pct": 63.3,
+     "survie_120s": 54,
+     "duree_moy_s": 262.7,
+     "elims_moy": 10.3,
+     "niveau_moy": 7.6,
+     "pv_120s": 159.9,
+     "vivants_fin_moy": 3.5,
+     "dash_moy": 8.8,
+     "pouvoirs_perso_moy": 14.8,
+     "surcharge_moy": 0.1,
+     "issues_graines_201_260": "WWWDWWDWWDWDWWWWWWDDWDWWWWDDDWWWDWWWWWDWDDWDWWDWDWDWDDDWWWDW"
+    },
+    {
+     "niveau": 14,
+     "parties": 60,
+     "victoires": 11,
+     "taux_pct": 18.3,
+     "survie_120s": 33,
+     "duree_moy_s": 141.1,
+     "elims_moy": 9.6,
+     "niveau_moy": 5.6,
+     "pv_120s": 100.2,
+     "vivants_fin_moy": 7.8,
+     "dash_moy": 12.8,
+     "pouvoirs_perso_moy": 11.7,
+     "surcharge_moy": 0.1,
+     "issues_graines_201_260": "DWDDDDDDWDDWDDWWDDDDDWDDDDDDDDDDDDDDDDDDDDDDWDDWWDDDDWDWDDDD"
+    },
+    {
+     "niveau": 15,
+     "parties": 60,
+     "victoires": 1,
+     "taux_pct": 1.7,
+     "survie_120s": 43,
+     "duree_moy_s": 181.0,
+     "elims_moy": 6.1,
+     "niveau_moy": 3.5,
+     "pv_120s": 125.6,
+     "vivants_fin_moy": 5.8,
+     "dash_moy": 5.8,
+     "pouvoirs_perso_moy": 10.2,
+     "surcharge_moy": 0.0,
+     "issues_graines_201_260": "DDDDDDDDDDDDDDDWDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+    }
+   ],
+   "total": {
+    "parties": 900,
+    "victoires": 717,
+    "survie_120s": 837,
+    "taux_pct": 79.7
+   }
+  }
+ },
+ "comparaison_r5_r6": {
+  "debutant_victoires_sur_60": {
+   "r5": [
+    36,
+    25,
+    23,
+    26,
+    26,
+    12,
+    7,
+    10,
+    9,
+    8,
+    12,
+    7,
+    1,
+    0,
+    0
+   ],
+   "r6": [
+    33,
+    26,
+    22,
+    23,
+    26,
+    11,
+    7,
+    8,
+    10,
+    8,
+    14,
+    12,
+    0,
+    0,
+    0
+   ],
+   "delta": [
+    -3,
+    1,
+    -1,
+    -3,
+    0,
+    -1,
+    0,
+    -2,
+    1,
+    0,
+    2,
+    5,
+    -1,
+    0,
+    0
+   ],
+   "total": {
+    "r5": 202,
+    "r6": 200
+   }
+  },
+  "confirme_victoires_sur_60": {
+   "r5": [
+    60,
+    57,
+    49,
+    58,
+    56,
+    52,
+    52,
+    42,
+    43,
+    55,
+    55,
+    52,
+    39,
+    9,
+    1
+   ],
+   "r6": [
+    60,
+    60,
+    59,
+    59,
+    58,
+    53,
+    52,
+    54,
+    55,
+    56,
+    52,
+    49,
+    38,
+    11,
+    1
+   ],
+   "delta": [
+    0,
+    3,
+    10,
+    1,
+    2,
+    1,
+    0,
+    12,
+    12,
+    1,
+    -3,
+    -3,
+    -1,
+    2,
+    0
+   ],
+   "total": {
+    "r5": 680,
+    "r6": 717
+   }
+  },
+  "courbe_confirme_pct_r6": [
+   100.0,
+   100.0,
+   98.3,
+   98.3,
+   96.7,
+   88.3,
+   86.7,
+   90.0,
+   91.7,
+   93.3,
+   86.7,
+   81.7,
+   63.3,
+   18.3,
+   1.7
+  ],
+  "courbe_debutant_pct_r6": [
+   55.0,
+   43.3,
+   36.7,
+   38.3,
+   43.3,
+   18.3,
+   11.7,
+   13.3,
+   16.7,
+   13.3,
+   23.3,
+   20.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "lecture": "courbe r5 conservée : confirmé fort jusqu au niveau 12 (81,7 % au minimum, 12), mur au 13 (63,3 %), puis 14 (18,3 %) et 15 (1,7 %) ; débutant entre 11,7 % et 55,0 % jusqu au 12, 0 % aux niveaux 13 à 15. Le confirmé gagne +37 victoires sur 900 (680 → 717, 79,7 %), le débutant reste stable (202 → 200, 22,2 %)."
+ },
+ "verification_vrai_build": {
+  "url": "index.html?touch=1&v=275r6",
+  "resultats": "style.css?v=275&r=6 et script.js?v=275&r=6 chargés ; 844×390, tactile simulé ; profil du navigateur de test déjà en mode développeur, 15 cartes ; carte 6 « Îles flottantes » (plan : « Niveau 6 », « Îles flottantes · difficulté 2/5 », aria-label « Plan des 3 étages ») → Jouer ce niveau → niveau 6 lancé : 27 / 27 tâches, HUD visible ; Paramètres « Version officielle v256 · Build v275 » ; 0 console.error, 0 exception, 2 avertissements AudioContext (avant le premier geste) ; aucun contrôle visuel des captures dans cette révision.",
+  "fichiers_attendus_servis": true
+ },
+ "fichiers": {
+  "script.js": {
+   "sha256": "5492e6e5f30409f4abeaf1279908fa8442c463c380fd1643c723c4b1411ebda1",
+   "lignes": 12408
+  },
+  "index.html": {
+   "sha256": "66d5638fba216679f6f1fad4c09f60d3120398286fb8a3c453be4421a8ae28dc",
+   "lignes": 458
+  },
+  "style.css": {
+   "sha256": "6a3854f0b21313f2c37f1b9dd22b1449f51ab407c4d6e7901a31aadd4737f0bf",
+   "lignes": 4188
+  }
+ },
+ "lecture": "Voir RAPPORT-v275.md, section 3.10.",
+ "limites": "Pilotes simulés (pas un humain), 60 graines par niveau (±6 points) ; ±2 victoires sur 60 peuvent varier entre deux instances de page (premier match d une page différent, respawnAt non réinitialisé), la mesure dans une même page est identique ; diagnostic des bots sur 3 graines ; pas de vrai téléphone ; seuls script.js et index.html (liens r=6) changent, MAP_DEFS et style.css inchangés."
+}

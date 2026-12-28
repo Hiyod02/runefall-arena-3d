@@ -357,22 +357,25 @@ function v250ProjSpeed(caster, baseSpeed) {
    r3 (275-r3) : niveau 8 adouci, niveau 14 durci après mesure à deux profils ; 6, 9, 13 et 15 inchangés.
    r4 (275-r4) : niveau 12 : PV des bots 1.60 -> 1.32 et aggro 1.18 -> 1.40 (les bots repèrent et attaquent de plus loin) ; niveau 9 : table inchangée, c'est la carte Observatoire qui est corrigée.
    r5 (275-r5) : niveau 6 : carte Îles flottantes corrigée (portails 0→1 vers l'île centrale, rampes redondantes retirées) et table 1.48 / 0.98 / 1.08 / 1.08 ;
-   niveau 13 : carte Champignons géants corrigée (portails 0→1 vers l'île centrale) et table 1.85 / 1.10 / 0.96 / 1.22. */
+   niveau 13 : carte Champignons géants corrigée (portails 0→1 vers l'île centrale) et table 1.85 / 1.10 / 0.96 / 1.22.
+   r6 (275-r6) : bug de coordonnées de mapShapeIndexAt corrigé (coordonnées monde converties en grille avant mapInShape) :
+   les bots choisissent enfin les portails, rampes et cristaux de leur propre forme. Cartes inchangées ; table des niveaux 2 à 14
+   recalibrée à 60 graines fixes et deux profils pour retrouver la courbe r5 (niveaux 1 et 15 inchangés). */
 const DIFFICULTY_TABLE = [
   [1, 'novice', 0, 0, false, 0.95, 0.69, 1.21, 1.24],
-  [2, 'novice', 0, 0, false, 1.37, 0.99, 1.02, 1.14],
-  [3, 'novice', 0, 0, false, 1.10, 0.82, 1.10, 1.06],
-  [4, 'adepte', 0, 0, false, 1.38, 1.06, 1.08, 1.06],
-  [5, 'adepte', 0, 1, false, 1.38, 0.94, 1.04, 1.12],
-  [6, 'adepte', 0, 1, false, 1.48, 0.98, 1.08, 1.08],
-  [7, 'adepte', 0, 1, false, 1.46, 1.04, 1.00, 1.14],
-  [8, 'champion', 0, 2, true, 1.28, 0.90, 1.05, 1.02],
-  [9, 'champion', 0, 2, true, 1.08, 0.68, 1.18, 0.94],
-  [10, 'champion', 0, 2, true, 1.22, 0.72, 1.14, 1.02],
-  [11, 'champion', 1, 2, true, 1.20, 0.70, 1.10, 0.96],
-  [12, 'champion', 1, 2, true, 1.32, 1.02, 0.92, 1.40],
-  [13, 'champion', 1, 2, true, 1.85, 1.10, 0.96, 1.22],
-  [14, 'legende', 1, 3, true, 2.50, 1.00, 1.00, 1.25],
+  [2, 'novice', 0, 0, false, 1.07, 0.79, 1.02, 1.02],
+  [3, 'novice', 0, 0, false, 0.95, 0.70, 1.07, 1.00],
+  [4, 'adepte', 0, 0, false, 1.10, 0.82, 1.06, 0.96],
+  [5, 'adepte', 0, 1, false, 0.96, 0.70, 1.00, 0.94],
+  [6, 'adepte', 0, 1, false, 1.37, 0.925, 1.07, 1.055],
+  [7, 'adepte', 0, 1, false, 1.18, 0.86, 1.00, 1.04],
+  [8, 'champion', 0, 2, true, 0.94, 0.70, 1.02, 0.90],
+  [9, 'champion', 0, 2, true, 0.92, 0.58, 1.09, 0.88],
+  [10, 'champion', 0, 2, true, 1.02, 0.64, 1.08, 0.96],
+  [11, 'champion', 1, 2, true, 1.04, 0.64, 1.06, 0.92],
+  [12, 'champion', 1, 2, true, 1.12, 0.88, 0.92, 1.26],
+  [13, 'champion', 1, 2, true, 1.60, 0.98, 0.98, 1.16],
+  [14, 'legende', 1, 3, true, 2.15, 0.88, 0.98, 1.16],
   [15, 'legende', 2, 3, true, 2.15, 1.02, 0.92, 1.26]
 ];
 const DIFFICULTY_LEVELS = {};
@@ -9996,8 +9999,10 @@ function botClimbOpen(b) {
 }
 
 function mapShapeIndexAt(alt, x, z) {
+  // v275 r6 : (x, z) sont des coordonnées monde ; mapInShape attend la grille 100×100.
   const shapes = mapActive && mapActive.def.alts[alt]; if (!shapes) return -1;
-  for (let i = 0; i < shapes.length; i++) if (mapInShape(shapes[i], x, z, 0)) return i;
+  const g = mapW2G(x, z);
+  for (let i = 0; i < shapes.length; i++) if (mapInShape(shapes[i], g.gx, g.gy, 0)) return i;
   return -1;
 }
 function mapRandomPointInShape(alt, sh, margin = 1.4) {
