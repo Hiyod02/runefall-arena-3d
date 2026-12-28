@@ -1,0 +1,6020 @@
+{
+ "build": "v273",
+ "version_officielle": "v256",
+ "date": "2026-12-27",
+ "viewport": "844×390 (tactile simulé, ?touch=1) ; 1024×768 (démarrage bureau sans tactile)",
+ "mode": "navigateur cloud Chromium ; tactile simulé via CDP Input.dispatchTouchEvent ; pas un vrai téléphone",
+ "cible": "corriger les 3 messages console.error THREE au chargement du menu, puis vérifier le démarrage, les 15 niveaux avec leurs héros et pouvoirs, la Surcharge au niveau 10 et les images",
+ "correctif": {
+  "fichier": "script.js",
+  "fonction": "addGroundPath",
+  "ligne_script": 2362,
+  "cause": "addMesh(parent, geo, material, x, y, z, sx = 1, sy = 1, sz = 1) attend des nombres comme échelle ; l'appel de addGroundPath passait un objet { cast: false } en 7e argument (sx). mesh.scale.set({cast:false}, 1, 1) mettait scale.x à NaN, donc matrixWorld à NaN pour les 15 chemins en pierre (V251_PATHS), puis leurs géométries fusionnées avaient des positions NaN et computeBoundingSphere() émettait 3 console.error THREE (groupes upper étages 1 et 2, groupe static étage 0).",
+  "avant": "addMesh(staticEnvGroup, texturedBoxGeo(...), pathMat(), (x1 + x2) / 2, y, (z1 + z2) / 2, { cast: false })",
+  "apres": "addMesh(staticEnvGroup, texturedBoxGeo(...), pathMat(), (x1 + x2) / 2, y, (z1 + z2) / 2) ; les lignes suivantes fixent déjà castShadow = false et receiveShadow = (alt < 1)",
+  "effet": "0 message console.error THREE au démarrage (tactile et bureau) ; les 15 chemins en pierre sont de nouveau valides et fusionnés : 3 maillages (252 + 144 + 144 = 540 sommets, 15 × 36) avec des sphères et boîtes englobantes finies aux 3 altitudes. Autre changement visible : les 15 chemins en pierre, invisibles à cause du NaN, s'affichent de nouveau en jeu.",
+  "version": "v273 (GAME_BUILD = v273 ; index.html : style.css?v=273&r=1, script.js?v=273&r=1, set-build-num v273 ; OFFICIAL_VERSION inchangée v256)",
+  "portee": "script.js (GAME_BUILD + addGroundPath) et index.html (numéro de build et paramètres de cache) uniquement ; style.css, assets et vendor inchangés depuis v272"
+ },
+ "empreintes": {
+  "script.js": {
+   "v273": "c5c36ddea80342f1cd2614b46f9e7585e915283e2de9c1e93d7c40fce44ffdf8",
+   "v272": "f8d571cbfc9ada43fc57afeea4419bbcbe334fb5f64f9e74a408fdb353782268"
+  },
+  "index.html": {
+   "v273": "e95abeef3977bbfcba6db24d034dfa34c911cebf440475f97fe7169564274816",
+   "v272": "b777a9ca7ef0631deda9a4d1579c7bc1c7809d84aee428356c15ccfb4504eea5"
+  },
+  "style.css": {
+   "v273": "76e0f7a2340ff8639347e9ea2aa05e912d99745745166f088b80711c6d657607",
+   "v272": "76e0f7a2340ff8639347e9ea2aa05e912d99745745166f088b80711c6d657607"
+  },
+  "chargement.webp": {
+   "v273": "0134d5b15fdc8d3c92b913e1cc7080a9a22beabd07df115a2245cc006949b6ad",
+   "v272": "0134d5b15fdc8d3c92b913e1cc7080a9a22beabd07df115a2245cc006949b6ad"
+  }
+ },
+ "methode": {
+  "demarrage": "vrai index.html?v=273&touch=1 (console.error, console.warn, erreurs JS et promesses rejetées, requêtes HTTP) puis vrai index.html sans tactile en 1024×768 ; paramètres ouverts par appui tactile réel (Build v273 / Version officielle v256)",
+  "niveaux": "page de test temporaire _p.html / _p.js (copie de index.html + script.js concaténé avec un crochet window.__t, supprimée après les tests, aucun crochet dans le build) ; chaque niveau est lancé par appuis tactiles réels : JOUER (#btn-combat), carte .level-card[data-level=N], puis « Jouer ce niveau » (#lp-play) ; héros choisi par selectCharacter en mode développeur ; sortie par Pause (#btn-pause) puis Quitter (#btn-quit)",
+  "pouvoirs": "appui tactile réel (CDP) sur #btn-cpower-1/2 ; une cible (bot vivant, PV max 400) est placée devant le joueur par le crochet (4,5 m pour les pouvoirs autour du lanceur, le laser, le souffle et Colère du dragon ; 13,5 m pour les pouvoirs à portée centrés sur la visée : Blizzard, Éruption, Malédiction, Onde royale, Jugement, Pluie de feu) ; le joueur est descendu à 50 % de ses PV avant chaque pouvoir ; dégâts, gel, brûlure, ralentissement, soin, bouclier, +3 zombies, recharge et toast sont relevés",
+  "surcharge": "niveau 10 (Verger d’automne, Démon) : appui réel sur #btn-power avant le niveau 10, montée au niveau 10 par XP réelle (gainXp, 10 montées), 10 choix résolus par resolveTalentChoice (3 choix Feu + 7 bonus) ; activation par appui réel sur #btn-power ; 3 appuis réels sur #btn-fire en attendant la recharge du combo Feu+Feu+Feu ; puis tir de contrôle sans charge",
+  "images": "audit des 352 URLs (351 fichiers de assets/ + chargement.webp) chargées dans le navigateur (naturalWidth > 0) + audit DOM des <img> à chaque niveau"
+ },
+ "resume": {
+  "niveaux_testes": 15,
+  "niveaux_reussis": 15,
+  "heros_testes": 15,
+  "heros_avec_pouvoirs": 11,
+  "heros_passifs_testes": 4,
+  "pouvoirs_actifs_testes": 16,
+  "pouvoirs_reussis": 16,
+  "surcharge_niveau_10": true,
+  "messages_three_avant_correctif": 3,
+  "messages_three_apres_correctif": 0,
+  "erreurs_js": 0,
+  "erreurs_console_pendant_les_tests": 0,
+  "avertissements_console_pendant_les_tests": 0,
+  "requetes_http_erreur": 0,
+  "requetes_echouees": 0,
+  "images_auditees": 352,
+  "images_chargees": 352,
+  "images_manquantes": 0,
+  "images_cassees_visibles": 0,
+  "fonds_css_manquants": 0,
+  "chemins_attendus": 15,
+  "chemins_sommets": 540,
+  "chemins_maillages": 3,
+  "positions_nan": 0,
+  "spheres_nan": 0,
+  "matrices_nan": 0,
+  "erreurs_demarrage_tactile": 0,
+  "avertissements_demarrage_tactile": 0,
+  "erreurs_demarrage_bureau": 0,
+  "avertissements_demarrage_bureau": 0,
+  "erreurs_demarrage_harnais": 0,
+  "avertissements_demarrage_harnais": 0
+ },
+ "demarrage": {
+  "index_tactile": {
+   "ok": true,
+   "erreurs_console": [],
+   "avertissements": [],
+   "build_affiche": "v273",
+   "version_officielle": "v256",
+   "texte_parametres": "Version officielle v256 · Build v273",
+   "erreurs_js": [],
+   "http_erreur": [],
+   "requetes_echouees": []
+  },
+  "index_bureau_sans_tactile": {
+   "ok": true,
+   "erreurs_console": [],
+   "avertissements": [],
+   "build_affiche": "v273",
+   "version_officielle": "v256",
+   "menu_ouvert": true
+  },
+  "page_test_tactile": {
+   "erreurs_console": 0,
+   "avertissements": 0,
+   "build": "v273",
+   "etat": "menu"
+  },
+  "avant_correctif": "3 messages console.error THREE.BufferGeometry.computeBoundingSphere() NaN à chaque chargement du menu (v271, v272, v273 avant correctif), avec la pile mergeSrc <- mergeStaticEnvironment <- buildEnvironment <- init"
+ },
+ "scene_fusion": {
+  "meshes": 600,
+  "sansPositions": 0,
+  "positionsNaN": 0,
+  "spheresNaN": 0,
+  "matricesNaN": 0,
+  "badList": [],
+  "chemins": [
+   {
+    "parent": "upper-merged",
+    "vertices": 144,
+    "bbox": [
+     -41.76,
+     7.54,
+     -22.16,
+     32.09,
+     7.63,
+     41.76
+    ],
+    "sphere": 47.77
+   },
+   {
+    "parent": "upper-merged",
+    "vertices": 144,
+    "bbox": [
+     -13.86,
+     15.54,
+     -23.76,
+     23.76,
+     15.63,
+     7.15
+    ],
+    "sphere": 23.69
+   },
+   {
+    "parent": "static-merged",
+    "vertices": 252,
+    "bbox": [
+     -52.31,
+     0.03,
+     -33.38,
+     42.61,
+     0.12,
+     69.13
+    ],
+    "sphere": 65.4
+   }
+  ],
+  "cheminsSommets": 540,
+  "cheminsAttendus": 15,
+  "reliefBaseY": [
+   0.025,
+   7.53,
+   15.53
+  ]
+ },
+ "audit_images_urls": {
+  "total": 352,
+  "chargees": 352,
+  "manquantes": [],
+  "dimensions_invalides": [],
+  "duree_ms": 2583,
+  "categories": {
+   "assets/v260": 18,
+   "assets/rarity": 5,
+   "assets/v258": 247,
+   "assets/drive": 53,
+   "assets/ui": 9,
+   "assets/icons": 19,
+   "racine (chargement.webp)": 1
+  },
+  "detail": "351 images de assets/ + chargement.webp = 352"
+ },
+ "audit_dom": {
+  "niveaux_audites": 15,
+  "images_cassees_visibles": 0,
+  "fonds_css_manquants": 0,
+  "vides_masques_menu": 3,
+  "exemples_vides_masques": [
+   {
+    "id": "cpower-ico-1",
+    "parent": "btn-cpower-1",
+    "hiddenAncestor": "btn-cpower-1"
+   },
+   {
+    "id": "cpower-ico-2",
+    "parent": "btn-cpower-2",
+    "hiddenAncestor": "btn-cpower-2"
+   },
+   {
+    "id": "cr-rarity-badge",
+    "parent": "cr-result",
+    "hiddenAncestor": "cr-result"
+   }
+  ],
+  "note": "seuls des <img> masqués à src vide (icônes de boutons de pouvoir inutilisés, badge de rareté du panneau de coffre caché) sont comptés à part ; aucune image incomplète masquée"
+ },
+ "audit_fonds_css": {
+  "menu": {
+   "urls": [],
+   "total": 0,
+   "manquantes": []
+  },
+  "partie": {
+   "urls": [],
+   "total": 0,
+   "manquantes": []
+  },
+  "note": "aucun fond CSS url() dans le DOM au menu ni en partie (les images sont des <img> ou du canvas)"
+ },
+ "niveaux": [
+  {
+   "n": 1,
+   "mapExpected": "Arène des Trois Cimes",
+   "mapExpectedKey": "arene",
+   "heroExpected": "faucheur",
+   "heroSelected": {
+    "ok": true,
+    "selected": "faucheur",
+    "owned": true,
+    "key": "faucheur"
+   },
+   "jouer": {
+    "x": 750,
+    "y": 359,
+    "w": 168,
+    "h": 53,
+    "hidden": false
+   },
+   "card": {
+    "x": 88,
+    "y": 90,
+    "w": 110,
+    "h": 83,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 1",
+    "sub": "Arène des Trois Cimes · difficulté 1/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 1
+   },
+   "start": {
+    "state": "playing",
+    "level": 1,
+    "mapKey": "arene",
+    "mapName": "Arène des Trois Cimes",
+    "mapKeyDef": "arene",
+    "hero": {
+     "key": "faucheur",
+     "name": "Faucheur",
+     "rarity": "Mythique",
+     "rarityIdx": 4,
+     "passiveText": "+20 % de dégâts et +15 % PV max.",
+     "charPassive": {
+      "dmgPct": 20,
+      "hpPct": 15
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0.2,
+      "dmgAllPct": 0.2,
+      "focusPct": 0,
+      "armorPct": 0,
+      "hpPct": 0.15,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0,
+      "regen": 0,
+      "lifestealPct": 0,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "faucheur",
+      "rarity": 4
+     },
+     "hp": 132,
+     "maxHp": 132
+    },
+    "hudName": "Niveau 1 · Arène des Trois Cimes",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 39,
+    "chargees": 38,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 2,
+   "cpBtns": [
+    {
+     "hidden": false,
+     "name": "Invocation de zombies",
+     "src": "assets/v258/icons/skin-pouvoir-zombies.png",
+     "cls": "touch-btn cpower-btn"
+    },
+    {
+     "hidden": false,
+     "name": "Faux céleste",
+     "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+     "cls": "touch-btn cpower-btn"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 697,
+     "y": 297,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    },
+    "cp2": {
+     "x": 697,
+     "y": 351,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    }
+   },
+   "buttonsOk": true,
+   "btnIcons": [
+    {
+     "src": "assets/v258/icons/skin-pouvoir-zombies.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    },
+    {
+     "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    }
+   ],
+   "powers": [
+    {
+     "idx": 0,
+     "key": "zombies",
+     "name": "Invocation de zombies",
+     "kind": "zombies",
+     "cd": 30,
+     "targetSet": null,
+     "before": {
+      "charKey": "faucheur",
+      "hp": 66,
+      "maxHp": 132,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -0.62,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       -38.75,
+       38.31
+      ],
+      "cp": [
+       {
+        "name": "Invocation de zombies",
+        "kind": "zombies",
+        "cd": 30,
+        "left": 0
+       },
+       {
+        "name": "Faux céleste",
+        "kind": "faux-celeste",
+        "cd": 16,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Invocation de zombies",
+        "src": "assets/v258/icons/skin-pouvoir-zombies.png",
+        "cls": "touch-btn cpower-btn"
+       },
+       {
+        "hidden": false,
+        "name": "Faux céleste",
+        "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+        "cls": "touch-btn cpower-btn"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 697,
+        "y": 351,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 66,
+      "maxHp": 132,
+      "tempShield": 0,
+      "shield": 0,
+      "cooldownLeft": 29.6,
+      "zombies": 3,
+      "zones": 0,
+      "projectiles": 0,
+      "target": null,
+      "toasts": [
+       "Faucheur : 3 zombies invoqués !",
+       "Invocation de zombies !"
+      ]
+     },
+     "obs": {
+      "damage": false,
+      "freeze": false,
+      "burn": false,
+      "slow": false,
+      "heal": false,
+      "shield": false,
+      "zombiesAdded": true,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "zombiesAdded"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 297,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    },
+    {
+     "idx": 1,
+     "key": "faux-celeste",
+     "name": "Faux céleste",
+     "kind": "faux-celeste",
+     "cd": 16,
+     "targetSet": {
+      "dist": 4.5,
+      "offsetAngle": 0,
+      "playerPos": [
+       -38.75,
+       38.31
+      ],
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 400,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        -38.75,
+        33.81
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      }
+     },
+     "before": {
+      "charKey": "faucheur",
+      "hp": 66,
+      "maxHp": 132,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -1.32,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       -38.75,
+       38.31
+      ],
+      "cp": [
+       {
+        "name": "Invocation de zombies",
+        "kind": "zombies",
+        "cd": 30,
+        "left": 29.55
+       },
+       {
+        "name": "Faux céleste",
+        "kind": "faux-celeste",
+        "cd": 16,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Invocation de zombies",
+        "src": "assets/v258/icons/skin-pouvoir-zombies.png",
+        "cls": "touch-btn cpower-btn cd-wait"
+       },
+       {
+        "hidden": false,
+        "name": "Faux céleste",
+        "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+        "cls": "touch-btn cpower-btn"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 697,
+        "y": 351,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 66,
+      "maxHp": 132,
+      "tempShield": 0,
+      "shield": 0,
+      "cooldownLeft": 15.55,
+      "zombies": 3,
+      "zones": 1,
+      "projectiles": 0,
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 205,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        -38.75,
+        33.81
+       ],
+       "freeze": 0,
+       "slowTime": 1.55,
+       "slowMul": 0.5,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      },
+      "toasts": [
+       "Le coffre d’Aether est apparu au sommet : montez par les rampes ou les portails pour tenter de l’ouvrir !",
+       "Faux céleste !"
+      ]
+     },
+     "obs": {
+      "damage": true,
+      "freeze": false,
+      "burn": false,
+      "slow": true,
+      "heal": false,
+      "shield": false,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "damage",
+      "slow"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 351,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    }
+   ],
+   "dom1": {
+    "total": 39,
+    "chargees": 38,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "capture": "tests/v273/03-niveau-1-faucheur-pouvoirs-844x390.png",
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "faucheur",
+    "key": "faucheur",
+    "name": "Faucheur",
+    "rarity": "Mythique",
+    "passiveText": "+20 % de dégâts et +15 % PV max.",
+    "charPassive": {
+     "dmgPct": 20,
+     "hpPct": 15
+    },
+    "hp": 132,
+    "maxHp": 132
+   },
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  },
+  {
+   "n": 2,
+   "mapExpected": "Désert des dunes",
+   "mapExpectedKey": "desert",
+   "heroExpected": "mage-glace",
+   "heroSelected": {
+    "ok": true,
+    "selected": "mage-glace",
+    "owned": true,
+    "key": "mage-glace"
+   },
+   "jouer": {
+    "x": 750,
+    "y": 359,
+    "w": 168,
+    "h": 53,
+    "hidden": false
+   },
+   "card": {
+    "x": 204,
+    "y": 90,
+    "w": 111,
+    "h": 83,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 2",
+    "sub": "Désert des dunes · difficulté 1/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 2
+   },
+   "start": {
+    "state": "playing",
+    "level": 2,
+    "mapKey": "desert",
+    "mapName": "Désert des dunes",
+    "mapKeyDef": "desert",
+    "hero": {
+     "key": "mage-glace",
+     "name": "Mage de glace",
+     "rarity": "Épique",
+     "rarityIdx": 2,
+     "passiveText": "+6 % de dégâts.",
+     "charPassive": {
+      "dmgPct": 6
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0.06,
+      "dmgAllPct": 0.06,
+      "focusPct": 0,
+      "armorPct": 0,
+      "hpPct": 0,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0,
+      "regen": 0,
+      "lifestealPct": 0,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "mage-glace",
+      "rarity": 2
+     },
+     "hp": 114,
+     "maxHp": 114
+    },
+    "hudName": "Niveau 2 · Désert des dunes",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 38,
+    "chargees": 37,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 1,
+   "cpBtns": [
+    {
+     "hidden": false,
+     "name": "Blizzard",
+     "src": "assets/drive/bonus/bonus-projectiles-rapides.png",
+     "cls": "touch-btn cpower-btn"
+    },
+    {
+     "hidden": true,
+     "name": "Faux céleste",
+     "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+     "cls": "touch-btn cpower-btn cd-wait hidden"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 697,
+     "y": 297,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    },
+    "cp2": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "hidden": true
+    }
+   },
+   "buttonsOk": true,
+   "btnIcons": [
+    {
+     "src": "assets/drive/bonus/bonus-projectiles-rapides.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    },
+    null
+   ],
+   "powers": [
+    {
+     "idx": 0,
+     "key": "blizzard",
+     "name": "Blizzard",
+     "kind": "blizzard",
+     "cd": 12,
+     "targetSet": {
+      "dist": 13.5,
+      "offsetAngle": 0,
+      "playerPos": [
+       -52.53,
+       -16.02
+      ],
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 400,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        -52.53,
+        -29.52
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      }
+     },
+     "before": {
+      "charKey": "mage-glace",
+      "hp": 57,
+      "maxHp": 114,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -1.03,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       -52.53,
+       -16.02
+      ],
+      "cp": [
+       {
+        "name": "Blizzard",
+        "kind": "blizzard",
+        "cd": 12,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Blizzard",
+        "src": "assets/drive/bonus/bonus-projectiles-rapides.png",
+        "cls": "touch-btn cpower-btn"
+       },
+       {
+        "hidden": true,
+        "name": "Faux céleste",
+        "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+        "cls": "touch-btn cpower-btn cd-wait hidden"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "hidden": true
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 57,
+      "maxHp": 114,
+      "tempShield": 0,
+      "shield": 0,
+      "cooldownLeft": 11.2,
+      "zombies": 0,
+      "zones": 0,
+      "projectiles": 0,
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 338.52,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        -52.53,
+        -29.52
+       ],
+       "freeze": 1.4,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      },
+      "toasts": [
+       "Blizzard !"
+      ]
+     },
+     "obs": {
+      "damage": true,
+      "freeze": true,
+      "burn": false,
+      "slow": false,
+      "heal": false,
+      "shield": false,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "damage",
+      "freeze"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 297,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    }
+   ],
+   "dom1": {
+    "total": 38,
+    "chargees": 37,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "mage-glace",
+    "key": "mage-glace",
+    "name": "Mage de glace",
+    "rarity": "Épique",
+    "passiveText": "+6 % de dégâts.",
+    "charPassive": {
+     "dmgPct": 6
+    },
+    "hp": 114,
+    "maxHp": 114
+   },
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  },
+  {
+   "n": 3,
+   "mapExpected": "Volcan de lave",
+   "mapExpectedKey": "volcan",
+   "heroExpected": "seigneur-lave",
+   "heroSelected": {
+    "ok": true,
+    "selected": "seigneur-lave",
+    "owned": true,
+    "key": "seigneur-lave"
+   },
+   "jouer": {
+    "x": 750,
+    "y": 359,
+    "w": 168,
+    "h": 53,
+    "hidden": false
+   },
+   "card": {
+    "x": 320,
+    "y": 90,
+    "w": 111,
+    "h": 83,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 3",
+    "sub": "Volcan de lave · difficulté 1/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 3
+   },
+   "start": {
+    "state": "playing",
+    "level": 3,
+    "mapKey": "volcan",
+    "mapName": "Volcan de lave",
+    "mapKeyDef": "volcan",
+    "hero": {
+     "key": "seigneur-lave",
+     "name": "Seigneur de la lave",
+     "rarity": "Épique",
+     "rarityIdx": 2,
+     "passiveText": "+10 % PV max.",
+     "charPassive": {
+      "hpPct": 10
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0,
+      "dmgAllPct": 0,
+      "focusPct": 0,
+      "armorPct": 0,
+      "hpPct": 0.1,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0,
+      "regen": 0,
+      "lifestealPct": 0,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "seigneur-lave",
+      "rarity": 2
+     },
+     "hp": 126,
+     "maxHp": 126
+    },
+    "hudName": "Niveau 3 · Volcan de lave",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 38,
+    "chargees": 37,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 1,
+   "cpBtns": [
+    {
+     "hidden": false,
+     "name": "Éruption",
+     "src": "assets/drive/bonus/bonus-poison.png",
+     "cls": "touch-btn cpower-btn"
+    },
+    {
+     "hidden": true,
+     "name": "Faux céleste",
+     "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+     "cls": "touch-btn cpower-btn cd-wait hidden"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 697,
+     "y": 297,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    },
+    "cp2": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "hidden": true
+    }
+   },
+   "buttonsOk": true,
+   "btnIcons": [
+    {
+     "src": "assets/drive/bonus/bonus-poison.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    },
+    null
+   ],
+   "powers": [
+    {
+     "idx": 0,
+     "key": "eruption",
+     "name": "Éruption",
+     "kind": "eruption",
+     "cd": 14,
+     "targetSet": {
+      "dist": 13.5,
+      "offsetAngle": -30,
+      "playerPos": [
+       -40.23,
+       -40.06
+      ],
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 400,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        -33.48,
+        -51.75
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      }
+     },
+     "before": {
+      "charKey": "seigneur-lave",
+      "hp": 63,
+      "maxHp": 126,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -1.07,
+      "facing": 2.62,
+      "alt": 0,
+      "pos": [
+       -40.23,
+       -40.06
+      ],
+      "cp": [
+       {
+        "name": "Éruption",
+        "kind": "eruption",
+        "cd": 14,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Éruption",
+        "src": "assets/drive/bonus/bonus-poison.png",
+        "cls": "touch-btn cpower-btn"
+       },
+       {
+        "hidden": true,
+        "name": "Faux céleste",
+        "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+        "cls": "touch-btn cpower-btn cd-wait hidden"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "hidden": true
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 63,
+      "maxHp": 126,
+      "tempShield": 0,
+      "shield": 0,
+      "cooldownLeft": 13.23,
+      "zombies": 0,
+      "zones": 0,
+      "projectiles": 0,
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 324.28,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        -33.48,
+        -51.75
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": "burn",
+       "dotTime": 2.03,
+       "dotDps": 8,
+       "poisonStacks": 0,
+       "shield": 0
+      },
+      "toasts": [
+       "Éruption !"
+      ]
+     },
+     "obs": {
+      "damage": true,
+      "freeze": false,
+      "burn": true,
+      "slow": false,
+      "heal": false,
+      "shield": false,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "damage",
+      "burn"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 297,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    }
+   ],
+   "dom1": {
+    "total": 38,
+    "chargees": 37,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "seigneur-lave",
+    "key": "seigneur-lave",
+    "name": "Seigneur de la lave",
+    "rarity": "Épique",
+    "passiveText": "+10 % PV max.",
+    "charPassive": {
+     "hpPct": 10
+    },
+    "hp": 126,
+    "maxHp": 126
+   },
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  },
+  {
+   "n": 4,
+   "mapExpected": "Glacier",
+   "mapExpectedKey": "glacier",
+   "heroExpected": "gardien-foret",
+   "heroSelected": {
+    "ok": true,
+    "selected": "gardien-foret",
+    "owned": true,
+    "key": "gardien-foret"
+   },
+   "jouer": {
+    "x": 750,
+    "y": 359,
+    "w": 168,
+    "h": 53,
+    "hidden": false
+   },
+   "card": {
+    "x": 437,
+    "y": 90,
+    "w": 111,
+    "h": 83,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 4",
+    "sub": "Glacier · difficulté 2/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 4
+   },
+   "start": {
+    "state": "playing",
+    "level": 4,
+    "mapKey": "glacier",
+    "mapName": "Glacier",
+    "mapKeyDef": "glacier",
+    "hero": {
+     "key": "gardien-foret",
+     "name": "Gardien de la forêt",
+     "rarity": "Épique",
+     "rarityIdx": 2,
+     "passiveText": "+1,0 PV/s (soins plafonnés).",
+     "charPassive": {
+      "regen": 1
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0,
+      "dmgAllPct": 0,
+      "focusPct": 0,
+      "armorPct": 0,
+      "hpPct": 0,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0,
+      "regen": 1,
+      "lifestealPct": 0,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "gardien-foret",
+      "rarity": 2
+     },
+     "hp": 114,
+     "maxHp": 114
+    },
+    "hudName": "Niveau 4 · Glacier",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 38,
+    "chargees": 37,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 1,
+   "cpBtns": [
+    {
+     "hidden": false,
+     "name": "Ronces",
+     "src": "assets/drive/bonus/bonus-pv.png",
+     "cls": "touch-btn cpower-btn"
+    },
+    {
+     "hidden": true,
+     "name": "Faux céleste",
+     "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+     "cls": "touch-btn cpower-btn cd-wait hidden"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 697,
+     "y": 297,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    },
+    "cp2": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "hidden": true
+    }
+   },
+   "buttonsOk": true,
+   "btnIcons": [
+    {
+     "src": "assets/drive/bonus/bonus-pv.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    },
+    null
+   ],
+   "powers": [
+    {
+     "idx": 0,
+     "key": "ronces",
+     "name": "Ronces",
+     "kind": "ronces",
+     "cd": 14,
+     "targetSet": {
+      "dist": 4.5,
+      "offsetAngle": 0,
+      "playerPos": [
+       -59.62,
+       50.57
+      ],
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 400,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        -59.62,
+        46.07
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      }
+     },
+     "before": {
+      "charKey": "gardien-foret",
+      "hp": 57,
+      "maxHp": 114,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -1.08,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       -59.62,
+       50.57
+      ],
+      "cp": [
+       {
+        "name": "Ronces",
+        "kind": "ronces",
+        "cd": 14,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Ronces",
+        "src": "assets/drive/bonus/bonus-pv.png",
+        "cls": "touch-btn cpower-btn"
+       },
+       {
+        "hidden": true,
+        "name": "Faux céleste",
+        "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+        "cls": "touch-btn cpower-btn cd-wait hidden"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "hidden": true
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 86.58,
+      "maxHp": 114,
+      "tempShield": 0,
+      "shield": 0,
+      "cooldownLeft": 13.22,
+      "zombies": 0,
+      "zones": 0,
+      "projectiles": 0,
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 354,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        -59.62,
+        46.07
+       ],
+       "freeze": 0,
+       "slowTime": 1.72,
+       "slowMul": 0.5,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      },
+      "toasts": [
+       "Ronces !"
+      ]
+     },
+     "obs": {
+      "damage": true,
+      "freeze": false,
+      "burn": false,
+      "slow": true,
+      "heal": true,
+      "shield": false,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "damage",
+      "heal",
+      "slow"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 297,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    }
+   ],
+   "dom1": {
+    "total": 38,
+    "chargees": 37,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "gardien-foret",
+    "key": "gardien-foret",
+    "name": "Gardien de la forêt",
+    "rarity": "Épique",
+    "passiveText": "+1,0 PV/s (soins plafonnés).",
+    "charPassive": {
+     "regen": 1
+    },
+    "hp": 114,
+    "maxHp": 114
+   },
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  },
+  {
+   "n": 5,
+   "mapExpected": "Forêt ancienne",
+   "mapExpectedKey": "foret",
+   "heroExpected": "sorciere",
+   "heroSelected": {
+    "ok": true,
+    "selected": "sorciere",
+    "owned": true,
+    "key": "sorciere"
+   },
+   "card": {
+    "x": 548,
+    "y": 108,
+    "w": 106,
+    "h": 80,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 5",
+    "sub": "Forêt ancienne · difficulté 2/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 5
+   },
+   "start": {
+    "state": "playing",
+    "level": 5,
+    "mapKey": "foret",
+    "mapName": "Forêt ancienne",
+    "mapKeyDef": "foret",
+    "hero": {
+     "key": "sorciere",
+     "name": "Sorcière",
+     "rarity": "Épique",
+     "rarityIdx": 2,
+     "passiveText": "+8 % de dégâts.",
+     "charPassive": {
+      "dmgPct": 8
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0.08,
+      "dmgAllPct": 0.08,
+      "focusPct": 0,
+      "armorPct": 0,
+      "hpPct": 0,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0,
+      "regen": 0,
+      "lifestealPct": 0,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "sorciere",
+      "rarity": 2
+     },
+     "hp": 114,
+     "maxHp": 114
+    },
+    "hudName": "Niveau 5 · Forêt ancienne",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 38,
+    "chargees": 36,
+    "casseesVisibles": 0,
+    "videsMasquees": 2,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cpower-ico-2",
+      "parent": "btn-cpower-2",
+      "hiddenAncestor": "btn-cpower-2"
+     },
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 1,
+   "cpBtns": [
+    {
+     "hidden": false,
+     "name": "Malédiction",
+     "src": "assets/drive/bonus/bonus-poison.png",
+     "cls": "touch-btn cpower-btn"
+    },
+    {
+     "hidden": true,
+     "name": "",
+     "src": "",
+     "cls": "touch-btn cpower-btn hidden"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 697,
+     "y": 297,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    },
+    "cp2": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "hidden": true
+    }
+   },
+   "buttonsOk": true,
+   "btnIcons": [
+    {
+     "src": "assets/drive/bonus/bonus-poison.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    },
+    null
+   ],
+   "powers": [
+    {
+     "idx": 0,
+     "key": "malediction",
+     "name": "Malédiction",
+     "kind": "malediction",
+     "cd": 13,
+     "targetSet": {
+      "dist": 13.5,
+      "offsetAngle": 0,
+      "playerPos": [
+       33.79,
+       -26.64
+      ],
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 400,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        33.79,
+        -40.14
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      }
+     },
+     "before": {
+      "charKey": "sorciere",
+      "hp": 57,
+      "maxHp": 114,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -0.88,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       33.79,
+       -26.64
+      ],
+      "cp": [
+       {
+        "name": "Malédiction",
+        "kind": "malediction",
+        "cd": 13,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Malédiction",
+        "src": "assets/drive/bonus/bonus-poison.png",
+        "cls": "touch-btn cpower-btn"
+       },
+       {
+        "hidden": true,
+        "name": "",
+        "src": "",
+        "cls": "touch-btn cpower-btn hidden"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "hidden": true
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 57,
+      "maxHp": 114,
+      "tempShield": 0,
+      "shield": 0,
+      "cooldownLeft": 12.17,
+      "zombies": 0,
+      "zones": 0,
+      "projectiles": 0,
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 362.51,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        33.79,
+        -40.14
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": "burn",
+       "dotTime": 1.67,
+       "dotDps": 3,
+       "poisonStacks": 0,
+       "shield": 0
+      },
+      "toasts": [
+       "Malédiction !"
+      ]
+     },
+     "obs": {
+      "damage": true,
+      "freeze": false,
+      "burn": true,
+      "slow": false,
+      "heal": false,
+      "shield": false,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "damage",
+      "burn"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 297,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    }
+   ],
+   "dom1": {
+    "total": 38,
+    "chargees": 36,
+    "casseesVisibles": 0,
+    "videsMasquees": 2,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cpower-ico-2",
+      "parent": "btn-cpower-2",
+      "hiddenAncestor": "btn-cpower-2"
+     },
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "sorciere",
+    "key": "sorciere",
+    "name": "Sorcière",
+    "rarity": "Épique",
+    "passiveText": "+8 % de dégâts.",
+    "charPassive": {
+     "dmgPct": 8
+    },
+    "hp": 114,
+    "maxHp": 114
+   },
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  },
+  {
+   "n": 6,
+   "mapExpected": "Îles flottantes",
+   "mapExpectedKey": "iles",
+   "heroExpected": "robot",
+   "heroSelected": {
+    "ok": true,
+    "selected": "robot",
+    "owned": true,
+    "key": "robot"
+   },
+   "card": {
+    "x": 87,
+    "y": 179,
+    "w": 111,
+    "h": 83,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 6",
+    "sub": "Îles flottantes · difficulté 2/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 6
+   },
+   "start": {
+    "state": "playing",
+    "level": 6,
+    "mapKey": "iles",
+    "mapName": "Îles flottantes",
+    "mapKeyDef": "iles",
+    "hero": {
+     "key": "robot",
+     "name": "Robot",
+     "rarity": "Épique",
+     "rarityIdx": 2,
+     "passiveText": "−10 % de recharge des sorts et du dash.",
+     "charPassive": {
+      "focusPct": 10
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0,
+      "dmgAllPct": 0,
+      "focusPct": 0.1,
+      "armorPct": 0,
+      "hpPct": 0,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0,
+      "regen": 0,
+      "lifestealPct": 0,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "robot",
+      "rarity": 2
+     },
+     "hp": 114,
+     "maxHp": 114
+    },
+    "hudName": "Niveau 6 · Îles flottantes",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 38,
+    "chargees": 36,
+    "casseesVisibles": 0,
+    "videsMasquees": 2,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cpower-ico-2",
+      "parent": "btn-cpower-2",
+      "hiddenAncestor": "btn-cpower-2"
+     },
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 1,
+   "cpBtns": [
+    {
+     "hidden": false,
+     "name": "Rayon laser",
+     "src": "assets/drive/bonus/bonus-projectiles-rapides.png",
+     "cls": "touch-btn cpower-btn"
+    },
+    {
+     "hidden": true,
+     "name": "",
+     "src": "",
+     "cls": "touch-btn cpower-btn hidden"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 697,
+     "y": 297,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    },
+    "cp2": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "hidden": true
+    }
+   },
+   "buttonsOk": true,
+   "btnIcons": [
+    {
+     "src": "assets/drive/bonus/bonus-projectiles-rapides.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    },
+    null
+   ],
+   "powers": [
+    {
+     "idx": 0,
+     "key": "laser",
+     "name": "Rayon laser",
+     "kind": "laser",
+     "cd": 12,
+     "targetSet": {
+      "dist": 4.5,
+      "offsetAngle": 0,
+      "playerPos": [
+       39.51,
+       -39.9
+      ],
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 400,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        39.51,
+        -44.4
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      }
+     },
+     "before": {
+      "charKey": "robot",
+      "hp": 57,
+      "maxHp": 114,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -1.02,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       39.51,
+       -39.9
+      ],
+      "cp": [
+       {
+        "name": "Rayon laser",
+        "kind": "laser",
+        "cd": 12,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Rayon laser",
+        "src": "assets/drive/bonus/bonus-projectiles-rapides.png",
+        "cls": "touch-btn cpower-btn"
+       },
+       {
+        "hidden": true,
+        "name": "",
+        "src": "",
+        "cls": "touch-btn cpower-btn hidden"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "hidden": true
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 57,
+      "maxHp": 114,
+      "tempShield": 0,
+      "shield": 0,
+      "cooldownLeft": 11.23,
+      "zombies": 0,
+      "zones": 0,
+      "projectiles": 0,
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 312,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        39.51,
+        -44.4
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      },
+      "toasts": [
+       "Rayon laser : 1 ennemi touché.",
+       "Rayon laser !"
+      ]
+     },
+     "obs": {
+      "damage": true,
+      "freeze": false,
+      "burn": false,
+      "slow": false,
+      "heal": false,
+      "shield": false,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "damage"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 297,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    }
+   ],
+   "dom1": {
+    "total": 38,
+    "chargees": 36,
+    "casseesVisibles": 0,
+    "videsMasquees": 2,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cpower-ico-2",
+      "parent": "btn-cpower-2",
+      "hiddenAncestor": "btn-cpower-2"
+     },
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "robot",
+    "key": "robot",
+    "name": "Robot",
+    "rarity": "Épique",
+    "passiveText": "−10 % de recharge des sorts et du dash.",
+    "charPassive": {
+     "focusPct": 10
+    },
+    "hp": 114,
+    "maxHp": 114
+   },
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  },
+  {
+   "n": 7,
+   "mapExpected": "Marais brumeux",
+   "mapExpectedKey": "marais",
+   "heroExpected": "vampire",
+   "heroSelected": {
+    "ok": true,
+    "selected": "vampire",
+    "owned": true,
+    "key": "vampire"
+   },
+   "card": {
+    "x": 204,
+    "y": 179,
+    "w": 111,
+    "h": 83,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 7",
+    "sub": "Marais brumeux · difficulté 3/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 7
+   },
+   "start": {
+    "state": "playing",
+    "level": 7,
+    "mapKey": "marais",
+    "mapName": "Marais brumeux",
+    "mapKeyDef": "marais",
+    "hero": {
+     "key": "vampire",
+     "name": "Vampire",
+     "rarity": "Épique",
+     "rarityIdx": 2,
+     "passiveText": "+10 % de vol de vie.",
+     "charPassive": {
+      "lifestealPct": 10
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0,
+      "dmgAllPct": 0,
+      "focusPct": 0,
+      "armorPct": 0,
+      "hpPct": 0,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0,
+      "regen": 0,
+      "lifestealPct": 0.1,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "vampire",
+      "rarity": 2
+     },
+     "hp": 114,
+     "maxHp": 114
+    },
+    "hudName": "Niveau 7 · Marais brumeux",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 38,
+    "chargees": 36,
+    "casseesVisibles": 0,
+    "videsMasquees": 2,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cpower-ico-2",
+      "parent": "btn-cpower-2",
+      "hiddenAncestor": "btn-cpower-2"
+     },
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 1,
+   "cpBtns": [
+    {
+     "hidden": false,
+     "name": "Drain",
+     "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+     "cls": "touch-btn cpower-btn"
+    },
+    {
+     "hidden": true,
+     "name": "",
+     "src": "",
+     "cls": "touch-btn cpower-btn hidden"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 697,
+     "y": 297,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    },
+    "cp2": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "hidden": true
+    }
+   },
+   "buttonsOk": true,
+   "btnIcons": [
+    {
+     "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    },
+    null
+   ],
+   "powers": [
+    {
+     "idx": 0,
+     "key": "drain",
+     "name": "Drain",
+     "kind": "drain",
+     "cd": 12,
+     "targetSet": {
+      "dist": 4.5,
+      "offsetAngle": 0,
+      "playerPos": [
+       -27.13,
+       -19.04
+      ],
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 400,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        -27.13,
+        -23.54
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      }
+     },
+     "before": {
+      "charKey": "vampire",
+      "hp": 57,
+      "maxHp": 114,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -1.17,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       -27.13,
+       -19.04
+      ],
+      "cp": [
+       {
+        "name": "Drain",
+        "kind": "drain",
+        "cd": 12,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Drain",
+        "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+        "cls": "touch-btn cpower-btn"
+       },
+       {
+        "hidden": true,
+        "name": "",
+        "src": "",
+        "cls": "touch-btn cpower-btn hidden"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "hidden": true
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 91.2,
+      "maxHp": 114,
+      "tempShield": 0,
+      "shield": 0,
+      "cooldownLeft": 11.22,
+      "zombies": 0,
+      "zones": 0,
+      "projectiles": 0,
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 340,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        -27.13,
+        -23.54
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      },
+      "toasts": [
+       "Drain !"
+      ]
+     },
+     "obs": {
+      "damage": true,
+      "freeze": false,
+      "burn": false,
+      "slow": false,
+      "heal": true,
+      "shield": false,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "damage",
+      "heal"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 297,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    }
+   ],
+   "dom1": {
+    "total": 38,
+    "chargees": 36,
+    "casseesVisibles": 0,
+    "videsMasquees": 2,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cpower-ico-2",
+      "parent": "btn-cpower-2",
+      "hiddenAncestor": "btn-cpower-2"
+     },
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "vampire",
+    "key": "vampire",
+    "name": "Vampire",
+    "rarity": "Épique",
+    "passiveText": "+10 % de vol de vie.",
+    "charPassive": {
+     "lifestealPct": 10
+    },
+    "hp": 114,
+    "maxHp": 114
+   },
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  },
+  {
+   "n": 8,
+   "mapExpected": "Caverne de cristal",
+   "mapExpectedKey": "cristal",
+   "heroExpected": "roi",
+   "heroSelected": {
+    "ok": true,
+    "selected": "roi",
+    "owned": true,
+    "key": "roi"
+   },
+   "card": {
+    "x": 320,
+    "y": 179,
+    "w": 111,
+    "h": 83,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 8",
+    "sub": "Caverne de cristal · difficulté 3/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 8
+   },
+   "start": {
+    "state": "playing",
+    "level": 8,
+    "mapKey": "cristal",
+    "mapName": "Caverne de cristal",
+    "mapKeyDef": "cristal",
+    "hero": {
+     "key": "roi",
+     "name": "Roi",
+     "rarity": "Légendaire",
+     "rarityIdx": 3,
+     "passiveText": "+10 % PV max.",
+     "charPassive": {
+      "hpPct": 10
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0,
+      "dmgAllPct": 0,
+      "focusPct": 0,
+      "armorPct": 0,
+      "hpPct": 0.1,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0,
+      "regen": 0,
+      "lifestealPct": 0,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "roi",
+      "rarity": 3
+     },
+     "hp": 126,
+     "maxHp": 126
+    },
+    "hudName": "Niveau 8 · Caverne de cristal",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 39,
+    "chargees": 38,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 2,
+   "cpBtns": [
+    {
+     "hidden": false,
+     "name": "Onde royale",
+     "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+     "cls": "touch-btn cpower-btn"
+    },
+    {
+     "hidden": false,
+     "name": "Bouclier royal",
+     "src": "assets/drive/bonus/bonus-pv.png",
+     "cls": "touch-btn cpower-btn"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 697,
+     "y": 297,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    },
+    "cp2": {
+     "x": 697,
+     "y": 351,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    }
+   },
+   "buttonsOk": true,
+   "btnIcons": [
+    {
+     "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    },
+    {
+     "src": "assets/drive/bonus/bonus-pv.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    }
+   ],
+   "powers": [
+    {
+     "idx": 0,
+     "key": "onde-royale",
+     "name": "Onde royale",
+     "kind": "onde-royale",
+     "cd": 16,
+     "targetSet": {
+      "dist": 13.5,
+      "offsetAngle": 0,
+      "playerPos": [
+       22.78,
+       50.72
+      ],
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 400,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        22.78,
+        37.22
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      }
+     },
+     "before": {
+      "charKey": "roi",
+      "hp": 63,
+      "maxHp": 126,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -1.1,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       22.78,
+       50.72
+      ],
+      "cp": [
+       {
+        "name": "Onde royale",
+        "kind": "onde-royale",
+        "cd": 16,
+        "left": 0
+       },
+       {
+        "name": "Bouclier royal",
+        "kind": "bouclier-royal",
+        "cd": 24,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Onde royale",
+        "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+        "cls": "touch-btn cpower-btn"
+       },
+       {
+        "hidden": false,
+        "name": "Bouclier royal",
+        "src": "assets/drive/bonus/bonus-pv.png",
+        "cls": "touch-btn cpower-btn"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 697,
+        "y": 351,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 63,
+      "maxHp": 126,
+      "tempShield": 0,
+      "shield": 0,
+      "cooldownLeft": 15.23,
+      "zombies": 0,
+      "zones": 0,
+      "projectiles": 0,
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 308,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        22.78,
+        37.22
+       ],
+       "freeze": 0,
+       "slowTime": 0.83,
+       "slowMul": 0.55,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      },
+      "toasts": [
+       "Onde royale !"
+      ]
+     },
+     "obs": {
+      "damage": true,
+      "freeze": false,
+      "burn": false,
+      "slow": true,
+      "heal": false,
+      "shield": false,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "damage",
+      "slow"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 297,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    },
+    {
+     "idx": 1,
+     "key": "bouclier-royal",
+     "name": "Bouclier royal",
+     "kind": "bouclier-royal",
+     "cd": 24,
+     "targetSet": null,
+     "before": {
+      "charKey": "roi",
+      "hp": 63,
+      "maxHp": 126,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -2.3,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       22.78,
+       50.72
+      ],
+      "cp": [
+       {
+        "name": "Onde royale",
+        "kind": "onde-royale",
+        "cd": 16,
+        "left": 15.13
+       },
+       {
+        "name": "Bouclier royal",
+        "kind": "bouclier-royal",
+        "cd": 24,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Onde royale",
+        "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+        "cls": "touch-btn cpower-btn cd-wait"
+       },
+       {
+        "hidden": false,
+        "name": "Bouclier royal",
+        "src": "assets/drive/bonus/bonus-pv.png",
+        "cls": "touch-btn cpower-btn"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 697,
+        "y": 351,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 100.8,
+      "maxHp": 126,
+      "tempShield": 120,
+      "shield": 120,
+      "cooldownLeft": 23.22,
+      "zombies": 0,
+      "zones": 0,
+      "projectiles": 0,
+      "target": null,
+      "toasts": [
+       "Onde royale !",
+       "Bouclier royal !"
+      ]
+     },
+     "obs": {
+      "damage": false,
+      "freeze": false,
+      "burn": false,
+      "slow": false,
+      "heal": true,
+      "shield": true,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "heal",
+      "shield"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 351,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    }
+   ],
+   "dom1": {
+    "total": 39,
+    "chargees": 38,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "capture": "tests/v273/04-niveau-8-roi-pouvoirs-844x390.png",
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "roi",
+    "key": "roi",
+    "name": "Roi",
+    "rarity": "Légendaire",
+    "passiveText": "+10 % PV max.",
+    "charPassive": {
+     "hpPct": 10
+    },
+    "hp": 126,
+    "maxHp": 126
+   },
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  },
+  {
+   "n": 9,
+   "mapExpected": "Observatoire de nuit étoilée",
+   "mapExpectedKey": "observatoire",
+   "heroExpected": "ange",
+   "heroSelected": {
+    "ok": true,
+    "selected": "ange",
+    "owned": true,
+    "key": "ange"
+   },
+   "card": {
+    "x": 437,
+    "y": 180,
+    "w": 110,
+    "h": 83,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 9",
+    "sub": "Observatoire de nuit étoilée · difficulté 3/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 9
+   },
+   "start": {
+    "state": "playing",
+    "level": 9,
+    "mapKey": "observatoire",
+    "mapName": "Observatoire de nuit étoilée",
+    "mapKeyDef": "observatoire",
+    "hero": {
+     "key": "ange",
+     "name": "Ange",
+     "rarity": "Légendaire",
+     "rarityIdx": 3,
+     "passiveText": "+1,0 PV/s et −5 % de dégâts subis.",
+     "charPassive": {
+      "regen": 1,
+      "armorPct": 5
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0,
+      "dmgAllPct": 0,
+      "focusPct": 0,
+      "armorPct": 0.05,
+      "hpPct": 0,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0,
+      "regen": 1,
+      "lifestealPct": 0,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "ange",
+      "rarity": 3
+     },
+     "hp": 114,
+     "maxHp": 114
+    },
+    "hudName": "Niveau 9 · Observatoire de nuit étoilée",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 39,
+    "chargees": 38,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 2,
+   "cpBtns": [
+    {
+     "hidden": false,
+     "name": "Jugement",
+     "src": "assets/drive/bonus/bonus-degats.png",
+     "cls": "touch-btn cpower-btn"
+    },
+    {
+     "hidden": false,
+     "name": "Sanctuaire",
+     "src": "assets/drive/bonus/bonus-pv.png",
+     "cls": "touch-btn cpower-btn"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 697,
+     "y": 297,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    },
+    "cp2": {
+     "x": 697,
+     "y": 351,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    }
+   },
+   "buttonsOk": true,
+   "btnIcons": [
+    {
+     "src": "assets/drive/bonus/bonus-degats.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    },
+    {
+     "src": "assets/drive/bonus/bonus-pv.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    }
+   ],
+   "powers": [
+    {
+     "idx": 0,
+     "key": "jugement",
+     "name": "Jugement",
+     "kind": "jugement",
+     "cd": 14,
+     "targetSet": {
+      "dist": 13.5,
+      "offsetAngle": 0,
+      "playerPos": [
+       43.68,
+       35.98
+      ],
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 400,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        43.68,
+        22.48
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      }
+     },
+     "before": {
+      "charKey": "ange",
+      "hp": 57,
+      "maxHp": 114,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -1.07,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       43.68,
+       35.98
+      ],
+      "cp": [
+       {
+        "name": "Jugement",
+        "kind": "jugement",
+        "cd": 14,
+        "left": 0
+       },
+       {
+        "name": "Sanctuaire",
+        "kind": "sanctuaire",
+        "cd": 26,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Jugement",
+        "src": "assets/drive/bonus/bonus-degats.png",
+        "cls": "touch-btn cpower-btn"
+       },
+       {
+        "hidden": false,
+        "name": "Sanctuaire",
+        "src": "assets/drive/bonus/bonus-pv.png",
+        "cls": "touch-btn cpower-btn"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 697,
+        "y": 351,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 58.07,
+      "maxHp": 114,
+      "tempShield": 0,
+      "shield": 0,
+      "cooldownLeft": 13.22,
+      "zombies": 0,
+      "zones": 1,
+      "projectiles": 0,
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 282,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        43.68,
+        22.48
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      },
+      "toasts": [
+       "Jugement !"
+      ]
+     },
+     "obs": {
+      "damage": true,
+      "freeze": false,
+      "burn": false,
+      "slow": false,
+      "heal": true,
+      "shield": false,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "damage"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 297,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    },
+    {
+     "idx": 1,
+     "key": "sanctuaire",
+     "name": "Sanctuaire",
+     "kind": "sanctuaire",
+     "cd": 26,
+     "targetSet": null,
+     "before": {
+      "charKey": "ange",
+      "hp": 57,
+      "maxHp": 114,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -2.18,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       43.68,
+       35.98
+      ],
+      "cp": [
+       {
+        "name": "Jugement",
+        "kind": "jugement",
+        "cd": 14,
+        "left": 13.17
+       },
+       {
+        "name": "Sanctuaire",
+        "kind": "sanctuaire",
+        "cd": 26,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Jugement",
+        "src": "assets/drive/bonus/bonus-degats.png",
+        "cls": "touch-btn cpower-btn cd-wait"
+       },
+       {
+        "hidden": false,
+        "name": "Sanctuaire",
+        "src": "assets/drive/bonus/bonus-pv.png",
+        "cls": "touch-btn cpower-btn"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 697,
+        "y": 351,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 109.35,
+      "maxHp": 114,
+      "tempShield": 90,
+      "shield": 90,
+      "cooldownLeft": 25.27,
+      "zombies": 0,
+      "zones": 0,
+      "projectiles": 0,
+      "target": null,
+      "toasts": [
+       "Jugement !",
+       "Sanctuaire !"
+      ]
+     },
+     "obs": {
+      "damage": false,
+      "freeze": false,
+      "burn": false,
+      "slow": false,
+      "heal": true,
+      "shield": true,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "heal",
+      "shield"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 351,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    }
+   ],
+   "dom1": {
+    "total": 39,
+    "chargees": 38,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "ange",
+    "key": "ange",
+    "name": "Ange",
+    "rarity": "Légendaire",
+    "passiveText": "+1,0 PV/s et −5 % de dégâts subis.",
+    "charPassive": {
+     "regen": 1,
+     "armorPct": 5
+    },
+    "hp": 114,
+    "maxHp": 114
+   },
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  },
+  {
+   "n": 10,
+   "mapExpected": "Verger d’automne",
+   "mapExpectedKey": "automne",
+   "heroExpected": "demon",
+   "heroSelected": {
+    "ok": true,
+    "selected": "demon",
+    "owned": true,
+    "key": "demon"
+   },
+   "card": {
+    "x": 553,
+    "y": 179,
+    "w": 111,
+    "h": 83,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 10",
+    "sub": "Verger d’automne · difficulté 4/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 10
+   },
+   "start": {
+    "state": "playing",
+    "level": 10,
+    "mapKey": "automne",
+    "mapName": "Verger d’automne",
+    "mapKeyDef": "automne",
+    "hero": {
+     "key": "demon",
+     "name": "Démon",
+     "rarity": "Légendaire",
+     "rarityIdx": 3,
+     "passiveText": "+12 % de dégâts.",
+     "charPassive": {
+      "dmgPct": 12
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0.12,
+      "dmgAllPct": 0.12,
+      "focusPct": 0,
+      "armorPct": 0,
+      "hpPct": 0,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0,
+      "regen": 0,
+      "lifestealPct": 0,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "demon",
+      "rarity": 3
+     },
+     "hp": 114,
+     "maxHp": 114
+    },
+    "hudName": "Niveau 10 · Verger d’automne",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 39,
+    "chargees": 38,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 2,
+   "cpBtns": [
+    {
+     "hidden": false,
+     "name": "Pluie de feu",
+     "src": "assets/drive/bonus/bonus-degats.png",
+     "cls": "touch-btn cpower-btn"
+    },
+    {
+     "hidden": false,
+     "name": "Pacte de sang",
+     "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+     "cls": "touch-btn cpower-btn"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 697,
+     "y": 297,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    },
+    "cp2": {
+     "x": 697,
+     "y": 351,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    }
+   },
+   "buttonsOk": true,
+   "btnIcons": [
+    {
+     "src": "assets/drive/bonus/bonus-degats.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    },
+    {
+     "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    }
+   ],
+   "powers": [
+    {
+     "idx": 0,
+     "key": "pluie-feu",
+     "name": "Pluie de feu",
+     "kind": "pluie-feu",
+     "cd": 15,
+     "targetSet": {
+      "dist": 13.5,
+      "offsetAngle": 0,
+      "playerPos": [
+       48.66,
+       -34.5
+      ],
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 400,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        48.66,
+        -48
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      }
+     },
+     "before": {
+      "charKey": "demon",
+      "hp": 57,
+      "maxHp": 114,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -1.2,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       48.66,
+       -34.5
+      ],
+      "cp": [
+       {
+        "name": "Pluie de feu",
+        "kind": "pluie-feu",
+        "cd": 15,
+        "left": 0
+       },
+       {
+        "name": "Pacte de sang",
+        "kind": "pacte-sang",
+        "cd": 22,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Pluie de feu",
+        "src": "assets/drive/bonus/bonus-degats.png",
+        "cls": "touch-btn cpower-btn"
+       },
+       {
+        "hidden": false,
+        "name": "Pacte de sang",
+        "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+        "cls": "touch-btn cpower-btn"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 697,
+        "y": 351,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 57,
+      "maxHp": 114,
+      "tempShield": 0,
+      "shield": 0,
+      "cooldownLeft": 14.22,
+      "zombies": 0,
+      "zones": 0,
+      "projectiles": 0,
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 326.9,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        48.66,
+        -48
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": "burn",
+       "dotTime": 2.02,
+       "dotDps": 7,
+       "poisonStacks": 0,
+       "shield": 0
+      },
+      "toasts": [
+       "Pluie de feu !"
+      ]
+     },
+     "obs": {
+      "damage": true,
+      "freeze": false,
+      "burn": true,
+      "slow": false,
+      "heal": false,
+      "shield": false,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "damage",
+      "burn"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 297,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    },
+    {
+     "idx": 1,
+     "key": "pacte-sang",
+     "name": "Pacte de sang",
+     "kind": "pacte-sang",
+     "cd": 22,
+     "targetSet": {
+      "dist": 4.5,
+      "offsetAngle": 0,
+      "playerPos": [
+       48.66,
+       -34.5
+      ],
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 400,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        48.66,
+        -39
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      }
+     },
+     "before": {
+      "charKey": "demon",
+      "hp": 57,
+      "maxHp": 114,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -2.38,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       48.66,
+       -34.5
+      ],
+      "cp": [
+       {
+        "name": "Pluie de feu",
+        "kind": "pluie-feu",
+        "cd": 15,
+        "left": 14.12
+       },
+       {
+        "name": "Pacte de sang",
+        "kind": "pacte-sang",
+        "cd": 22,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Pluie de feu",
+        "src": "assets/drive/bonus/bonus-degats.png",
+        "cls": "touch-btn cpower-btn cd-wait"
+       },
+       {
+        "hidden": false,
+        "name": "Pacte de sang",
+        "src": "assets/drive/bonus/bonus-corps-a-corps.png",
+        "cls": "touch-btn cpower-btn"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 697,
+        "y": 351,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 85.5,
+      "maxHp": 114,
+      "tempShield": 0,
+      "shield": 0,
+      "cooldownLeft": 21.23,
+      "zombies": 0,
+      "zones": 0,
+      "projectiles": 0,
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 283.52,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        48.66,
+        -39
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      },
+      "toasts": [
+       "Pluie de feu !",
+       "Pacte de sang !"
+      ]
+     },
+     "obs": {
+      "damage": true,
+      "freeze": false,
+      "burn": false,
+      "slow": false,
+      "heal": true,
+      "shield": false,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "damage",
+      "heal"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 351,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    }
+   ],
+   "dom1": {
+    "total": 39,
+    "chargees": 38,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "demon",
+    "key": "demon",
+    "name": "Démon",
+    "rarity": "Légendaire",
+    "passiveText": "+12 % de dégâts.",
+    "charPassive": {
+     "dmgPct": 12
+    },
+    "hp": 114,
+    "maxHp": 114
+   },
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  },
+  {
+   "n": 11,
+   "mapExpected": "Lagon",
+   "mapExpectedKey": "lagon",
+   "heroExpected": "dragon-celeste",
+   "heroSelected": {
+    "ok": true,
+    "selected": "dragon-celeste",
+    "owned": true,
+    "key": "dragon-celeste"
+   },
+   "card": {
+    "x": 87,
+    "y": 269,
+    "w": 111,
+    "h": 83,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 11",
+    "sub": "Lagon · difficulté 4/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 11
+   },
+   "start": {
+    "state": "playing",
+    "level": 11,
+    "mapKey": "lagon",
+    "mapName": "Lagon",
+    "mapKeyDef": "lagon",
+    "hero": {
+     "key": "dragon-celeste",
+     "name": "Dragon céleste",
+     "rarity": "Légendaire",
+     "rarityIdx": 3,
+     "passiveText": "+15 % de dégâts.",
+     "charPassive": {
+      "dmgPct": 15
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0.15,
+      "dmgAllPct": 0.15,
+      "focusPct": 0,
+      "armorPct": 0,
+      "hpPct": 0,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0,
+      "regen": 0,
+      "lifestealPct": 0,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "dragon-celeste",
+      "rarity": 3
+     },
+     "hp": 114,
+     "maxHp": 114
+    },
+    "hudName": "Niveau 11 · Lagon",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 39,
+    "chargees": 38,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 2,
+   "cpBtns": [
+    {
+     "hidden": false,
+     "name": "Souffle céleste",
+     "src": "assets/drive/bonus/bonus-projectiles-rapides.png",
+     "cls": "touch-btn cpower-btn"
+    },
+    {
+     "hidden": false,
+     "name": "Colère du dragon",
+     "src": "assets/drive/bonus/bonus-degats.png",
+     "cls": "touch-btn cpower-btn"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 697,
+     "y": 297,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    },
+    "cp2": {
+     "x": 697,
+     "y": 351,
+     "w": 50,
+     "h": 50,
+     "hidden": false
+    }
+   },
+   "buttonsOk": true,
+   "btnIcons": [
+    {
+     "src": "assets/drive/bonus/bonus-projectiles-rapides.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    },
+    {
+     "src": "assets/drive/bonus/bonus-degats.png",
+     "complete": true,
+     "w": 256,
+     "h": 256
+    }
+   ],
+   "powers": [
+    {
+     "idx": 0,
+     "key": "souffle",
+     "name": "Souffle céleste",
+     "kind": "souffle",
+     "cd": 13,
+     "targetSet": {
+      "dist": 4.5,
+      "offsetAngle": 0,
+      "playerPos": [
+       10.87,
+       29.69
+      ],
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 400,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        10.87,
+        25.19
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      }
+     },
+     "before": {
+      "charKey": "dragon-celeste",
+      "hp": 57,
+      "maxHp": 114,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -1.07,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       10.87,
+       29.69
+      ],
+      "cp": [
+       {
+        "name": "Souffle céleste",
+        "kind": "souffle",
+        "cd": 13,
+        "left": 0
+       },
+       {
+        "name": "Colère du dragon",
+        "kind": "colere-dragon",
+        "cd": 20,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Souffle céleste",
+        "src": "assets/drive/bonus/bonus-projectiles-rapides.png",
+        "cls": "touch-btn cpower-btn"
+       },
+       {
+        "hidden": false,
+        "name": "Colère du dragon",
+        "src": "assets/drive/bonus/bonus-degats.png",
+        "cls": "touch-btn cpower-btn"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 697,
+        "y": 351,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 57,
+      "maxHp": 114,
+      "tempShield": 0,
+      "shield": 0,
+      "cooldownLeft": 12.4,
+      "zombies": 0,
+      "zones": 1,
+      "projectiles": 0,
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 286.43,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        10.87,
+        25.19
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": "burn",
+       "dotTime": 1.9,
+       "dotDps": 6,
+       "poisonStacks": 0,
+       "shield": 0
+      },
+      "toasts": [
+       "Souffle céleste !"
+      ]
+     },
+     "obs": {
+      "damage": true,
+      "freeze": false,
+      "burn": true,
+      "slow": false,
+      "heal": false,
+      "shield": false,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "damage",
+      "burn"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 297,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    },
+    {
+     "idx": 1,
+     "key": "colere-dragon",
+     "name": "Colère du dragon",
+     "kind": "colere-dragon",
+     "cd": 20,
+     "targetSet": {
+      "dist": 4.5,
+      "offsetAngle": 0,
+      "playerPos": [
+       10.87,
+       29.69
+      ],
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 400,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        10.87,
+        25.19
+       ],
+       "freeze": 0,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      }
+     },
+     "before": {
+      "charKey": "dragon-celeste",
+      "hp": 57,
+      "maxHp": 114,
+      "shield": 0,
+      "tempShield": 0,
+      "level": 0,
+      "loadout": [],
+      "comboKey": "base",
+      "ult": false,
+      "charges": 0,
+      "cd": 0,
+      "powerT": 0,
+      "fireTimer": -2.12,
+      "facing": 3.14,
+      "alt": 0,
+      "pos": [
+       10.87,
+       29.69
+      ],
+      "cp": [
+       {
+        "name": "Souffle céleste",
+        "kind": "souffle",
+        "cd": 13,
+        "left": 12.3
+       },
+       {
+        "name": "Colère du dragon",
+        "kind": "colere-dragon",
+        "cd": 20,
+        "left": 0
+       }
+      ],
+      "powerBtn": {
+       "text": "Bonus",
+       "cls": "power-btn glass locked"
+      },
+      "cpBtns": [
+       {
+        "hidden": false,
+        "name": "Souffle céleste",
+        "src": "assets/drive/bonus/bonus-projectiles-rapides.png",
+        "cls": "touch-btn cpower-btn cd-wait"
+       },
+       {
+        "hidden": false,
+        "name": "Colère du dragon",
+        "src": "assets/drive/bonus/bonus-degats.png",
+        "cls": "touch-btn cpower-btn"
+       }
+      ],
+      "rects": {
+       "cp1": {
+        "x": 697,
+        "y": 297,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "cp2": {
+        "x": 697,
+        "y": 351,
+        "w": 50,
+        "h": 50,
+        "hidden": false
+       },
+       "power": {
+        "x": 771,
+        "y": 242,
+        "w": 131,
+        "h": 37,
+        "hidden": false
+       },
+       "fire": {
+        "x": 779,
+        "y": 324,
+        "w": 100,
+        "h": 100,
+        "hidden": false
+       }
+      }
+     },
+     "after": {
+      "hp": 57,
+      "maxHp": 114,
+      "tempShield": 0,
+      "shield": 0,
+      "cooldownLeft": 19.55,
+      "zombies": 0,
+      "zones": 1,
+      "projectiles": 0,
+      "target": {
+       "id": 2,
+       "name": "Milo Brindepousse",
+       "alive": true,
+       "hp": 252.8,
+       "maxHp": 400,
+       "alt": 0,
+       "pos": [
+        10.87,
+        25.19
+       ],
+       "freeze": 0.75,
+       "slowTime": 0,
+       "slowMul": 0.85,
+       "dotKind": null,
+       "dotTime": 0,
+       "dotDps": 0,
+       "poisonStacks": 0,
+       "shield": 0
+      },
+      "toasts": [
+       "Souffle céleste !",
+       "Colère du dragon !"
+      ]
+     },
+     "obs": {
+      "damage": true,
+      "freeze": true,
+      "burn": false,
+      "slow": false,
+      "heal": false,
+      "shield": false,
+      "zombiesAdded": false,
+      "cooldown": true,
+      "toast": true
+     },
+     "expectedChecks": [
+      "damage",
+      "freeze"
+     ],
+     "failedChecks": [],
+     "btnOk": true,
+     "btnRect": {
+      "x": 697,
+      "y": 351,
+      "w": 50,
+      "h": 50,
+      "hidden": false
+     },
+     "pass": true
+    }
+   ],
+   "dom1": {
+    "total": 39,
+    "chargees": 38,
+    "casseesVisibles": 0,
+    "videsMasquees": 1,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "dragon-celeste",
+    "key": "dragon-celeste",
+    "name": "Dragon céleste",
+    "rarity": "Légendaire",
+    "passiveText": "+15 % de dégâts.",
+    "charPassive": {
+     "dmgPct": 15
+    },
+    "hp": 114,
+    "maxHp": 114
+   },
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  },
+  {
+   "n": 12,
+   "mapExpected": "Ruines antiques",
+   "mapExpectedKey": "ruines",
+   "heroExpected": "samourai",
+   "heroSelected": {
+    "ok": true,
+    "selected": "samourai",
+    "owned": true,
+    "key": "samourai"
+   },
+   "card": {
+    "x": 205,
+    "y": 270,
+    "w": 110,
+    "h": 83,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 12",
+    "sub": "Ruines antiques · difficulté 4/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 12
+   },
+   "start": {
+    "state": "playing",
+    "level": 12,
+    "mapKey": "ruines",
+    "mapName": "Ruines antiques",
+    "mapKeyDef": "ruines",
+    "hero": {
+     "key": "samourai",
+     "name": "Samouraï",
+     "rarity": "Rare",
+     "rarityIdx": 1,
+     "passiveText": "+8 % de dégâts.",
+     "charPassive": {
+      "dmgPct": 8
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0.08,
+      "dmgAllPct": 0.08,
+      "focusPct": 0,
+      "armorPct": 0,
+      "hpPct": 0,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0,
+      "regen": 0,
+      "lifestealPct": 0,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "samourai",
+      "rarity": 1
+     },
+     "hp": 114,
+     "maxHp": 114
+    },
+    "hudName": "Niveau 12 · Ruines antiques",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 37,
+    "chargees": 34,
+    "casseesVisibles": 0,
+    "videsMasquees": 3,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cpower-ico-1",
+      "parent": "btn-cpower-1",
+      "hiddenAncestor": "btn-cpower-1"
+     },
+     {
+      "id": "cpower-ico-2",
+      "parent": "btn-cpower-2",
+      "hiddenAncestor": "btn-cpower-2"
+     },
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 0,
+   "cpBtns": [
+    {
+     "hidden": true,
+     "name": "",
+     "src": "",
+     "cls": "touch-btn cpower-btn hidden"
+    },
+    {
+     "hidden": true,
+     "name": "",
+     "src": "",
+     "cls": "touch-btn cpower-btn hidden"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "hidden": true
+    },
+    "cp2": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "hidden": true
+    }
+   },
+   "buttonsOk": true,
+   "dom1": {
+    "total": 37,
+    "chargees": 34,
+    "casseesVisibles": 0,
+    "videsMasquees": 3,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cpower-ico-1",
+      "parent": "btn-cpower-1",
+      "hiddenAncestor": "btn-cpower-1"
+     },
+     {
+      "id": "cpower-ico-2",
+      "parent": "btn-cpower-2",
+      "hiddenAncestor": "btn-cpower-2"
+     },
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "samourai",
+    "key": "samourai",
+    "name": "Samouraï",
+    "rarity": "Rare",
+    "passiveText": "+8 % de dégâts.",
+    "charPassive": {
+     "dmgPct": 8
+    },
+    "hp": 114,
+    "maxHp": 114
+   },
+   "passiveOk": true,
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  },
+  {
+   "n": 13,
+   "mapExpected": "Champignons géants",
+   "mapExpectedKey": "champignons",
+   "heroExpected": "valkyrie",
+   "heroSelected": {
+    "ok": true,
+    "selected": "valkyrie",
+    "owned": true,
+    "key": "valkyrie"
+   },
+   "card": {
+    "x": 320,
+    "y": 269,
+    "w": 111,
+    "h": 83,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 13",
+    "sub": "Champignons géants · difficulté 5/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 13
+   },
+   "start": {
+    "state": "playing",
+    "level": 13,
+    "mapKey": "champignons",
+    "mapName": "Champignons géants",
+    "mapKeyDef": "champignons",
+    "hero": {
+     "key": "valkyrie",
+     "name": "Valkyrie",
+     "rarity": "Rare",
+     "rarityIdx": 1,
+     "passiveText": "+10 % PV max.",
+     "charPassive": {
+      "hpPct": 10
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0,
+      "dmgAllPct": 0,
+      "focusPct": 0,
+      "armorPct": 0,
+      "hpPct": 0.1,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0,
+      "regen": 0,
+      "lifestealPct": 0,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "valkyrie",
+      "rarity": 1
+     },
+     "hp": 126,
+     "maxHp": 126
+    },
+    "hudName": "Niveau 13 · Champignons géants",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 37,
+    "chargees": 34,
+    "casseesVisibles": 0,
+    "videsMasquees": 3,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cpower-ico-1",
+      "parent": "btn-cpower-1",
+      "hiddenAncestor": "btn-cpower-1"
+     },
+     {
+      "id": "cpower-ico-2",
+      "parent": "btn-cpower-2",
+      "hiddenAncestor": "btn-cpower-2"
+     },
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 0,
+   "cpBtns": [
+    {
+     "hidden": true,
+     "name": "",
+     "src": "",
+     "cls": "touch-btn cpower-btn hidden"
+    },
+    {
+     "hidden": true,
+     "name": "",
+     "src": "",
+     "cls": "touch-btn cpower-btn hidden"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "hidden": true
+    },
+    "cp2": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "hidden": true
+    }
+   },
+   "buttonsOk": true,
+   "dom1": {
+    "total": 37,
+    "chargees": 34,
+    "casseesVisibles": 0,
+    "videsMasquees": 3,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cpower-ico-1",
+      "parent": "btn-cpower-1",
+      "hiddenAncestor": "btn-cpower-1"
+     },
+     {
+      "id": "cpower-ico-2",
+      "parent": "btn-cpower-2",
+      "hiddenAncestor": "btn-cpower-2"
+     },
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "valkyrie",
+    "key": "valkyrie",
+    "name": "Valkyrie",
+    "rarity": "Rare",
+    "passiveText": "+10 % PV max.",
+    "charPassive": {
+     "hpPct": 10
+    },
+    "hp": 126,
+    "maxHp": 126
+   },
+   "passiveOk": true,
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  },
+  {
+   "n": 14,
+   "mapExpected": "Ciel d’orage",
+   "mapExpectedKey": "orage",
+   "heroExpected": "ninja",
+   "heroSelected": {
+    "ok": true,
+    "selected": "ninja",
+    "owned": true,
+    "key": "ninja"
+   },
+   "card": {
+    "x": 437,
+    "y": 269,
+    "w": 111,
+    "h": 83,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 14",
+    "sub": "Ciel d’orage · difficulté 5/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 14
+   },
+   "start": {
+    "state": "playing",
+    "level": 14,
+    "mapKey": "orage",
+    "mapName": "Ciel d’orage",
+    "mapKeyDef": "orage",
+    "hero": {
+     "key": "ninja",
+     "name": "Ninja",
+     "rarity": "Rare",
+     "rarityIdx": 1,
+     "passiveText": "+8 % de vitesse.",
+     "charPassive": {
+      "speedPct": 8
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0,
+      "dmgAllPct": 0,
+      "focusPct": 0,
+      "armorPct": 0,
+      "hpPct": 0,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0.08,
+      "regen": 0,
+      "lifestealPct": 0,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "ninja",
+      "rarity": 1
+     },
+     "hp": 114,
+     "maxHp": 114
+    },
+    "hudName": "Niveau 14 · Ciel d’orage",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 37,
+    "chargees": 34,
+    "casseesVisibles": 0,
+    "videsMasquees": 3,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cpower-ico-1",
+      "parent": "btn-cpower-1",
+      "hiddenAncestor": "btn-cpower-1"
+     },
+     {
+      "id": "cpower-ico-2",
+      "parent": "btn-cpower-2",
+      "hiddenAncestor": "btn-cpower-2"
+     },
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 0,
+   "cpBtns": [
+    {
+     "hidden": true,
+     "name": "",
+     "src": "",
+     "cls": "touch-btn cpower-btn hidden"
+    },
+    {
+     "hidden": true,
+     "name": "",
+     "src": "",
+     "cls": "touch-btn cpower-btn hidden"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "hidden": true
+    },
+    "cp2": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "hidden": true
+    }
+   },
+   "buttonsOk": true,
+   "dom1": {
+    "total": 37,
+    "chargees": 34,
+    "casseesVisibles": 0,
+    "videsMasquees": 3,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cpower-ico-1",
+      "parent": "btn-cpower-1",
+      "hiddenAncestor": "btn-cpower-1"
+     },
+     {
+      "id": "cpower-ico-2",
+      "parent": "btn-cpower-2",
+      "hiddenAncestor": "btn-cpower-2"
+     },
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "ninja",
+    "key": "ninja",
+    "name": "Ninja",
+    "rarity": "Rare",
+    "passiveText": "+8 % de vitesse.",
+    "charPassive": {
+     "speedPct": 8
+    },
+    "hp": 114,
+    "maxHp": 114
+   },
+   "passiveOk": true,
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  },
+  {
+   "n": 15,
+   "mapExpected": "Ville runique",
+   "mapExpectedKey": "ville",
+   "heroExpected": "chevalier",
+   "heroSelected": {
+    "ok": true,
+    "selected": "chevalier",
+    "owned": true,
+    "key": "chevalier"
+   },
+   "card": {
+    "x": 553,
+    "y": 269,
+    "w": 111,
+    "h": 83,
+    "hidden": false
+   },
+   "selection": {
+    "title": "Niveau 15",
+    "sub": "Ville runique · difficulté 5/5",
+    "playDisabled": false,
+    "playText": "Jouer ce niveau",
+    "selectedCard": 15
+   },
+   "start": {
+    "state": "playing",
+    "level": 15,
+    "mapKey": "ville",
+    "mapName": "Ville runique",
+    "mapKeyDef": "ville",
+    "hero": {
+     "key": "chevalier",
+     "name": "Chevalier",
+     "rarity": "Rare",
+     "rarityIdx": 1,
+     "passiveText": "−8 % de dégâts subis.",
+     "charPassive": {
+      "armorPct": 8
+     },
+     "charDef": {
+      "dmgBySpell": {
+       "lance": 0,
+       "spores": 0,
+       "gravity": 0
+      },
+      "elemDmg": 0,
+      "dmgAllPct": 0,
+      "focusPct": 0,
+      "armorPct": 0.08,
+      "hpPct": 0,
+      "xpPct": 0,
+      "critPct": 0,
+      "shieldCap": 0,
+      "speedPct": 0,
+      "regen": 0,
+      "lifestealPct": 0,
+      "crystalHeal": 0,
+      "dashCdRed": 0,
+      "charKey": "chevalier",
+      "rarity": 1
+     },
+     "hp": 114,
+     "maxHp": 114
+    },
+    "hudName": "Niveau 15 · Ville runique",
+    "levelCardsHidden": true,
+    "tutActive": false
+   },
+   "dom0": {
+    "total": 37,
+    "chargees": 34,
+    "casseesVisibles": 0,
+    "videsMasquees": 3,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cpower-ico-1",
+      "parent": "btn-cpower-1",
+      "hiddenAncestor": "btn-cpower-1"
+     },
+     {
+      "id": "cpower-ico-2",
+      "parent": "btn-cpower-2",
+      "hiddenAncestor": "btn-cpower-2"
+     },
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "cpCount": 0,
+   "cpBtns": [
+    {
+     "hidden": true,
+     "name": "",
+     "src": "",
+     "cls": "touch-btn cpower-btn hidden"
+    },
+    {
+     "hidden": true,
+     "name": "",
+     "src": "",
+     "cls": "touch-btn cpower-btn hidden"
+    }
+   ],
+   "cpRects": {
+    "cp1": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "hidden": true
+    },
+    "cp2": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "hidden": true
+    }
+   },
+   "buttonsOk": true,
+   "dom1": {
+    "total": 37,
+    "chargees": 34,
+    "casseesVisibles": 0,
+    "videsMasquees": 3,
+    "broken": [],
+    "hiddenExemples": [
+     {
+      "id": "cpower-ico-1",
+      "parent": "btn-cpower-1",
+      "hiddenAncestor": "btn-cpower-1"
+     },
+     {
+      "id": "cpower-ico-2",
+      "parent": "btn-cpower-2",
+      "hiddenAncestor": "btn-cpower-2"
+     },
+     {
+      "id": "cr-rarity-badge",
+      "parent": "cr-result",
+      "hiddenAncestor": "cr-result"
+     }
+    ]
+   },
+   "capture": "tests/v273/06-niveau-15-ville-runique-844x390.png",
+   "quit": {
+    "state": "menu",
+    "menuOpen": true
+   },
+   "hero": {
+    "expected": "chevalier",
+    "key": "chevalier",
+    "name": "Chevalier",
+    "rarity": "Rare",
+    "passiveText": "−8 % de dégâts subis.",
+    "charPassive": {
+     "armorPct": 8
+    },
+    "hp": 114,
+    "maxHp": 114
+   },
+   "passiveOk": true,
+   "heroOk": true,
+   "startOk": true,
+   "selectionOk": true,
+   "domOk": true,
+   "quitOk": true,
+   "ok": true
+  }
+ ],
+ "surcharge": {
+  "selection": {
+   "title": "Niveau 10",
+   "sub": "Verger d’automne · difficulté 4/5",
+   "playDisabled": false,
+   "playText": "Jouer ce niveau",
+   "selectedCard": 10
+  },
+  "started": {
+   "hudName": "Niveau 10 · Verger d’automne",
+   "mapKey": "automne",
+   "hero": "demon",
+   "heroName": "Démon",
+   "rarity": "Légendaire",
+   "maxHp": 114,
+   "state": "playing",
+   "level": 10
+  },
+  "clearedBefore": {
+   "cleared": 0,
+   "loadout": [],
+   "comboKey": "base",
+   "level": 0,
+   "cardsVisible": false,
+   "offer": 0
+  },
+  "before": {
+   "level": 0,
+   "ultUnlocked": false,
+   "powerBtnCls": "power-btn glass locked",
+   "powerBtnText": "Bonus",
+   "charges": 0,
+   "cd": 0,
+   "powerT": 0,
+   "fireTimer": -0.82,
+   "comboKey": "base",
+   "loadout": [],
+   "toasts": [],
+   "powerRect": {
+    "x": 771,
+    "y": 242,
+    "w": 131,
+    "h": 37,
+    "hidden": false
+   },
+   "fireRect": {
+    "x": 779,
+    "y": 324,
+    "w": 100,
+    "h": 100,
+    "hidden": false
+   }
+  },
+  "lockedTap": {
+   "ultUnlocked": false,
+   "charges": 0,
+   "cd": 0,
+   "toasts": [
+    "Surcharge : débloquée en atteignant le niveau 10."
+   ],
+   "toastOk": true
+  },
+  "level10": {
+   "before": {
+    "level": 0,
+    "ultUnlocked": false,
+    "xp": 0
+   },
+   "after": 10,
+   "log": [
+    {
+     "level": 1,
+     "ult": false,
+     "credited": 190
+    },
+    {
+     "level": 2,
+     "ult": false,
+     "credited": 230
+    },
+    {
+     "level": 3,
+     "ult": false,
+     "credited": 290
+    },
+    {
+     "level": 4,
+     "ult": false,
+     "credited": 340
+    },
+    {
+     "level": 5,
+     "ult": false,
+     "credited": 240
+    },
+    {
+     "level": 6,
+     "ult": false,
+     "credited": 260
+    },
+    {
+     "level": 7,
+     "ult": false,
+     "credited": 290
+    },
+    {
+     "level": 8,
+     "ult": false,
+     "credited": 420
+    },
+    {
+     "level": 9,
+     "ult": false,
+     "credited": 480
+    },
+    {
+     "level": 10,
+     "ult": true,
+     "credited": 540
+    }
+   ],
+   "ultUnlocked": true,
+   "pendingLevelUps": 10,
+   "pendingElemChoices": 3,
+   "offer": [
+    {
+     "cat": "elem",
+     "key": "feu",
+     "name": "Feu"
+    },
+    {
+     "cat": "elem",
+     "key": "eau",
+     "name": "Eau"
+    },
+    {
+     "cat": "elem",
+     "key": "vent",
+     "name": "Vent"
+    }
+   ],
+   "toasts": [
+    "Surcharge : débloquée en atteignant le niveau 10.",
+    "Surcharge élémentaire débloquée : touche E ou bouton Surcharge !"
+   ],
+   "state": "playing"
+  },
+  "clearedAfter": {
+   "cleared": 10,
+   "loadout": [
+    "feu",
+    "feu",
+    "feu"
+   ],
+   "comboKey": "fff",
+   "level": 10,
+   "pendingLevelUps": 0,
+   "pendingElemChoices": 0,
+   "resolved": [
+    {
+     "cat": "elem",
+     "key": "feu",
+     "level": 10,
+     "loadout": "",
+     "ok": true,
+     "loadoutAfter": "feu"
+    },
+    {
+     "cat": "elem",
+     "key": "feu",
+     "level": 10,
+     "loadout": "feu",
+     "ok": true,
+     "loadoutAfter": "feufeu"
+    },
+    {
+     "cat": "elem",
+     "key": "feu",
+     "level": 10,
+     "loadout": "feufeu",
+     "ok": true,
+     "loadoutAfter": "feufeufeu"
+    },
+    {
+     "cat": "bonus",
+     "key": "cooldown",
+     "level": 10,
+     "loadout": "feufeufeu",
+     "ok": true,
+     "loadoutAfter": "feufeufeu"
+    },
+    {
+     "cat": "bonus",
+     "key": "speed",
+     "level": 10,
+     "loadout": "feufeufeu",
+     "ok": true,
+     "loadoutAfter": "feufeufeu"
+    },
+    {
+     "cat": "bonus",
+     "key": "poison",
+     "level": 10,
+     "loadout": "feufeufeu",
+     "ok": true,
+     "loadoutAfter": "feufeufeu"
+    },
+    {
+     "cat": "bonus",
+     "key": "melee",
+     "level": 10,
+     "loadout": "feufeufeu",
+     "ok": true,
+     "loadoutAfter": "feufeufeu"
+    },
+    {
+     "cat": "bonus",
+     "key": "dmg",
+     "level": 10,
+     "loadout": "feufeufeu",
+     "ok": true,
+     "loadoutAfter": "feufeufeu"
+    },
+    {
+     "cat": "bonus",
+     "key": "melee",
+     "level": 10,
+     "loadout": "feufeufeu",
+     "ok": true,
+     "loadoutAfter": "feufeufeu"
+    },
+    {
+     "cat": "bonus",
+     "key": "poison",
+     "level": 10,
+     "loadout": "feufeufeu",
+     "ok": true,
+     "loadoutAfter": "feufeufeu"
+    }
+   ],
+   "cardsVisible": false,
+   "offerCount": 0
+  },
+  "readyAfterClear": {
+   "loadout": [
+    "feu",
+    "feu",
+    "feu"
+   ],
+   "level": 10,
+   "comboKey": "fff",
+   "ultUnlocked": true,
+   "powerBtnCls": "power-btn glass cd-ready ready",
+   "powerBtnText": "Prêt · E",
+   "cardsVisible": false,
+   "offerCount": [],
+   "fireTimer": -2.3
+  },
+  "activation": {
+   "ultUnlocked": true,
+   "charges": 3,
+   "cd": 17.4,
+   "powerT": 4.4,
+   "powerBtnCls": "power-btn glass cd-ready active cd-wait",
+   "powerBtnText": "3 tirs",
+   "toasts": [
+    "+Dégâts : +8 %",
+    "Corps à corps : +15 %",
+    "Dégâts de poison : +12 %",
+    "Surcharge élémentaire ! Vos 3 prochains tirs sont dévastateurs."
+   ],
+   "toastOk": true,
+   "comboKey": "fff",
+   "loadout": [
+    "feu",
+    "feu",
+    "feu"
+   ]
+  },
+  "capture": "tests/v273/05-niveau-10-surcharge-active-844x390.png",
+  "shots": [
+   {
+    "n": 1,
+    "prep": {
+     "charges": 3,
+     "comboKey": "fff",
+     "loadout": [
+      "feu",
+      "feu",
+      "feu"
+     ],
+     "fireTimer": -4.45,
+     "zones": 0,
+     "projectiles": 0
+    },
+    "chargesAfter": 2,
+    "poweredCount": 1,
+    "poweredKinds": [
+     "heavyshot"
+    ],
+    "newShots": [
+     {
+      "kind": "heavyshot",
+      "power": true,
+      "comboKey": "fff",
+      "dmg": 99.84,
+      "ownerPlayer": true,
+      "t": 15473
+     }
+    ],
+    "fireTimerAfter": 4.57,
+    "boardPowerText": "2 tirs",
+    "boardPowerCls": "power-btn glass cd-ready active cd-wait",
+    "pass": true
+   },
+   {
+    "n": 2,
+    "prep": {
+     "charges": 2,
+     "comboKey": "fff",
+     "loadout": [
+      "feu",
+      "feu",
+      "feu"
+     ],
+     "fireTimer": 0,
+     "zones": 0,
+     "projectiles": 0
+    },
+    "chargesAfter": 1,
+    "poweredCount": 1,
+    "poweredKinds": [
+     "heavyshot"
+    ],
+    "newShots": [
+     {
+      "kind": "heavyshot",
+      "power": true,
+      "comboKey": "fff",
+      "dmg": 99.84,
+      "ownerPlayer": true,
+      "t": 21210
+     }
+    ],
+    "fireTimerAfter": 4.67,
+    "boardPowerText": "1 tir",
+    "boardPowerCls": "power-btn glass cd-ready active cd-wait",
+    "pass": true
+   },
+   {
+    "n": 3,
+    "prep": {
+     "charges": 1,
+     "comboKey": "fff",
+     "loadout": [
+      "feu",
+      "feu",
+      "feu"
+     ],
+     "fireTimer": -0.06,
+     "zones": 0,
+     "projectiles": 0
+    },
+    "chargesAfter": 0,
+    "poweredCount": 1,
+    "poweredKinds": [
+     "heavyshot"
+    ],
+    "newShots": [
+     {
+      "kind": "heavyshot",
+      "power": true,
+      "comboKey": "fff",
+      "dmg": 99.84,
+      "ownerPlayer": true,
+      "t": 26886
+     }
+    ],
+    "fireTimerAfter": 4.47,
+    "boardPowerText": "4.8 s",
+    "boardPowerCls": "power-btn glass cd-ready cd-wait cool",
+    "pass": true
+   }
+  ],
+  "watch": [
+   {
+    "kind": "heavyshot",
+    "power": true,
+    "comboKey": "fff",
+    "dmg": 99.84,
+    "ownerPlayer": true,
+    "t": 15473
+   },
+   {
+    "kind": "heavyshot",
+    "power": true,
+    "comboKey": "fff",
+    "dmg": 99.84,
+    "ownerPlayer": true,
+    "t": 21210
+   },
+   {
+    "kind": "heavyshot",
+    "power": true,
+    "comboKey": "fff",
+    "dmg": 99.84,
+    "ownerPlayer": true,
+    "t": 26886
+   },
+   {
+    "kind": "heavyshot",
+    "power": false,
+    "comboKey": "fff",
+    "dmg": 62.4,
+    "ownerPlayer": true,
+    "t": 32517
+   }
+  ],
+  "final": {
+   "charges": 0,
+   "cd": 4.37,
+   "ultUnlocked": true,
+   "powerBtnCls": "power-btn glass cd-ready cd-wait cool",
+   "powerBtnText": "4.4 s",
+   "coolClass": true,
+   "comboKey": "fff",
+   "fireTimer": 4.02,
+   "toasts": [],
+   "probe": {
+    "charges": 0,
+    "cd": 0,
+    "powerBtnText": "Prêt · E",
+    "powerBtnCls": "power-btn glass ready cd-ready",
+    "fireTimer": 4.48,
+    "watch": [
+     {
+      "kind": "heavyshot",
+      "power": true,
+      "comboKey": "fff",
+      "dmg": 99.84,
+      "ownerPlayer": true,
+      "t": 15473
+     },
+     {
+      "kind": "heavyshot",
+      "power": true,
+      "comboKey": "fff",
+      "dmg": 99.84,
+      "ownerPlayer": true,
+      "t": 21210
+     },
+     {
+      "kind": "heavyshot",
+      "power": true,
+      "comboKey": "fff",
+      "dmg": 99.84,
+      "ownerPlayer": true,
+      "t": 26886
+     },
+     {
+      "kind": "heavyshot",
+      "power": false,
+      "comboKey": "fff",
+      "dmg": 62.4,
+      "ownerPlayer": true,
+      "t": 32517
+     }
+    ],
+    "newShots": [
+     {
+      "kind": "heavyshot",
+      "power": false,
+      "comboKey": "fff",
+      "dmg": 62.4,
+      "ownerPlayer": true,
+      "t": 32517
+     }
+    ],
+    "poweredCount": 0,
+    "pass": true
+   },
+   "fireProbeCharges": 0
+  },
+  "quit": {
+   "state": "menu",
+   "menuOpen": true
+  },
+  "errors": {
+   "consoleErrors": 0,
+   "pageErrors": 0,
+   "consoleWarnings": 0,
+   "errs": [],
+   "warns": []
+  },
+  "reseau": {
+   "badResp": [],
+   "failedReq": []
+  },
+  "pass": true
+ },
+ "journal_console_et_reseau": {
+  "par_serie": [
+   {
+    "serie": "niveaux 1-4",
+    "erreurs_console": 0,
+    "avertissements": 0,
+    "erreurs_js": 0,
+    "http_erreur": 0,
+    "requetes_echouees": 0
+   },
+   {
+    "serie": "niveaux 5-8",
+    "erreurs_console": 0,
+    "avertissements": 0,
+    "erreurs_js": 0,
+    "http_erreur": 0,
+    "requetes_echouees": 0
+   },
+   {
+    "serie": "niveaux 9-11",
+    "erreurs_console": 0,
+    "avertissements": 0,
+    "erreurs_js": 0,
+    "http_erreur": 0,
+    "requetes_echouees": 0
+   },
+   {
+    "serie": "niveaux 12-15",
+    "erreurs_console": 0,
+    "avertissements": 0,
+    "erreurs_js": 0,
+    "http_erreur": 0,
+    "requetes_echouees": 0
+   },
+   {
+    "serie": "surcharge niveau 10",
+    "erreurs_console": 0,
+    "avertissements": 0,
+    "erreurs_js": 0,
+    "http_erreur": 0,
+    "requetes_echouees": 0
+   },
+   {
+    "serie": "audit images + demarrage bureau",
+    "erreurs_console": 0,
+    "avertissements": 0,
+    "erreurs_js": 0,
+    "http_erreur": 0,
+    "requetes_echouees": 0
+   },
+   {
+    "serie": "demarrage reel index.html tactile",
+    "erreurs_console": 0,
+    "avertissements": 0,
+    "erreurs_js": 0,
+    "http_erreur": 0,
+    "requetes_echouees": 0
+   }
+  ],
+  "total_erreurs_console": 0,
+  "total_avertissements": 0,
+  "total_erreurs_js": 0,
+  "total_http_erreur": 0,
+  "total_requetes_echouees": 0
+ },
+ "captures": {
+  "01-parametres-build-v273-844x390.png": "Paramètres : « Version officielle v256 · Build v273 » (vrai index.html, tactile simulé)",
+  "02-menu-v273-844x390.png": "Menu principal après correctif (Démon sélectionné)",
+  "03-niveau-1-faucheur-pouvoirs-844x390.png": "Niveau 1 · Arène des Trois Cimes avec le Faucheur (2 boutons de pouvoirs, zombies invoqués, cooldowns 29 s et 15 s)",
+  "04-niveau-8-roi-pouvoirs-844x390.png": "Niveau 8 · Caverne de cristal avec le Roi (Bouclier royal actif : 101 / 126 PV + 120 de bouclier)",
+  "05-niveau-10-surcharge-active-844x390.png": "Niveau 10 · Verger d’automne : Surcharge active « 3 tirs » (Démon, combo Feu+Feu+Feu, 270/270 PV)",
+  "06-niveau-15-ville-runique-844x390.png": "Niveau 15 · Ville runique avec le Chevalier (héros passif, aucun bouton de pouvoir)"
+ },
+ "limites": [
+  "Tests en tactile simulé (Chromium, 844×390, événements tactiles CDP), pas sur un vrai téléphone.",
+  "Page de test temporaire _p.html / _p.js supprimée ; seul index.html + script.js réel compte comme build.",
+  "Vérification ciblée sur la demande : démarrage (tactile et bureau), scène/NaN, 15 niveaux avec 15 héros, 16 pouvoirs, 4 passifs, Surcharge, 352 images. Pas de nouvelle campagne de 8 400 parties ni de parcours complet de tous les menus.",
+  "Le correctif change aussi le visuel : les 15 chemins en pierre (invisibles depuis que le NaN était là, y compris en v271) s’affichent de nouveau."
+ ],
+ "verdict": "OK"
+}

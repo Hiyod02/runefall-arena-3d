@@ -300,7 +300,7 @@ const POWER_DEFS = {
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
 /* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
-const GAME_BUILD = 'v272';
+const GAME_BUILD = 'v273';
 const OFFICIAL_VERSION = 'v256';
 
 const TIERS = {
@@ -2359,7 +2359,8 @@ function pathMat() {
 function addGroundPath(x1, z1, x2, z2, w = 2.6, alt = 0) {
   const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
   const y = RELIEF_BASE_Y[alt] + 0.052;
-  const m = addMesh(staticEnvGroup, texturedBoxGeo(w, 0.09, len + w * 0.45, w / 2.0, (len + w * 0.45) / 2.0), pathMat(), (x1 + x2) / 2, y, (z1 + z2) / 2, { cast: false });
+  // v273 : addMesh attend des nombres comme échelle (un objet passé ici donnait scale.x = NaN : chemins invisibles et 3 erreurs THREE au démarrage).
+  const m = addMesh(staticEnvGroup, texturedBoxGeo(w, 0.09, len + w * 0.45, w / 2.0, (len + w * 0.45) / 2.0), pathMat(), (x1 + x2) / 2, y, (z1 + z2) / 2);
   m.rotation.y = Math.atan2(dx, dz);
   if (alt >= 1) addUpper(m, alt);
   m.receiveShadow = alt < 1; m.castShadow = false;
