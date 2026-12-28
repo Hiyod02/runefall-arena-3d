@@ -355,21 +355,23 @@ function v250ProjSpeed(caster, baseSpeed) {
    en ligne droite, chaque niveau compense la géométrie de sa carte et le profil de ses bots.
    Colonnes : niveau, palier max, rareté min, rareté max, pouvoirs, botHpMult, botDmgMult, botCastMult, aggroMult.
    r3 (275-r3) : niveau 8 adouci, niveau 14 durci après mesure à deux profils ; 6, 9, 13 et 15 inchangés.
-   r4 (275-r4) : niveau 12 : PV des bots 1.60 -> 1.32 et aggro 1.18 -> 1.40 (les bots repèrent et attaquent de plus loin) ; niveau 9 : table inchangée, c'est la carte Observatoire qui est corrigée. */
+   r4 (275-r4) : niveau 12 : PV des bots 1.60 -> 1.32 et aggro 1.18 -> 1.40 (les bots repèrent et attaquent de plus loin) ; niveau 9 : table inchangée, c'est la carte Observatoire qui est corrigée.
+   r5 (275-r5) : niveau 6 : carte Îles flottantes corrigée (portails 0→1 vers l'île centrale, rampes redondantes retirées) et table 1.48 / 0.98 / 1.08 / 1.08 ;
+   niveau 13 : carte Champignons géants corrigée (portails 0→1 vers l'île centrale) et table 1.85 / 1.10 / 0.96 / 1.22. */
 const DIFFICULTY_TABLE = [
   [1, 'novice', 0, 0, false, 0.95, 0.69, 1.21, 1.24],
   [2, 'novice', 0, 0, false, 1.37, 0.99, 1.02, 1.14],
   [3, 'novice', 0, 0, false, 1.10, 0.82, 1.10, 1.06],
   [4, 'adepte', 0, 0, false, 1.38, 1.06, 1.08, 1.06],
   [5, 'adepte', 0, 1, false, 1.38, 0.94, 1.04, 1.12],
-  [6, 'adepte', 0, 1, false, 1.30, 0.90, 1.08, 1.06],
+  [6, 'adepte', 0, 1, false, 1.48, 0.98, 1.08, 1.08],
   [7, 'adepte', 0, 1, false, 1.46, 1.04, 1.00, 1.14],
   [8, 'champion', 0, 2, true, 1.28, 0.90, 1.05, 1.02],
   [9, 'champion', 0, 2, true, 1.08, 0.68, 1.18, 0.94],
   [10, 'champion', 0, 2, true, 1.22, 0.72, 1.14, 1.02],
   [11, 'champion', 1, 2, true, 1.20, 0.70, 1.10, 0.96],
   [12, 'champion', 1, 2, true, 1.32, 1.02, 0.92, 1.40],
-  [13, 'champion', 1, 2, true, 1.64, 1.06, 0.94, 1.18],
+  [13, 'champion', 1, 2, true, 1.85, 1.10, 0.96, 1.22],
   [14, 'legende', 1, 3, true, 2.50, 1.00, 1.00, 1.25],
   [15, 'legende', 2, 3, true, 2.15, 1.02, 0.92, 1.26]
 ];
@@ -1208,7 +1210,7 @@ function spellSfx(caster, combo, phase) {
 /* =====================================================================
    DIDACTICIEL EN JEU (première partie ou rejoué depuis le menu)
    ===================================================================== */
-/* Vague 242 : didacticiel refait pour la vue du dessus et la progression (8 étapes courtes, < 60 s, Passer, rejouable). */
+/* Vague 242 : didacticiel refait pour la vue du dessus et la progression (7 étapes courtes, < 60 s, Passer, rejouable ; v275 r5 : étape de repérage retirée). */
 const TUTORIAL_STEPS = [
   { id: 'move', title: 'Se déplacer',
     pc: 'Vue du dessus : déplacez-vous avec ZQSD, WASD ou les flèches. Avancez de quelques pas.',
@@ -1228,9 +1230,6 @@ const TUTORIAL_STEPS = [
   { id: 'talent', title: 'Choisir une carte de bonus',
     pc: 'Niveau 2 : les cartes de bonus s’affichent aussi en bas. Cliquez-en une ou tapez 1, 2 ou 3, le combat continue.',
     touch: 'Niveau 2 : les cartes de bonus s’affichent aussi en bas. Touchez celle que vous voulez, le combat continue.' },
-  { id: 'beam', title: 'Repérer le coffre du sommet',
-    pc: 'Le faisceau doré marque le coffre au sommet. Une flèche en bord d’écran l’indique en permanence : tournez la caméra vers lui.',
-    touch: 'Le faisceau doré marque le coffre au sommet. La flèche « Coffre » en bord d’écran l’indique : pousse le stick GAUCHE dans sa direction pour avancer vers lui.' },
   { id: 'under', title: 'Brume et abri',
     pc: 'La brume violette se referme du bord vers le centre. Suivez l’indicateur vert « Zone sûre » et mettez-vous à l’abri sous la montagne.',
     touch: 'La brume violette se referme du bord vers le centre. Suivez l’indicateur vert « Zone sûre » et mettez-vous à l’abri sous la montagne.' },
@@ -1350,9 +1349,6 @@ function updateTutorialGuide(force = false) {
       target = nearestUpRoute(player.alt, player.x, player.z);
       if (target) label = `${target.label} · ${Math.max(1, Math.round(dist2d(player.x, player.z, target.x, target.z)))} m`;
     }
-  } else if (step.id === 'beam') {
-    target = { x: CHEST.x, z: CHEST.z };
-    label = `Faisceau du coffre · ${Math.max(1, Math.round(dist2d(player.x, player.z, CHEST.x, CHEST.z)))} m`;
   } else if (step.id === 'under') {
     const a0 = Math.atan2(player.z, player.x), rr0 = Math.hypot(player.x, player.z);
     if (player.alt > 0 || rr0 >= 38) {
@@ -1756,7 +1752,7 @@ const TRAP_MESHES = [];
 const portalMeshes = [];
 const beaconMeshes = []; // faisceaux de lumière verticaux : portails et rampes visibles de loin
 let spawnBotMaxLevel = 0; // niveau maximal des bots au spawn (mesure de preuve : doit rester 0)
-let chestGroup = null, chestLid = null, chestBeam = null, chestGlow = null;
+let chestGroup = null, chestLid = null, chestGlow = null;
 let chestRingGroup = null, chestProgressRing = null, chestCircleRing = null, chestFillDisc = null, pendingChestOffer = false;
 let fogWall = null, fogPoints = null;
 /* v254 : anneau au sol à la limite de la brume (repère de danger visible sous l'arène). */
@@ -2237,17 +2233,7 @@ function buildChest() {
   chestClosedMesh.castShadow = false; chestOpenMesh.castShadow = false; chestOpenMesh.visible = false;
   chestGroup.add(chestClosedMesh, chestOpenMesh);
   addDecorShadow(CHEST.x, CHEST.z, 1.9, 1.25, 2, null);
-  // Faisceau du coffre : colonne haute (26 m au-dessus du coffre) et large, double épaisseur (halo doré + cœur clair)
-  // pour rester lisible de l'altitude 0 et depuis le dessous de la montagne, à travers les ouvertures.
-  chestBeam = addMesh(chestGroup, new THREE.CylinderGeometry(0.75, 2.3, 30, 20, 1, true), basic(0xffd67d, { transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, 15, 0);
-  chestBeam.castShadow = false; chestBeam.receiveShadow = false;
-  const chestBeamCore = addMesh(chestGroup, new THREE.CylinderGeometry(0.26, 0.62, 30, 12, 1, true), basic(0xfff3c4, { transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, 15, 0);
-  chestBeamCore.castShadow = false; chestBeamCore.receiveShadow = false;
-  // Descente du faisceau sous le sommet : depuis le dessous de la montagne, on voit la colonne de lumière du coffre passer par l'ouverture.
-  const chestBeamDown = addMesh(chestGroup, new THREE.CylinderGeometry(1.5, 2.4, 9.0, 20, 1, true), basic(0xffd67d, { transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, -4.55, 0);
-  chestBeamDown.castShadow = false; chestBeamDown.receiveShadow = false;
-  const chestBeamDownCore = addMesh(chestGroup, new THREE.CylinderGeometry(0.5, 0.9, 9.0, 12, 1, true), basic(0xfff3c4, { transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), 0, -4.55, 0);
-  chestBeamDownCore.castShadow = false; chestBeamDownCore.receiveShadow = false;
+  // v275 r5 : plus aucun faisceau de repérage au-dessus ou sous le coffre ; seule la lueur locale du coffre reste.
   chestGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc866, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
   chestGlow.position.set(0, 2.0, 0); chestGlow.scale.set(5.2, 5.2, 1); chestGroup.add(chestGlow);
   envGroup.add(chestGroup);
@@ -2260,8 +2246,8 @@ function buildChest() {
   chestProgressRing = new THREE.Mesh(GEO.ringUnit, basic(0xfff0b0, { transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   chestProgressRing.rotation.x = -Math.PI / 2; chestProgressRing.position.y = 0.06; chestProgressRing.scale.setScalar(0.6); chestProgressRing.visible = false; chestProgressRing.castShadow = false; chestRingGroup.add(chestProgressRing);
   envGroup.add(chestRingGroup);
-  // v254 : le coffre du sommet, son halo et ses faisceaux (blanc/jaune) sont fondus quand le joueur est sous l'arène
-  // ou sous le sommet depuis les terrasses : sans cela, le faisceau et le coffre cachaient le joueur sous l'arène.
+  // v254 : le coffre du sommet et son halo sont fondus quand le joueur est sous l'arène
+  // ou sous le sommet depuis les terrasses : sans cela, le coffre cachait le joueur sous l'arène.
   registerUpperFadeRoot(chestGroup, 2, 0, new THREE.Box3(new THREE.Vector3(CHEST.x - 1.7, LEVEL_Y[2], CHEST.z - 1.7), new THREE.Vector3(CHEST.x + 1.7, LEVEL_Y[2] + 3.4, CHEST.z + 1.7)));
   registerUpperFadeRoot(chestRingGroup, 2);
 }
@@ -4474,7 +4460,6 @@ function resetSession() {
   if (chestOpenMesh) chestOpenMesh.visible = false;
   if (chestGroup) chestGroup.visible = true;
   if (chestRingGroup) { chestRingGroup.visible = true; chestProgressRing.visible = false; }
-  if (chestBeam) chestBeam.visible = true;
   if (chestGlow) chestGlow.material.opacity = 0.55;
   for (const t of TRAPS) { t.cd = 0; }
   for (const tm of TRAP_MESHES) { tm.flash = 0; tm.group.scale.setScalar(1); }
@@ -4619,8 +4604,6 @@ function beginMatch(spellKey) {
   } else if (!mapActive) {
     // v259 : messages de départ réservés à l'arène (les maps annoncent déjà « Niveau N · Nom »).
     showZoneToast('Jardins brisés · Alt. 0', 'good');
-    // Annonce courte de départ : tout le monde sait que le coffre est au sommet (faisceau doré visible de partout).
-    scheduleUlt(1.4, () => { if (state === 'playing' && !tut.active) { showToast('Le coffre d’Aether est apparu au sommet : montez par les rampes ou les portails pour tenter de l’ouvrir !', 'gold'); sfx('portal'); } });
   }
 }
 
@@ -5810,7 +5793,7 @@ function renderCollection() {
 /* v260 : aperçu réel de la map (map-<theme>-vue du Drive, versions légères 480x480), étoiles de difficulté, rareté des bots. */
 function levelPreviewPath(def) { return `assets/v260/maps/map-${def.theme || 'arene'}-vue.webp`; }
 function levelStars(n) { return Math.max(1, Math.min(5, Math.ceil((Number(n) || 1) / 3))); }
-/* v270 : plan schématique d'une map (3 étages + escaliers + portails + coffre), pour la mini-carte et l'aperçu de choix de niveau. */
+/* v270 : plan schématique d'une map (3 étages + escaliers + portails), pour la mini-carte et l'aperçu de choix de niveau. v275 r5 : plus aucun repère de coffre. */
 const SCHEMATIC_ALT_STYLE = [
   { fill: 'rgba(86, 162, 208, 0.34)', stroke: 'rgba(150, 215, 240, 0.92)' },
   { fill: 'rgba(80, 206, 168, 0.38)', stroke: 'rgba(140, 245, 205, 0.95)' },
@@ -5821,7 +5804,6 @@ function arenaSchematic() {
   return {
     arene: true,
     alts: [[MD(50, 50, 55.38)], [MD(50, 50, 32.31)], [MD(50, 50, 19.23)]],
-    chest: [g(ARENA_SAVE.chest.x), g(ARENA_SAVE.chest.z)],
     ramps: ARENA_SAVE.ramps.map((r) => [r.from, g(r.bx), g(r.bz), g(r.tx), g(r.tz)]),
     portals: ARENA_SAVE.portals.map((p) => [p.alt, g(p.x), g(p.z), g(p.toAlt), g(p.tx), g(p.tz)])
   };
@@ -5868,15 +5850,6 @@ function drawMapSchematic(canvas, def, opts = {}) {
     ctx.beginPath(); ctx.moveTo(X(p[1]), Y(p[2])); ctx.lineTo(X(p[4]), Y(p[5])); ctx.stroke(); ctx.restore();
     for (const pt of [[p[1], p[2]], [p[4], p[5]]]) { ctx.fillStyle = 'rgba(112, 232, 255, 0.95)'; ctx.beginPath(); ctx.arc(X(pt[0]), Y(pt[1]), Math.max(2.2, W * 0.016), 0, TAU); ctx.fill(); }
   }
-  // Coffre du sommet : pastille dorée avec un petit coffre.
-  if (sch.chest) {
-    const cx = X(sch.chest[0]), cy = Y(sch.chest[1]), rr = Math.max(7, W * 0.044);
-    ctx.save(); ctx.shadowColor = 'rgba(255, 196, 84, 0.95)'; ctx.shadowBlur = rr * 1.3;
-    ctx.fillStyle = '#ffcf6e'; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.fill(); ctx.restore();
-    ctx.strokeStyle = '#fff3cf'; ctx.lineWidth = Math.max(1.2, W * 0.006); ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.stroke();
-    ctx.fillStyle = '#5a3410'; ctx.fillRect(cx - rr * 0.56, cy - rr * 0.42, rr * 1.12, rr * 0.4); ctx.fillRect(cx - rr * 0.56, cy + rr * 0.04, rr * 1.12, rr * 0.44);
-    ctx.fillStyle = '#ffe9a8'; ctx.fillRect(cx - rr * 0.13, cy - rr * 0.08, rr * 0.26, rr * 0.3);
-  }
   // Joueur (mini-carte en partie).
   if (opts.player) {
     const gx = clamp(opts.player.gx, 0, 100), gy = clamp(opts.player.gy, 0, 100);
@@ -5920,7 +5893,7 @@ function renderLevels() {
     btn.addEventListener('click', () => {
       const n = Number(btn.dataset.level) || 0;
       if (!levelUnlocked(n)) { showToast('Niveau verrouillé — finis le niveau précédent.', 'info'); return; }
-      // v270 : un appui sur une carte la sélectionne et affiche le plan (3 étages + coffre) ; le bouton « Jouer ce niveau » lance la partie.
+      // v270 : un appui sur une carte la sélectionne et affiche le plan (3 étages, escaliers et portails) ; le bouton « Jouer ce niveau » lance la partie.
       selectLevel(n); renderLevels(); renderLevelPreview(n); refreshMenuUI();
     });
   }
@@ -6284,7 +6257,7 @@ function updateHudMarkers() {
     const _f = mapActive ? mapActive.fog : { x: 0, z: 0 };
     danger = Math.hypot(player.x - _f.x, player.z - _f.z) > mist.current;
   }
-  // --- v275 : seul l'indicateur de direction sûre (brume) reste en bord d'écran ; plus aucun guide vers le coffre ---
+  // --- v275 : seul l'indicateur de direction sûre (brume) reste en bord d'écran ---
   if (dom.edgeSafe) {
     // v269 : l'indicateur de coffre reste dans une zone dégagée, toujours au-dessus des commandes tactiles
     // (DASH, ATTAQUE, pouvoirs, Surcharge, joystick), sous le HUD et dans l'écran.
@@ -9504,9 +9477,8 @@ function updateChest(dt) {
     CHEST.by = alone.id; CHEST.byName = alone.id;
     if (was <= 0.001 && CHEST.startedBy !== alone.id) {
       CHEST.startedBy = alone.id;
-      const d = player && player.alive ? Math.round(dist2d(player.x, player.z, CHEST.x, CHEST.z)) : null;
       if (alone.isPlayer) showToast('Ouverture du coffre commencée ! Restez dans le cercle 5 s.', 'gold');
-      else if (player && player.alive) showToast(`${alone.name} ouvre le coffre au sommet — à ${d} m de vous${player.alt < 2 ? ' (montez !)' : ''}`, 'danger');
+      else if (player && player.alive) showToast(`${alone.name} ouvre le coffre !`, 'danger');
     }
     if (CHEST.prog >= CHEST.holdT) { openChest(alone); return; }
   } else if (occ.length === 0) {
@@ -9547,10 +9519,9 @@ function updateChest(dt) {
 function openChest(e) {
   if (CHEST.opened) return;
   CHEST.opened = true; CHEST.by = e.id; CHEST.openT = 0; CHEST.byName = e.id;
-  if (chestBeam) chestBeam.visible = false;
   if (chestRingGroup) chestRingGroup.visible = false;
   if (chestGlow) chestGlow.material.opacity = 0.16;
-  if (chestGroup) chestGroup.visible = false; // le coffre disparaît avec son faisceau
+  if (chestGroup) chestGroup.visible = false; // le coffre disparaît
   spawnRing(CHEST.x, LEVEL_Y[2] + 0.35, CHEST.z, 0xffd67d, 0.6, 7.5, 0.8, { opacity: 0.95, additive: true });
   spawnRing(CHEST.x, LEVEL_Y[2] + 0.2, CHEST.z, 0x8ff5ff, 0.3, 4.5, 0.65, { opacity: 0.8, additive: true });
   addBurst(CHEST.x, LEVEL_Y[2] + 1.4, CHEST.z, 0xffe2a0, 1.0, 7.0, 0.7, 0.9);
@@ -9567,7 +9538,7 @@ function openChest(e) {
     });
   } else {
     e.hp = e.maxHp; e.shield = Math.max(e.shield || 0, 45);
-    if (player && player.alive) showToast(`Le coffre du sommet a été ouvert par ${e.name}${player.alt < 2 ? ' — montez vite !' : ''}`, 'danger');
+    if (player && player.alive) showToast(`Le coffre a été ouvert par ${e.name}.`, 'danger');
   }
 }
 
@@ -9604,7 +9575,7 @@ function buildCrystalRainBeam() {
   resetCrystalRainBeam();
   const gy = surfaceY(CRYSTAL_RAIN.alt, CRYSTAL_RAIN.x, CRYSTAL_RAIN.z);
   rainBeamGroup = new THREE.Group(); rainBeamGroup.position.set(CRYSTAL_RAIN.x, gy, CRYSTAL_RAIN.z);
-  // Faisceau violet/cyan de la pluie de cristaux : couleur et forme différentes du faisceau doré du coffre.
+  // Faisceau violet/cyan de la pluie de cristaux : couleur et forme distinctes des autres effets.
   rainBeam = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 2.3, 18, 16, 1, true), basic(0xb48cff, { transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); rainBeam.position.y = 9; rainBeam.castShadow = false; rainBeamGroup.add(rainBeam);
   rainBeamCore = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.5, 18, 10, 1, true), basic(0x9ff2ff, { transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); rainBeamCore.position.y = 9; rainBeamCore.castShadow = false; rainBeamGroup.add(rainBeamCore);
   const r = new THREE.Mesh(GEO.ringUnit, basic(0xb48cff, { transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.y = 0.1; r.scale.setScalar(14); r.castShadow = false; rainBeamGroup.add(r);
@@ -9767,7 +9738,7 @@ function updateObjectives(dt) {
     }
   }
   if (player && player.relicT > 0) { player.relicT = Math.max(0, player.relicT - dt); if (player.relicT === 0 && player.alive) showToast('Relique temporaire terminée.', 'info'); }
-  // Un seul événement en plus : la pluie de cristaux vers 2 minutes, annoncée par un faisceau violet distinct de celui du coffre.
+  // Un seul événement en plus : la pluie de cristaux vers 2 minutes, annoncée par un faisceau violet distinct des autres effets.
   if (!CRYSTAL_RAIN.done && !CRYSTAL_RAIN.active && gameTime >= CRYSTAL_RAIN.at) {
     pickCrystalRainSpot(); CRYSTAL_RAIN.active = true; CRYSTAL_RAIN.t = 0; CRYSTAL_RAIN.spawnT = 0; CRYSTAL_RAIN.count = 0;
     buildCrystalRainBeam(); sfx('portal');
@@ -9867,13 +9838,7 @@ function updatePlayer(dt) {
   if (tut.active) {
     const sid = (TUTORIAL_STEPS[tut.step] || {}).id;
     if (sid === 'climb' && p.alt >= 1) tutComplete('climb');
-    else if (sid === 'beam') {
-      // Vague 243 : le faisceau se repère depuis n'importe quelle altitude (le tutoriel n'a plus d'étape « monter »).
-      // Regarder vers le coffre (faisceau doré au sommet) : direction à ±24°.
-      const ang = Math.atan2(CHEST.x - p.x, CHEST.z - p.z);
-      let diff = ang - camState.yaw; while (diff > Math.PI) diff -= TAU; while (diff < -Math.PI) diff += TAU;
-      if (Math.abs(diff) < 0.42) tutComplete('beam');
-    } else if (sid === 'under' && p.alt === 0 && Math.hypot(p.x, p.z) < 38) tutComplete('under');
+    else if (sid === 'under' && p.alt === 0 && Math.hypot(p.x, p.z) < 38) tutComplete('under');
   }
   // Tir : maintenir pour enchaîner les sorts ; un clic/tap bref est mis en file (firePending)
   // pour partir à l'image suivante même si le bouton a été relâché entre deux images.
@@ -10216,7 +10181,7 @@ function botThink(b, ai) {
     if (!target) target = nearPlayer;
     else if (grandom() < (countBotsOnPlayer(b) === 0 ? 0.24 : 0.06)) target = nearPlayer;
   }
-  // v197 : une ouverture du coffre en cours au sommet attire les bots sur l'ouvreur (sans dépasser le plafond de bots sur le joueur).
+  // v197 : une ouverture du coffre en cours attire les bots sur l'ouvreur (sans dépasser le plafond de bots sur le joueur).
   if (b.alt === 2 && !CHEST.opened && (CHEST.prog || 0) > 0.04 && CHEST.owner != null && CHEST.owner !== b.id) {
     const ow = getEntityById(CHEST.owner);
     if (ow && ow.alive && ow.alt === 2 && Math.hypot(ow.x - b.x, ow.z - b.z) < 18 && botCanSee(b, ow)) {
@@ -10345,7 +10310,7 @@ function botThink(b, ai) {
       const a = Math.atan2(b.z, b.x) + 0.7;
       ai.goal = 'center'; ai.goalX = Math.cos(a) * safeR; ai.goalZ = Math.sin(a) * safeR;
     } else if (b.tier === 'legende') {
-      // v212–v216 : la Légende garde le cercle du coffre (patrouille 2,2–3,8 m, donc dans l'anneau de 4,2 m) et n'en sort qu'à courte portée.
+      // v212–v216 : la Légende patrouille à 2,2–3,8 m (dans l'anneau de 4,2 m) autour du coffre et n'en sort qu'à courte portée.
       // Tant qu'elle tient le cercle, personne ne peut ouvrir : il faut l'éliminer ou l'entraîner au loin.
       if (target && targetVisible && threatD < 12) ai.goal = 'hunt';
       else {
@@ -10881,7 +10846,6 @@ function updateEnvironmentAnimations(dt) {
   }
   // v251 delta : coffre texturé fermé / ouvert (bascule de visibilité, sans pièce mobile).
   if (chestClosedMesh && chestOpenMesh) { chestClosedMesh.visible = !CHEST.opened; chestOpenMesh.visible = CHEST.opened; }
-  if (chestBeam && !CHEST.opened) { chestBeam.rotation.y += dt * 0.5; chestBeam.material.opacity = (0.09 + 0.045 * Math.sin(t * 2.3)) * (1 - underState.chestFade); }
   if (chestGlow && !CHEST.opened) chestGlow.material.opacity = (0.46 + 0.15 * Math.sin(t * 2.8)) * (1 - underState.chestFade);
   for (const f of floaters) { f.position.y = f.userData.baseY + Math.sin(t * 0.42 + f.userData.phase) * 0.8; f.rotation.y += dt * 0.09; }
   // v251 delta : décor animé (plateformes flottantes, cascade d'énergie, nuages de brume) et halos des lanternes/braseros.
@@ -11539,7 +11503,7 @@ function matchPreloadTasks(info) {
   if (def && def.theme) {
     add(`assets/v258/textures/terrain-${def.theme}.png`, 'Terrain du niveau');
     for (const name of def.decors) add(`assets/v258/decor-cut/decor-${def.theme}-${name}.png`, 'Décors du niveau');
-    add('assets/drive/decor-map/decor-map-coffre-ferme.webp', 'Coffre du niveau');
+    add('assets/drive/decor-map/decor-map-coffre-ferme.webp', 'Détails du niveau');
   } else {
     for (const u of arenaAssetUrls()) add(u, 'Terrain et décors de l’arène');
   }
@@ -12050,9 +12014,10 @@ const MAP_DEFS = [
   { key: 'foret', name: 'Forêt ancienne', theme: 'foret', sky: 0x0e1c14, fogCol: 0x24402c, decors: ['arbre-ancien', 'souche', 'lanterne', 'pont'],
     alts: [[MR(2, 2, 98, 98)], [MR(44, 14, 56, 86), MR(12, 44, 88, 56)], [MD(80, 20, 12)]], chest: [80, 20],
     ramps: [[0, 29, 20, 44.5, 20], [0, 71, 70, 55.5, 70], [1, 53, 20, 68.5, 20]], portals: [[0, 50, 38, 1, 50, 44], [0, 40, 64, 1, 45.5, 60]] },
+  /* r5 : les portails 0→1 arrivent tous sur l'île centrale (celle du portail 1→2) ; les deux rampes 0→1, redondantes, sont retirées. */
   { key: 'iles', name: 'Îles flottantes', theme: 'iles', sky: 0x1c1330, fogCol: 0x4a3270, decors: ['arbre-flottant', 'cascade', 'ilot', 'teleporteur'],
     alts: [[MD(17, 17, 12), MD(83, 17, 12), MD(17, 83, 12), MD(83, 83, 12)], [MD(20, 50, 9), MD(50, 50, 10), MD(82, 36, 9)], [MD(50, 86, 14)]], chest: [50, 88],
-    ramps: [[0, 20, 25, 20, 41.5], [0, 75.5, 19, 79, 28]], portals: [[0, 12, 26, 1, 50, 44], [0, 88, 26, 1, 82, 30], [0, 17, 83, 1, 20, 46], [0, 83, 83, 1, 78, 40], [1, 20, 46, 1, 44, 50], [1, 78, 40, 1, 56, 50], [1, 50, 56, 2, 50, 74]] },
+    ramps: [], portals: [[0, 12, 26, 1, 50, 44], [0, 88, 26, 1, 56, 50], [0, 17, 83, 1, 44, 50], [0, 83, 83, 1, 50, 42], [1, 20, 46, 1, 44, 50], [1, 78, 40, 1, 56, 50], [1, 50, 56, 2, 50, 74]] },
   { key: 'marais', name: 'Marais brumeux', theme: 'marais', sky: 0x0f1a16, fogCol: 0x2d4438, decors: ['roseaux', 'saule', 'lanterne', 'passerelle'],
     alts: [[MR(0, 0, 100, 100)], [MR(46, 18, 54, 86), MR(16, 46, 86, 54), MD(50, 50, 12)], [MR(74, 40, 100, 60)]], chest: [88, 50],
     ramps: [[0, 30, 66, 30, 53.5], [0, 50, 8, 50, 18.5], [1, 61, 50, 74.5, 50]], portals: [[0, 90, 50, 1, 82, 50]] },
@@ -12072,9 +12037,10 @@ const MAP_DEFS = [
   { key: 'ruines', name: 'Ruines antiques', theme: 'ruines', sky: 0x1a1712, fogCol: 0x4c4432, decors: ['colonne', 'statue', 'autel', 'arc'],
     alts: [[MR(0, 0, 100, 100)], [MR(4, 78, 96, 92), MR(4, 4, 16, 78)], [MR(0, 70, 30, 100)]], chest: [15, 85],
     ramps: [[0, 40, 63, 40, 78.5], [1, 45, 85, 29.6, 85]], portals: [[0, 15, 78, 1, 10, 84]] },
+  /* r5 : les trois portails 0→1 arrivent sur l'île centrale (celle de la rampe 1→2) au lieu des îles périphériques. */
   { key: 'champignons', name: 'Champignons géants', theme: 'champignons', sky: 0x141026, fogCol: 0x3a2a58, decors: ['geant', 'maison', 'lanterne', 'grappe'],
     alts: [[MR(0, 0, 100, 100)], [MD(50, 42, 11), MD(22, 42, 10), MD(78, 42, 10), MD(34, 68, 10), MD(66, 68, 10)], [MD(50, 12, 16)]], chest: [50, 12],
-    ramps: [[1, 52, 43, 51.1, 27.5]], portals: [[0, 12, 84, 1, 22, 46], [0, 88, 84, 1, 78, 46], [0, 50, 90, 1, 42, 68], [1, 22, 44, 1, 42, 42], [1, 78, 44, 1, 58, 42], [1, 50, 46, 1, 60, 64], [1, 60, 64, 1, 42, 44], [1, 34, 66, 1, 42, 44]] },
+    ramps: [[1, 52, 43, 51.1, 27.5]], portals: [[0, 12, 84, 1, 42, 42], [0, 88, 84, 1, 58, 42], [0, 50, 90, 1, 42, 44], [1, 22, 44, 1, 42, 42], [1, 78, 44, 1, 58, 42], [1, 50, 46, 1, 60, 64], [1, 60, 64, 1, 42, 44], [1, 34, 66, 1, 42, 44]] },
   { key: 'orage', name: 'Ciel d’orage', theme: 'orage', sky: 0x0c1018, fogCol: 0x2c3a4e, decors: ['paratonnerre', 'bobine', 'antenne', 'caisse-metal'],
     alts: [[MR(6, 10, 46, 60), MR(38, 6, 90, 26)], [MR(36, 40, 64, 72), MR(56, 44, 78, 56), MR(70, 34, 94, 62)], [MR(72, 70, 96, 96)]], chest: [85, 85],
     ramps: [[0, 21, 50, 36.5, 50], [1, 78, 55, 78, 70.5]], portals: [[0, 62, 16, 1, 84, 48]] },
@@ -12319,10 +12285,7 @@ function buildMapWorld(def) {
   const chestGrp = new THREE.Group(); chestGrp.name = 'map-chest';
   const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.5, 0.5, 10), new THREE.MeshLambertMaterial({ map: tex, color: 0xe0b45f })); ped.position.set(CHEST.x, cy + 0.25, CHEST.z); chestGrp.add(ped);
   const chestImg = mapDecorPlane('assets/drive/decor-map/decor-map-coffre-ferme.webp', 2.3); chestImg.position.set(CHEST.x, cy + 0.5, CHEST.z); chestGrp.add(chestImg);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.5, 30, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd67d, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  beam.position.set(CHEST.x, cy + 15, CHEST.z); chestGrp.add(beam); mapActive.beam = beam;
-  const beamCore = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.42, 30, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  beamCore.position.copy(beam.position); chestGrp.add(beamCore);
+  // v275 r5 : plus de faisceau au-dessus du coffre des maps.
   registerUpperFadeRoot(chestGrp, 2);
   mapGroup.add(chestGrp);
   scene.add(mapGroup);
@@ -12348,7 +12311,7 @@ function restoreArenaMap() {
 function applyMapDef(def) {
   if (!def || def.arene) { restoreArenaMap(); return; }
   if (arenaFadeCount < 0) arenaFadeCount = upperFadeMats.length; else upperFadeMats.length = arenaFadeCount;
-  mapActive = { def, fog: { x: 0, z: 0 }, ramps: [], portals: [], beam: null };
+  mapActive = { def, fog: { x: 0, z: 0 }, ramps: [], portals: [] };
   currentMapKey = def.key;
   // Ramps (coordonnées monde, même format que l'arène)
   RAMPS.length = 0;

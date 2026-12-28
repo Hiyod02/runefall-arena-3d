@@ -2223,7 +2223,7 @@ body:not(.menu-open) #game-canvas { cursor: none; }
 body:not(.touch-ui):has(#level-cards:not(.hidden)) #toasts { bottom: calc(236px + var(--safe-bottom)); }
 body.touch-ui:has(#level-cards:not(.hidden)) #toasts { display: none !important; }
 
-/* ---------- Indicateurs en bord d'écran (coffre, direction sûre) ---------- */
+/* ---------- Indicateur en bord d'écran (direction sûre) ---------- */
 .edge-ind {
   position: fixed; left: 0; top: 0; z-index: 26; pointer-events: none;
   display: flex; align-items: center; gap: 5px; padding: 4px 9px 4px 7px; border-radius: 999px;
@@ -4041,8 +4041,8 @@ body.touch-ui #hud .hud-player.hud-vitals-mini {
 /* ===== style-v270.css ===== */
 /* =====================================================================
    RUNEFALL ARENA 3D — v270
-   1. Mini-carte en haut à droite (3 étages, escaliers, portails, coffre, joueur).
-   2. Choix du niveau : plan de la map (3 étages + coffre) + bouton « Jouer ce niveau ».
+   1. Mini-carte en haut à droite (3 étages, escaliers, portails, joueur).
+   2. Choix du niveau : plan de la map (3 étages, escaliers, portails) + bouton « Jouer ce niveau ».
    ===================================================================== */
 #hud .hud-minimap {
   display: block; position: absolute; z-index: 7; pointer-events: none;
@@ -4065,7 +4065,7 @@ body.touch-ui #hud .hud-minimap #minimap { width: 96px; height: 96px; border-rad
   #hud .hud-minimap { top: calc(5px + var(--safe-top)); right: calc(6px + var(--safe-right)); }
 }
 
-/* Choix du niveau : plan de la map (3 étages + coffre) */
+/* Choix du niveau : plan de la map (3 étages, escaliers, portails) */
 #levels .levels-body { display: flex; gap: clamp(6px, 1.1vw, 12px); flex: 1 1 auto; min-height: 0; }
 #levels .levels-body .levels-grid { flex: 1 1 auto; min-width: 0; }
 #levels .level-preview {
@@ -4089,7 +4089,6 @@ body.touch-ui #hud .hud-minimap #minimap { width: 96px; height: 96px; border-rad
 .lp-dot.lp-alt1 { background: #50cea8; }
 .lp-dot.lp-alt2 { background: #ffc968; }
 .lp-dot.lp-ramp { width: 10px; height: 3px; border-radius: 2px; background: #ffffff; }
-.lp-dot.lp-chest { background: #ffcf6e; box-shadow: 0 0 0 2px rgba(255, 207, 110, 0.3); }
 .lp-dot.lp-portal { background: #70e8ff; }
 #lp-play { width: 100%; min-width: 0; padding: clamp(5px, 1.2vh, 9px) 8px; font-size: clamp(10px, 2.4vh, 14px); border-radius: 11px; }
 #lp-play:disabled { opacity: 0.5; }

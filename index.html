@@ -7,7 +7,7 @@
   <title>Runefall Arena 3D</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
-  <link rel="stylesheet" href="style.css?v=275&r=4" />
+  <link rel="stylesheet" href="style.css?v=275&r=5" />
 </head>
 <body class="menu-open">
   <!-- Écran de chargement -->
@@ -68,7 +68,7 @@
       <div class="bar xp-bar"><i id="hud-xp-fill"></i></div>
       <span id="hud-xp-text">0 / 190 XP</span>
     </div>
-    <!-- v270 : mini-carte en haut à droite (les 3 étages, les escaliers, le coffre et le joueur) -->
+    <!-- v270 : mini-carte en haut à droite (les 3 étages, les escaliers et le joueur) -->
     <div id="hud-minimap" class="hud-minimap glass" role="img" aria-label="Mini-carte"><canvas id="minimap" width="252" height="252"></canvas></div>
     <!-- v275 : barre de vie agrandie, dans son propre panneau détaché sous le HUD du haut -->
     <section class="hud-player glass hud-vitals-mini" aria-label="Points de vie">
@@ -76,7 +76,7 @@
       <div class="bar hp-bar"><i id="hud-hp-fill"></i><b id="hud-shield-fill"></b></div>
       <span id="hud-hp-text">130 / 130</span>
     </section>
-    <!-- Indicateur en bord d'écran : direction sûre quand la brume arrive (plus aucun guide vers le coffre en partie) -->
+    <!-- Indicateur en bord d'écran : direction sûre quand la brume arrive uniquement -->
     <div id="edge-safe" class="edge-ind edge-safe hidden" aria-hidden="true"><span class="edge-arrow" id="edge-safe-arrow"><svg class="ico ico-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l8 16.6-8-4.7L4 20.2z" fill="currentColor"/></svg></span><span class="edge-ico"><img src="assets/ui/brume-zone.webp" alt="" draggable="false" /></span><span class="edge-label">Zone sûre</span></div>
 
     <!-- Bénédictions d'autel actives (Fureur / Célérité), avec compte à rebours -->
@@ -108,7 +108,7 @@
 
     <!-- Didacticiel en jeu : une consigne à la fois, validée par l'action -->
     <div id="tuto-box" class="tuto-box glass hidden" aria-live="polite">
-      <div class="tuto-head"><span class="tuto-kicker">DIDACTICIEL</span><span id="tuto-step">Étape 1 / 8</span><button id="btn-tuto-skip" class="tuto-skip" type="button">Passer</button></div>
+      <div class="tuto-head"><span class="tuto-kicker">DIDACTICIEL</span><span id="tuto-step">Étape 1 / 7</span><button id="btn-tuto-skip" class="tuto-skip" type="button">Passer</button></div>
       <div id="tuto-title" class="tuto-title"></div>
       <p id="tuto-text"></p>
       <div id="tuto-guide" class="tuto-guide hidden"><span id="tuto-guide-arrow" class="tuto-guide-arrow"><svg class="ico ico-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l8 16.6-8-4.7L4 20.2z" fill="currentColor"/></svg></span><span id="tuto-guide-text"></span></div>
@@ -346,17 +346,16 @@
       </header>
       <div class="levels-body">
         <div id="levels-grid" class="levels-grid"></div>
-        <!-- v270 : plan de la map choisie (les 3 étages + le coffre) et bouton pour lancer la partie -->
+        <!-- v270 : plan de la map choisie (les 3 étages, les escaliers et les portails) et bouton pour lancer la partie -->
         <aside id="level-preview" class="level-preview" aria-live="polite">
           <div class="lp-head"><strong id="lp-title">Niveau 1</strong><span id="lp-sub">Arène des Trois Cimes</span></div>
-          <div class="lp-canvas-wrap"><canvas id="lp-canvas" width="360" height="360" aria-label="Plan des 3 étages et du coffre"></canvas></div>
+          <div class="lp-canvas-wrap"><canvas id="lp-canvas" width="360" height="360" aria-label="Plan des 3 étages"></canvas></div>
           <div class="lp-legend">
             <span><i class="lp-dot lp-alt0"></i>Étage 0</span>
             <span><i class="lp-dot lp-alt1"></i>Étage 1</span>
             <span><i class="lp-dot lp-alt2"></i>Étage 2</span>
             <span><i class="lp-dot lp-ramp"></i>Escalier</span>
             <span><i class="lp-dot lp-portal"></i>Portail</span>
-            <span><i class="lp-dot lp-chest"></i>Coffre</span>
           </div>
           <button id="lp-play" class="btn-primary lp-play" type="button">Jouer ce niveau</button>
         </aside>
@@ -454,6 +453,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=275&r=4"></script>
+  <script type="module" src="script.js?v=275&r=5"></script>
 </body>
 </html>
