@@ -1,0 +1,109 @@
+{
+ "build": "v275",
+ "versionOfficielle": "v256",
+ "date": "2026-12-28",
+ "methode": {
+  "navigateur": "Chromium cloud (Playwright), 844x390, tactile simule (CDP Input.dispatchTouchEvent, 2 doigts) pour les parcours reels ; pas un vrai telephone.",
+  "vraiBuild": "index.html?touch=1&v=275r1 sans aucun crochet pour le HUD, le chargement, les attaques, le multi-touch et les pouvoirs du Faucheur.",
+  "pageDeTestTemporaire": "Surcharge uniquement : copie de script.js avec un acces au niveau du joueur (gain d'XP injecte) pour amener le joueur au niveau 12 et taper les vrais boutons Surcharge puis ATTAQUE ; page supprimee apres le test.",
+  "simulation": "Copie de script.js + harnais (tests/v275/harnais-simulation-v275.js, 561 lignes, aucune modification de la logique du jeu) ; pilote debutant simule (Paysan, stick + ATTAQUE, sans dash ni pouvoir), dt = 1/30 s, maxTime 640 s, 20 graines fixes 101 a 120 par niveau.",
+  "captures": "toutes en 844x390 PNG dans tests/v275/"
+ },
+ "fichiers": {
+  "index.html": { "sha256": "ac6477e207cd98025ae84f79d0f3c267edbd8bc017e9c1f2abf588a5e336be96", "lignes": 459 },
+  "script.js": { "sha256": "b48a84e0218f9d1750d1cfafea361f83af1eb7f1dc288b3a0307a5c3b5da9226", "lignes": 12435 },
+  "style.css": { "sha256": "4582ad2749c50c728bb17b84d403c336812b8c415192e1d85b0c9612ca573e07", "lignes": 4189 },
+  "chargement.webp": { "sha256": "0134d5b15fdc8d3c92b913e1cc7080a9a22beabd07df115a2245cc006949b6ad", "inchange": true },
+  "assets": { "fichiers": 371, "dont_nexus": 20 },
+  "tests": { "fichiers": 15, "captures_png": 13, "json": 1, "harnais_js": 1 }
+ },
+ "hud": {
+  "capture": "hud-v275.png",
+  "viewport": "844x390",
+  "xp": { "x": 295, "y": 7, "w": 253, "h": 24, "barre_w": 144, "barre_h": 11, "texte": "20 / 190 XP (barre partielle 11 px sur 144)", "niveau": "Niv. 0", "position": "centre en haut, detachee du reste" },
+  "hp": { "panneau_x": 8, "panneau_y": 49, "panneau_w": 287, "panneau_h": 31, "barre_w": 181, "barre_h": 14, "remplissage_px": 179, "texte": "132 / 132", "position": "haut gauche, sous la ligne pause / vivants / temps, panneau separe" },
+  "coffre": { "edge_chest": false, "fleche": false, "message": "simple message texte en haut a gauche (Le coffre d'Aether est apparu au sommet...)" },
+  "centre": "libre (aucun indicateur de coffre, aucun guide)"
+ },
+ "attaque": {
+  "captures": ["attaque-depart.png", "attaque-en-vol.png", "attaque-impact.png"],
+  "images_analysees": "14 images capturees toutes les ~95 ms pendant un maintien joystick + ATTAQUE (multi-touch 2 doigts, CDP)",
+  "v250": { "moveScale": 0.60, "projSpeedScale": 0.46, "projSize": { "one": 1.95, "oneVent": 1.35, "two": 2.55, "twoFast": 2.1, "three": 3.15, "threeFast": 2.6 }, "cdSingle": { "base": 1.22, "feu": 1.22, "eau": 1.28, "vent": 1.12 }, "cdPair": { "ff": 1.9, "ee": 1.9, "vv": 1.75, "fe": 2.25, "fv": 2.6, "ev": 2.2 }, "cdTripleAdd": 1.35 },
+  "verifie": "depart (eclat au bout du baton), voyage (gros orbe lumineux avec trainee jusqu'a la cible), impact (eclat en etoile, XP 10 -> 15), bouton ATTAQUE en cd-wait ; multi-touch joystick + ATTAQUE simultanes (2 doigts, poignee de stick deplacee, tirs repetes)"
+ },
+ "chargement": {
+  "menu": { "assets": 75, "ms": 455, "missing": [] },
+  "niveau_1": { "capture": "chargement-niveau-1.png", "titre": "Niveau 1 / 15 — Arène des Trois Cimes", "etape_lue_a_47_pct": "Terrain et décors de l’arène (28/58)", "taches": 58, "chargees": 58, "ms_taches": 835, "visible_ms": 1490 },
+  "niveau_2": { "taches": 27, "chargees": 27, "ms_taches": 1254, "visible_ms": 1639, "zone": "Désert des dunes" },
+  "niveau_15": { "taches": 27, "chargees": 27, "ms_taches": 495, "visible_ms": 1117, "zone": "Ville runique" },
+  "note": "La partie ne demarre qu'apres loaded == tasks et la fin de l'ecran (is-hidden) ; verifie aussi en simulation sur les 15 niveaux (0 erreur)."
+ },
+ "pouvoirs": {
+  "faucheur_vrai_build": {
+   "invocation_zombies": { "capture": "pouvoir-zombies.png", "cd_secondes": 30, "cd_affiche": 29, "classe": "cd-wait", "zombies_visibles": 3 },
+   "faux_celeste": { "capture": "pouvoir-faux-celeste.png", "cd_secondes": 16, "cd_affiche": 15, "classe": "cd-wait", "toast": "Faux céleste ! (et garde : encore 16 s. sur un second appui)" }
+  },
+  "surcharge_verrouillee_niveau_0": { "toast": "Surcharge : débloquée en atteignant le niveau 10." },
+  "surcharge_page_de_test": {
+   "niveau_injecte": 12,
+   "captures": ["surcharge-debloquee.png", "surcharge-active.png", "surcharge-tir.png"],
+   "debloquee": { "toast": "Surcharge élémentaire débloquée : touche E ou bouton Surcharge !", "bouton": "Prêt · E" },
+   "activee_par_toucher": { "bouton": "3 tirs", "charges": 3, "toast": "Surcharge élémentaire ! Vos 3 prochains tirs sont dévastateurs." },
+   "tir_charge_par_toucher_ATTAQUE": { "bouton": "2 tirs", "charges": 2, "visuel": "gros projectile dore" }
+  }
+ },
+ "equilibrage": {
+  "colonnes_table": ["niveau", "palier max", "rarete min", "rarete max", "pouvoirs bots", "botHpMult", "botDmgMult", "botCastMult", "aggroMult"],
+  "table": [
+   [1, "novice", 0, 0, false, 0.95, 0.69, 1.21, 1.24],
+   [2, "novice", 0, 0, false, 1.37, 0.99, 1.02, 1.14],
+   [3, "novice", 0, 0, false, 1.10, 0.82, 1.10, 1.06],
+   [4, "adepte", 0, 0, false, 1.38, 1.06, 1.08, 1.06],
+   [5, "adepte", 0, 1, false, 1.38, 0.94, 1.04, 1.12],
+   [6, "adepte", 0, 1, false, 1.30, 0.90, 1.08, 1.06],
+   [7, "adepte", 0, 1, false, 1.46, 1.04, 1.00, 1.14],
+   [8, "champion", 0, 2, true, 1.44, 1.02, 1.02, 1.10],
+   [9, "champion", 0, 2, true, 1.08, 0.68, 1.18, 0.94],
+   [10, "champion", 0, 2, true, 1.22, 0.72, 1.14, 1.02],
+   [11, "champion", 1, 2, true, 1.20, 0.70, 1.10, 0.96],
+   [12, "champion", 1, 2, true, 1.60, 1.02, 0.92, 1.18],
+   [13, "champion", 1, 2, true, 1.64, 1.06, 0.94, 1.18],
+   [14, "legende", 1, 3, true, 1.40, 0.60, 1.18, 1.00],
+   [15, "legende", 2, 3, true, 2.15, 1.02, 0.92, 1.26]
+  ],
+  "graines": "101 a 120 (20 graines par niveau, 300 parties au total)",
+  "resultats": [
+   { "niveau": 1, "carte": "Arène des Trois Cimes", "victoires": 11, "survie_120s": 20, "duree_moy_s": 204.1, "elims_moy": 15.5, "niveau_moy": 9.3, "pv_120s": 192.9, "issue_graines_101_120": "WDWDDDWDDDWDWWWWWWDW" },
+   { "niveau": 2, "carte": "Désert des dunes", "victoires": 10, "survie_120s": 20, "duree_moy_s": 242.3, "elims_moy": 10.8, "niveau_moy": 7.0, "pv_120s": 163.1, "issue_graines_101_120": "WWDWDWWWDWWDDDDDWDWD" },
+   { "niveau": 3, "carte": "Volcan de lave", "victoires": 7, "survie_120s": 20, "duree_moy_s": 327.4, "elims_moy": 8.0, "niveau_moy": 7.1, "pv_120s": 166.8, "issue_graines_101_120": "DWWDWDWDDDDDDDWDDDWW" },
+   { "niveau": 4, "carte": "Glacier", "victoires": 6, "survie_120s": 16, "duree_moy_s": 190.2, "elims_moy": 8.7, "niveau_moy": 5.8, "pv_120s": 115.1, "issue_graines_101_120": "DDWDDWWDDDDWDDDWWDDD" },
+   { "niveau": 5, "carte": "Forêt ancienne", "victoires": 5, "survie_120s": 17, "duree_moy_s": 247.5, "elims_moy": 8.7, "niveau_moy": 5.6, "pv_120s": 128.1, "issue_graines_101_120": "DDDDDDDWWDDWWDDDWDDD" },
+   { "niveau": 6, "carte": "Îles flottantes", "victoires": 2, "survie_120s": 20, "duree_moy_s": 283.2, "elims_moy": 4.9, "niveau_moy": 3.8, "pv_120s": 145.3, "issue_graines_101_120": "DDDDDDDDWDDDDDDDDWDD" },
+   { "niveau": 7, "carte": "Marais brumeux", "victoires": 2, "survie_120s": 19, "duree_moy_s": 213.2, "elims_moy": 7.5, "niveau_moy": 4.6, "pv_120s": 132.3, "issue_graines_101_120": "DDDDDDWDDDDDDDDDDDWD" },
+   { "niveau": 8, "carte": "Caverne de cristal", "victoires": 2, "survie_120s": 20, "duree_moy_s": 253.6, "elims_moy": 7.4, "niveau_moy": 5.3, "pv_120s": 151.2, "issue_graines_101_120": "DDDDDDDDDDWDDDWDDDDD" },
+   { "niveau": 9, "carte": "Observatoire de nuit étoilée", "victoires": 3, "survie_120s": 20, "duree_moy_s": 308.7, "elims_moy": 8.8, "niveau_moy": 6.5, "pv_120s": 161.6, "issue_graines_101_120": "DWDDDWDWDDDDDDDDDDDD" },
+   { "niveau": 10, "carte": "Verger d’automne", "victoires": 1, "survie_120s": 18, "duree_moy_s": 190.5, "elims_moy": 10.2, "niveau_moy": 5.8, "pv_120s": 131.3, "issue_graines_101_120": "DDDDDDDDWDDDDDDDDDDD" },
+   { "niveau": 11, "carte": "Lagon", "victoires": 1, "survie_120s": 17, "duree_moy_s": 176.4, "elims_moy": 8.8, "niveau_moy": 5.5, "pv_120s": 144.2, "issue_graines_101_120": "DDDDDDDDDDDDDWDDDDDD" },
+   { "niveau": 12, "carte": "Ruines antiques", "victoires": 1, "survie_120s": 18, "duree_moy_s": 223.5, "elims_moy": 6.7, "niveau_moy": 3.6, "pv_120s": 135.8, "issue_graines_101_120": "DDDDDWDDDDDDDDDDDDDD" },
+   { "niveau": 13, "carte": "Champignons géants", "victoires": 0, "survie_120s": 20, "duree_moy_s": 224.7, "elims_moy": 6.2, "niveau_moy": 3.3, "pv_120s": 157.5, "issue_graines_101_120": "DDDDDDDDDDDDDDDDDDDD" },
+   { "niveau": 14, "carte": "Ciel d’orage", "victoires": 0, "survie_120s": 10, "duree_moy_s": 134.4, "elims_moy": 5.3, "niveau_moy": 3.5, "pv_120s": 68.3, "issue_graines_101_120": "DDDDDDDDDDDDDDDDDDDD" },
+   { "niveau": 15, "carte": "Ville runique", "victoires": 0, "survie_120s": 8, "duree_moy_s": 126.5, "elims_moy": 2.7, "niveau_moy": 1.4, "pv_120s": 43.9, "issue_graines_101_120": "DDDDDDDDDDDDDDDDDDDD" }
+  ],
+  "total": { "parties": 300, "victoires": 51, "survie_120s": 263 },
+  "limites": "Pilote debutant simule (pas un humain), 20 graines par niveau seulement, variance elevee (ex. niveau 2 : 13/20 puis 5/20 puis 10/20 pour de petits changements ; niveau 9 : 3/20, 0/20, 3/20) : ±1 a 2 victoires = bruit de mesure. Seul le Paysan sans dash ni pouvoir est mesure."
+ },
+ "nonRegression": {
+  "parametres": "Version officielle v256 · Build v275",
+  "captures": ["menu-v275.png", "parametres-build-v275.png", "collection-25-heros.png"],
+  "heros": 25,
+  "rarete_peu_commun": false,
+  "menu_personnage": "Faucheur (Mythique) fixe, de face, au centre ; 2 pouvoirs + passif listes",
+  "niveaux": 15,
+  "coffres": { "prix": [120, 300, 600], "probabilites": [[70, 25, 4, 0.9, 0.1], [35, 40, 20, 4.5, 0.5], [10, 30, 40, 18, 2]], "code_inchange": true, "note": "constantes relues dans script.js ; les 30 000 tirages par coffre de v274 n'ont pas ete rejoues en v275" }
+ },
+ "console": { "console_error": 0, "console_warn": 0, "exceptions": 0, "sessions_reelles_verifiees": ["HUD + chargement + attaque", "pouvoirs Faucheur", "Surcharge (page de test)", "menu + parametres + collection"] },
+ "publication": {
+  "itch": { "version": "275-r1", "build": "#2936822", "precedent": "#2934074", "canal": "html5", "fichiers": 376, "identiques_sha256": 376, "butler_fetch": "/tmp/itch-v275-fetched", "log_push": "/tmp/butler-push-275.log" },
+  "github": { "branche": "v275", "commit_code_et_preuves": "1c32d723af32207e28ed5566127f8528070a9a8e", "blobs": 497, "identiques": 497, "preuve": "API git/ref/heads/v275 -> git/trees/<sha>?recursive=1 (truncated=false) comparé à git ls-tree -r HEAD" }
+ }
+}
