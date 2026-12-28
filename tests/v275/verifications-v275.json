@@ -9,16 +9,18 @@
   "simulation": "Copie de script.js + harnais (tests/v275/harnais-simulation-v275.js, 561 lignes, aucune modification de la logique du jeu) ; pilote debutant simule (Paysan, stick + ATTAQUE, sans dash ni pouvoir), dt = 1/30 s, maxTime 640 s, 20 graines fixes 101 a 120 par niveau.",
   "captures": "toutes en 844x390 PNG dans tests/v275/",
   "vraiBuildR3": "index.html?touch=1&v=275r3 : style.css et script.js en r=3 chargés, boot 75 assets (missing []), mode tactile, menu personnage Faucheur, JOUER -> Niveaux -> carte 1 -> Jouer ce niveau -> chargement 58/58 taches, HUD 132 / 132, bouton Pause visible ; 0 console.error, 0 exception, 2 avertissements AudioContext (autoplay Chrome avant le premier geste).",
-  "simulationR3": "copie temporaire (supprimée) de script.js r3 + tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé), aucune modification de la logique du jeu ; 60 graines 201-260 par niveau, une page neuve par niveau ; niveaux 8 et 14 remesurés, 13 autres repris de r2 (table inchangée, préfixes vérifiés identiques)."
+  "simulationR3": "copie temporaire (supprimée) de script.js r3 + tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé), aucune modification de la logique du jeu ; 60 graines 201-260 par niveau, une page neuve par niveau ; niveaux 8 et 14 remesurés, 13 autres repris de r2 (table inchangée, préfixes vérifiés identiques).",
+  "vraiBuildR4": "index.html?touch=1&v=275r4 : style.css et script.js en r=4 chargés, boot 75 assets (missing []), mode tactile ; profil vierge puis code développeur 12345 (Paramètres) pour débloquer les 15 niveaux ; JOUER -> Niveaux -> carte 9 -> Jouer ce niveau -> didacticiel sur sa map (Arène des Trois Cimes, 58/58 tâches) -> Passer -> Passer et jouer -> partie réelle niveau 9 : « Niveau 9 / 15 — Observatoire de nuit étoilée », 27/27 tâches, HUD 114 / 114, capture niveau-9-observatoire-r4.png ; 0 console.error, 0 exception, 2 avertissements AudioContext (autoplay Chrome avant le premier geste).",
+  "simulationR4": "copie temporaire (supprimée) de script.js r4 + tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé), aucune modification de la logique du jeu ; 60 graines 201-260 par niveau, une page neuve par niveau ; niveaux 9 et 12 remesurés, 13 autres repris de r3 (table inchangée, préfixes vérifiés identiques : niveau 1 sur 6 graines, niveau 8 sur 14, niveau 14 sur 15, les deux profils)."
  },
  "fichiers": {
   "index.html": {
-   "sha256": "f599aa77d54fbac5e3b0fdc55d9caad2990483f727fc5b49578d0e1337754e50",
+   "sha256": "cb5b160af02437d874d136bb2639acceb6182c56de23d104c7d992c633e21a4b",
    "lignes": 459
   },
   "script.js": {
-   "sha256": "6d12bdfa111a180caf34dea3da2f6972223d8c0c45760d075f1fbd7ade12375c",
-   "lignes": 12438
+   "sha256": "983603b6acf78caec1cce49bf9421979c18aec386e70535171f2e9694e872f1b",
+   "lignes": 12440
   },
   "style.css": {
    "sha256": "4582ad2749c50c728bb17b84d403c336812b8c415192e1d85b0c9612ca573e07",
@@ -33,9 +35,9 @@
    "dont_nexus": 20
   },
   "tests": {
-   "fichiers": 18,
-   "captures_png": 13,
-   "json": 3,
+   "fichiers": 20,
+   "captures_png": 14,
+   "json": 4,
    "harnais_js": 2
   }
  },
@@ -321,10 +323,10 @@
     1,
     2,
     true,
-    1.6,
+    1.32,
     1.02,
     0.92,
-    1.18
+    1.4
    ],
    [
     13,
@@ -592,7 +594,8 @@
   "captures": [
    "menu-v275.png",
    "parametres-build-v275.png",
-   "collection-25-heros.png"
+   "collection-25-heros.png",
+   "niveau-9-observatoire-r4.png"
   ],
   "heros": 25,
   "rarete_peu_commun": false,
@@ -629,7 +632,8 @@
    ],
    "code_inchange": true,
    "note": "constantes relues dans script.js ; les 30 000 tirages par coffre de v274 n'ont pas ete rejoues en v275"
-  }
+  },
+  "niveau9_r4": "vrai build ?touch=1&v=275r4 : « Niveau 9 / 15 — Observatoire de nuit étoilée », 27/27 tâches, HUD 114 / 114, didacticiel inactif, 0 erreur ; capture niveau-9-observatoire-r4.png"
  },
  "console": {
   "console_error": 0,
@@ -646,18 +650,24 @@
    "exceptions": 0,
    "console_warn": 2,
    "note": "2 avertissements AudioContext (autoplay Chrome avant le premier geste), sans effet ; session : vrai build ?touch=1&v=275r3, menu puis niveau 1"
+  },
+  "verification_r4": {
+   "console_error": 0,
+   "exceptions": 0,
+   "console_warn": 2,
+   "note": "2 avertissements AudioContext (autoplay Chrome avant le premier geste), sans effet ; session : vrai build ?touch=1&v=275r4, niveau 9 (Observatoire) lancé après avoir passé le didacticiel"
   }
  },
  "publication": {
   "itch": {
-   "version": "275-r3",
-   "build": "#2938351",
-   "precedent": "#2937525",
+   "version": "275-r4",
+   "build": "#2939648",
+   "precedent": "#2938351",
    "canal": "html5",
    "fichiers": 376,
    "identiques_sha256": 376,
-   "butler_fetch": "/tmp/itch-v275-fetched-r3",
-   "log_push": "/tmp/butler-push-275-r3.log",
+   "butler_fetch": "/tmp/itch-v275-fetched-r4",
+   "log_push": "/tmp/butler-push-275-r4.log",
    "r1": {
     "version": "275-r1",
     "build": "#2936822",
@@ -671,14 +681,20 @@
     "identiques_sha256": 376,
     "butler_fetch": "/tmp/itch-v275-fetched",
     "log_push": "/tmp/butler-push-275-r2.log"
+   },
+   "r3": {
+    "version": "275-r3",
+    "build": "#2938351",
+    "fichiers": 376,
+    "identiques_sha256": 376
    }
   },
   "github": {
    "branche": "v275",
-   "commit_code_et_preuves": "81a982e615e760c817b08edd81c9399ad7d98123",
-   "blobs": 502,
-   "identiques": 502,
-   "preuve": "API git/ref/heads/v275 -> git/trees/<sha>?recursive=1 (truncated=false) comparé à git ls-tree -r HEAD : 502 / 502 blobs identiques, 0 différence ; après le commit de documentation : 502 / 502",
+   "commit_code_et_preuves": "c520f9aba1acc500d23c3cdb347f4c03a151ae83",
+   "blobs": 504,
+   "identiques": 504,
+   "preuve": "API git/ref/heads/v275 -> git/trees/<sha>?recursive=1 (truncated=false, 534 entrées) comparé à git ls-tree -r HEAD : 504 / 504 blobs identiques, 0 différence ; après le commit de documentation : 504 / 504",
    "r1": {
     "commit_code_et_preuves": "1c32d723af32207e28ed5566127f8528070a9a8e",
     "blobs": 497,
@@ -694,10 +710,16 @@
      "commit_documentation": "33b1107f27ced65e6195f2a51b3687b57d33944d",
      "blobs_documentation": 499
     }
+   },
+   "r3": {
+    "commit_code_et_preuves": "81a982e615e760c817b08edd81c9399ad7d98123",
+    "blobs": 502,
+    "commit_documentation": "e536aaf (empreinte dans l’historique de la branche v275)",
+    "blobs_documentation": 502
    }
   }
  },
- "revision": "275-r3",
+ "revision": "275-r4",
  "confirmation_r2": {
   "objet": "Confirmation de la courbe : 60 nouvelles graines par niveau (201-260), deux profils de pilote.",
   "fichier_resultats": "tests/v275/mesure-etendue-v275-r2.json",
@@ -927,5 +949,260 @@
   },
   "reproductibilite": "même table + mêmes graines + page neuve = mêmes issues : niveau 14 confirmé, graines 301-320, 3 essais dans la même page puis 2 rechargements = 2 victoires, mêmes issues ; préfixes 201-210 des niveaux 8 et 14 et 201-203 du niveau 6 retrouvés à l'identique",
   "constat": "Le Faucheur (mythique, dash + 2 pouvoirs + Surcharge, Feu/Eau/Vent) reste au-dessus de 70 % jusqu'au niveau 12 (creux du niveau 9 à 48,3 % dû à la carte), puis tombe à 3,3 %, 15,0 % et 1,7 % aux niveaux 13, 14 et 15 (12 victoires sur 180). Le niveau 14 passe de 95,0 % à 15,0 % ; le niveau 8 remonte de 55,0 % à 70,0 %."
+ },
+ "rebalancement_r4": {
+  "objet": "Suppression des creux du Faucheur aux niveaux 9 (48,3 %) et 12 (70,0 %) : niveau 9 = carte Observatoire corrigée (plateforme est de l'étage 1 élargie autour de la rampe 1→2), table du niveau 9 inchangée ; niveau 12 = PV des bots 1,60 → 1,32 et aggro 1,18 → 1,40. Nouvelle mesure à 60 graines (201-260) avec les deux profils de pilote.",
+  "fichier_resultats": "tests/v275/mesure-rebalancee-v275-r4.json",
+  "harnais": "tests/v275/harnais-simulation-v275-r2.js (601 lignes, inchangé)",
+  "graines": "201 à 260",
+  "parties_par_profil": 900,
+  "parties_totales": 1800,
+  "erreurs": 0,
+  "changements": [
+   {
+    "niveau": 9,
+    "carte": "observatoire",
+    "type": "carte",
+    "avant": "plateforme est de l'étage 1 (alt 1) : MR(40, 46, 64, 54)",
+    "apres": "MR(40, 44, 64, 56)",
+    "reste": "table du niveau 9 inchangée (1,08 / 0,68 / 1,18 / 0,94) ; rampes (observatoire-r0, observatoire-r1 base (2,6 ; 0) sommet (−17,6 ; 0), largeur 6,4), portail et coffre inchangés (vérifié par simDebug)",
+    "cause": "la rampe 1→2 occupe presque toute la largeur (10,4 m) de la plateforme : il ne restait que 0,15 m de passage de chaque côté, aucun chemin sur la grille de navigation ; le pilote restait bloqué à l'étage 1 (trace : climb ramp:1, alt 1, r ≈ 20, mort dans la brume vers 463-467 s)",
+    "effet": {
+     "debutant": "7/60 → 9/60 (11,7 % → 15,0 %, +2)",
+     "confirme": "29/60 → 43/60 (48,3 % → 71,7 %, +14)"
+    }
+   },
+   {
+    "niveau": 12,
+    "carte": "ruines",
+    "type": "table",
+    "avant": "botHpMult 1,60 / botDmgMult 1,02 / botCastMult 0,92 / aggroMult 1,18",
+    "apres": "botHpMult 1,32 / botDmgMult 1,02 / botCastMult 0,92 / aggroMult 1,40",
+    "reste": "carte, palier, rareté des skins et pouvoirs des bots inchangés",
+    "cause": "en r3, 17 défaites du confirmé sur 60 : 7 duels de fin (t 504-572 s, dernier bot champion, zone de brume presque fermée), 3 blocages sur la rampe 1→2 (vers 428 s), 7 défaites précoces (35-199 s). Baisser les PV seuls ne donne que +2 victoires (1,32) ou rien (1,20) ; des bots qui repèrent et attaquent de plus loin (aggro 1,40) font gagner les duels de fin (+10)",
+    "effet": {
+     "debutant": "6/60 → 7/60 (10,0 % → 11,7 %, +1)",
+     "confirme": "42/60 → 52/60 (70,0 % → 86,7 %, +10)"
+    }
+   }
+  ],
+  "debutant": {
+   "victoires": 204,
+   "parties": 900,
+   "taux_pct": 22.7,
+   "survie_120s": 737,
+   "victoires_par_niveau": [
+    36,
+    25,
+    23,
+    26,
+    26,
+    14,
+    7,
+    10,
+    9,
+    8,
+    12,
+    7,
+    1,
+    0,
+    0
+   ],
+   "taux_par_niveau_pct": [
+    60.0,
+    41.7,
+    38.3,
+    43.3,
+    43.3,
+    23.3,
+    11.7,
+    16.7,
+    15.0,
+    13.3,
+    20.0,
+    11.7,
+    1.7,
+    0.0,
+    0.0
+   ]
+  },
+  "confirme": {
+   "victoires": 627,
+   "parties": 900,
+   "taux_pct": 69.7,
+   "survie_120s": 840,
+   "victoires_par_niveau": [
+    60,
+    57,
+    49,
+    58,
+    56,
+    36,
+    52,
+    42,
+    43,
+    55,
+    55,
+    52,
+    2,
+    9,
+    1
+   ],
+   "taux_par_niveau_pct": [
+    100.0,
+    95.0,
+    81.7,
+    96.7,
+    93.3,
+    60.0,
+    86.7,
+    70.0,
+    71.7,
+    91.7,
+    91.7,
+    86.7,
+    3.3,
+    15.0,
+    1.7
+   ]
+  },
+  "effet_niveau_9": {
+   "debutant": "7/60 → 9/60 (11,7 % → 15,0 %, +2)",
+   "confirme": "29/60 → 43/60 (48,3 % → 71,7 %, +14)"
+  },
+  "effet_niveau_12": {
+   "debutant": "6/60 → 7/60 (10,0 % → 11,7 %, +1)",
+   "confirme": "42/60 → 52/60 (70,0 % → 86,7 %, +10)"
+  },
+  "comparaison_r3_r4": {
+   "niveau_9": {
+    "debutant": "7/60 → 9/60 (+2 ; 11,7 % → 15,0 %)",
+    "confirme": "29/60 → 43/60 (+14 ; 48,3 % → 71,7 %)",
+    "voisins_confirme": "niveau 8 : 70,0 % ; niveau 10 : 91,7 % ; niveau 11 : 91,7 %"
+   },
+   "niveau_12": {
+    "debutant": "6/60 → 7/60 (+1 ; 10,0 % → 11,7 %)",
+    "confirme": "42/60 → 52/60 (+10 ; 70,0 % → 86,7 %)",
+    "voisins_confirme": "niveaux 10 et 11 : 91,7 % ; niveau 13 : 3,3 %"
+   },
+   "totaux": {
+    "debutant": "201/900 (22,3 %) → 204/900 (22,7 %) ; présent à 120 s : 736 → 737",
+    "confirme": "603/900 (67,0 %) → 627/900 (69,7 %) ; présent à 120 s : 839 → 840"
+   },
+   "constat": "Les deux creux du Faucheur sont résorbés : 48,3 % → 71,7 % au niveau 9 (il rejoint le niveau 8 à 70,0 %) et 70,0 % → 86,7 % au niveau 12. Le débutant ne bouge pas de façon significative : +2 victoires au niveau 9 et +1 au niveau 12 sur 60, soit +3 sur 900 (22,3 % → 22,7 %, dans le bruit de ±6 points). La fin 13-15 reste très dure pour le Faucheur (3,3 %, 15,0 %, 1,7 %)."
+  },
+  "essais": {
+   "niveau_9": [
+    {
+     "essai": "carte d'origine, table r3 (référence)",
+     "protocole": "60 graines, page neuve",
+     "debutant": "7/60 (11,7 %)",
+     "confirme": "29/60 (48,3 %)",
+     "decision": "référence r3"
+    },
+    {
+     "essai": "PV des bots 0,94 seul",
+     "protocole": "60 graines, page neuve",
+     "debutant": "11/60 (18,3 %)",
+     "confirme": "30/60 (50,0 %)",
+     "decision": "rejeté : débutant gonflé, confirmé sans gain"
+    },
+    {
+     "essai": "table plus douce 0,96 / 0,60 / 1,20 / 0,88",
+     "protocole": "20 graines 201-220, page partagée",
+     "debutant": "non mesuré",
+     "confirme": "10/20 contre 7/20 de base",
+     "decision": "non retenu (page partagée peu fiable)"
+    },
+    {
+     "essai": "table 0,90 / 0,55 / 1,24 / 0,84",
+     "protocole": "20 graines 201-220, page partagée",
+     "debutant": "9/20",
+     "confirme": "11/20",
+     "decision": "rejeté"
+    },
+    {
+     "essai": "tables 0,88 / … et 0,80 / …, et bots sans pouvoirs de personnage",
+     "protocole": "20 graines 201-220, page partagée",
+     "debutant": "1/20 à 9/20",
+     "confirme": "8/20 à 13/20",
+     "decision": "rejeté (aucun gain net)"
+    },
+    {
+     "essai": "XP des bots × 0,6 (colonne botXpMult essayée puis retirée du code)",
+     "protocole": "60 graines, page neuve",
+     "debutant": "6/60 (10,0 %)",
+     "confirme": "26/60 (43,3 %)",
+     "decision": "rejeté"
+    },
+    {
+     "essai": "carte élargie + aggro 1,25",
+     "protocole": "60 graines, page neuve",
+     "debutant": "11/60 (18,3 %)",
+     "confirme": "44/60 (73,3 %)",
+     "decision": "rejeté (+1 victoire confirmé, +2 débutant)"
+    },
+    {
+     "essai": "carte élargie, table r3",
+     "protocole": "60 graines, page neuve, mesuré 2 fois",
+     "debutant": "9/60 (15,0 %)",
+     "confirme": "43/60 (71,7 %)",
+     "decision": "RETENU"
+    }
+   ],
+   "niveau_12": [
+    {
+     "essai": "table r3 (référence)",
+     "protocole": "60 graines, page neuve",
+     "debutant": "6/60 (10,0 %)",
+     "confirme": "42/60 (70,0 %)",
+     "decision": "référence r3"
+    },
+    {
+     "essai": "PV des bots 1,32 seul",
+     "protocole": "60 graines, page neuve",
+     "debutant": "6/60 (10,0 %)",
+     "confirme": "44/60 (73,3 %)",
+     "decision": "insuffisant seul"
+    },
+    {
+     "essai": "PV des bots 1,20",
+     "protocole": "60 graines, page neuve",
+     "debutant": "10/60 (16,7 %)",
+     "confirme": "41/60 (68,3 %)",
+     "decision": "rejeté : débutant gonflé, confirmé en baisse"
+    },
+    {
+     "essai": "cadence des bots 1,30",
+     "protocole": "60 graines, page neuve",
+     "debutant": "9/60 (15,0 %)",
+     "confirme": "36/60 (60,0 %)",
+     "decision": "rejeté"
+    },
+    {
+     "essai": "XP des bots × 0,6 (botXpMult)",
+     "protocole": "60 graines, page neuve",
+     "debutant": "7/60 (11,7 %)",
+     "confirme": "42/60 (70,0 %)",
+     "decision": "rejeté"
+    },
+    {
+     "essai": "aggro 0,85",
+     "protocole": "60 graines, page neuve",
+     "debutant": "3/60 (5,0 %)",
+     "confirme": "38/60 (63,3 %)",
+     "decision": "rejeté"
+    },
+    {
+     "essai": "PV des bots 1,32 + aggro 1,40",
+     "protocole": "60 graines, page neuve, mesuré 2 fois",
+     "debutant": "7/60 (11,7 %)",
+     "confirme": "52/60 (86,7 %)",
+     "decision": "RETENU"
+    }
+   ]
+  },
+  "reproductibilite": "même table + mêmes graines + page neuve = mêmes issues : niveaux 9 et 12 mesurés deux fois chacun (essai de sélection puis mesure officielle), issues identiques graine par graine ; préfixes r3 retrouvés à l'identique pour les niveaux non touchés : niveau 1 (6 graines), niveau 8 (14 graines), niveau 14 (15 graines), les deux profils",
+  "constat": "Les deux creux du Faucheur sont résorbés : 48,3 % → 71,7 % au niveau 9 (il rejoint le niveau 8 à 70,0 %) et 70,0 % → 86,7 % au niveau 12. Le débutant ne bouge pas de façon significative : +2 victoires au niveau 9 et +1 au niveau 12 sur 60, soit +3 sur 900 (22,3 % → 22,7 %, dans le bruit de ±6 points). La fin 13-15 reste très dure pour le Faucheur (3,3 %, 15,0 %, 1,7 %)."
  }
 }
