@@ -7,7 +7,7 @@
   <title>Runefall Arena 3D</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
-  <link rel="stylesheet" href="style.css?v=276&r=3" />
+  <link rel="stylesheet" href="style.css?v=277&r=1" />
 </head>
 <body class="menu-open">
   <!-- Écran de chargement -->
@@ -45,9 +45,9 @@
   <div id="toasts" aria-live="polite"></div>
   <div id="zone-toast" class="hidden" aria-live="polite"></div>
   <div id="nameplates" aria-hidden="true"></div>
-  <div id="reticle" aria-hidden="true"></div>
-  <div id="aim-marker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <div id="lock-hint" class="hidden" aria-hidden="true"></div>
+  
+  
+  
 
   <!-- HUD de partie allégé (v150, v265, v270) : vie, XP, vivants, temps, brume, altitude, dash, éléments + recharge, mini-carte -->
   <div id="hud" class="hidden" aria-label="Interface de combat">
@@ -168,9 +168,7 @@
         <div class="m3-left-bottom">
           <button id="btn-shop" class="m3-ico-btn" type="button" aria-label="Boutique" title="Boutique"><img src="assets/ui/menu-boutique.webp" alt="" draggable="false" /><span class="m3-ico-lab">Boutique</span></button>
           <button id="btn-collection" class="m3-ico-btn" type="button" aria-label="Héros" title="Héros"><img src="assets/ui/menu-heros.webp" alt="" draggable="false" /><span class="m3-ico-lab">Héros</span></button>
-          <button id="btn-rewards" class="m3-ico-btn" type="button" aria-label="Récompenses" title="Récompenses"><img src="assets/ui/menu-recompenses.webp" alt="" draggable="false" /><span class="m3-ico-lab">Récomp.</span><i class="m3-badge hidden" id="menu-rewards-dot"></i></button>
           <span id="menu-collection-count" class="sr-only">1 / 9</span>
-          <span id="menu-rewards-count" class="sr-only">Niveau 0</span>
         </div>
       </div>
 
@@ -314,17 +312,6 @@
     </div>
   </div>
 
-  <!-- Récompenses de compte -->
-  <div id="rewards" class="overlay panel-overlay hidden" role="dialog" aria-label="Récompenses de compte">
-    <div class="panel-shell glass rm-shell">
-      <header class="panel-head">
-        <div><div class="modal-kicker">RÉCOMPENSES DE COMPTE</div><h2>Paliers & écoles</h2></div>
-        <div class="panel-head-right"><span class="shards-pill coin-pill"><img class="cur-ico-img" src="assets/ui/monnaie-pieces.webp" alt="Pièces" /> <strong id="rewards-coins">0</strong> pièces</span><button id="btn-rewards-close" class="btn-ghost small" type="button">Retour</button></div>
-      </header>
-      <div id="rewards-list" class="rm-list"></div>
-    </div>
-  </div>
-
   <!-- Missions -->
   <div id="missions" class="overlay panel-overlay hidden" role="dialog" aria-label="Missions">
     <div class="panel-shell glass rm-shell">
@@ -393,7 +380,7 @@
         <div class="set-build" id="set-build">
           <span class="set-build-official">Version officielle <b id="set-build-official">v256</b></span>
           <span class="set-build-sep" aria-hidden="true">·</span>
-          <span class="set-build-now">Build <b id="set-build-num">v276</b></span>
+          <span class="set-build-now">Build <b id="set-build-num">v277</b></span>
         </div>
       </div>
     </div>
@@ -415,10 +402,12 @@
   <!-- Victoire / Défaite -->
   <div id="result" class="overlay compact-overlay hidden">
     <div class="modal result-modal glass-modal">
+      <div id="result-confetti" class="result-confetti" aria-hidden="true"></div>
       <div id="result-crest" class="result-crest"><svg class="ico ico-crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.6 3.6L12 5l4.4 6.6L21 8l-1.8 10H4.8z" fill="currentColor"/></svg></div>
       <div id="result-kicker" class="modal-kicker">FIN DE LA PARTIE</div>
       <h2 id="result-title">Victoire !</h2>
       <p id="result-subtitle" class="modal-text"></p>
+      <p id="result-unlock" class="result-unlock hidden"></p>
       <div class="result-extras">
         <div class="result-rank"><span>Classement</span><strong id="result-rank">1er / 20</strong></div>
         <div class="result-reward"><span>Pièces gagnées</span><strong id="result-shards">+0</strong></div>
@@ -429,6 +418,7 @@
         <div><span>Temps survécu</span><strong id="result-time">00:00</strong></div>
       </div>
       <div class="modal-actions">
+        <button id="btn-next-level" class="btn-primary hidden" type="button">Niveau suivant</button>
         <button id="btn-replay" class="btn-primary" type="button">Rejouer</button>
         <button id="btn-menu" class="btn-ghost" type="button">Menu</button>
       </div>
@@ -452,6 +442,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=276&r=3"></script>
+  <script type="module" src="script.js?v=277&r=1"></script>
 </body>
 </html>

@@ -4243,3 +4243,17 @@ body:not(.touch-ui) #toasts#toasts#toasts { top: calc(116px + var(--safe-top)) !
   #menu .m3-play { padding: 7px 11px; }
   #menu .m3-play strong { font-size: clamp(28px, 9.6vh, 40px); }
 }
+
+/* ===== v277 : montée de niveau, écran de victoire vivant (sans gros viseur) ===== */
+#hud #hud-xp .hud-xp-level.pop { animation: lvlPop 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+@keyframes lvlPop { 0% { transform: scale(1); } 35% { transform: scale(1.5); color: #8fe9ff; text-shadow: 0 0 18px #8fe9ff; } 100% { transform: scale(1); } }
+.result-modal { position: relative; overflow: hidden; }
+.result-modal > :not(.result-confetti) { position: relative; z-index: 1; }
+.result-modal.victory .result-crest { animation: crestWin 1.6s ease-in-out infinite; }
+@keyframes crestWin { 0%, 100% { transform: translateY(0) scale(1) rotate(-3deg); filter: drop-shadow(0 0 10px rgba(255, 209, 102, 0.55)); } 50% { transform: translateY(-5px) scale(1.08) rotate(3deg); filter: drop-shadow(0 0 22px rgba(255, 209, 102, 0.95)); } }
+.result-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit; z-index: 0; }
+.result-confetti i { position: absolute; top: -14px; left: var(--x); width: 7px; height: 11px; border-radius: 2px; background: var(--c); opacity: 0; transform: rotate(var(--r)); animation: confFall 2.4s linear infinite; animation-delay: var(--d); }
+@keyframes confFall { 0% { transform: translateY(-12px) rotate(var(--r)); opacity: 0; } 12% { opacity: 1; } 100% { transform: translateY(340px) rotate(calc(var(--r) + 420deg)); opacity: 0; } }
+.result-unlock { margin: 4px 0 0; font-size: 12px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #ffe08a; text-shadow: 0 0 14px rgba(255, 209, 102, 0.55); }
+#btn-next-level { box-shadow: 0 0 0 1px rgba(255, 217, 125, 0.55), 0 10px 28px rgba(255, 180, 70, 0.35); }
+@media (prefers-reduced-motion: reduce) { .result-confetti { display: none; } .result-modal.victory .result-crest { animation: none; } #hud #hud-xp .hud-xp-level.pop { animation: none; } }
