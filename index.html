@@ -7,7 +7,7 @@
   <title>Runefall Arena 3D</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2233'/%3E%3Cpath d='M16 4l9 12-9 12-9-12z' fill='%23ffcf70'/%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="chargement.webp?v=149" fetchpriority="high" />
-  <link rel="stylesheet" href="style.css?v=276&r=1" />
+  <link rel="stylesheet" href="style.css?v=276&r=2" />
 </head>
 <body class="menu-open">
   <!-- Écran de chargement -->
@@ -154,19 +154,18 @@
           <div class="m3-wallet" aria-label="Pièces">
             <span class="m3-cur" title="Pièces — monnaie unique, gagnée en jouant"><img src="assets/ui/monnaie-pieces.webp" alt="Pièces" draggable="false" /><strong id="menu-coins">0</strong></span>
           </div>
+          <div class="m3-left-main">
+            <button id="btn-combos" class="m3-ico-btn m3-ico-grimoire" type="button" aria-label="Grimoire des sorts" title="Grimoire"><img src="assets/ui/menu-grimoire.webp" alt="" draggable="false" /><span class="m3-ico-lab">Grimoire</span><i class="m3-badge hidden" id="menu-combos-badge"></i></button>
+            <span id="menu-combos-count" class="sr-only">20 emplacements</span>
+            <button id="btn-missions" class="m3-ico-btn" type="button" aria-label="Missions" title="Missions"><img src="assets/ui/menu-missions.webp" alt="" draggable="false" /><span class="m3-ico-lab">Missions</span><i class="m3-badge hidden" id="menu-missions-dot"></i></button>
+            <span id="menu-missions-count" class="sr-only">0 à récupérer</span>
+          </div>
           <div id="menu-dev-bar" class="menu-dev-bar hidden" aria-live="polite">
             <span class="dev-on-dot" aria-hidden="true"></span><span>Mode dev actif</span>
             <button id="btn-menu-dev-off" class="btn-danger small" type="button">Désactiver</button>
           </div>
         </div>
-        <div class="m3-left-main">
-          <button id="btn-combos" class="m3-ico-btn m3-ico-grimoire" type="button" aria-label="Grimoire des sorts" title="Grimoire"><img src="assets/ui/menu-grimoire.webp" alt="" draggable="false" /><span class="m3-ico-lab">Grimoire</span><i class="m3-badge hidden" id="menu-combos-badge"></i></button>
-          <span id="menu-combos-count" class="sr-only">20 emplacements</span>
-          <button id="btn-missions" class="m3-ico-btn" type="button" aria-label="Missions" title="Missions"><img src="assets/ui/menu-missions.webp" alt="" draggable="false" /><span class="m3-ico-lab">Missions</span><i class="m3-badge hidden" id="menu-missions-dot"></i></button>
-          <span id="menu-missions-count" class="sr-only">0 à récupérer</span>
-        </div>
         <div class="m3-left-bottom">
-          <button id="btn-levels" class="m3-ico-btn m3-ico-levels" type="button" aria-label="Niveaux" title="Niveaux"><img src="assets/ui/montee-niveau.webp" alt="" draggable="false" /><span class="m3-ico-lab">Niveaux</span></button>
           <button id="btn-shop" class="m3-ico-btn" type="button" aria-label="Boutique" title="Boutique"><img src="assets/ui/menu-boutique.webp" alt="" draggable="false" /><span class="m3-ico-lab">Boutique</span></button>
           <button id="btn-collection" class="m3-ico-btn" type="button" aria-label="Héros" title="Héros"><img src="assets/ui/menu-heros.webp" alt="" draggable="false" /><span class="m3-ico-lab">Héros</span></button>
           <button id="btn-rewards" class="m3-ico-btn" type="button" aria-label="Récompenses" title="Récompenses"><img src="assets/ui/menu-recompenses.webp" alt="" draggable="false" /><span class="m3-ico-lab">Récomp.</span><i class="m3-badge hidden" id="menu-rewards-dot"></i></button>
@@ -453,6 +452,6 @@
     <span>Runefall Arena 3D se joue à l'horizontale, en paysage.<br />Le combat est en pause.</span>
   </div>
 
-  <script type="module" src="script.js?v=276&r=1"></script>
+  <script type="module" src="script.js?v=276&r=2"></script>
 </body>
 </html>

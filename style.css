@@ -4186,3 +4186,51 @@ body:not(.touch-ui) #toasts#toasts#toasts { top: calc(116px + var(--safe-top)) !
   #zone-toast#zone-toast, #mist-alert#mist-alert, #pulse-alert#pulse-alert { top: calc(80px + var(--safe-top)) !important; }
   #toasts#toasts#toasts, body.touch-ui #toasts#toasts#toasts, body:not(.touch-ui) #toasts#toasts#toasts { top: calc(102px + var(--safe-top)) !important; }
 }
+
+/* ===== style-v277 : menu agrandi (sauf personnage + sa carte), Grimoire et Missions empilés sous l'argent, plus d'icône Niveaux ===== */
+#menu.m3-overlay .m3-menu {
+  grid-template-columns: minmax(196px, 0.46fr) minmax(0, 1.28fr) minmax(172px, 0.66fr);
+}
+/* Mêmes tailles que la capture 844 x 390 sur tous les appareils (pas d'agrandissement sur grand écran). */
+#menu .m3-id { gap: 4px; }
+#menu .m3-pseudo-wrap { gap: 6px; padding: 4px 9px; border-radius: 13px; }
+#menu .m3-pseudo { width: 100px; font-size: 15px; }
+#menu .m3-pencil { font-size: 13px; }
+#menu .m3-pencil .ico { width: 13px; height: 13px; }
+#menu .m3-xp-row { gap: 7px; }
+#menu .m3-level { font-size: 10px; padding: 2px 9px; gap: 5px; }
+#menu .m3-level strong { font-size: 14px; }
+#menu .m3-xp-bar { width: 88px; height: 7px; }
+#menu .m3-cur { gap: 5px; padding: 2px 10px 2px 7px; }
+#menu .m3-cur img { width: 20px; height: 20px; }
+#menu .m3-cur strong { font-size: 15px; }
+/* Grimoire + Missions : l'un au-dessus de l'autre, juste sous l'argent */
+#menu .m3-left-main { flex-direction: column; align-items: flex-start; gap: 6px; }
+/* Boutons du menu gauche (Grimoire, Missions, Boutique, Héros, Récomp.) : plus grands */
+#menu .m3-left .m3-ico-btn {
+  width: 60px; min-height: 68px;
+  gap: 2px; padding: 4px 2px 3px; border-radius: 14px;
+}
+#menu .m3-left .m3-ico-btn img { width: 32px; height: 32px; }
+#menu .m3-ico-lab { font-size: 8.6px; }
+#menu .m3-left-bottom { gap: 5px; }
+/* Haut droite : Plein écran + Paramètres plus grands */
+#menu .m3-top-right { gap: 7px; }
+#menu .m3-top-right .m3-ico-btn {
+  width: 50px; height: 50px;
+  padding: 7px; border-radius: 13px;
+}
+/* JOUER plus grand */
+#menu .m3-play { padding: 9px 13px; border-radius: 16px; }
+#menu .m3-play strong { font-size: 42px; }
+/* Écrans étroits : tout reste dans la colonne de gauche (pas de débordement) */
+@media (max-width: 760px) {
+  #menu.m3-overlay .m3-menu { grid-template-columns: minmax(172px, 0.50fr) minmax(0, 1.16fr) minmax(150px, 0.72fr); }
+  #menu .m3-left .m3-ico-btn { width: 51px; min-height: 58px; gap: 2px; padding: 4px 2px 3px; border-radius: 14px; }
+  #menu .m3-left .m3-ico-btn img { width: 28px; height: 28px; }
+  #menu .m3-pseudo { width: clamp(84px, 20vw, 112px); }
+  #menu .m3-xp-bar { width: clamp(64px, 9vw, 88px); }
+  #menu .m3-top-right .m3-ico-btn { width: 42px; height: 42px; padding: 6px; }
+  #menu .m3-play { padding: 7px 11px; }
+  #menu .m3-play strong { font-size: clamp(28px, 9.6vh, 40px); }
+}
