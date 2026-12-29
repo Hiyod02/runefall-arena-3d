@@ -370,21 +370,25 @@ function v250ProjSpeed(caster, baseSpeed) {
    r2 (277-r2) : niveaux 1 à 10 inchangés ; niveaux 11 à 15 adoucis après simulation à graines fixes (Valkyrie, pilote automatique) :
    PV, dégâts et agressivité des bots baissés, temps de cast allongé, niveaux de rareté des bots ajustés
    (champions retirés aux niveaux 11-13, légendes retirées au niveau 14), pouvoirs actifs des bots coupés aux niveaux 14-15.
-   Le niveau 13 (Champignons géants, îlots) compense sa carte par des multiplicateurs plus bas ; 14 et 15 restent les paliers Légende. */
+   Le niveau 13 (Champignons géants, îlots) compense sa carte par des multiplicateurs plus bas ; 14 et 15 restent les paliers Légende.
+   r3 (277-r3) : niveau 1 fortement adouci (bots novices, PV, dégâts, cadence et agressivité bas au début ; voir LEVEL1_EARLY) ;
+   niveaux 2 et 3 durcis pour rester au-dessus du niveau 1 sans redevenir des niveaux à 15-16 éliminations faciles ;
+   niveaux 6, 7 et 13 recalibrés à graines fixes : le 6 (îles flottantes) était un mur, les 7 (marais) et 13 (champignons)
+   trop faciles par rapport à leurs voisins ; la difficulté monte ensuite niveau par niveau (paliers et multiplicateurs). */
 const DIFFICULTY_TABLE = [
-  [1, 'novice', 0, 0, false, 0.95, 0.72, 1.22, 0.96],
-  [2, 'novice', 0, 0, false, 0.96, 0.73, 1.20, 0.98],
-  [3, 'novice', 0, 0, false, 0.97, 0.74, 1.18, 1.00],
+  [1, 'novice', 0, 0, false, 0.86, 0.46, 1.52, 0.72],
+  [2, 'novice', 0, 0, false, 1.12, 0.82, 1.04, 1.10],
+  [3, 'novice', 0, 0, false, 1.06, 0.76, 1.10, 1.06],
   [4, 'adepte', 0, 0, false, 0.98, 0.75, 1.15, 1.02],
   [5, 'adepte', 0, 0, false, 0.99, 0.77, 1.13, 1.05],
-  [6, 'adepte', 0, 0, false, 1.00, 0.78, 1.11, 1.07],
-  [7, 'adepte', 0, 0, false, 1.01, 0.80, 1.09, 1.09],
+  [6, 'adepte', 0, 0, false, 0.96, 0.74, 1.14, 1.04],
+  [7, 'adepte', 0, 0, false, 1.10, 0.92, 0.98, 1.20],
   [8, 'champion', 0, 1, true, 1.02, 0.82, 1.07, 1.12],
   [9, 'champion', 0, 1, true, 1.03, 0.83, 1.05, 1.14],
   [10, 'champion', 0, 2, true, 1.05, 0.85, 1.03, 1.16],
   [11, 'champion', 0, 1, true, 0.97, 0.71, 1.12, 1.09],
   [12, 'champion', 0, 1, true, 1.00, 0.74, 1.08, 1.12],
-  [13, 'champion', 0, 1, true, 0.84, 0.60, 1.20, 1.05],
+  [13, 'champion', 0, 1, true, 0.98, 0.74, 1.08, 1.14],
   [14, 'legende', 1, 2, false, 1.03, 0.76, 1.05, 1.12],
   [15, 'legende', 1, 3, false, 1.04, 0.77, 1.04, 1.13]
 ];
@@ -397,6 +401,10 @@ for (const [lv, tierCap, lo, hi, powers, hp, dmg, cast, aggro] of DIFFICULTY_TAB
 }
 let difficultyLevel = 1;
 function difficultyConfig() { return DIFFICULTY_LEVELS[clamp(difficultyLevel | 0, 1, 15)] || DIFFICULTY_LEVELS[1]; }
+/* v277 r3 : début de partie très calme au niveau 1 — les bots novices font moitié moins de dégâts, repèrent de plus près
+   et lancent leurs sorts un peu plus lentement pendant les 100 premières secondes (ensuite seuls les réglages du niveau 1 s'appliquent). */
+const LEVEL1_EARLY = { until: 100, dmg: 0.50, aggro: 0.70, cast: 1.12 };
+function level1EarlyMult(kind) { return difficultyLevel === 1 && gameTime < LEVEL1_EARLY.until ? (LEVEL1_EARLY[kind] || 1) : 1; }
 const TIER_RANK = { novice: 0, adepte: 1, champion: 2, legende: 3 };
 const TIER_BY_RANK = ['novice', 'adepte', 'champion', 'legende'];
 function botTierForDifficulty(defTier) {
@@ -478,6 +486,10 @@ const TRAPS = [
 ].map((t, i) => ({ ...t, id: i, r: 2.05, alt: 1, cd: 0 }));
 
 const CHEST = { x: 0, z: 0, alt: 2, r: 1.65, opened: false, by: null, openT: 0, prog: 0, holdT: 5, ringR: 4.2, byName: null, paused: false, announcedBy: null, startedBy: null, owner: null, emptyT: 0 };
+/* v277 r3 : boost du coffre de niveau — mêmes effets pour le joueur et pour un bot, tous annoncés dans le message :
+   +20 % de dégâts et +15 % de vitesse pendant 20 s. Aucun soin, aucun bouclier, aucune carte, aucun autre effet. */
+const CHEST_BOOST = { t: 20, dmgPct: 0.20, speedPct: 0.15 }; // 20 s ; dégâts +20 % ; vitesse +15 %
+const CHEST_BOOST_TEXT = '+20 % de dégâts et +15 % de vitesse pendant 20 s';
 /* Refonte session 2 : objectifs par altitude — relique temporaire des terrasses et pluie de cristaux (un seul événement). */
 const RELIC = { alt: 1, x: 27, z: -7, r: 1.8, active: true, cooldown: 0, respawn: 45, buffT: 20, buffDmg: 0.2, buffSpeed: 0.12 };
 const CRYSTAL_RAIN = { at: 120, dur: 32, active: false, done: false, alt: 1, x: 0, z: 34, t: 0, spawnT: 0, count: 0 };
@@ -950,11 +962,11 @@ function damageMultFor(caster, kind, target = null) {
     if (target && caster._lastHitDist != null && caster._lastHitDist < 6.5) m += caster.closeDmgPct || 0;
     if (caster.charDef) m += caster.charDef.elemDmg || 0;
     if ((caster.shrineFuryT || 0) > 0) m += 0.25;
-    if ((caster.chestBoostT || 0) > 0) m += 0.30; // v277 : boost simple du coffre (+30 % dégâts)
+    if ((caster.chestBoostT || 0) > 0) m += CHEST_BOOST.dmgPct; // v277 r3 : boost simple du coffre (+20 % dégâts)
     if (caster.relicT > 0) m += RELIC.buffDmg; // relique temporaire des terrasses
   } else {
     m *= difficultyConfig().botDmgMult; // un seul paramètre de difficulté pour la force des bots
-    if ((caster.chestBoostT || 0) > 0) m += 0.15; // boost du coffre : moitié pour les bots
+    if ((caster.chestBoostT || 0) > 0) m += CHEST_BOOST.dmgPct; // v277 r3 : même boost pour un bot (+20 % dégâts), sans autre effet
     if (caster.charDef) m += caster.charDef.elemDmg || 0; // passif du skin du bot (plus rare = plus fort)
   }
   return m;
@@ -967,7 +979,7 @@ const $ = (id) => document.getElementById(id);
 const dom = {
   canvas: $('game-canvas'), hud: $('hud'), menu: $('menu'), pause: $('pause'), levelup: $('levelup'), result: $('result'),
   spellGrid: $('spell-grid'), btnCombat: $('btn-combat'), btnResume: $('btn-resume'), btnQuit: $('btn-quit'), btnPauseSettings: $('btn-pause-settings'),
-  btnReplay: $('btn-replay'), btnMenu: $('btn-menu'), btnPause: $('btn-pause'),
+  btnReplay: $('btn-replay'), btnNextLevel: $('btn-next-level'), btnMenu: $('btn-menu'), btnPause: $('btn-pause'),
   hudLevel: $('hud-level'), hudHpText: $('hud-hp-text'), hudHpFill: $('hud-hp-fill'), hudShieldFill: $('hud-shield-fill'), hpBar: document.querySelector('.hp-bar'),
   hudXpText: $('hud-xp-text'), hudXpFill: $('hud-xp-fill'), hudXpLevel: $('hud-xp-level'), hudZone: $('hud-zone'), hudAltTag: $('hud-alt-tag'),
   hudTime: $('hud-time'), hudAlive: $('hud-alive'), hudKills: $('hud-kills'), hudMist: $('hud-mist'), hudMistRadius: $('hud-mist-radius'),
@@ -3077,10 +3089,10 @@ const levelFactor = (e) => 1 + 0.12 * (e.level - 1);
 const powerScale = (e) => levelFactor(e) * (e.isPlayer ? 1 : ALT_MULT[e.alt]);
 // Ralentissement : slowMul est la vitesse résiduelle (0,65 = −35 % pour l'implosion de Gravité du joueur, 0,70 = −30 % pour ses brumes, 0,85 = −15 % sinon).
 function slowEntity(t, dur, mul) { if (dur >= t.slowTime || mul < t.slowMul) { t.slowTime = Math.max(t.slowTime, dur); t.slowMul = mul; } }
-const moveSpeedOf = (e) => (e.freeze > 0 ? 0 : (e.isPlayer ? 10.2 : TIERS[e.tier].speed) * V250.moveScale * (1 + Math.min(SPEED_CAP, e.b.speedPct + (e.charDef?.speedPct || 0)) + (e.relicT > 0 ? RELIC.buffSpeed : 0) + (e.isPlayer && (e.shrineHasteT || 0) > 0 ? 0.20 : 0) + ((e.chestBoostT || 0) > 0 ? (e.isPlayer ? 0.20 : 0.10) : 0)) * (e.slowTime > 0 ? (e.slowMul || 0.85) : 1) * (e.onRamp ? 0.86 : 1));
+const moveSpeedOf = (e) => (e.freeze > 0 ? 0 : (e.isPlayer ? 10.2 : TIERS[e.tier].speed) * V250.moveScale * (1 + Math.min(SPEED_CAP, e.b.speedPct + (e.charDef?.speedPct || 0)) + (e.relicT > 0 ? RELIC.buffSpeed : 0) + (e.isPlayer && (e.shrineHasteT || 0) > 0 ? 0.20 : 0) + ((e.chestBoostT || 0) > 0 ? CHEST_BOOST.speedPct : 0)) * (e.slowTime > 0 ? (e.slowMul || 0.85) : 1) * (e.onRamp ? 0.86 : 1));
 /* Refonte session 1 : cadence = recharge de la combinaison équipée (réduite par la recharge, multipliée pour les bots). */
 const spellCooldownOf = (e) => botComboOf(e).cd;
-const getCastInterval = (e) => spellCooldownOf(e) * Math.max(0.35, 1 - playerFocusOf(e)) * (e.isPlayer ? 1 : BOT_CAST_MULT[e.tier] * difficultyConfig().botCastMult) / (e.frenzyTime > 0 ? 1 + clamp(e.b.frenzyPct, 0, FRENZY_CAP) : 1);
+const getCastInterval = (e) => spellCooldownOf(e) * Math.max(0.35, 1 - playerFocusOf(e)) * (e.isPlayer ? 1 : BOT_CAST_MULT[e.tier] * difficultyConfig().botCastMult * level1EarlyMult('cast')) / (e.frenzyTime > 0 ? 1 + clamp(e.b.frenzyPct, 0, FRENZY_CAP) : 1);
 const getDashMax = (e) => Math.max(1.3, 3.6 * (1 - playerFocusOf(e)) * (1 - clamp(e.b.dashCdRed, 0, 0.5)) * (1 - (e.isPlayer ? (e.charDef?.dashCdRed || 0) : 0)));
 /* v147 : aimantation du joueur portée à 5,4 m (les cristaux visés par le marqueur à ~5 m sont attirés). */
 const pickupRadiusOf = (e) => (e.isPlayer ? 5.4 : 2.25) * (1 + (e.b.magnetPct || 0));
@@ -5980,7 +5992,7 @@ function refreshDevSettings() {
 }
 
 /* ---------- Fin de partie ---------- */
-let resultRevealTimer = 0, resultRevealSeq = 0;
+let resultRevealTimer = 0, resultRevealSeq = 0, pendingNextLevel = null;
 const RESULT_VICTORY_DELAY_MS = 3000; // v268 : attendre 3 s avant l'écran de victoire
 function cancelResultReveal() { clearTimeout(resultRevealTimer); resultRevealSeq++; }
 function ordinal(n) { return n === 1 ? '1er' : `${n}e`; }
@@ -6021,12 +6033,16 @@ function endGame(victory, cause) {
   if (confEl) confEl.innerHTML = victory ? Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37 + 9) % 100}%;--d:${(i % 7) * 0.22}s;--r:${(i * 53) % 360}deg;--c:${['#ffd166', '#8ff5ff', '#ff8a5c', '#b48cff', '#9dffc4'][i % 5]}"></i>`).join('') : '';
   const unlockEl = $('result-unlock');
   if (unlockEl) { unlockEl.classList.toggle('hidden', !(victory && unlockedNext)); unlockEl.textContent = victory && unlockedNext ? `Niveau ${unlockedNext} débloqué !` : ''; }
+  // v277 r3 : le bouton « Niveau suivant » lance le niveau suivant débloqué (même s'il l'était déjà).
+  const finishedLevel = clamp(Math.floor(Number(matchLevel) || 1), 1, LEVEL_COUNT);
+  const nextLv = victory && finishedLevel < LEVEL_COUNT && levelUnlocked(finishedLevel + 1) ? finishedLevel + 1 : null;
+  pendingNextLevel = nextLv;
   const nextBtn = $('btn-next-level');
-  if (nextBtn) nextBtn.classList.toggle('hidden', !(victory && unlockedNext));
+  if (nextBtn) nextBtn.classList.toggle('hidden', !(victory && nextLv));
   dom.resultCrest.innerHTML = victory ? SVG_CROWN : SVG_STAR;
   dom.resultKicker.textContent = victory ? 'DERNIER MAGE DEBOUT' : 'ÉLIMINÉ DANS L’ARÈNE';
   dom.resultTitle.textContent = victory ? 'Victoire !' : 'Défaite';
-  dom.resultSubtitle.textContent = victory ? (unlockedNext ? `Niveau ${matchLevel} terminé — niveau ${unlockedNext} débloqué !` : `Niveau ${matchLevel} terminé !`) : (cause || 'La brume et les autres mages ont eu raison de vous.');
+  dom.resultSubtitle.textContent = victory ? (unlockedNext ? `Niveau ${finishedLevel} terminé — niveau ${unlockedNext} débloqué !` : nextLv ? `Niveau ${finishedLevel} terminé — direction le niveau ${nextLv} !` : `Niveau ${finishedLevel} terminé !`) : (cause || 'La brume et les autres mages ont eu raison de vous.');
   dom.resultRank.textContent = `${ordinal(rank)} / 20`;
   dom.resultKills.textContent = String(kills);
   dom.resultLevel.textContent = String(level);
@@ -6256,7 +6272,7 @@ function updateHud(force = false) {
     const bless = [];
     if ((p.shrineFuryT || 0) > 0) bless.push({ key: 'fury', label: 'Fureur', sec: Math.ceil(p.shrineFuryT), css: '#ff9a5a' });
     if ((p.shrineHasteT || 0) > 0) bless.push({ key: 'haste', label: 'Célérité', sec: Math.ceil(p.shrineHasteT), css: '#8ff5ff' });
-    if ((p.chestBoostT || 0) > 0) bless.push({ key: 'chest', label: 'Coffre +30 % dégâts, +20 % vitesse', sec: Math.ceil(p.chestBoostT), css: '#ffd67d' });
+    if ((p.chestBoostT || 0) > 0) bless.push({ key: 'chest', label: 'Coffre +20 % dégâts, +15 % vitesse', sec: Math.ceil(p.chestBoostT), css: '#ffd67d' });
     const bKey = bless.map((b) => b.key + b.sec).join('|');
     if (force || hudCache.bless !== bKey) {
       hudCache.bless = bKey;
@@ -6743,7 +6759,7 @@ function applyDamage(target, rawAmount, source, opts = {}) {
     if (target.isPlayer) {
       // Refonte session 1 : DPS de contact divisé par ~3 à l'altitude 0 ; la difficulté monte avec l'altitude du bot (0/1/2).
       const alt = clamp(source.alt != null ? source.alt : 0, 0, 2);
-      amount *= BOT_DMG_ALT[alt];
+      amount *= BOT_DMG_ALT[alt] * level1EarlyMult('dmg');
       // Refonte session 2 : les combinaisons à 3 éléments des bots du sommet sont amorties sur le joueur (menaçantes mais pas quasi létales en un sort).
       const cbSrc = source.comboKey ? COMBOS[source.comboKey] : null;
       if (cbSrc && cbSrc.triple) amount *= 0.62;
@@ -9553,15 +9569,15 @@ function openChest(e) {
   spawnRing(CHEST.x, LEVEL_Y[2] + 0.35, CHEST.z, 0xffd67d, 0.6, 7.5, 0.8, { opacity: 0.95, additive: true });
   spawnRing(CHEST.x, LEVEL_Y[2] + 0.2, CHEST.z, 0x8ff5ff, 0.3, 4.5, 0.65, { opacity: 0.8, additive: true });
   addBurst(CHEST.x, LEVEL_Y[2] + 1.4, CHEST.z, 0xffe2a0, 1.0, 7.0, 0.7, 0.9);
+  // v277 r3 : même boost simple pour le joueur et pour un bot (+20 % dégâts, +15 % vitesse, 20 s).
+  // Le message dit tout : aucun soin, aucun bouclier, aucune carte, aucun autre effet caché.
+  e.chestBoostT = CHEST_BOOST.t;
   if (e.isPlayer) {
-    // v277 : boost simple et lisible, ni soin complet ni pouvoir écrasant.
-    e.chestBoostT = 25;
     sfx('chest'); tutComplete('chest'); flashScreen('gold'); cameraShake = Math.min(1, cameraShake + 0.3);
-    showToast('Coffre ouvert : +30 % de dégâts et +20 % de vitesse pendant 25 s.', 'gold');
-    showZoneToast('Coffre ouvert · +30 % dégâts · +20 % vitesse · 25 s', 'gold');
+    showToast(`Coffre ouvert : ${CHEST_BOOST_TEXT}.`, 'gold');
+    showZoneToast('Coffre ouvert · +20 % dégâts · +15 % vitesse · 20 s', 'gold');
   } else {
-    e.chestBoostT = 15; e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.25);
-    if (player && player.alive) showToast(`Le coffre a été ouvert par ${e.name} : +15 % dégâts et +10 % vitesse pour lui (15 s).`, 'danger');
+    if (player && player.alive) showToast(`${e.name} ouvre le coffre : ${CHEST_BOOST_TEXT} pour lui.`, 'danger');
   }
 }
 
@@ -9956,7 +9972,7 @@ function updatePulse(dt) {
    14. INTELLIGENCE DES BOTS (19 mages, 4 tiers)
    ===================================================================== */
 /* Refonte session 1 : portée de vue, portées de combat et ciblage dérivés de la combinaison d'éléments du bot. */
-function botSightOf(b) { const tier = TIERS[b.tier]; return (15 + tier.aggression * 6 + (b.alt === 2 ? 4 : 0)) * (difficultyConfig().aggroMult || 1); }
+function botSightOf(b) { const tier = TIERS[b.tier]; return (15 + tier.aggression * 6 + (b.alt === 2 ? 4 : 0)) * (difficultyConfig().aggroMult || 1) * level1EarlyMult('aggro'); }
 function botPrefRangeOf(b) { const c = botComboOf(b); return Math.max(5.0, c.range * 0.55) + (c.zoneR ? 1.5 : 0); }
 function botCastRangeOf(b) { return botComboOf(b).range; }
 const PLAYER_TARGET_CAP = [1, 2, 2]; // un seul bot vise le joueur à l'altitude 0 ; deux aux altitudes supérieures
@@ -11565,6 +11581,7 @@ function matchPreloadTasks(info) {
   if (def && def.theme) {
     add(`assets/v258/textures/terrain-${def.theme}.png`, 'Terrain du niveau');
     for (const name of def.decors) add(`assets/v258/decor-cut/decor-${def.theme}-${name}.png`, 'Décors du niveau');
+    if (def.newDecor) add(`${V277_DECOR_BASE}${def.newDecor}.webp`, 'Décor vedette du niveau');
     add('assets/drive/decor-map/decor-map-coffre-ferme.webp', 'Détails du niveau');
   } else {
     for (const u of arenaAssetUrls()) add(u, 'Terrain et décors de l’arène');
@@ -11974,7 +11991,13 @@ function bindEvents() {
   dom.btnResume.addEventListener('click', () => togglePause(false));
   dom.btnQuit.addEventListener('click', () => showMenu());
   dom.btnReplay.addEventListener('click', () => startGame());
-  if (dom.btnNextLevel) dom.btnNextLevel.addEventListener('click', () => { if (state === 'victory' || state === 'defeat') startGame(); });
+  // v277 r3 : « Niveau suivant » sélectionne le niveau suivant débloqué puis le lance.
+  if (dom.btnNextLevel) dom.btnNextLevel.addEventListener('click', () => {
+    if (state !== 'victory' && state !== 'defeat') return;
+    const next = pendingNextLevel != null ? pendingNextLevel : Math.min(LEVEL_COUNT, (Number(matchLevel) || currentLevel()) + 1);
+    if (next >= 1 && next <= LEVEL_COUNT && levelUnlocked(next)) selectLevel(next);
+    startGame();
+  });
   dom.btnMenu.addEventListener('click', () => showMenu());
 
   // Panneaux du menu : Grimoire, Héros, Boutique, Missions, Inventaire, Paramètres, confirmations.
@@ -12058,51 +12081,55 @@ function bindEvents() {
    Grille de conception 100×100 (x ouest→est, y sud→nord) convertie en monde 130×130.
    ===================================================================== */
 const MS = 1.3;
+/* v277 r3 : décors vedettes du Drive (images du 29/12, détourées en WebP dans assets/v277/decors/).
+   Un décor vedette par thème livré (12 thèmes) : place garanti sur chaque map concernée, compté dans le rapport. */
+const V277_DECOR_BASE = 'assets/v277/decors/';
+const NEW_DECOR_COUNT = 6;
 const MR = (x0, y0, x1, y1) => ({ t: 'r', x0, y0, x1, y1 });
 const MD = (cx, cy, r) => ({ t: 'd', cx, cy, r });
 const MA = (cx, cy, r0, r1) => ({ t: 'a', cx, cy, r0, r1 });
 const MAP_DEFS = [
   { key: 'arene', name: 'Arène des Trois Cimes', arene: true },
-  { key: 'desert', name: 'Désert des dunes', theme: 'desert', sky: 0x2b1a2e, fogCol: 0x6b3a2a, decors: ['palmier', 'cactus', 'obelisque', 'rocher'],
+  { key: 'desert', name: 'Désert des dunes', theme: 'desert', newDecor: 'decor-desert-obelisque', sky: 0x2b1a2e, fogCol: 0x6b3a2a, decors: ['palmier', 'cactus', 'obelisque', 'rocher'],
     alts: [[MR(0, 0, 100, 100)], [MR(35, 22, 85, 70)], [MR(8, 72, 40, 98)]], chest: [24, 86],
     ramps: [[0, 20, 50, 35.5, 50], [1, 37.7, 63, 37.7, 72.5]], portals: [[0, 12, 86, 1, 44, 50]] },
-  { key: 'volcan', name: 'Volcan de lave', theme: 'volcan', sky: 0x1a0d12, fogCol: 0x5a1e12, decors: ['rocher-lave', 'geyser', 'obsidienne', 'arche'],
+  { key: 'volcan', name: 'Volcan de lave', theme: 'volcan', newDecor: 'decor-volcan-brasero', sky: 0x1a0d12, fogCol: 0x5a1e12, decors: ['rocher-lave', 'geyser', 'obsidienne', 'arche'],
     alts: [[MA(50, 50, 35, 50)], [MA(50, 50, 22, 35), MR(42, 8, 58, 22), MR(42, 78, 58, 92), MR(8, 42, 22, 58), MR(78, 42, 92, 58)], [MD(50, 76, 11)]], chest: [50, 78],
     ramps: [[0, 27, 14, 42.5, 14], [0, 73, 88, 57.5, 88], [0, 14, 73, 14, 57.5], [0, 86, 27, 86, 42.5], [1, 72.1, 66.5, 59.6, 71.9]], portals: [[0, 50, 90, 1, 50, 82]] },
-  { key: 'glacier', name: 'Glacier', theme: 'glacier', sky: 0x101d2e, fogCol: 0x6f8aa8, decors: ['pic', 'sapin-neige', 'arche-glace', 'cristal-glace'],
+  { key: 'glacier', name: 'Glacier', theme: 'glacier', newDecor: 'decor-glacier-arche', sky: 0x101d2e, fogCol: 0x6f8aa8, decors: ['pic', 'sapin-neige', 'arche-glace', 'cristal-glace'],
     alts: [[MR(0, 8, 35, 92)], [MR(35, 8, 70, 92)], [MR(70, 8, 100, 92)]], chest: [88, 50],
     ramps: [[0, 20, 25, 35.5, 25], [0, 22, 50, 35.5, 50], [0, 20, 75, 35.5, 75], [1, 55, 25, 70.5, 25], [1, 55, 50, 70.5, 50], [1, 55, 75, 70.5, 75]], portals: [[0, 17, 50, 1, 45, 50]] },
-  { key: 'foret', name: 'Forêt ancienne', theme: 'foret', sky: 0x0e1c14, fogCol: 0x24402c, decors: ['arbre-ancien', 'souche', 'lanterne', 'pont'],
+  { key: 'foret', name: 'Forêt ancienne', theme: 'foret', newDecor: 'decor-foret-champignon', sky: 0x0e1c14, fogCol: 0x24402c, decors: ['arbre-ancien', 'souche', 'lanterne', 'pont'],
     alts: [[MR(2, 2, 98, 98)], [MR(44, 14, 56, 86), MR(12, 44, 88, 56)], [MD(80, 20, 12)]], chest: [80, 20],
     ramps: [[0, 29, 20, 44.5, 20], [0, 71, 70, 55.5, 70], [1, 53, 20, 68.5, 20]], portals: [[0, 50, 38, 1, 50, 44], [0, 40, 64, 1, 45.5, 60]] },
   /* r5 : les portails 0→1 arrivent tous sur l'île centrale (celle du portail 1→2) ; les deux rampes 0→1, redondantes, sont retirées. */
-  { key: 'iles', name: 'Îles flottantes', theme: 'iles', sky: 0x1c1330, fogCol: 0x4a3270, decors: ['arbre-flottant', 'cascade', 'ilot', 'teleporteur'],
+  { key: 'iles', name: 'Îles flottantes', theme: 'iles', newDecor: 'decor-iles-flottantes', sky: 0x1c1330, fogCol: 0x4a3270, decors: ['arbre-flottant', 'cascade', 'ilot', 'teleporteur'],
     alts: [[MD(17, 17, 12), MD(83, 17, 12), MD(17, 83, 12), MD(83, 83, 12)], [MD(20, 50, 9), MD(50, 50, 10), MD(82, 36, 9)], [MD(50, 86, 14)]], chest: [50, 88],
     ramps: [], portals: [[0, 12, 26, 1, 50, 44], [0, 88, 26, 1, 56, 50], [0, 17, 83, 1, 44, 50], [0, 83, 83, 1, 50, 42], [1, 20, 46, 1, 44, 50], [1, 78, 40, 1, 56, 50], [1, 50, 56, 2, 50, 74]] },
-  { key: 'marais', name: 'Marais brumeux', theme: 'marais', sky: 0x0f1a16, fogCol: 0x2d4438, decors: ['roseaux', 'saule', 'lanterne', 'passerelle'],
+  { key: 'marais', name: 'Marais brumeux', theme: 'marais', newDecor: 'decor-marais-hutte', sky: 0x0f1a16, fogCol: 0x2d4438, decors: ['roseaux', 'saule', 'lanterne', 'passerelle'],
     alts: [[MR(0, 0, 100, 100)], [MR(46, 18, 54, 86), MR(16, 46, 86, 54), MD(50, 50, 12)], [MR(74, 40, 100, 60)]], chest: [88, 50],
     ramps: [[0, 30, 66, 30, 53.5], [0, 50, 8, 50, 18.5], [1, 61, 50, 74.5, 50]], portals: [[0, 90, 50, 1, 82, 50]] },
-  { key: 'cristal', name: 'Caverne de cristal', theme: 'cristal', sky: 0x0b0a1c, fogCol: 0x2a2450, decors: ['pilier', 'grappe', 'stalactite', 'arche'],
+  { key: 'cristal', name: 'Caverne de cristal', theme: 'cristal', newDecor: 'decor-cristal-grotte', sky: 0x0b0a1c, fogCol: 0x2a2450, decors: ['pilier', 'grappe', 'stalactite', 'arche'],
     alts: [[MR(4, 4, 96, 96)], [MR(5, 18, 20, 82), MR(80, 18, 95, 82)], [MR(30, 80, 70, 96)]], chest: [50, 90],
     ramps: [[1, 15.8, 77.8, 30.8, 82.5], [1, 84.2, 77.8, 69.2, 82.5]], portals: [[0, 44, 50, 1, 13, 50], [0, 56, 50, 1, 87, 50]] },
   /* r4 : plateforme est de l'étage 1 élargie (46..54 -> 44..56) pour laisser un passage autour de la rampe vers l'étage 2. */
-  { key: 'observatoire', name: 'Observatoire de nuit étoilée', theme: 'observatoire', sky: 0x070b1c, fogCol: 0x141d40, decors: ['telescope', 'globe', 'pilier-etoile', 'coupole'],
+  { key: 'observatoire', name: 'Observatoire de nuit étoilée', theme: 'observatoire', newDecor: 'decor-nuit-observatoire', sky: 0x070b1c, fogCol: 0x141d40, decors: ['telescope', 'globe', 'pilier-etoile', 'coupole'],
     alts: [[MR(6, 6, 94, 94)], [MD(30, 50, 14), MR(40, 44, 64, 56), MR(62, 40, 86, 60)], [MD(30, 50, 7)]], chest: [30, 50],
     ramps: [[0, 30, 21, 30, 36.5], [1, 52, 50, 36.45, 50]], portals: [[0, 88, 50, 1, 76, 50]] },
-  { key: 'automne', name: 'Verger d’automne', theme: 'automne', sky: 0x2a1810, fogCol: 0x6a3c1e, decors: ['arbre-orange', 'meule', 'grange', 'cloture'],
+  { key: 'automne', name: 'Verger d’automne', theme: 'automne', newDecor: 'decor-automne-arbre', sky: 0x2a1810, fogCol: 0x6a3c1e, decors: ['arbre-orange', 'meule', 'grange', 'cloture'],
     alts: [[MR(0, 0, 100, 100)], [MD(52, 50, 22)], [MD(15, 52, 14)]], chest: [15, 52],
     ramps: [[0, 52, 13, 52, 28.5], [0, 89, 50, 73.5, 50], [1, 43.6, 47.5, 28.4, 49.9]], portals: [[0, 30, 54, 1, 36, 52]] },
-  { key: 'lagon', name: 'Lagon', theme: 'lagon', sky: 0x0d2230, fogCol: 0x2b6a78, decors: ['palmier', 'corail', 'coquillage', 'phare'],
+  { key: 'lagon', name: 'Lagon', theme: 'lagon', newDecor: 'decor-lagon-corail', sky: 0x0d2230, fogCol: 0x2b6a78, decors: ['palmier', 'corail', 'coquillage', 'phare'],
     alts: [[MD(48, 50, 42), MR(48, 28, 76, 72)], [MD(22, 50, 11)], [MD(50, 75, 13)]], chest: [50, 75],
     ramps: [[0, 47.5, 55.2, 32.3, 52.1]], portals: [[1, 22, 50, 2, 42, 68], [0, 72, 34, 1, 26, 44]] },
-  { key: 'ruines', name: 'Ruines antiques', theme: 'ruines', sky: 0x1a1712, fogCol: 0x4c4432, decors: ['colonne', 'statue', 'autel', 'arc'],
+  { key: 'ruines', name: 'Ruines antiques', theme: 'ruines', newDecor: 'decor-ruines-colonne', sky: 0x1a1712, fogCol: 0x4c4432, decors: ['colonne', 'statue', 'autel', 'arc'],
     alts: [[MR(0, 0, 100, 100)], [MR(4, 78, 96, 92), MR(4, 4, 16, 78)], [MR(0, 70, 30, 100)]], chest: [15, 85],
     ramps: [[0, 40, 63, 40, 78.5], [1, 45, 85, 29.6, 85]], portals: [[0, 15, 78, 1, 10, 84]] },
   /* r5 : les trois portails 0→1 arrivent sur l'île centrale (celle de la rampe 1→2) au lieu des îles périphériques. */
   { key: 'champignons', name: 'Champignons géants', theme: 'champignons', sky: 0x141026, fogCol: 0x3a2a58, decors: ['geant', 'maison', 'lanterne', 'grappe'],
     alts: [[MR(0, 0, 100, 100)], [MD(50, 42, 11), MD(22, 42, 10), MD(78, 42, 10), MD(34, 68, 10), MD(66, 68, 10)], [MD(50, 12, 16)]], chest: [50, 12],
     ramps: [[1, 52, 43, 51.1, 27.5]], portals: [[0, 12, 84, 1, 42, 42], [0, 88, 84, 1, 58, 42], [0, 50, 90, 1, 42, 44], [1, 22, 44, 1, 42, 42], [1, 78, 44, 1, 58, 42], [1, 50, 46, 1, 60, 64], [1, 60, 64, 1, 42, 44], [1, 34, 66, 1, 42, 44]] },
-  { key: 'orage', name: 'Ciel d’orage', theme: 'orage', sky: 0x0c1018, fogCol: 0x2c3a4e, decors: ['paratonnerre', 'bobine', 'antenne', 'caisse-metal'],
+  { key: 'orage', name: 'Ciel d’orage', theme: 'orage', newDecor: 'decor-orage-paratonnerre', sky: 0x0c1018, fogCol: 0x2c3a4e, decors: ['paratonnerre', 'bobine', 'antenne', 'caisse-metal'],
     alts: [[MR(6, 10, 46, 60), MR(38, 6, 90, 26)], [MR(36, 40, 64, 72), MR(56, 44, 78, 56), MR(70, 34, 94, 62)], [MR(72, 70, 96, 96)]], chest: [85, 85],
     ramps: [[0, 21, 50, 36.5, 50], [1, 78, 55, 78, 70.5]], portals: [[0, 62, 16, 1, 84, 48]] },
   { key: 'ville', name: 'Ville runique', theme: 'ville', sky: 0x1a1226, fogCol: 0x3c2c54, decors: ['maison', 'tour-horloge', 'lampadaire', 'enseigne-runique'],
@@ -12245,6 +12272,7 @@ function mapFallToLower(e, newAlt) {
 
 /* ---------- Rendu 3D des maps : plateformes épaisses texturées, rampes, téléporteurs, décors du Drive, coffre ---------- */
 let mapTerrainCache = {};
+let mapDecorMatCache = new Map(); // v277 r3 : matériaux de décors partagés par map (même image + hauteur + teinte = un seul matériau)
 function mapTerrainTex(theme) {
   if (mapTerrainCache[theme]) return mapTerrainCache[theme];
   const path = `assets/v258/textures/terrain-${theme}.png`;
@@ -12274,17 +12302,22 @@ function mapShapeGeo(sh, thick) {
 function mapDecorPlane(file, h, tint = null) {
   const g = new THREE.Group();
   const tex = driveTex(file);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, color: tint || 0xffffff, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide, toneMapped: false });
+  const key = file + '|' + h + '|' + (tint ? tint.getHex() : 0xffffff);
+  let mat = mapDecorMatCache.get(key);
+  if (!mat) { mat = new THREE.MeshBasicMaterial({ map: tex, color: tint || 0xffffff, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide, toneMapped: false }); mapDecorMatCache.set(key, mat); }
   for (const ry of [0, Math.PI / 2]) {
     const m = new THREE.Mesh(PAPER_DOLL_GEO, mat); m.scale.set(h, h, 1); m.position.y = h / 2; m.rotation.y = ry; g.add(m);
   }
-  const sh = new THREE.Mesh(new THREE.CircleGeometry(h * 0.34, 14), new THREE.MeshBasicMaterial({ color: 0x05030c, transparent: true, opacity: 0.4, depthWrite: false }));
+  let shMat = mapDecorMatCache.get('__shadow');
+  if (!shMat) { shMat = new THREE.MeshBasicMaterial({ color: 0x05030c, transparent: true, opacity: 0.4, depthWrite: false }); mapDecorMatCache.set('__shadow', shMat); }
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(h * 0.34, 14), shMat);
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.06; g.add(sh);
   return g;
 }
 function buildMapWorld(def) {
   if (mapGroup) { scene.remove(mapGroup); disposeObject3D(mapGroup); mapGroup = null; }
   mapGroup = new THREE.Group(); mapGroup.name = 'map-' + def.key;
+  mapDecorMatCache = new Map(); // nouveaux matériaux partagés pour cette map uniquement
   const theme = def.theme, tex = mapTerrainTex(theme);
   const altTint = [0xffffff, 0xdfe8ff, 0xfff0d8];
   const thick = [2.2, 1.3, 1.3];
@@ -12351,6 +12384,48 @@ function buildMapWorld(def) {
     pl.position.set(pos.x, LEVEL_Y[alt], pos.z); pl.rotation.y = (i % 4) * 0.35; mapGroup.add(pl);
     if (alt > 0) registerUpperFadeRoot(pl, alt);
   }
+  const decorReport = { map: def.key, theme: theme || '', base: { requested: decorCount, placed: placedDecor.length }, newDecor: null, decals: { requested: 0, placed: 0 } };
+  // v277 r3 : décor vedette du thème (image du Drive livrée le 29/12) — 6 plans garantis par map concernée, dont 4 au sol.
+  // Purement visuel : aucun obstacle ni collision ajouté, le dessous ouvert reste traversable.
+  if (def.newDecor) {
+    const file = `${V277_DECOR_BASE}${def.newDecor}.webp`;
+    const feat = { file, requested: NEW_DECOR_COUNT, placed: 0, alts: [] };
+    const wantAlts = [0, 0, 0, 1, 0, 2];
+    const takeSpot = (alt, i) => {
+      for (let t = 0; t < 130; t++) {
+        const w = mapSample(alt, 2.2); if (!w) break;
+        if (!mapPointFree(alt, w.x, w.z, 1.6, { obsPad: 2.2, portalPad: 3.6, chestPad: 4.5 })) continue;
+        if (placedDecor.some((q) => q.alt === alt && dist2d(q.x, q.z, w.x, w.z) < 3.0)) continue;
+        return w;
+      }
+      // Repli déterministe (balayage de la grille) : garantit un emplacement libre hors obstacles, rampes, portails et coffre.
+      for (const step of [4, 2]) {
+        const mg = step === 4 ? 1.6 : 1.0, gap = step === 4 ? 2.6 : 2.2;
+        for (let gy = 98 - step; gy >= step; gy -= step) for (let gx = 98 - step; gx >= step; gx -= step) {
+          const w = mapG2W(gx + ((i * 7) % 3) - 1, gy + ((i * 5) % 3) - 1);
+          if (!mapPointFree(alt, w.x, w.z, mg, { obsPad: 2.2, portalPad: 3.6, chestPad: 4.5 })) continue;
+          if (placedDecor.some((q) => q.alt === alt && dist2d(q.x, q.z, w.x, w.z) < gap)) continue;
+          return w;
+        }
+      }
+      return null;
+    };
+    for (let i = 0; i < NEW_DECOR_COUNT; i++) {
+      let alt = Math.min(2, def.alts[wantAlts[i % wantAlts.length]] ? wantAlts[i % wantAlts.length] : 0);
+      let pos = takeSpot(alt, i);
+      if (!pos && alt > 0) { alt = 0; pos = takeSpot(alt, i); }
+      if (!pos) break;
+      placedDecor.push({ alt, x: pos.x, z: pos.z });
+      const h = (alt === 0 ? 5.4 : 4.8) + (i % 2) * 0.4;
+      const tint = new THREE.Color(0xffffff).lerp(new THREE.Color(alt === 0 ? (def.fogCol || 0x777777) : 0xffffff), alt === 0 ? 0.06 : 0.02);
+      const pl = mapDecorPlane(file, h, tint);
+      pl.name = 'decor-new-' + i;
+      pl.position.set(pos.x, LEVEL_Y[alt], pos.z); pl.rotation.y = (i * 0.9) % TAU; mapGroup.add(pl);
+      if (alt > 0) registerUpperFadeRoot(pl, alt);
+      feat.placed++; feat.alts.push(alt);
+    }
+    decorReport.newDecor = feat;
+  }
   // v277 : plaques de sol teintées (texture du thème) pour casser l'uniformité et marquer chaque thème.
   const decalAlts = [0, 0, 1, 0, 2, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0, 1, 0, 0];
   const decalGeo = new THREE.CircleGeometry(2.8, 22);
@@ -12370,7 +12445,10 @@ function buildMapWorld(def) {
     dec.scale.set(0.9 + (i % 3) * 0.35, 0.9 + (i % 2) * 0.4, 1);
     mapGroup.add(dec);
     if (alt > 0) registerUpperFadeRoot(dec, alt);
+    decorReport.decals.placed++;
   }
+  decorReport.decals.requested = decalAlts.length;
+  mapGroup.userData.decorReport = decorReport;
   // Coffre (contesté) à l'emplacement du design — étage 2 : transparent quand on est en dessous
   const cy = LEVEL_Y[2];
   const chestGrp = new THREE.Group(); chestGrp.name = 'map-chest';
