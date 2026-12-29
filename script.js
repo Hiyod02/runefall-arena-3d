@@ -366,7 +366,11 @@ function v250ProjSpeed(caster, baseSpeed) {
    niveau 13 : carte Champignons géants corrigée (portails 0→1 vers l'île centrale) et table 1.85 / 1.10 / 0.96 / 1.22.
    r6 (275-r6) : bug de coordonnées de mapShapeIndexAt corrigé (coordonnées monde converties en grille avant mapInShape) :
    les bots choisissent enfin les portails, rampes et cristaux de leur propre forme. Cartes inchangées ; table des niveaux 2 à 14
-   recalibrée à 60 graines fixes et deux profils pour retrouver la courbe r5 (niveaux 1 et 15 inchangés). */
+   recalibrée à 60 graines fixes et deux profils pour retrouver la courbe r5 (niveaux 1 et 15 inchangés).
+   r2 (277-r2) : niveaux 1 à 10 inchangés ; niveaux 11 à 15 adoucis après simulation à graines fixes (Valkyrie, pilote automatique) :
+   PV, dégâts et agressivité des bots baissés, temps de cast allongé, niveaux de rareté des bots ajustés
+   (champions retirés aux niveaux 11-13, légendes retirées au niveau 14), pouvoirs actifs des bots coupés aux niveaux 14-15.
+   Le niveau 13 (Champignons géants, îlots) compense sa carte par des multiplicateurs plus bas ; 14 et 15 restent les paliers Légende. */
 const DIFFICULTY_TABLE = [
   [1, 'novice', 0, 0, false, 0.95, 0.72, 1.22, 0.96],
   [2, 'novice', 0, 0, false, 0.96, 0.73, 1.20, 0.98],
@@ -378,11 +382,11 @@ const DIFFICULTY_TABLE = [
   [8, 'champion', 0, 1, true, 1.02, 0.82, 1.07, 1.12],
   [9, 'champion', 0, 1, true, 1.03, 0.83, 1.05, 1.14],
   [10, 'champion', 0, 2, true, 1.05, 0.85, 1.03, 1.16],
-  [11, 'champion', 0, 2, true, 1.07, 0.82, 1.04, 1.14],
-  [12, 'champion', 0, 2, true, 1.10, 0.84, 1.02, 1.17],
-  [13, 'champion', 0, 2, true, 1.16, 0.86, 1.00, 1.19],
-  [14, 'legende', 1, 3, true, 1.28, 0.88, 0.97, 1.22],
-  [15, 'legende', 2, 3, true, 1.42, 0.90, 0.95, 1.25]
+  [11, 'champion', 0, 1, true, 0.97, 0.71, 1.12, 1.09],
+  [12, 'champion', 0, 1, true, 1.00, 0.74, 1.08, 1.12],
+  [13, 'champion', 0, 1, true, 0.84, 0.60, 1.20, 1.05],
+  [14, 'legende', 1, 2, false, 1.03, 0.76, 1.05, 1.12],
+  [15, 'legende', 1, 3, false, 1.04, 0.77, 1.04, 1.13]
 ];
 const DIFFICULTY_LEVELS = {};
 for (const [lv, tierCap, lo, hi, powers, hp, dmg, cast, aggro] of DIFFICULTY_TABLE) {
