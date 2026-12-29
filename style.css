@@ -4187,50 +4187,59 @@ body:not(.touch-ui) #toasts#toasts#toasts { top: calc(116px + var(--safe-top)) !
   #toasts#toasts#toasts, body.touch-ui #toasts#toasts#toasts, body:not(.touch-ui) #toasts#toasts#toasts { top: calc(102px + var(--safe-top)) !important; }
 }
 
-/* ===== style-v277 : menu agrandi (sauf personnage + sa carte), Grimoire et Missions empilés sous l'argent, plus d'icône Niveaux ===== */
+/* ===== style-v278 : Missions à droite de Grimoire, icônes encore plus grandes (mêmes proportions que le menu 844 x 390) ===== */
 #menu.m3-overlay .m3-menu {
-  grid-template-columns: minmax(196px, 0.46fr) minmax(0, 1.28fr) minmax(172px, 0.66fr);
+  grid-template-columns: minmax(206px, 0.48fr) minmax(0, 1.28fr) minmax(172px, 0.64fr);
 }
-/* Mêmes tailles que la capture 844 x 390 sur tous les appareils (pas d'agrandissement sur grand écran). */
-#menu .m3-id { gap: 4px; }
-#menu .m3-pseudo-wrap { gap: 6px; padding: 4px 9px; border-radius: 13px; }
-#menu .m3-pseudo { width: 100px; font-size: 15px; }
-#menu .m3-pencil { font-size: 13px; }
-#menu .m3-pencil .ico { width: 13px; height: 13px; }
-#menu .m3-xp-row { gap: 7px; }
-#menu .m3-level { font-size: 10px; padding: 2px 9px; gap: 5px; }
-#menu .m3-level strong { font-size: 14px; }
-#menu .m3-xp-bar { width: 88px; height: 7px; }
-#menu .m3-cur { gap: 5px; padding: 2px 10px 2px 7px; }
-#menu .m3-cur img { width: 20px; height: 20px; }
-#menu .m3-cur strong { font-size: 15px; }
-/* Grimoire + Missions : l'un au-dessus de l'autre, juste sous l'argent */
-#menu .m3-left-main { flex-direction: column; align-items: flex-start; gap: 6px; }
-/* Boutons du menu gauche (Grimoire, Missions, Boutique, Héros, Récomp.) : plus grands */
+#menu .m3-id { gap: clamp(4px, 0.9vh, 7px); }
+#menu .m3-pseudo-wrap { gap: clamp(6px, 0.7vw, 9px); padding: clamp(4px, 0.9vh, 8px) clamp(10px, 1.1vw, 15px); border-radius: clamp(13px, 1.9vh, 16px); }
+#menu .m3-pseudo { width: clamp(100px, 11vw, 180px); font-size: clamp(15px, 3.6vh, 25px); }
+#menu .m3-pencil { font-size: clamp(13px, 2.4vh, 16px); }
+#menu .m3-pencil .ico { width: clamp(13px, 2.4vh, 16px); height: clamp(13px, 2.4vh, 16px); }
+#menu .m3-xp-row { gap: clamp(6px, 0.8vw, 9px); }
+#menu .m3-level { font-size: clamp(10px, 2.3vh, 15px); padding: 2px 9px; gap: 5px; }
+#menu .m3-level strong { font-size: clamp(14px, 3vh, 21px); }
+#menu .m3-xp-bar { width: clamp(88px, 10vw, 200px); height: clamp(7px, 1.6vh, 11px); }
+#menu .m3-cur { gap: clamp(5px, 0.6vw, 7px); padding: clamp(2px, 0.5vh, 4px) clamp(10px, 1.1vw, 14px) clamp(2px, 0.5vh, 4px) clamp(7px, 0.8vw, 10px); }
+#menu .m3-cur img { width: clamp(20px, 4vh, 29px); height: clamp(20px, 4vh, 29px); }
+#menu .m3-cur strong { font-size: clamp(15px, 3.1vh, 23px); }
+/* Grimoire + Missions côté à côte, juste sous l'argent (Missions à droite de Grimoire) */
+#menu .m3-left-main { flex-direction: row; align-items: flex-start; gap: clamp(5px, 0.7vw, 9px); }
+/* Boutons-icônes du menu gauche (Grimoire, Missions, Boutique, Héros, Récomp.) : encore plus grands */
 #menu .m3-left .m3-ico-btn {
-  width: 60px; min-height: 68px;
-  gap: 2px; padding: 4px 2px 3px; border-radius: 14px;
+  width: clamp(60px, 15.9vh, 76px); min-height: clamp(68px, 18.6vh, 88px);
+  gap: 2px; padding: 4px 2px 3px; border-radius: 15px;
 }
-#menu .m3-left .m3-ico-btn img { width: 32px; height: 32px; }
-#menu .m3-ico-lab { font-size: 8.6px; }
-#menu .m3-left-bottom { gap: 5px; }
-/* Haut droite : Plein écran + Paramètres plus grands */
-#menu .m3-top-right { gap: 7px; }
+/* Icônes encore plus grandes */
+#menu .m3-left .m3-ico-btn img { width: clamp(28px, 9.4vh, 46px); height: clamp(28px, 9.4vh, 46px); }
+#menu .m3-ico-lab { font-size: clamp(8.8px, 2.4vh, 12px); }
+#menu .m3-left-bottom { gap: clamp(4px, 0.5vw, 6px); }
+#menu .m3-ico-btn .m3-badge { top: 4px; right: 4px; width: 10px; height: 10px; }
+/* Haut droite : Plein écran + Paramètres encore plus grands */
+#menu .m3-top-right { gap: clamp(6px, 0.8vw, 9px); }
 #menu .m3-top-right .m3-ico-btn {
-  width: 50px; height: 50px;
-  padding: 7px; border-radius: 13px;
+  width: clamp(50px, 13.6vh, 64px); height: clamp(50px, 13.6vh, 64px);
+  padding: 7px; border-radius: clamp(13px, 3vh, 17px);
 }
 /* JOUER plus grand */
-#menu .m3-play { padding: 9px 13px; border-radius: 16px; }
-#menu .m3-play strong { font-size: 42px; }
-/* Écrans étroits : tout reste dans la colonne de gauche (pas de débordement) */
+#menu .m3-play { padding: clamp(9px, 2.2vh, 19px) clamp(8px, 1.5vw, 22px); border-radius: clamp(16px, 3.4vh, 28px); }
+#menu .m3-play strong { font-size: clamp(30px, min(10.8vh, 5.2vw), 68px); }
+/* Écrans moyens : les 3 boutons du bas tiennent dans la colonne de gauche */
+@media (min-width: 901px) and (max-width: 1259px) {
+  #menu .m3-left .m3-ico-btn { width: 63px; min-height: 76px; }
+}
+@media (max-width: 900px) {
+  #menu.m3-overlay .m3-menu { grid-template-columns: minmax(206px, 0.50fr) minmax(0, 1.28fr) minmax(180px, 0.68fr); }
+}
+/* Très petits écrans : tout reste dans la colonne de gauche (pas de débordement) */
 @media (max-width: 760px) {
   #menu.m3-overlay .m3-menu { grid-template-columns: minmax(172px, 0.50fr) minmax(0, 1.16fr) minmax(150px, 0.72fr); }
-  #menu .m3-left .m3-ico-btn { width: 51px; min-height: 58px; gap: 2px; padding: 4px 2px 3px; border-radius: 14px; }
-  #menu .m3-left .m3-ico-btn img { width: 28px; height: 28px; }
+  #menu .m3-left .m3-ico-btn { width: 53px; min-height: 60px; gap: 2px; padding: 4px 2px 3px; border-radius: 14px; }
+  #menu .m3-left .m3-ico-btn img { width: 30px; height: 30px; }
+  #menu .m3-left-main { gap: 4px; }
   #menu .m3-pseudo { width: clamp(84px, 20vw, 112px); }
   #menu .m3-xp-bar { width: clamp(64px, 9vw, 88px); }
-  #menu .m3-top-right .m3-ico-btn { width: 42px; height: 42px; padding: 6px; }
+  #menu .m3-top-right .m3-ico-btn { width: 44px; height: 44px; padding: 6px; }
   #menu .m3-play { padding: 7px 11px; }
   #menu .m3-play strong { font-size: clamp(28px, 9.6vh, 40px); }
 }
