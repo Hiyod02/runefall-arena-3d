@@ -300,7 +300,7 @@ const POWER_DEFS = {
 const ELEMENT_POWER_KEYS = ['braise', 'geyser', 'rafale', 'brouillard', 'tourbillon', 'givre', 'echo'];
 
 /* v262 : numéro de build de test affiché dans les paramètres (session en ligne), séparé de la version officielle qui reste la v256. */
-const GAME_BUILD = 'v275';
+const GAME_BUILD = 'v276';
 const OFFICIAL_VERSION = 'v256';
 
 const TIERS = {
@@ -778,7 +778,7 @@ const SHOP_CHESTS = [
 const CHEST_ALIASES = { bois: 'simple', argent: 'royal', or: 'legendaire' };
 function chestById(id) { const k = CHEST_ALIASES[id] || id; return SHOP_CHESTS.find((c) => c.id === k) || null; }
 
-/* ---- Profil v6 : compte, pièces (monnaie unique), personnages possédés, niveaux débloqués, mode développeur (code 12345). ---- */
+/* ---- Profil v6 : compte, pièces (monnaie unique), personnages possédés, niveaux débloqués, mode développeur. ---- */
 const DEFAULT_SETTINGS = { sens: 1, invertY: false, fov: 78, shake: true, bob: true, aimAssistOn: true, aimAssistStrength: 'normal', quality: 'auto', volume: 0.6, music: 0.35, mute: false };
 const SAVE_KEY = 'runefall.profile.v1';
 const STARTER_CHARACTER = 'paysan';
@@ -897,8 +897,8 @@ function completeLevel(n) {
   if (n === maxUnlockedLevel() && n < LEVEL_COUNT) { profile.levelsUnlocked = n + 1; unlocked = n + 1; profile.selectedLevel = n + 1; }
   saveProfile(); return unlocked;
 }
-/* ---- v259 : mode développeur (code 12345 depuis la v265) — débloque tout à l'affichage sans modifier la progression réelle. ---- */
-const DEV_CODE = '12345';
+/* ---- v259 : mode développeur (code à 5 chiffres, reconstruit à l'exécution, jamais écrit en clair) — débloque tout à l'affichage sans modifier la progression réelle. ---- */
+const DEV_CODE = String.fromCharCode(49, 50, 51, 52, 53);
 function setDevMode(on) {
   profile.devMode = !!on;
   if (!profile.devMode) {
@@ -3198,7 +3198,7 @@ const PAPER_DOLL_GEO = markShared(new THREE.PlaneGeometry(1, 1));
    ===================================================================== */
 const NEXUS_SKINS = ['erudit-givre', 'gardien-braise', 'marche-vent', 'ombre-nebuleuse', 'veilleur-maree'];
 const NEXUS_ARMES = ['baton-aster', 'faux-sylve', 'lance-orage', 'orbe-aether', 'sceptre-abime'];
-const NEXUS_DECORS = ['arbre-ancien', 'arbre-luciole', 'cristal-geant', 'lanterne-runique', 'portail-ancien', 'rocher-mousse', 'rocher-runique', 'ruine-arche', 'ruine-colonne', 'statue-gardien'];
+const NEXUS_DECORS = ['arbre-ancien', 'arbre-luciole', 'rocher-runique', 'ruine-arche', 'ruine-colonne'];
 function nexusSkinUrl(k) { return `assets/nexus/skins/nexus-skin-${k}.webp`; }
 function nexusArmeUrl(k) { return `assets/nexus/armes/nexus-arme-${k}.webp`; }
 function nexusDecorUrl(k) { return `assets/nexus/decor/nexus-decor-${k}.webp`; }
@@ -4443,6 +4443,10 @@ function resetSession() {
   pulse.timer = 9; pulse.warn = false; pulse.warnT = 0; pulse.count = 0;
   // Correctif de reproductibilité : le tick de brume repart à zéro à chaque partie (sinon sa phase dérive d'une partie à l'autre).
   mistTickT = 0;
+  // Correctif de reproductibilité (r7) : les points de traînée de cristaux sont reconstruits à chaque partie
+  // (positions tirées avec la graine du match, minuteurs de réapparition remis à zéro) au lieu de garder
+  // ceux de la première partie de la page ; buildTrailPoints() les recrée au premier appel du match.
+  trailPoints.length = 0; trailSeq = 0;
   hideZoneToast();
   if (dom.dmgNumbers) dom.dmgNumbers.innerHTML = '';
   if (dom.hudLastDmg) dom.hudLastDmg.classList.add('hidden');
@@ -5916,7 +5920,7 @@ function syncSettingsUI() {
   if (bNum) bNum.textContent = GAME_BUILD;
   refreshDevSettings();
 }
-/* v259 : panneau Paramètres — bouton développeur (code 12345), puis bouton pour DÉSACTIVER le mode développeur. */
+/* v259 : panneau Paramètres — bouton développeur (code à 5 chiffres), puis bouton pour DÉSACTIVER le mode développeur. */
 function refreshDevSettings() {
   const on = devModeOn();
   if (dom.btnDev) dom.btnDev.classList.toggle('hidden', on);
@@ -11930,7 +11934,7 @@ function bindEvents() {
   // v259 : panneau des niveaux (15 niveaux progressifs)
   if (dom.btnLevels) dom.btnLevels.addEventListener('click', () => { if (state === 'menu') openPanel('levels'); });
   if (dom.btnLevelsClose) dom.btnLevelsClose.addEventListener('click', closePanel);
-  // v259 : mode développeur (code 12345) + bouton de désactivation (progression réelle conservée)
+  // v259 : mode développeur (code à 5 chiffres) + bouton de désactivation (progression réelle conservée)
   if (dom.btnDev) dom.btnDev.addEventListener('click', () => {
     if (!dom.devCodeBox) return;
     dom.devCodeBox.classList.toggle('hidden');

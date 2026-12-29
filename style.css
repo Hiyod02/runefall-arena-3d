@@ -3482,7 +3482,7 @@ body.touch-ui #hud #touch-actions #btn-fire.cd-ready { animation: fireReady 0.55
 }
 
 /* =====================================================================
-   5. RÉGLAGES — mode développeur (code 12345 depuis la v265) + bouton Désactiver
+   5. RÉGLAGES — mode développeur (code à 5 chiffres depuis la v265) + bouton Désactiver
    ===================================================================== */
 .set-dev {
   grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
