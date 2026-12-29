@@ -374,23 +374,26 @@ function v250ProjSpeed(caster, baseSpeed) {
    r3 (277-r3) : niveau 1 fortement adouci (bots novices, PV, dégâts, cadence et agressivité bas au début ; voir LEVEL1_EARLY) ;
    niveaux 2 et 3 durcis pour rester au-dessus du niveau 1 sans redevenir des niveaux à 15-16 éliminations faciles ;
    niveaux 6, 7 et 13 recalibrés à graines fixes : le 6 (îles flottantes) était un mur, les 7 (marais) et 13 (champignons)
-   trop faciles par rapport à leurs voisins ; la difficulté monte ensuite niveau par niveau (paliers et multiplicateurs). */
+   trop faciles par rapport à leurs voisins ; la difficulté monte ensuite niveau par niveau (paliers et multiplicateurs).
+   r4 (277-r4) : tables 4 à 15 recalibrées à 6 graines fixes (101 à 606) pour une baisse régulière des victoires niveau par
+   niveau : 4/6, 4/6, 3/6, 3/6, 2/6, 2/6, 1/6, 1/6, 1/6, 1/6, 0/6, 0/6 ; niveau 10 : rareté max des bots 2 -> 1 ;
+   niveaux 1 à 3 inchangés (0,86/0,46/1,52/0,72 ; 1,12/0,82/1,04/1,10 ; 1,06/0,76/1,10/1,06). */
 const DIFFICULTY_TABLE = [
   [1, 'novice', 0, 0, false, 0.86, 0.46, 1.52, 0.72],
   [2, 'novice', 0, 0, false, 1.12, 0.82, 1.04, 1.10],
   [3, 'novice', 0, 0, false, 1.06, 0.76, 1.10, 1.06],
-  [4, 'adepte', 0, 0, false, 0.98, 0.75, 1.15, 1.02],
-  [5, 'adepte', 0, 0, false, 0.99, 0.77, 1.13, 1.05],
-  [6, 'adepte', 0, 0, false, 0.96, 0.74, 1.14, 1.04],
+  [4, 'adepte', 0, 0, false, 0.90, 0.60, 1.25, 0.95],
+  [5, 'adepte', 0, 0, false, 0.93, 0.70, 1.16, 0.98],
+  [6, 'adepte', 0, 0, false, 0.95, 0.72, 1.14, 1.00],
   [7, 'adepte', 0, 0, false, 1.10, 0.92, 0.98, 1.20],
-  [8, 'champion', 0, 1, true, 1.02, 0.82, 1.07, 1.12],
-  [9, 'champion', 0, 1, true, 1.03, 0.83, 1.05, 1.14],
-  [10, 'champion', 0, 2, true, 1.05, 0.85, 1.03, 1.16],
+  [8, 'champion', 0, 1, true, 1.00, 0.78, 1.08, 1.10],
+  [9, 'champion', 0, 1, true, 0.96, 0.70, 1.14, 1.04],
+  [10, 'champion', 0, 1, true, 0.98, 0.78, 1.08, 1.12],
   [11, 'champion', 0, 1, true, 0.97, 0.71, 1.12, 1.09],
   [12, 'champion', 0, 1, true, 1.00, 0.74, 1.08, 1.12],
   [13, 'champion', 0, 1, true, 0.98, 0.74, 1.08, 1.14],
-  [14, 'legende', 1, 2, false, 1.03, 0.76, 1.05, 1.12],
-  [15, 'legende', 1, 3, false, 1.04, 0.77, 1.04, 1.13]
+  [14, 'legende', 1, 2, false, 1.15, 0.94, 0.96, 1.24],
+  [15, 'legende', 1, 3, false, 1.07, 0.82, 1.02, 1.16]
 ];
 const DIFFICULTY_LEVELS = {};
 for (const [lv, tierCap, lo, hi, powers, hp, dmg, cast, aggro] of DIFFICULTY_TABLE) {
